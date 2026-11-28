@@ -301,6 +301,8 @@ def sceau(voie):
     return signature_orgue(voie)
 
 
+# Le sang, choisi : seulement sur les capacites dont il est le theme (Bleeding Snow, Eirika, Corrin...) ; les coups
+# ordinaires n'en ont pas.
 def giclee(d=0.3, k=0.7, n=1):
     """Du sang qui gicle : un bruitage humide (eau, plus grave), bref."""
     g = vitesse(lire("water", n), k)[: n_(d)]
