@@ -20,7 +20,9 @@ Tout est fait de sons synthetises et des bruitages libres du pack (resourcepack/
 
 La chaine commune (ogive) : passe-haut a 40 Hz, un leger creux a 320 Hz et un peu de brillance au-dessus de 6 kHz,
 une saturation douce (GRAIN), la reverberation d'une nef de pierre (la meme pour tous, plus ou moins selon le rang), le volume
-cible du rang (crete du volume percu sur 400 ms, en LUFS), puis un limiteur a -1 dBFS. Tout est accorde en la.
+cible du rang (crete du volume percu sur 400 ms, en LUFS), puis un limiteur a -1 dBFS. Tout est accorde en la. La
+signature (le sceau) est l'orgue continu, qui monte doucement et tient, 4 dB sous les autres sons ; le premier sceau, de
+cloche et de lumiere (sceau_cloche), reste celui des essais de tonalite et de grain.
 """
 import json
 import subprocess
@@ -240,7 +242,7 @@ def ogive(x, rang, voie="destruction"):
 
 # --------------------------------------------------------------------------- le sceau des quatre voies
 
-def sceau(voie):
+def sceau_cloche(voie):
     """La signature : un eclat de cloche et de lumiere, accorde en la, de la couleur de la voie."""
     if voie == "destruction":                 # grave et quinte, sature, un coup sourd dessous
         p = piste(1.0)
@@ -289,16 +291,21 @@ def matieres():
     return m
 
 
+def sceau(voie):
+    """Le sceau choisi : l'orgue continu (signature_orgue), joue ORGUE_GAIN dB sous les autres sons."""
+    return signature_orgue(voie)
+
+
 def frappe(rang):
     """La meme frappe de la Voie de la Destruction, a trois tailles."""
     if rang == "passif":
-        return sceau("destruction")[: n_(0.6)]
+        return sceau("destruction")
     if rang == "actif":
-        p = piste(1.3)
+        p = piste(2.4)
         poser(p, souffle(0.18, 600, 2400, False), 0, 0.6)
         poser(p, acier(0.7), 0.18, 0.7)
         poser(p, filtre(lire("earth", 2), "lowpass", 3000), 0.18, 0.6)
-        poser(p, sceau("destruction"), 0.18, 0.7)
+        poser(p, sceau("destruction"), 0.18, 0.7 * 10 ** (ORGUE_GAIN / 20))
         return p
     p = piste(3.2)                               # ultime : une montee d'une seconde, puis l'impact
     poser(p, souffle(1.0, 200, 3000, False), 0, 0.6)
@@ -309,7 +316,7 @@ def frappe(rang):
     poser(p, grave(1.2, 70, 30), 1.0, 1.0)
     for r, g in ((1.0, 0.5), (1.5, 0.4), (2.0, 0.3)):
         poser(p, cloche(N2 * r, 2.0, 0.7), 1.0, g)
-    poser(p, sceau("destruction"), 1.0, 0.8)
+    poser(p, sceau("destruction"), 1.0, 0.8 * 10 ** (ORGUE_GAIN / 20))
     return p
 
 
@@ -319,15 +326,15 @@ def avant_apres():
     p = piste(0.8)                                # Yuki (Chasse) : un dash bref, la lame fine, elle disparait
     poser(p, souffle(0.22, 900, 4000), 0, 0.8)
     poser(p, vitesse(lire("slash", 1), 1.3), 0.04, 0.4)
-    poser(p, sceau("chasse"), 0.02, 0.7)
+    poser(p, sceau("chasse"), 0.02, 0.7 * 10 ** (ORGUE_GAIN / 20))
     disparait = lumiere(N4, 0.5)[::-1]
     poser(p, disparait, 0.15, 0.3)
     a["insaisissable_apres"] = p
     a["sage_soin_avant"] = lire("heal", 1)
-    p = piste(2.0)                                # Sage (Harmonie) : une lumiere qui monte, l'accord qui s'ouvre
+    p = piste(3.3)                                # Sage (Harmonie) : une lumiere qui monte, l'accord qui s'ouvre
     poser(p, lumiere(N3, 0.6, montee=True), 0, 0.5)
     poser(p, souffle(0.6, 300, 1500, False), 0, 0.25)
-    poser(p, sceau("harmonie"), 0.55, 0.9)
+    poser(p, sceau("harmonie"), 0.55, 0.9 * 10 ** (ORGUE_GAIN / 20))
     poser(p, lire("heal", 2), 0.6, 0.25)
     a["sage_soin_apres"] = p
     return a
@@ -350,10 +357,12 @@ def accorder(demi):
     N1, N2, N3, N4 = (f * 2 ** (demi / 12) for f in BASE)
 
 
-def melee(demis=None, signature=None, gain_sceau=0.0):
+def melee(demis=None, signature=None, gain_sceau=None):
     """Plusieurs capacites a la fois : un ultime, puis les quatre sceaux qui partent pendant son impact. demis : la
     transposition de chacun (sinon tous dans la tonalite en cours)."""
     demis = demis or {}
+    if gain_sceau is None:                         # le sceau choisi (l'orgue) joue plus bas que les autres signatures
+        gain_sceau = ORGUE_GAIN if signature is None else 0.0
     elements = []
     base = [f / BASE[0] for f in (N1,)][0]
     demi0 = 12 * np.log2(base)
@@ -377,11 +386,11 @@ def grains():
     sons = {}
     for nom, force, asym in GRAINS:
         GRAIN = (force, asym)
-        sons[f"grain_{nom}_destruction"] = ogive(sceau("destruction"), "passif", "destruction")
-        sons[f"grain_{nom}_harmonie"] = ogive(sceau("harmonie"), "passif", "harmonie")
+        sons[f"grain_{nom}_destruction"] = ogive(sceau_cloche("destruction"), "passif", "destruction")
+        sons[f"grain_{nom}_harmonie"] = ogive(sceau_cloche("harmonie"), "passif", "harmonie")
         sons[f"grain_{nom}_actif"] = ogive(frappe("actif"), "actif")
         sons[f"grain_{nom}_ultime"] = ogive(frappe("ultime"), "ultime")
-        sons[f"grain_{nom}_melee"] = melee()
+        sons[f"grain_{nom}_melee"] = melee(signature=sceau_cloche, gain_sceau=0.0)
     GRAIN = (1.6, 0.0)
     return sons
 
@@ -538,16 +547,14 @@ def signatures():
         sig = lambda voie, timbre=timbre: signature(timbre, voie)
         for voie in VOIES:
             sons[f"sig_{nom}_{voie}"] = ogive(sig(voie), "passif", voie)
-        sons[f"sig_{nom}_melee"] = melee(signature=sig)
+        sons[f"sig_{nom}_melee"] = melee(signature=sig, gain_sceau=0.0)
     return sons
 
 
 def sceau_murmure(voie):
-    """Le sceau d'un passif, en version murmuree : plus court, plus sourd et plus bas (-9 dB)."""
-    x = filtre(sceau(voie), "lowpass", 2500)[: n_(0.35)]
-    f = n_(0.15)
-    x[-f:] *= np.linspace(1, 0, f)
-    return ogive(x, "passif", voie) * 10 ** (-9 / 20)
+    """Le sceau d'un passif, en version murmuree : plus sourd et 8 dB plus bas."""
+    x = filtre(sceau(voie), "lowpass", 1500)
+    return ogive(x, "passif", voie) * 10 ** ((ORGUE_GAIN - 8) / 20)
 
 
 def extrait():
@@ -578,7 +585,7 @@ def extrait():
         poser(s, grave(0.35, 70, 40), 0, 0.8)
         poser(s, souffle(0.2, 600, 1800), 0, 0.4)
         passifs.append((ogive(s, "passif", "chasse"), t, "chasse"))
-    sceaux = {v: ogive(sceau(v), "passif", v) for v in ("harmonie", "chasse")}
+    sceaux = {v: ogive(sceau(v), "passif", v) * 10 ** (ORGUE_GAIN / 20) for v in ("harmonie", "chasse")}
     murmures = {v: sceau_murmure(v) for v in ("harmonie", "chasse")}
     versions = {"partout": sceaux, "actifs": None, "murmure": murmures}
     longueur = n_(12.5)
@@ -606,10 +613,10 @@ def tonalites():
     for nom, demi in TONALITES:
         accorder(demi)
         for voie in VOIES:
-            sons[f"ton_{nom}_{voie}"] = ogive(sceau(voie), "passif", voie)
-        sons[f"ton_{nom}_melee"] = melee()
+            sons[f"ton_{nom}_{voie}"] = ogive(sceau_cloche(voie), "passif", voie)
+        sons[f"ton_{nom}_melee"] = melee(signature=sceau_cloche, gain_sceau=0.0)
     accorder(0)
-    sons["ton_desaccord_melee"] = melee({"destruction": 1, "chasse": 6, "harmonie": -3, "nihilite": 8})
+    sons["ton_desaccord_melee"] = melee({"destruction": 1, "chasse": 6, "harmonie": -3, "nihilite": 8}, sceau_cloche, 0.0)
     return sons
 
 
@@ -627,7 +634,7 @@ def main():
         infos = json.loads((out / "sons.json").read_text(encoding="utf-8")) if (out / "sons.json").exists() else {}
         return ecrire(out, sons, infos)
     for voie in ("destruction", "chasse", "harmonie", "nihilite"):
-        sons[f"sceau_{voie}"] = ogive(sceau(voie), "passif", voie)
+        sons[f"sceau_{voie}"] = ogive(sceau(voie), "passif", voie) * 10 ** (ORGUE_GAIN / 20)
     for nom, x in matieres().items():
         sons[f"matiere_{nom}"] = ogive(x, "actif")
     for rang in ("passif", "actif", "ultime"):
