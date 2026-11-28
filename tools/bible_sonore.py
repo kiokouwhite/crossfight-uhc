@@ -10,6 +10,8 @@ Usage : python3 -I tools/bible_sonore.py <dossier>
         python3 -I tools/bible_sonore.py <dossier> --extrait     (un extrait de combat de 12 s en six versions selon la
                                                                  place du sceau : partout, actifs et ultimes, murmure sur
                                                                  les passifs, ultimes seulement, passifs rares, repos)
+        python3 -I tools/bible_sonore.py <dossier> --sang        (Bleeding Snow, l'Absorption de sang d'Eirika, une frappe et
+                                                                 un combat, chacun sans et avec du sang)
         python3 -I tools/bible_sonore.py <dossier> --nefs        (cinq doses de nef, de seche a cathedrale : le sceau de
                                                                  l'Harmonie, une frappe, Insaisissable, un ultime, un combat)
         python3 -I tools/bible_sonore.py <dossier> --grains      (deux sceaux, la frappe d'un actif et d'un ultime, et une
@@ -299,8 +301,15 @@ def sceau(voie):
     return signature_orgue(voie)
 
 
-def frappe(rang, avec_sceau=True):
-    """La meme frappe de la Voie de la Destruction, a trois tailles (sans le sceau si avec_sceau est faux)."""
+def giclee(d=0.3, k=0.7, n=1):
+    """Du sang qui gicle : un bruitage humide (eau, plus grave), bref."""
+    g = vitesse(lire("water", n), k)[: n_(d)]
+    return g * env(len(g), 0.002, d / 2.5)
+
+
+def frappe(rang, avec_sceau=True, sang=False):
+    """La meme frappe de la Voie de la Destruction, a trois tailles (sans le sceau si avec_sceau est faux ; avec du
+    sang a l'impact si sang est vrai)."""
     s = 1.0 if avec_sceau else 0.0
     if rang == "passif":                         # un passif n'a pas le sceau : un petit son de pierre et de grave
         p = piste(0.8)
@@ -313,6 +322,9 @@ def frappe(rang, avec_sceau=True):
         poser(p, acier(0.7), 0.18, 0.7)
         poser(p, filtre(lire("earth", 2), "lowpass", 3000), 0.18, 0.6)
         poser(p, sceau("destruction"), 0.18, s * 0.7 * 10 ** (ORGUE_GAIN / 20))
+        if sang:
+            poser(p, giclee(0.35, 0.7, 2), 0.19, 0.6)
+            poser(p, dechirure(0.08), 0.18, 0.45)
         return p
     p = piste(3.2)                               # ultime : une montee d'une seconde, puis l'impact
     poser(p, souffle(1.0, 200, 3000, False), 0, 0.6)
@@ -324,6 +336,9 @@ def frappe(rang, avec_sceau=True):
     for r, g in ((1.0, 0.5), (1.5, 0.4), (2.0, 0.3)):
         poser(p, cloche(N2 * r, 2.0, 0.7), 1.0, g)
     poser(p, sceau("destruction"), 1.0, s * 0.8 * 10 ** (ORGUE_GAIN / 20))
+    if sang:
+        poser(p, giclee(0.5, 0.6, 3), 1.01, 0.7)
+        poser(p, dechirure(0.14), 1.0, 0.55)
     return p
 
 
@@ -569,7 +584,7 @@ def sceau_murmure(voie):
 REPOS = 4.0               # version « repos » : un meme combattant ne refait pas sonner le sceau d'un passif avant 4 s
 
 
-def extrait(seulement=None):
+def extrait(seulement=None, sang=False):
     """Douze secondes de combat, en six versions qui ne different que par la place du sceau. Trois combattants : A
     (Harmonie) frappe, son vol de vie se declenche a chacun de ses coups, il lance le Soin ; B (Chasse) frappe, lance
     Insaisissable, et son passif Souffrante se declenche deux fois ; C (Destruction) lance une frappe puis un ultime.
@@ -582,12 +597,14 @@ def extrait(seulement=None):
         c = piste(0.5)
         poser(c, vitesse(lire("slash", 1 + i % 3), 1.0 + 0.08 * (i % 4)), 0, 0.6)
         poser(c, acier(0.3, 1150 + 90 * (i % 3)), 0.02, 0.5)
+        if sang:                                   # chaque coup qui touche la chair
+            poser(c, giclee(0.2, 0.8 + 0.05 * (i % 3), 1 + i % 4), 0.02, 0.4)
         elements.append((ogive(c, "passif") * 10 ** (-3 / 20), t))
     actifs = avant_apres(avec_sceau=False)
     elements.append((ogive(actifs["insaisissable_apres"], "actif", "chasse"), 2.0))
-    elements.append((ogive(frappe("actif", avec_sceau=False), "actif"), 4.6))
+    elements.append((ogive(frappe("actif", avec_sceau=False, sang=sang), "actif"), 4.6))
     elements.append((ogive(actifs["sage_soin_apres"], "actif", "harmonie"), 6.6))
-    elements.append((ogive(frappe("ultime", avec_sceau=False), "ultime"), 9.0))
+    elements.append((ogive(frappe("ultime", avec_sceau=False, sang=sang), "ultime"), 9.0))
     # Les evenements qui peuvent porter un sceau : (instant du sceau, combattant, voie, genre).
     evenements = [(2.02, "B", "chasse", "actif"), (4.78, "C", "destruction", "actif"), (7.15, "A", "harmonie", "actif"),
                   (10.0, "C", "destruction", "ultime")]
@@ -643,6 +660,54 @@ def extrait(seulement=None):
     return sons
 
 
+def bleeding_snow(sang):
+    """Bleeding Snow (Yuki, Chasse) selon la bible : l'epee aspire sa vie en quatre pulsations (a 0 ; 0,25 ; 0,5 et
+    0,75 s), puis la lame eclate en neige (a 1 s). Avec du sang : une giclee et une dechirure a chaque pulsation."""
+    p = piste(2.0)
+    poser(p, souffle(1.0, 250, 2600, False), 0, 0.35)
+    poser(p, lumiere(N4, 1.0, montee=True), 0, 0.2)
+    poser(p, sceau("chasse"), 0.0, 0.7 * 10 ** (ORGUE_GAIN / 20))
+    for k, t in enumerate((0.0, 0.25, 0.5, 0.75)):
+        poser(p, grave(0.25, 85, 45), t, 0.6 + 0.08 * k)
+        poser(p, grave(0.2, 70, 40), t + 0.11, 0.45)
+        poser(p, vitesse(lire("slash", 1 + k % 3), 0.75 + 0.08 * k), t + 0.02, 0.35)
+        if sang:
+            poser(p, giclee(0.3, 0.75, 1 + k % 4), t + 0.01, 0.55)
+            poser(p, dechirure(0.09), t + 0.005, 0.35 + 0.08 * k)
+    poser(p, vitesse(lire("crystal", 4), 0.8), 1.0, 0.9)
+    poser(p, lire("crystal", 1), 1.03, 0.6)
+    poser(p, grave(0.6, 70, 35), 1.0, 0.8)
+    if sang:
+        poser(p, giclee(0.45, 0.65, 3), 1.0, 0.5)
+    return p
+
+
+def absorption(sang):
+    """L'Absorption de sang d'Eirika (Nihilite) : elle aspire la vie des ennemis proches. Une aspiration a l'envers,
+    une lumiere qui revient vers elle, un grave qui enfle ; avec du sang : des gorgees humides."""
+    p = piste(1.8)
+    poser(p, souffle(0.9, 2400, 300, False)[::-1], 0, 0.5)
+    poser(p, lumiere(N3 * 1.414, 0.9)[::-1], 0, 0.3)
+    poser(p, np.linspace(0, 1, n_(1.0)) ** 1.5 * grave(1.0, 55, 50), 0.1, 0.6)
+    poser(p, sceau("nihilite"), 0.0, 0.7 * 10 ** (ORGUE_GAIN / 20))
+    if sang:
+        for k, t in enumerate((0.2, 0.45, 0.7)):
+            poser(p, filtre(giclee(0.35, 0.55 + 0.05 * k, 1 + k), "lowpass", 2500), t, 0.6)
+        poser(p, dechirure(0.1), 0.18, 0.3)
+    return p
+
+
+def sangs():
+    """Quatre sons, sans et avec du sang : Bleeding Snow, l'Absorption de sang, une frappe, le combat."""
+    sons = {}
+    for avec, suffixe in ((False, "sans"), (True, "avec")):
+        sons[f"sang_bleeding_{suffixe}"] = ogive(bleeding_snow(avec), "actif", "chasse")
+        sons[f"sang_absorption_{suffixe}"] = ogive(absorption(avec), "actif", "nihilite")
+        sons[f"sang_frappe_{suffixe}"] = ogive(frappe("actif", sang=avec), "actif")
+        sons[f"sang_combat_{suffixe}"] = extrait(seulement=("actifs",), sang=avec)["extrait_actifs"]
+    return sons
+
+
 NEFS = (("seche", 0.0, 2.4), ("legere", 0.5, 2.4), ("moyenne", 1.0, 2.4), ("ample", 1.7, 2.4), ("cathedrale", 2.4, 3.8))
 
 
@@ -683,7 +748,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     sons = {}
     options = {"--tonalites": tonalites, "--grains": grains, "--extrait": extrait, "--signatures": signatures, "--orgue": orgues,
-               "--nefs": nefs}
+               "--nefs": nefs, "--sang": sangs}
     choisies = [f for o, f in options.items() if o in sys.argv]
     if choisies:
         sons = choisies[0]()
