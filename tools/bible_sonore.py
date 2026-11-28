@@ -3,6 +3,8 @@
 palette des matieres, la hierarchie (passif, actif, ultime) et deux capacites refaites (avant, apres).
 
 Usage : python3 -I tools/bible_sonore.py <dossier>
+        python3 -I tools/bible_sonore.py <dossier> --grains      (deux sceaux, la frappe d'un actif et d'un ultime, et une
+                                                                 melee, avec cinq grains, du plus propre au plus brule)
         python3 -I tools/bible_sonore.py <dossier> --tonalites   (les quatre sceaux et une melee en la, do, re, mi, fa
                                                                  et sol, et une melee desaccordee ; ajoutes a sons.json)
 
@@ -10,7 +12,7 @@ Ecrit dans <dossier> un .wav et un .mp3 par son, et sons.json (nom, duree, crete
 Tout est fait de sons synthetises et des bruitages libres du pack (resourcepack/.../sounds/sfx, CC0).
 
 La chaine commune (ogive) : passe-haut a 40 Hz, un leger creux a 320 Hz et un peu de brillance au-dessus de 6 kHz,
-une saturation douce, la reverberation d'une nef de pierre (la meme pour tous, plus ou moins selon le rang), le volume
+une saturation douce (GRAIN), la reverberation d'une nef de pierre (la meme pour tous, plus ou moins selon le rang), le volume
 cible du rang (crete du volume percu sur 400 ms, en LUFS), puis un limiteur a -1 dBFS. Tout est accorde en la.
 """
 import json
@@ -29,6 +31,8 @@ N1, N2, N3, N4 = 55.0, 110.0, 220.0, 440.0                 # la note commune, la
 RANGS = {  # volume percu vise (crete sur 400 ms, LUFS), part de la nef
     "interface": (-22, 0.0), "passif": (-19, 0.12), "actif": (-15, 0.2), "ultime": (-12, 0.34)}
 ESPACE = {"destruction": 1.0, "chasse": 0.35, "harmonie": 1.6, "nihilite": 1.25}   # la nef, plus ou moins, selon la voie
+GRAIN = (1.6, 0.0)       # la saturation de la chaine commune : force, asymetrie (qui ajoute des harmoniques paires)
+GRAINS = (("propre", 0.0, 0.0), ("doux", 1.6, 0.0), ("chaud", 3.0, 0.05), ("rugueux", 6.0, 0.12), ("brule", 14.0, 0.2))
 rng = np.random.default_rng(11)
 
 
@@ -206,7 +210,10 @@ def ogive(x, rang, voie="destruction"):
     x = filtre(norm(x), "highpass", 40)
     x = biquad_pic(x, 320, -2.5, 1.0)
     x = plateau_aigu(x, 6000, 2.0)
-    x = np.tanh(1.6 * norm(x)) / np.tanh(1.6)
+    force, asym = GRAIN
+    if force:
+        x = np.tanh(force * (norm(x) + asym)) - np.tanh(force * asym)
+        x = x / (np.abs(x).max() + 1e-9)
     if envoi:
         mouille = signal.fftconvolve(x, NEF)
         sec = np.concatenate([x, np.zeros(len(mouille) - len(x))])
@@ -355,6 +362,22 @@ def melee(demis=None):
     return np.where(np.abs(p) > 0.75, np.sign(p) * (0.75 + 0.14 * np.tanh((np.abs(p) - 0.75) / 0.14)), p)
 
 
+def grains():
+    """Les memes sons avec chaque grain : les sceaux de la Destruction et de l'Harmonie, la frappe d'un actif et d'un
+    ultime, et une melee."""
+    global GRAIN
+    sons = {}
+    for nom, force, asym in GRAINS:
+        GRAIN = (force, asym)
+        sons[f"grain_{nom}_destruction"] = ogive(sceau("destruction"), "passif", "destruction")
+        sons[f"grain_{nom}_harmonie"] = ogive(sceau("harmonie"), "passif", "harmonie")
+        sons[f"grain_{nom}_actif"] = ogive(frappe("actif"), "actif")
+        sons[f"grain_{nom}_ultime"] = ogive(frappe("ultime"), "ultime")
+        sons[f"grain_{nom}_melee"] = melee()
+    GRAIN = (1.6, 0.0)
+    return sons
+
+
 def tonalites():
     """Les quatre sceaux et une melee dans chaque tonalite, et une melee ou chacun joue dans une tonalite differente."""
     sons = {}
@@ -375,8 +398,8 @@ def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     sons = {}
-    if "--tonalites" in sys.argv:
-        sons = tonalites()
+    if "--tonalites" in sys.argv or "--grains" in sys.argv:
+        sons = tonalites() if "--tonalites" in sys.argv else grains()
         infos = json.loads((out / "sons.json").read_text(encoding="utf-8")) if (out / "sons.json").exists() else {}
         return ecrire(out, sons, infos)
     for voie in ("destruction", "chasse", "harmonie", "nihilite"):
