@@ -299,8 +299,11 @@ def sceau(voie):
 def frappe(rang, avec_sceau=True):
     """La meme frappe de la Voie de la Destruction, a trois tailles (sans le sceau si avec_sceau est faux)."""
     s = 1.0 if avec_sceau else 0.0
-    if rang == "passif":
-        return sceau("destruction")
+    if rang == "passif":                         # un passif n'a pas le sceau : un petit son de pierre et de grave
+        p = piste(0.8)
+        poser(p, filtre(lire("earth", 3), "lowpass", 2500)[: n_(0.5)], 0, 0.6)
+        poser(p, grave(0.35, 75, 45), 0, 0.7)
+        return p
     if rang == "actif":
         p = piste(2.4)
         poser(p, souffle(0.18, 600, 2400, False), 0, 0.6)
@@ -559,6 +562,7 @@ def sceau_murmure(voie):
     return ogive(x, "passif", voie) * 10 ** ((ORGUE_GAIN - 8) / 20)
 
 
+# La place du sceau choisie : sur les actifs et les ultimes seulement ; les passifs gardent leur petit son, sans sceau.
 REPOS = 4.0               # version « repos » : un meme combattant ne refait pas sonner le sceau d'un passif avant 4 s
 
 
