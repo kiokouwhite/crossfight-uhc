@@ -31,7 +31,8 @@ N1, N2, N3, N4 = 55.0, 110.0, 220.0, 440.0                 # la note commune, la
 RANGS = {  # volume percu vise (crete sur 400 ms, LUFS), part de la nef
     "interface": (-22, 0.0), "passif": (-19, 0.12), "actif": (-15, 0.2), "ultime": (-12, 0.34)}
 ESPACE = {"destruction": 1.0, "chasse": 0.35, "harmonie": 1.6, "nihilite": 1.25}   # la nef, plus ou moins, selon la voie
-GRAIN = (1.6, 0.0)       # la saturation de la chaine commune : force, asymetrie (qui ajoute des harmoniques paires)
+GRAIN = (1.6, 0.0)       # la saturation de la chaine commune (le grain choisi : doux) : force, asymetrie (qui ajoute
+                         # des harmoniques paires)
 GRAINS = (("propre", 0.0, 0.0), ("doux", 1.6, 0.0), ("chaud", 3.0, 0.05), ("rugueux", 6.0, 0.12), ("brule", 14.0, 0.2))
 rng = np.random.default_rng(11)
 
