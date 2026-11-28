@@ -11,7 +11,7 @@ Tout est fait de sons synthetises et des bruitages libres du pack (resourcepack/
 
 La chaine commune (ogive) : passe-haut a 40 Hz, un leger creux a 320 Hz et un peu de brillance au-dessus de 6 kHz,
 une saturation douce, la reverberation d'une nef de pierre (la meme pour tous, plus ou moins selon le rang), le volume
-cible du rang (crete du volume percu sur 400 ms, en LUFS), puis un limiteur a -1 dBFS. Tout est accorde en re.
+cible du rang (crete du volume percu sur 400 ms, en LUFS), puis un limiteur a -1 dBFS. Tout est accorde en la.
 """
 import json
 import subprocess
@@ -25,7 +25,7 @@ from scipy import signal
 ROOT = Path(__file__).resolve().parent.parent
 SFX = ROOT / "resourcepack" / "assets" / "crossfight" / "sounds" / "sfx"
 SR = 44100
-RE2, RE3, RE4, RE5 = 73.42, 146.83, 293.66, 587.33          # la tonalite commune : re
+N1, N2, N3, N4 = 55.0, 110.0, 220.0, 440.0                 # la note commune, la, sur quatre octaves
 RANGS = {  # volume percu vise (crete sur 400 ms, LUFS), part de la nef
     "interface": (-22, 0.0), "passif": (-19, 0.12), "actif": (-15, 0.2), "ultime": (-12, 0.34)}
 ESPACE = {"destruction": 1.0, "chasse": 0.35, "harmonie": 1.6, "nihilite": 1.25}   # la nef, plus ou moins, selon la voie
@@ -226,31 +226,31 @@ def ogive(x, rang, voie="destruction"):
 # --------------------------------------------------------------------------- le sceau des quatre voies
 
 def sceau(voie):
-    """La signature : un eclat de cloche et de lumiere, accorde en re, de la couleur de la voie."""
+    """La signature : un eclat de cloche et de lumiere, accorde en la, de la couleur de la voie."""
     if voie == "destruction":                 # grave et quinte, sature, un coup sourd dessous
         p = piste(1.0)
-        poser(p, cloche(RE3, 0.9, 0.6), 0, 0.8)
-        poser(p, cloche(RE3 * 1.5, 0.7, 0.6), 0, 0.45)
+        poser(p, cloche(N2, 0.9, 0.6), 0, 0.8)
+        poser(p, cloche(N2 * 1.5, 0.7, 0.6), 0, 0.45)
         poser(p, grave(0.5), 0, 0.7)
-        poser(p, lumiere(RE5, 0.3), 0, 0.25)
+        poser(p, lumiere(N4, 0.3), 0, 0.25)
         return np.tanh(2.2 * norm(p))
     if voie == "chasse":                      # aigu, tres bref, une pointe de souffle
         p = piste(0.45)
-        poser(p, cloche(RE5, 0.35, 1.4), 0.03, 0.8)
+        poser(p, cloche(N4, 0.35, 1.4), 0.03, 0.8)
         poser(p, souffle(0.08, 2500, 6000), 0, 0.4)
-        poser(p, lumiere(RE5 * 2, 0.2), 0.03, 0.3)
+        poser(p, lumiere(N4 * 2, 0.2), 0.03, 0.3)
         return p
     if voie == "harmonie":                    # accord majeur qui sonne longtemps
         p = piste(1.6)
         for r, g in ((1.0, 0.7), (1.25, 0.5), (1.5, 0.5), (2.0, 0.3)):
-            poser(p, cloche(RE4 * r, 1.5, 0.8), 0, g)
-        poser(p, lumiere(RE5, 1.0), 0, 0.3)
+            poser(p, cloche(N3 * r, 1.5, 0.8), 0, g)
+        poser(p, lumiere(N4, 1.0), 0, 0.3)
         return p
     if voie == "nihilite":                    # un triton, aspire a l'envers, qui retombe
         p = piste(1.5)
-        envers = (cloche(RE4, 0.5, 1.3) + cloche(RE4 * 1.414, 0.5, 1.3))[::-1]
+        envers = (cloche(N3, 0.5, 1.3) + cloche(N3 * 1.414, 0.5, 1.3))[::-1]
         poser(p, norm(envers), 0, 0.9)
-        coup = cloche(RE4, 1.0, 1.2) + 0.8 * cloche(RE4 * 1.414, 1.0, 1.2)
+        coup = cloche(N3, 1.0, 1.2) + 0.8 * cloche(N3 * 1.414, 1.0, 1.2)
         coup = vitesse(coup, 1.0)
         n = len(coup)
         coup = np.interp(np.arange(n) * np.linspace(1, 0.94, n), np.arange(n), coup)   # la hauteur qui descend
@@ -266,9 +266,9 @@ def matieres():
     m = {}
     p = piste(1.0); poser(p, vitesse(lire("slash", 2), 0.9), 0, 0.7); poser(p, acier(0.8), 0.01, 0.8); m["acier"] = p
     p = piste(1.0); poser(p, filtre(lire("earth", 1), "lowpass", 2500), 0, 0.8); poser(p, grave(0.4, 80, 40), 0, 0.6); m["pierre"] = p
-    p = piste(1.6); poser(p, cloche(RE4, 1.5), 0, 0.8); poser(p, lire("crystal", 1), 0.02, 0.5); m["cloche_verre"] = p
+    p = piste(1.6); poser(p, cloche(N3, 1.5), 0, 0.8); poser(p, lire("crystal", 1), 0.02, 0.5); m["cloche_verre"] = p
     p = piste(0.8); poser(p, souffle(0.6, 300, 2600), 0, 0.9); poser(p, lire("whoosh", 1), 0.25, 0.4); m["souffle"] = p
-    m["lumiere"] = lumiere(RE5, 1.0)
+    m["lumiere"] = lumiere(N4, 1.0)
     m["grave"] = grave(1.0)
     p = piste(0.7); poser(p, vitesse(lire("water", 1), 0.75), 0, 0.7); poser(p, dechirure(0.12), 0.005, 0.6); m["sang"] = p
     return m
@@ -287,13 +287,13 @@ def frappe(rang):
         return p
     p = piste(3.2)                               # ultime : une montee d'une seconde, puis l'impact
     poser(p, souffle(1.0, 200, 3000, False), 0, 0.6)
-    poser(p, lumiere(RE4, 1.0, montee=True), 0, 0.4)
-    poser(p, np.linspace(0, 1, n_(1.0)) ** 2 * np.sin(2 * np.pi * RE2 * t_(n_(1.0))), 0, 0.5)
+    poser(p, lumiere(N3, 1.0, montee=True), 0, 0.4)
+    poser(p, np.linspace(0, 1, n_(1.0)) ** 2 * np.sin(2 * np.pi * N1 * t_(n_(1.0))), 0, 0.5)
     poser(p, acier(1.0, 900), 1.0, 0.8)
     poser(p, filtre(lire("big_explosion", 1), "lowpass", 4000), 1.0, 0.9)
     poser(p, grave(1.2, 70, 30), 1.0, 1.0)
     for r, g in ((1.0, 0.5), (1.5, 0.4), (2.0, 0.3)):
-        poser(p, cloche(RE3 * r, 2.0, 0.7), 1.0, g)
+        poser(p, cloche(N2 * r, 2.0, 0.7), 1.0, g)
     poser(p, sceau("destruction"), 1.0, 0.8)
     return p
 
@@ -305,12 +305,12 @@ def avant_apres():
     poser(p, souffle(0.22, 900, 4000), 0, 0.8)
     poser(p, vitesse(lire("slash", 1), 1.3), 0.04, 0.4)
     poser(p, sceau("chasse"), 0.02, 0.7)
-    disparait = lumiere(RE5, 0.5)[::-1]
+    disparait = lumiere(N4, 0.5)[::-1]
     poser(p, disparait, 0.15, 0.3)
     a["insaisissable_apres"] = p
     a["sage_soin_avant"] = lire("heal", 1)
     p = piste(2.0)                                # Sage (Harmonie) : une lumiere qui monte, l'accord qui s'ouvre
-    poser(p, lumiere(RE4, 0.6, montee=True), 0, 0.5)
+    poser(p, lumiere(N3, 0.6, montee=True), 0, 0.5)
     poser(p, souffle(0.6, 300, 1500, False), 0, 0.25)
     poser(p, sceau("harmonie"), 0.55, 0.9)
     poser(p, lire("heal", 2), 0.6, 0.25)
@@ -324,15 +324,15 @@ def ecrire_wav(x, chemin):
                     "-i", "-", str(chemin)], input=pcm, check=True)
 
 
-TONALITES = (("la", -5), ("do", -2), ("re", 0), ("mi", 2), ("fa", 3), ("sol", 5))   # demi-tons depuis re
-BASE = (RE2, RE3, RE4, RE5)
+TONALITES = (("la", 0), ("do", 3), ("re", 5), ("mi", 7), ("fa", 8), ("sol", 10))   # demi-tons depuis la
+BASE = (N1, N2, N3, N4)
 VOIES = ("destruction", "chasse", "harmonie", "nihilite")
 
 
 def accorder(demi):
-    """Transpose toute la palette (cloches, accords, lumiere, sceau) de demi demi-tons depuis re."""
-    global RE2, RE3, RE4, RE5
-    RE2, RE3, RE4, RE5 = (f * 2 ** (demi / 12) for f in BASE)
+    """Transpose toute la palette (cloches, accords, lumiere, sceau) de demi demi-tons depuis la."""
+    global N1, N2, N3, N4
+    N1, N2, N3, N4 = (f * 2 ** (demi / 12) for f in BASE)
 
 
 def melee(demis=None):
@@ -340,7 +340,7 @@ def melee(demis=None):
     transposition de chacun (sinon tous dans la tonalite en cours)."""
     demis = demis or {}
     elements = []
-    base = [f / BASE[0] for f in (RE2,)][0]
+    base = [f / BASE[0] for f in (N1,)][0]
     demi0 = 12 * np.log2(base)
     accorder(demi0 + demis.get("ultime", 0))
     elements.append((ogive(frappe("ultime"), "ultime"), 0.0))
@@ -391,7 +391,8 @@ def main():
             sons[nom] = x * min(10 ** ((-15 - mesure(x)) / 20), 0.89 / (np.abs(x).max() + 1e-9))
         else:
             sons[nom] = ogive(x, "actif", voies[nom.rsplit("_", 1)[0]])
-    return ecrire(out, sons, {})
+    infos = json.loads((out / "sons.json").read_text(encoding="utf-8")) if (out / "sons.json").exists() else {}
+    return ecrire(out, sons, infos)
 
 
 def ecrire(out, sons, infos):
