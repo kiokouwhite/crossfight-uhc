@@ -3,6 +3,8 @@
 palette des matieres, la hierarchie (passif, actif, ultime) et deux capacites refaites (avant, apres).
 
 Usage : python3 -I tools/bible_sonore.py <dossier>
+        python3 -I tools/bible_sonore.py <dossier> --signatures  (d'autres types de signature que le sceau : lame, cristal,
+                                                                 choeur, orgue, tambour ; les quatre voies et une melee)
         python3 -I tools/bible_sonore.py <dossier> --extrait     (un extrait de combat de 12 s en trois versions : le sceau
                                                                  partout, seulement sur les actifs et l'ultime, murmure sur
                                                                  les passifs)
@@ -346,7 +348,7 @@ def accorder(demi):
     N1, N2, N3, N4 = (f * 2 ** (demi / 12) for f in BASE)
 
 
-def melee(demis=None):
+def melee(demis=None, signature=None):
     """Plusieurs capacites a la fois : un ultime, puis les quatre sceaux qui partent pendant son impact. demis : la
     transposition de chacun (sinon tous dans la tonalite en cours)."""
     demis = demis or {}
@@ -357,7 +359,7 @@ def melee(demis=None):
     elements.append((ogive(frappe("ultime"), "ultime"), 0.0))
     for k, voie in enumerate(VOIES):
         accorder(demi0 + demis.get(voie, 0))
-        elements.append((ogive(sceau(voie), "passif", voie), 1.0 + 0.18 * k))
+        elements.append((ogive((signature or sceau)(voie), "passif", voie), 1.0 + 0.18 * k))
     accorder(demi0)
     p = np.zeros(max(n_(t) + len(x) for x, t in elements))
     for x, t in elements:
@@ -379,6 +381,114 @@ def grains():
         sons[f"grain_{nom}_ultime"] = ogive(frappe("ultime"), "ultime")
         sons[f"grain_{nom}_melee"] = melee()
     GRAIN = (1.6, 0.0)
+    return sons
+
+
+# --------------------------------------------------------------------------- d'autres types de signature
+
+def lame(f, d):
+    """Une lame qui chante : un frottement d'acier, puis le metal qui resonne sur la note."""
+    n = n_(d)
+    t = t_(n)
+    x = sum(a * np.sin(2 * np.pi * f * r * t) * np.exp(-3.2 * t / (d * k)) for r, a, k in
+            ((1.0, 1.0, 1.0), (2.02, 0.6, 0.7), (3.06, 0.45, 0.5), (4.25, 0.3, 0.35), (5.6, 0.2, 0.25), (7.1, 0.12, 0.18)))
+    frottement = filtre(rng.standard_normal(n_(0.12)), "bandpass", (3500, 8000)) * env(n_(0.12), 0.01, 0.04)
+    x[:len(frottement)] += 0.5 * frottement / (np.abs(frottement).max() + 1e-9)
+    return norm(x)
+
+
+def cristal(f, d):
+    """Du verre et de la glace : une modulation de frequence claire, une octave au-dessus, et des eclats."""
+    n = n_(d)
+    t = t_(n)
+    fc = 2 * f
+    x = np.sin(2 * np.pi * fc * t + 4 * np.exp(-t / (d / 4)) * np.sin(2 * np.pi * fc * 3.5 * t)) * np.exp(-3 * t / d)
+    for _ in range(int(10 * d)):
+        g = n_(0.04)
+        i = rng.integers(0, max(1, n // 2))
+        x[i:i + g] += 0.3 * np.sin(2 * np.pi * rng.uniform(4000, 9000) * t_(g)) * np.hanning(g)
+    return norm(x * np.minimum(1, t / 0.001))
+
+
+def choeur(f, d):
+    """Un choeur sur « a » : trois voix un peu desaccordees, filtrees par les formants de la voyelle."""
+    n = n_(d)
+    t = t_(n)
+    vib = 1 + 0.004 * np.sin(2 * np.pi * 5.2 * t) * np.minimum(1, t / 0.25)
+    x = np.zeros(n)
+    for det in (-0.006, 0.0, 0.007):
+        ph = 2 * np.pi * np.cumsum(f * (1 + det) * vib) / SR
+        for k in range(1, int(4500 / f) + 1):
+            x += np.sin(k * ph) / k
+    voix = sum(g * filtre(x, "bandpass", (fo * 0.85, fo * 1.15)) for fo, g in ((700, 1.0), (1200, 0.6), (2600, 0.25)))
+    e = np.minimum(1, t / 0.08) * np.minimum(1, (d - t) / (0.4 * d))
+    return norm(voix * e)
+
+
+def orgue(f, d):
+    """Un orgue de nef : quelques jeux de tuyaux, un souffle a l'attaque, un leger tremblant."""
+    n = n_(d)
+    t = t_(n)
+    trem = 1 + 0.02 * np.sin(2 * np.pi * 6 * t)
+    x = sum(a * np.sin(2 * np.pi * f * r * t) for r, a in ((0.5, 0.6), (1.0, 1.0), (2.0, 0.5), (3.0, 0.3), (4.0, 0.2)))
+    souffle_tuyau = filtre(rng.standard_normal(n_(0.05)), "bandpass", (f * 3, f * 5)) * env(n_(0.05), 0.003, 0.02)
+    x = x * trem * np.minimum(1, t / 0.02) * np.minimum(1, (d - t) / 0.15)
+    x[:len(souffle_tuyau)] += 0.4 * souffle_tuyau / (np.abs(souffle_tuyau).max() + 1e-9)
+    return norm(x)
+
+
+def tambour(f, d):
+    """Un tambour accorde : une peau qui sonne une octave sous la note, une claque a l'attaque."""
+    n = n_(max(d, 0.3))
+    t = t_(n)
+    f0 = f / 2
+    ph = 2 * np.pi * np.cumsum(f0 * (1 + 0.6 * np.exp(-t * 30))) / SR
+    tau = 0.25 * min(1.0, d)
+    x = (np.sin(ph) + 0.35 * np.sin(1.59 * ph)) * np.exp(-t / tau)
+    claque = filtre(rng.standard_normal(n_(0.03)), "lowpass", 3000) * env(n_(0.03), 0.001, 0.008)
+    x[:len(claque)] += 0.5 * claque / (np.abs(claque).max() + 1e-9)
+    return norm(np.tanh(1.5 * x))
+
+
+TIMBRES = {"lame": lame, "cristal": cristal, "choeur": choeur, "orgue": orgue, "tambour": tambour}
+
+
+def signature(timbre, voie):
+    """La signature d'un autre type que le sceau, construite comme lui : la meme forme par voie, un autre timbre."""
+    if voie == "destruction":
+        p = piste(1.0)
+        poser(p, timbre(N2, 0.9), 0, 0.8)
+        poser(p, timbre(N2 * 1.5, 0.7), 0, 0.45)
+        poser(p, grave(0.5), 0, 0.7)
+        return np.tanh(2.2 * norm(p))
+    if voie == "chasse":
+        p = piste(0.5)
+        poser(p, timbre(N4, 0.35), 0.03, 0.8)
+        poser(p, souffle(0.08, 2500, 6000), 0, 0.4)
+        return p
+    if voie == "harmonie":
+        p = piste(1.6)
+        for r, g in ((1.0, 0.7), (1.25, 0.5), (1.5, 0.5), (2.0, 0.3)):
+            poser(p, timbre(N3 * r, 1.5), 0, g)
+        return p
+    p = piste(1.5)                                   # nihilite
+    poser(p, norm((timbre(N3, 0.5) + timbre(N3 * 1.414, 0.5))[::-1]), 0, 0.9)
+    coup = timbre(N3, 1.0) + 0.8 * timbre(N3 * 1.414, 1.0)
+    m = len(coup)
+    coup = np.interp(np.arange(m) * np.linspace(1, 0.94, m), np.arange(m), coup)
+    poser(p, norm(coup), 0.5, 0.8)
+    poser(p, grave(0.6, 50, 30), 0.5, 0.35)
+    return p
+
+
+def signatures():
+    """Chaque autre type de signature dans les quatre voies, et une melee avec lui."""
+    sons = {}
+    for nom, timbre in TIMBRES.items():
+        sig = lambda voie, timbre=timbre: signature(timbre, voie)
+        for voie in VOIES:
+            sons[f"sig_{nom}_{voie}"] = ogive(sig(voie), "passif", voie)
+        sons[f"sig_{nom}_melee"] = melee(signature=sig)
     return sons
 
 
@@ -460,8 +570,10 @@ def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     sons = {}
-    if "--tonalites" in sys.argv or "--grains" in sys.argv or "--extrait" in sys.argv:
-        sons = tonalites() if "--tonalites" in sys.argv else grains() if "--grains" in sys.argv else extrait()
+    options = {"--tonalites": tonalites, "--grains": grains, "--extrait": extrait, "--signatures": signatures}
+    choisies = [f for o, f in options.items() if o in sys.argv]
+    if choisies:
+        sons = choisies[0]()
         infos = json.loads((out / "sons.json").read_text(encoding="utf-8")) if (out / "sons.json").exists() else {}
         return ecrire(out, sons, infos)
     for voie in ("destruction", "chasse", "harmonie", "nihilite"):
