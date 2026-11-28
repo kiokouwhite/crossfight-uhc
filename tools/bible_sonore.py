@@ -3,6 +3,9 @@
 palette des matieres, la hierarchie (passif, actif, ultime) et deux capacites refaites (avant, apres).
 
 Usage : python3 -I tools/bible_sonore.py <dossier>
+        python3 -I tools/bible_sonore.py <dossier> --extrait     (un extrait de combat de 12 s en trois versions : le sceau
+                                                                 partout, seulement sur les actifs et l'ultime, murmure sur
+                                                                 les passifs)
         python3 -I tools/bible_sonore.py <dossier> --grains      (deux sceaux, la frappe d'un actif et d'un ultime, et une
                                                                  melee, avec cinq grains, du plus propre au plus brule)
         python3 -I tools/bible_sonore.py <dossier> --tonalites   (les quatre sceaux et une melee en la, do, re, mi, fa
@@ -379,6 +382,64 @@ def grains():
     return sons
 
 
+def sceau_murmure(voie):
+    """Le sceau d'un passif, en version murmuree : plus court, plus sourd et plus bas (-9 dB)."""
+    x = filtre(sceau(voie), "lowpass", 2500)[: n_(0.35)]
+    f = n_(0.15)
+    x[-f:] *= np.linspace(1, 0, f)
+    return ogive(x, "passif", voie) * 10 ** (-9 / 20)
+
+
+def extrait():
+    """Douze secondes de combat, en trois versions qui ne different que par le sceau des passifs : deux combattants
+    echangent des coups ; un passif de vol de vie (Harmonie) se declenche a chaque coup du premier, un passif de la
+    Chasse deux fois ; trois actifs (Chasse, Destruction, Harmonie) ; un ultime de la Destruction."""
+    coups = [0.3 + 0.55 * i + (0.06 if i % 3 == 1 else 0) for i in range(21)]
+    elements = []                                  # (son, instant) communs aux trois versions
+    for i, t in enumerate(coups):
+        c = piste(0.5)
+        poser(c, vitesse(lire("slash", 1 + i % 3), 1.0 + 0.08 * (i % 4)), 0, 0.6)
+        poser(c, acier(0.3, 1150 + 90 * (i % 3)), 0.02, 0.5)
+        elements.append((ogive(c, "passif") * 10 ** (-3 / 20), t))
+    actifs = avant_apres()
+    elements.append((ogive(actifs["insaisissable_apres"], "actif", "chasse"), 2.0))
+    elements.append((ogive(frappe("actif"), "actif"), 4.6))
+    elements.append((ogive(actifs["sage_soin_apres"], "actif", "harmonie"), 6.6))
+    elements.append((ogive(frappe("ultime"), "ultime"), 9.0))
+    # Les passifs : le vol de vie a chaque coup du premier combattant, Souffrante (Chasse) deux fois.
+    passifs = []
+    for t in coups[::2]:
+        v = piste(0.4)
+        poser(v, lumiere(N3, 0.3)[::-1], 0, 0.6)
+        poser(v, souffle(0.16, 1500, 600), 0.1, 0.4)
+        passifs.append((ogive(v, "passif", "harmonie"), t + 0.05, "harmonie"))
+    for t in (3.1, 8.3):
+        s = piste(0.5)
+        poser(s, grave(0.35, 70, 40), 0, 0.8)
+        poser(s, souffle(0.2, 600, 1800), 0, 0.4)
+        passifs.append((ogive(s, "passif", "chasse"), t, "chasse"))
+    sceaux = {v: ogive(sceau(v), "passif", v) for v in ("harmonie", "chasse")}
+    murmures = {v: sceau_murmure(v) for v in ("harmonie", "chasse")}
+    versions = {"partout": sceaux, "actifs": None, "murmure": murmures}
+    longueur = n_(12.5)
+    pistes = {}
+    for nom, sc in versions.items():
+        p = np.zeros(longueur)
+        for x, t in elements:
+            poser(p, x, t)
+        for x, t, voie in passifs:
+            poser(p, x, t)
+            if sc:
+                poser(p, sc[voie], t)
+        pistes[nom] = p
+    gain = 10 ** ((-12 - mesure(pistes["actifs"])) / 20)      # le meme gain pour les trois : on compare a volume egal
+    sons = {}
+    for nom, p in pistes.items():
+        p = p * gain
+        sons[f"extrait_{nom}"] = np.where(np.abs(p) > 0.75, np.sign(p) * (0.75 + 0.14 * np.tanh((np.abs(p) - 0.75) / 0.14)), p)
+    return sons
+
+
 def tonalites():
     """Les quatre sceaux et une melee dans chaque tonalite, et une melee ou chacun joue dans une tonalite differente."""
     sons = {}
@@ -399,8 +460,8 @@ def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     sons = {}
-    if "--tonalites" in sys.argv or "--grains" in sys.argv:
-        sons = tonalites() if "--tonalites" in sys.argv else grains()
+    if "--tonalites" in sys.argv or "--grains" in sys.argv or "--extrait" in sys.argv:
+        sons = tonalites() if "--tonalites" in sys.argv else grains() if "--grains" in sys.argv else extrait()
         infos = json.loads((out / "sons.json").read_text(encoding="utf-8")) if (out / "sons.json").exists() else {}
         return ecrire(out, sons, infos)
     for voie in ("destruction", "chasse", "harmonie", "nihilite"):
