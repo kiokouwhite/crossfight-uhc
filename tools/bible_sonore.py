@@ -5,6 +5,8 @@ palette des matieres, la hierarchie (passif, actif, ultime) et deux capacites re
 Usage : python3 -I tools/bible_sonore.py <dossier>
         python3 -I tools/bible_sonore.py <dossier> --signatures  (d'autres types de signature que le sceau : lame, cristal,
                                                                  choeur, orgue, tambour ; les quatre voies et une melee)
+        python3 -I tools/bible_sonore.py <dossier> --orgue       (l'orgue continu : la signature choisie, qui monte doucement
+                                                                 et tient au lieu d'attaquer ; les quatre voies et une melee)
         python3 -I tools/bible_sonore.py <dossier> --extrait     (un extrait de combat de 12 s en trois versions : le sceau
                                                                  partout, seulement sur les actifs et l'ultime, murmure sur
                                                                  les passifs)
@@ -348,7 +350,7 @@ def accorder(demi):
     N1, N2, N3, N4 = (f * 2 ** (demi / 12) for f in BASE)
 
 
-def melee(demis=None, signature=None):
+def melee(demis=None, signature=None, gain_sceau=0.0):
     """Plusieurs capacites a la fois : un ultime, puis les quatre sceaux qui partent pendant son impact. demis : la
     transposition de chacun (sinon tous dans la tonalite en cours)."""
     demis = demis or {}
@@ -359,7 +361,7 @@ def melee(demis=None, signature=None):
     elements.append((ogive(frappe("ultime"), "ultime"), 0.0))
     for k, voie in enumerate(VOIES):
         accorder(demi0 + demis.get(voie, 0))
-        elements.append((ogive((signature or sceau)(voie), "passif", voie), 1.0 + 0.18 * k))
+        elements.append((ogive((signature or sceau)(voie), "passif", voie) * 10 ** (gain_sceau / 20), 1.0 + 0.18 * k))
     accorder(demi0)
     p = np.zeros(max(n_(t) + len(x) for x, t in elements))
     for x, t in elements:
@@ -448,6 +450,54 @@ def tambour(f, d):
     claque = filtre(rng.standard_normal(n_(0.03)), "lowpass", 3000) * env(n_(0.03), 0.001, 0.008)
     x[:len(claque)] += 0.5 * claque / (np.abs(claque).max() + 1e-9)
     return norm(np.tanh(1.5 * x))
+
+
+def orgue_continu(f, d, attaque):
+    """Un orgue doux qui tient : des jeux de flute (peu d'harmoniques aigues), une montee lente, un leger tremblant,
+    une extinction progressive. Aucune attaque marquee."""
+    n = n_(d)
+    t = t_(n)
+    trem = 1 + 0.015 * np.sin(2 * np.pi * 5 * t)
+    x = sum(a * np.sin(2 * np.pi * f * r * t + r) for r, a in ((0.5, 0.5), (1.0, 1.0), (2.0, 0.35), (3.0, 0.15), (4.0, 0.08)))
+    montee = 0.5 - 0.5 * np.cos(np.pi * np.minimum(1, t / attaque))
+    fin = np.clip((d - t) / (0.45 * d), 0, 1) ** 1.6
+    return norm(x * trem * montee * fin)
+
+
+ORGUE_GAIN = -4.0          # la signature d'orgue joue 4 dB sous les autres : faible, elle accompagne la capacite
+
+
+def signature_orgue(voie):
+    """La signature d'orgue continue, par voie : un accord tenu qui monte doucement, sans coup au debut."""
+    if voie == "destruction":                     # grave, la et sa quinte, avec le jeu de seize pieds
+        p = piste(2.0)
+        poser(p, orgue_continu(N2, 2.0, 0.3), 0, 0.8)
+        poser(p, orgue_continu(N2 * 1.5, 2.0, 0.3), 0, 0.5)
+        return p
+    if voie == "chasse":                          # aigu et court, la montee la plus rapide (mais sans attaque)
+        p = piste(0.7)
+        poser(p, orgue_continu(N4, 0.7, 0.06), 0, 0.8)
+        poser(p, orgue_continu(N4 * 2, 0.7, 0.06), 0, 0.25)
+        return p
+    if voie == "harmonie":                        # l'accord de la majeur, long
+        p = piste(2.6)
+        for r, g in ((1.0, 0.7), (1.25, 0.5), (1.5, 0.5), (2.0, 0.3)):
+            poser(p, orgue_continu(N3 * r, 2.6, 0.4), 0, g)
+        return p
+    p = piste(2.4)                                # nihilite : le triton qui enfle lentement puis s'affaisse
+    x = orgue_continu(N3, 2.4, 0.8) + 0.8 * orgue_continu(N3 * 1.414, 2.4, 0.8)
+    m = len(x)
+    chute = np.concatenate([np.ones(int(m * 0.55)), np.linspace(1, 0.96, m - int(m * 0.55))])
+    x = np.interp(np.cumsum(chute) - 1, np.arange(m), x)
+    poser(p, norm(x), 0, 0.9)
+    return p
+
+
+def orgues():
+    """L'orgue continu dans les quatre voies, et une melee avec lui."""
+    sons = {f"sig_orguec_{voie}": ogive(signature_orgue(voie), "passif", voie) * 10 ** (ORGUE_GAIN / 20) for voie in VOIES}
+    sons["sig_orguec_melee"] = melee(signature=signature_orgue, gain_sceau=ORGUE_GAIN)
+    return sons
 
 
 TIMBRES = {"lame": lame, "cristal": cristal, "choeur": choeur, "orgue": orgue, "tambour": tambour}
@@ -570,7 +620,7 @@ def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     sons = {}
-    options = {"--tonalites": tonalites, "--grains": grains, "--extrait": extrait, "--signatures": signatures}
+    options = {"--tonalites": tonalites, "--grains": grains, "--extrait": extrait, "--signatures": signatures, "--orgue": orgues}
     choisies = [f for o, f in options.items() if o in sys.argv]
     if choisies:
         sons = choisies[0]()
