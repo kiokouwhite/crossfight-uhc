@@ -10,6 +10,8 @@ Usage : python3 -I tools/bible_sonore.py <dossier>
         python3 -I tools/bible_sonore.py <dossier> --extrait     (un extrait de combat de 12 s en six versions selon la
                                                                  place du sceau : partout, actifs et ultimes, murmure sur
                                                                  les passifs, ultimes seulement, passifs rares, repos)
+        python3 -I tools/bible_sonore.py <dossier> --nefs        (cinq doses de nef, de seche a cathedrale : le sceau de
+                                                                 l'Harmonie, une frappe, Insaisissable, un ultime, un combat)
         python3 -I tools/bible_sonore.py <dossier> --grains      (deux sceaux, la frappe d'un actif et d'un ultime, et une
                                                                  melee, avec cinq grains, du plus propre au plus brule)
         python3 -I tools/bible_sonore.py <dossier> --tonalites   (les quatre sceaux et une melee en la, do, re, mi, fa
@@ -200,6 +202,7 @@ def nef(rt60=2.4):
 
 
 NEF = nef()
+NEF_DOSE = 1.0            # la dose de nef de toute la chaine (1 : la dose de RANGS et ESPACE telle quelle)
 
 
 def mesure(x):
@@ -216,7 +219,7 @@ def mesure(x):
 def ogive(x, rang, voie="destruction"):
     """La chaine commune : le meme traitement pour tous les sons, a la dose de leur rang (et de leur voie pour la nef)."""
     cible, envoi = RANGS[rang]
-    envoi *= ESPACE[voie]
+    envoi *= ESPACE[voie] * NEF_DOSE
     x = filtre(norm(x), "highpass", 40)
     x = biquad_pic(x, 320, -2.5, 1.0)
     x = plateau_aigu(x, 6000, 2.0)
@@ -566,7 +569,7 @@ def sceau_murmure(voie):
 REPOS = 4.0               # version « repos » : un meme combattant ne refait pas sonner le sceau d'un passif avant 4 s
 
 
-def extrait():
+def extrait(seulement=None):
     """Douze secondes de combat, en six versions qui ne different que par la place du sceau. Trois combattants : A
     (Harmonie) frappe, son vol de vie se declenche a chacun de ses coups, il lance le Soin ; B (Chasse) frappe, lance
     Insaisissable, et son passif Souffrante se declenche deux fois ; C (Destruction) lance une frappe puis un ultime.
@@ -626,7 +629,7 @@ def extrait():
 
     longueur = n_(12.5)
     pistes = {}
-    for version in ("partout", "actifs", "murmure", "ultimes", "rares", "repos"):
+    for version in seulement or ("partout", "actifs", "murmure", "ultimes", "rares", "repos"):
         p = np.zeros(longueur)
         for x, t in elements + choix(version):
             poser(p, x, t)
@@ -637,6 +640,25 @@ def extrait():
         p = p * gain
         sons[f"extrait_{nom}"] = np.where(np.abs(p) > 0.75, np.sign(p) * (0.75 + 0.14 * np.tanh((np.abs(p) - 0.75) / 0.14)), p)
         print(f"{nom:8} {len(choix(nom)):2} sceaux", file=sys.stderr)
+    return sons
+
+
+NEFS = (("seche", 0.0, 2.4), ("legere", 0.5, 2.4), ("moyenne", 1.0, 2.4), ("ample", 1.7, 2.4), ("cathedrale", 2.4, 3.8))
+
+
+def nefs():
+    """Les memes sons a chaque dose de nef (et, pour la cathedrale, une nef plus grande) : le sceau de l'Harmonie, une
+    frappe d'actif, Insaisissable, un ultime, et le combat avec le sceau sur les actifs et les ultimes."""
+    global NEF, NEF_DOSE
+    sons = {}
+    for nom, dose, rt60 in NEFS:
+        NEF, NEF_DOSE = nef(rt60), dose
+        sons[f"nef_{nom}_harmonie"] = ogive(sceau("harmonie"), "passif", "harmonie") * 10 ** (ORGUE_GAIN / 20)
+        sons[f"nef_{nom}_actif"] = ogive(frappe("actif"), "actif")
+        sons[f"nef_{nom}_chasse"] = ogive(avant_apres()["insaisissable_apres"], "actif", "chasse")
+        sons[f"nef_{nom}_ultime"] = ogive(frappe("ultime"), "ultime")
+        sons[f"nef_{nom}_combat"] = extrait(seulement=("actifs",))["extrait_actifs"]
+    NEF, NEF_DOSE = nef(), 1.0
     return sons
 
 
@@ -660,7 +682,8 @@ def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     sons = {}
-    options = {"--tonalites": tonalites, "--grains": grains, "--extrait": extrait, "--signatures": signatures, "--orgue": orgues}
+    options = {"--tonalites": tonalites, "--grains": grains, "--extrait": extrait, "--signatures": signatures, "--orgue": orgues,
+               "--nefs": nefs}
     choisies = [f for o, f in options.items() if o in sys.argv]
     if choisies:
         sons = choisies[0]()
