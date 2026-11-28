@@ -7,9 +7,9 @@ Usage : python3 -I tools/bible_sonore.py <dossier>
                                                                  choeur, orgue, tambour ; les quatre voies et une melee)
         python3 -I tools/bible_sonore.py <dossier> --orgue       (l'orgue continu : la signature choisie, qui monte doucement
                                                                  et tient au lieu d'attaquer ; les quatre voies et une melee)
-        python3 -I tools/bible_sonore.py <dossier> --extrait     (un extrait de combat de 12 s en trois versions : le sceau
-                                                                 partout, seulement sur les actifs et l'ultime, murmure sur
-                                                                 les passifs)
+        python3 -I tools/bible_sonore.py <dossier> --extrait     (un extrait de combat de 12 s en six versions selon la
+                                                                 place du sceau : partout, actifs et ultimes, murmure sur
+                                                                 les passifs, ultimes seulement, passifs rares, repos)
         python3 -I tools/bible_sonore.py <dossier> --grains      (deux sceaux, la frappe d'un actif et d'un ultime, et une
                                                                  melee, avec cinq grains, du plus propre au plus brule)
         python3 -I tools/bible_sonore.py <dossier> --tonalites   (les quatre sceaux et une melee en la, do, re, mi, fa
@@ -296,8 +296,9 @@ def sceau(voie):
     return signature_orgue(voie)
 
 
-def frappe(rang):
-    """La meme frappe de la Voie de la Destruction, a trois tailles."""
+def frappe(rang, avec_sceau=True):
+    """La meme frappe de la Voie de la Destruction, a trois tailles (sans le sceau si avec_sceau est faux)."""
+    s = 1.0 if avec_sceau else 0.0
     if rang == "passif":
         return sceau("destruction")
     if rang == "actif":
@@ -305,7 +306,7 @@ def frappe(rang):
         poser(p, souffle(0.18, 600, 2400, False), 0, 0.6)
         poser(p, acier(0.7), 0.18, 0.7)
         poser(p, filtre(lire("earth", 2), "lowpass", 3000), 0.18, 0.6)
-        poser(p, sceau("destruction"), 0.18, 0.7 * 10 ** (ORGUE_GAIN / 20))
+        poser(p, sceau("destruction"), 0.18, s * 0.7 * 10 ** (ORGUE_GAIN / 20))
         return p
     p = piste(3.2)                               # ultime : une montee d'une seconde, puis l'impact
     poser(p, souffle(1.0, 200, 3000, False), 0, 0.6)
@@ -316,17 +317,18 @@ def frappe(rang):
     poser(p, grave(1.2, 70, 30), 1.0, 1.0)
     for r, g in ((1.0, 0.5), (1.5, 0.4), (2.0, 0.3)):
         poser(p, cloche(N2 * r, 2.0, 0.7), 1.0, g)
-    poser(p, sceau("destruction"), 1.0, 0.8 * 10 ** (ORGUE_GAIN / 20))
+    poser(p, sceau("destruction"), 1.0, s * 0.8 * 10 ** (ORGUE_GAIN / 20))
     return p
 
 
-def avant_apres():
+def avant_apres(avec_sceau=True):
+    s = 1.0 if avec_sceau else 0.0
     a = {}
     a["insaisissable_avant"] = lire("whoosh", 1)
     p = piste(0.8)                                # Yuki (Chasse) : un dash bref, la lame fine, elle disparait
     poser(p, souffle(0.22, 900, 4000), 0, 0.8)
     poser(p, vitesse(lire("slash", 1), 1.3), 0.04, 0.4)
-    poser(p, sceau("chasse"), 0.02, 0.7 * 10 ** (ORGUE_GAIN / 20))
+    poser(p, sceau("chasse"), 0.02, s * 0.7 * 10 ** (ORGUE_GAIN / 20))
     disparait = lumiere(N4, 0.5)[::-1]
     poser(p, disparait, 0.15, 0.3)
     a["insaisissable_apres"] = p
@@ -334,7 +336,7 @@ def avant_apres():
     p = piste(3.3)                                # Sage (Harmonie) : une lumiere qui monte, l'accord qui s'ouvre
     poser(p, lumiere(N3, 0.6, montee=True), 0, 0.5)
     poser(p, souffle(0.6, 300, 1500, False), 0, 0.25)
-    poser(p, sceau("harmonie"), 0.55, 0.9 * 10 ** (ORGUE_GAIN / 20))
+    poser(p, sceau("harmonie"), 0.55, s * 0.9 * 10 ** (ORGUE_GAIN / 20))
     poser(p, lire("heal", 2), 0.6, 0.25)
     a["sage_soin_apres"] = p
     return a
@@ -557,53 +559,80 @@ def sceau_murmure(voie):
     return ogive(x, "passif", voie) * 10 ** ((ORGUE_GAIN - 8) / 20)
 
 
+REPOS = 4.0               # version « repos » : un meme combattant ne refait pas sonner le sceau d'un passif avant 4 s
+
+
 def extrait():
-    """Douze secondes de combat, en trois versions qui ne different que par le sceau des passifs : deux combattants
-    echangent des coups ; un passif de vol de vie (Harmonie) se declenche a chaque coup du premier, un passif de la
-    Chasse deux fois ; trois actifs (Chasse, Destruction, Harmonie) ; un ultime de la Destruction."""
+    """Douze secondes de combat, en six versions qui ne different que par la place du sceau. Trois combattants : A
+    (Harmonie) frappe, son vol de vie se declenche a chacun de ses coups, il lance le Soin ; B (Chasse) frappe, lance
+    Insaisissable, et son passif Souffrante se declenche deux fois ; C (Destruction) lance une frappe puis un ultime.
+    Versions : partout ; actifs et ultimes ; murmure sur les passifs ; ultimes seulement ; actifs, ultimes et passifs
+    rares (pas le vol de vie) ; partout avec un temps de repos (un combattant ne refait pas sonner le sceau d'un passif
+    moins de REPOS s apres son dernier sceau ; les actifs et l'ultime passent toujours)."""
     coups = [0.3 + 0.55 * i + (0.06 if i % 3 == 1 else 0) for i in range(21)]
-    elements = []                                  # (son, instant) communs aux trois versions
+    elements = []                                  # (son, instant) communs a toutes les versions
     for i, t in enumerate(coups):
         c = piste(0.5)
         poser(c, vitesse(lire("slash", 1 + i % 3), 1.0 + 0.08 * (i % 4)), 0, 0.6)
         poser(c, acier(0.3, 1150 + 90 * (i % 3)), 0.02, 0.5)
         elements.append((ogive(c, "passif") * 10 ** (-3 / 20), t))
-    actifs = avant_apres()
+    actifs = avant_apres(avec_sceau=False)
     elements.append((ogive(actifs["insaisissable_apres"], "actif", "chasse"), 2.0))
-    elements.append((ogive(frappe("actif"), "actif"), 4.6))
+    elements.append((ogive(frappe("actif", avec_sceau=False), "actif"), 4.6))
     elements.append((ogive(actifs["sage_soin_apres"], "actif", "harmonie"), 6.6))
-    elements.append((ogive(frappe("ultime"), "ultime"), 9.0))
-    # Les passifs : le vol de vie a chaque coup du premier combattant, Souffrante (Chasse) deux fois.
-    passifs = []
-    for t in coups[::2]:
+    elements.append((ogive(frappe("ultime", avec_sceau=False), "ultime"), 9.0))
+    # Les evenements qui peuvent porter un sceau : (instant du sceau, combattant, voie, genre).
+    evenements = [(2.02, "B", "chasse", "actif"), (4.78, "C", "destruction", "actif"), (7.15, "A", "harmonie", "actif"),
+                  (10.0, "C", "destruction", "ultime")]
+    for t in coups[::2]:                           # le vol de vie de A, a chacun de ses coups
         v = piste(0.4)
         poser(v, lumiere(N3, 0.3)[::-1], 0, 0.6)
         poser(v, souffle(0.16, 1500, 600), 0.1, 0.4)
-        passifs.append((ogive(v, "passif", "harmonie"), t + 0.05, "harmonie"))
-    for t in (3.1, 8.3):
+        elements.append((ogive(v, "passif", "harmonie"), t + 0.05))
+        evenements.append((t + 0.05, "A", "harmonie", "frequent"))
+    for t in (3.1, 8.3):                           # Souffrante, le passif de B
         s = piste(0.5)
         poser(s, grave(0.35, 70, 40), 0, 0.8)
         poser(s, souffle(0.2, 600, 1800), 0, 0.4)
-        passifs.append((ogive(s, "passif", "chasse"), t, "chasse"))
-    sceaux = {v: ogive(sceau(v), "passif", v) * 10 ** (ORGUE_GAIN / 20) for v in ("harmonie", "chasse")}
-    murmures = {v: sceau_murmure(v) for v in ("harmonie", "chasse")}
-    versions = {"partout": sceaux, "actifs": None, "murmure": murmures}
+        elements.append((ogive(s, "passif", "chasse"), t))
+        evenements.append((t, "B", "chasse", "rare"))
+    evenements.sort()
+    plein = {v: ogive(sceau(v), "passif", v) * 10 ** (ORGUE_GAIN / 20) for v in VOIES}
+    murmure = {v: sceau_murmure(v) for v in ("harmonie", "chasse")}
+
+    def choix(version):
+        """Les sceaux joues dans une version : [(son, instant)]."""
+        joues, dernier = [], {}
+        for t, qui, voie, genre in evenements:
+            passif = genre in ("frequent", "rare")
+            son = plein[voie]
+            if version == "actifs" and passif:
+                continue
+            if version == "murmure" and passif:
+                son = murmure[voie]
+            if version == "ultimes" and genre != "ultime":
+                continue
+            if version == "rares" and genre == "frequent":
+                continue
+            if version == "repos" and passif and t - dernier.get(qui, -99) < REPOS:
+                continue
+            joues.append((son, t))
+            dernier[qui] = t
+        return joues
+
     longueur = n_(12.5)
     pistes = {}
-    for nom, sc in versions.items():
+    for version in ("partout", "actifs", "murmure", "ultimes", "rares", "repos"):
         p = np.zeros(longueur)
-        for x, t in elements:
+        for x, t in elements + choix(version):
             poser(p, x, t)
-        for x, t, voie in passifs:
-            poser(p, x, t)
-            if sc:
-                poser(p, sc[voie], t)
-        pistes[nom] = p
-    gain = 10 ** ((-12 - mesure(pistes["actifs"])) / 20)      # le meme gain pour les trois : on compare a volume egal
+        pistes[version] = p
+    gain = 10 ** ((-12 - mesure(pistes["actifs"])) / 20)      # le meme gain pour toutes : on compare a volume egal
     sons = {}
     for nom, p in pistes.items():
         p = p * gain
         sons[f"extrait_{nom}"] = np.where(np.abs(p) > 0.75, np.sign(p) * (0.75 + 0.14 * np.tanh((np.abs(p) - 0.75) / 0.14)), p)
+        print(f"{nom:8} {len(choix(nom)):2} sceaux", file=sys.stderr)
     return sons
 
 
