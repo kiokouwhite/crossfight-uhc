@@ -202,7 +202,7 @@ def nef(rt60=2.4):
 
 
 NEF = nef()
-NEF_DOSE = 1.0            # la dose de nef de toute la chaine (1 : la dose de RANGS et ESPACE telle quelle)
+NEF_DOSE = 0.5            # la dose de nef de toute la chaine, choisie : legere (1 : la dose de RANGS et ESPACE telle quelle)
 
 
 def mesure(x):
@@ -658,7 +658,7 @@ def nefs():
         sons[f"nef_{nom}_chasse"] = ogive(avant_apres()["insaisissable_apres"], "actif", "chasse")
         sons[f"nef_{nom}_ultime"] = ogive(frappe("ultime"), "ultime")
         sons[f"nef_{nom}_combat"] = extrait(seulement=("actifs",))["extrait_actifs"]
-    NEF, NEF_DOSE = nef(), 1.0
+    NEF, NEF_DOSE = nef(), 0.5
     return sons
 
 
