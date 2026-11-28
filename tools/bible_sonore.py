@@ -3,6 +3,8 @@
 palette des matieres, la hierarchie (passif, actif, ultime) et deux capacites refaites (avant, apres).
 
 Usage : python3 -I tools/bible_sonore.py <dossier>
+        python3 -I tools/bible_sonore.py <dossier> --tonalites   (les quatre sceaux et une melee en la, do, re, mi, fa
+                                                                 et sol, et une melee desaccordee ; ajoutes a sons.json)
 
 Ecrit dans <dossier> un .wav et un .mp3 par son, et sons.json (nom, duree, crete de 72 tranches pour dessiner l'onde).
 Tout est fait de sons synthetises et des bruitages libres du pack (resourcepack/.../sounds/sfx, CC0).
@@ -322,6 +324,50 @@ def ecrire_wav(x, chemin):
                     "-i", "-", str(chemin)], input=pcm, check=True)
 
 
+TONALITES = (("la", -5), ("do", -2), ("re", 0), ("mi", 2), ("fa", 3), ("sol", 5))   # demi-tons depuis re
+BASE = (RE2, RE3, RE4, RE5)
+VOIES = ("destruction", "chasse", "harmonie", "nihilite")
+
+
+def accorder(demi):
+    """Transpose toute la palette (cloches, accords, lumiere, sceau) de demi demi-tons depuis re."""
+    global RE2, RE3, RE4, RE5
+    RE2, RE3, RE4, RE5 = (f * 2 ** (demi / 12) for f in BASE)
+
+
+def melee(demis=None):
+    """Plusieurs capacites a la fois : un ultime, puis les quatre sceaux qui partent pendant son impact. demis : la
+    transposition de chacun (sinon tous dans la tonalite en cours)."""
+    demis = demis or {}
+    elements = []
+    base = [f / BASE[0] for f in (RE2,)][0]
+    demi0 = 12 * np.log2(base)
+    accorder(demi0 + demis.get("ultime", 0))
+    elements.append((ogive(frappe("ultime"), "ultime"), 0.0))
+    for k, voie in enumerate(VOIES):
+        accorder(demi0 + demis.get(voie, 0))
+        elements.append((ogive(sceau(voie), "passif", voie), 1.0 + 0.18 * k))
+    accorder(demi0)
+    p = np.zeros(max(n_(t) + len(x) for x, t in elements))
+    for x, t in elements:
+        poser(p, x, t)
+    p *= 10 ** ((-12 - mesure(p)) / 20)
+    return np.where(np.abs(p) > 0.75, np.sign(p) * (0.75 + 0.14 * np.tanh((np.abs(p) - 0.75) / 0.14)), p)
+
+
+def tonalites():
+    """Les quatre sceaux et une melee dans chaque tonalite, et une melee ou chacun joue dans une tonalite differente."""
+    sons = {}
+    for nom, demi in TONALITES:
+        accorder(demi)
+        for voie in VOIES:
+            sons[f"ton_{nom}_{voie}"] = ogive(sceau(voie), "passif", voie)
+        sons[f"ton_{nom}_melee"] = melee()
+    accorder(0)
+    sons["ton_desaccord_melee"] = melee({"destruction": 1, "chasse": 6, "harmonie": -3, "nihilite": 8})
+    return sons
+
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__)
@@ -329,6 +375,10 @@ def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     sons = {}
+    if "--tonalites" in sys.argv:
+        sons = tonalites()
+        infos = json.loads((out / "sons.json").read_text(encoding="utf-8")) if (out / "sons.json").exists() else {}
+        return ecrire(out, sons, infos)
     for voie in ("destruction", "chasse", "harmonie", "nihilite"):
         sons[f"sceau_{voie}"] = ogive(sceau(voie), "passif", voie)
     for nom, x in matieres().items():
@@ -341,7 +391,11 @@ def main():
             sons[nom] = x * min(10 ** ((-15 - mesure(x)) / 20), 0.89 / (np.abs(x).max() + 1e-9))
         else:
             sons[nom] = ogive(x, "actif", voies[nom.rsplit("_", 1)[0]])
-    infos = {}
+    return ecrire(out, sons, {})
+
+
+def ecrire(out, sons, infos):
+    """Ecrit chaque son en .wav et .mp3, et ajoute ses informations a sons.json."""
     for nom, x in sons.items():
         ecrire_wav(x, out / f"{nom}.wav")
         subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(out / f"{nom}.wav"),
