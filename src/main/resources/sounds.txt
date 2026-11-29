@@ -1449,6 +1449,8 @@ skin.mikasa
 skin.mikasa_gris
 skin.neon
 skin.neon_gris
+skin.netsu
+skin.netsu_gris
 skin.omori
 skin.omori_gris
 skin.omori_negatif
