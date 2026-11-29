@@ -173,6 +173,8 @@ def models(base: Path):
     # La lootbox en 3D (tools/build_lootbox.py) : "model.lootbox".
     if (folder / "lootbox_parachute.json").exists():
         out.add("model.lootbox")
+    # Les ailes d'ange de Yuki (tools/ailes_yuki.py) : "model.yuki_aile", "model.yuki_aile_sang".
+    out |= {"model." + name for name in ("yuki_aile", "yuki_aile_sang") if (folder / f"{name}.json").exists()}
     # Les armes retouchees : un modele par arme, plus ses etats (un arc bande : "<nom>_tire_<n>"), qui ne comptent pas.
     if (folder / "arme").is_dir():
         out |= {"model." + f.stem for f in (folder / "arme").glob("*.json") if "_tire_" not in f.stem}

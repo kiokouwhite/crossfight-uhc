@@ -70,6 +70,21 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                 "<gold>Burst : Monstre, explosion de 50 blocs, -9 coeurs definitifs");
     }
 
+    /** Yuki porte ses ailes d'ange (util/AngelWings) tant qu'elle est en jeu, vivante. */
+    static boolean wearsWings(Player p) {
+        CfPlayer cf = Solo.plugin().players().get(p);
+        return cf != null && cf.character() != null && "yuki".equals(cf.character().id()) && cf.isAlive() && !cf.isWaitingRespawn();
+    }
+
+    /** Monstre (son Burst) a eu lieu : la vie max a perdu son modificateur definitif "yuki_burst". */
+    static boolean monstre(Player p) {
+        AttributeInstance mh = p.getAttribute(Attribute.MAX_HEALTH);
+        if (mh == null) return false;
+        NamespacedKey k = new NamespacedKey("crossfight", "yuki_burst");
+        for (AttributeModifier m : mh.getModifiers()) if (m.getKey().equals(k)) return true;
+        return false;
+    }
+
     /** Modificateur de vie max (temporaire ou definitif), negatif. */
     static void maxHealthDelta(Player p, double delta, String key) {
         AttributeInstance mh = p.getAttribute(Attribute.MAX_HEALTH);
@@ -241,6 +256,9 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
     static final class Souffrante extends PassiveAbility {
         Souffrante() { super("yuki_souffrante", "Souffrante", "Selon sa vie : moins de 7.5 coeurs, Vitesse ; moins de 5, Vitesse et Force ; moins de 3, Vitesse, Force et Resistance.", Material.SNOWBALL); }
         @Override public void tick(Player p, CfPlayer cf, AbilityState st) {
+            // Ses ailes, dans son dos tant qu'elle est en jeu (rouges jusqu'a la racine apres Monstre).
+            com.kiokouwhite.crossfight.util.AngelWings wings = com.kiokouwhite.crossfight.util.AngelWings.ensure(p, Yuki::wearsWings);
+            if (wings != null) wings.blood(monstre(p));
             double hp = p.getHealth();
             active(p, hp < 15);
             Boosts.Boost b = hp < 6 ? new Boosts.Boost(1, 1, 1, 0) : hp < 10 ? new Boosts.Boost(1, 1, 0, 0) : hp < 15 ? new Boosts.Boost(0, 1, 0, 0) : null;
@@ -252,7 +270,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
             double hp = p.getHealth();
             return "<white>Souffrante <gray>[" + (hp < 6 ? "V+F+R" : hp < 10 ? "V+F" : hp < 15 ? "V" : "-") + "]";
         }
-        @Override public void onUnequip(Player p, CfPlayer cf) { Boosts.remove(p, "yuki_souffrante"); Boosts.remove(p, "yuki_snow"); }
+        @Override public void onUnequip(Player p, CfPlayer cf) { Boosts.remove(p, "yuki_souffrante"); Boosts.remove(p, "yuki_snow"); com.kiokouwhite.crossfight.util.AngelWings.remove(p); }
     }
 
     /** Passif : le coup fatal la laisse a un demi-coeur pendant 15 secondes, sans regeneration (une fois toutes les 5 minutes). */
@@ -317,8 +335,16 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
             p.getWorld().playSound(p.getLocation(), Sound.BLOCK_SNOW_STEP, 1f, 1.4f);
         }
         static void vanish(Player p, AbilityState st, boolean on) {
-            if (on) { Stealth.hideFromAll(p, "yuki", o -> Effects.isEnemy(p, o)); Stealth.hideArmor(p); st.set("invisible", true); }
-            else if (st.get("invisible", false)) { Stealth.reveal(p, "yuki"); st.set("invisible", false); }
+            com.kiokouwhite.crossfight.util.AngelWings wings = com.kiokouwhite.crossfight.util.AngelWings.of(p);
+            if (on) {
+                Stealth.hideFromAll(p, "yuki", o -> Effects.isEnemy(p, o)); Stealth.hideArmor(p); st.set("invisible", true);
+                // Elle replie ses ailes sur elle ; les ennemis ne les voient pas plus qu'elle.
+                if (wings != null) wings.fold(true, o -> Effects.isEnemy(p, o));
+            }
+            else if (st.get("invisible", false)) {
+                Stealth.reveal(p, "yuki"); st.set("invisible", false);
+                if (wings != null) wings.fold(false, o -> false);
+            }
         }
         @Override public void onDealDamage(Player attacker, LivingEntity victim, EntityDamageByEntityEvent e, AbilityState st) { vanish(attacker, st, false); }
         @Override public void tick(Player p, CfPlayer cf, AbilityState st) { if (st.get("invisible", false) && System.currentTimeMillis() > st.get("until", 0L)) vanish(p, st, false); }
@@ -352,6 +378,8 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
             for (LivingEntity e : Effects.enemiesWithin(p, 100)) if (!(e instanceof Player)) { Effects.give(e, PotionEffectType.DARKNESS, 0, 400); Effects.give(e, PotionEffectType.SLOWNESS, 1, 400); }
             maxHealthDelta(p, -15, "yuki_ult");
             showFor(p, 400);
+            com.kiokouwhite.crossfight.util.AngelWings wings = com.kiokouwhite.crossfight.util.AngelWings.of(p);
+            if (wings != null) wings.spread(400);
             Bukkit.getScheduler().runTaskLater(Solo.plugin(), () -> maxHealthDelta(p, 15, "yuki_ult"), 400L);
             World w = p.getWorld();
             w.spawnParticle(Particle.SNOWFLAKE, p.getLocation().add(0, 1, 0), 150, 3, 2, 3, 0.1);
@@ -365,6 +393,8 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
     @Override public String burstDescription() { return "Yuki perd definitivement 7 coeurs : enorme explosion sur 50 blocs, les ennemis a 10 blocs perdent definitivement 9 coeurs."; }
     @Override public boolean burst(Player p, CfPlayer cf, AbilityState st) {
         maxHealthDelta(p, -14, "yuki_burst");
+        com.kiokouwhite.crossfight.util.AngelWings wings = com.kiokouwhite.crossfight.util.AngelWings.of(p);
+        if (wings != null) wings.blood(true);
         World w = p.getWorld();
         Location c = p.getLocation();
         new BukkitRunnable() {

@@ -167,6 +167,7 @@ public final class CrossfightPlugin extends JavaPlugin {
         com.kiokouwhite.crossfight.util.PackHost.stop();
         if (rhythm != null) rhythm.reset();
         com.kiokouwhite.crossfight.util.Puppet.removeAll();
+        com.kiokouwhite.crossfight.util.AngelWings.removeAll();
         com.kiokouwhite.crossfight.util.ClientSlots.unrelayAll();
         com.kiokouwhite.crossfight.game.DemoAdversaire.removeAll();
         // Les lootbox : leurs barrieres invisibles ne doivent pas survivre a leur coffre.

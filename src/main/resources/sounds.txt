@@ -1220,6 +1220,8 @@ influence.yuki_ult.e.s
 model.epee_createur
 model.falchion
 model.lootbox
+model.yuki_aile
+model.yuki_aile_sang
 model.yumi_fujin
 music.forge_aegleseeker
 music.forge_anemone
