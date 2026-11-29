@@ -521,9 +521,14 @@ public final class Byleth extends Character implements Listener {
 
         @Override
         public boolean castOn(org.bukkit.entity.LivingEntity caster, Player target, AbilityState st) {
+            // Un mannequin adverse : personne ne joue le son de la capacite pour lui, il le joue ici.
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(caster.getLocation(), "ability.byleth_epine");
             perform(caster, Effects.towards(caster, target), Effects.enemiesOf(caster, target));
             return true;
         }
+
+        /** Le son refait (tools/atelier_sonore.py --byleth) suit deja tout le coup : les sons de Minecraft se taisent. */
+        private static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.byleth_tutorat_lecon"); }
 
         static void perform(org.bukkit.entity.LivingEntity caster, Vector fwd, java.util.function.Predicate<org.bukkit.entity.LivingEntity> isTarget) {
             final double baseAngle = Math.atan2(fwd.getZ(), fwd.getX());
@@ -533,8 +538,11 @@ public final class Byleth extends Character implements Listener {
             final World w = caster.getWorld();
 
             Effects.root(caster, TOTAL + 5);
-            w.playSound(caster.getLocation(), Sound.ENTITY_EVOKER_PREPARE_ATTACK, 0.8f, 1.4f);
-            w.playSound(caster.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 1.8f);
+            final boolean vanilla = !reworked();
+            if (vanilla) {
+                w.playSound(caster.getLocation(), Sound.ENTITY_EVOKER_PREPARE_ATTACK, 0.8f, 1.4f);
+                w.playSound(caster.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 1.8f);
+            }
             BoneWhip whip = new BoneWhip(true);
             // Le modele de Byleth suit le coup : epee basse devant elle, bras arme a gauche, grand balayage
             // jusqu'a sa droite. Il garde la direction du coup, meme si le joueur tourne la tete.
@@ -581,8 +589,10 @@ public final class Byleth extends Character implements Listener {
                     if (tick == WINDUP_END - 1) {
                         // Ruee en avant d'environ deux blocs.
                         caster.setVelocity(fwd.clone().multiply(0.85).setY(0.12));
-                        w.playSound(caster.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.5f);
-                        w.playSound(caster.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 1f, 0.6f);
+                        if (vanilla) {
+                            w.playSound(caster.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.5f);
+                            w.playSound(caster.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 1f, 0.6f);
+                        }
                         w.spawnParticle(Particle.FLASH, caster.getEyeLocation().add(fwd), 1, 0, 0, 0, 0, org.bukkit.Color.fromRGB(255, 200, 220));
                     }
                 }
@@ -611,7 +621,7 @@ public final class Byleth extends Character implements Listener {
                     Location tip = BoneWhip.pointAt(origin, dir, WHIP_LENGTH);
                     w.spawnParticle(Particle.SWEEP_ATTACK, tip, 1);
                     w.spawnParticle(Particle.DUST_COLOR_TRANSITION, tip, 3, 0.2, 0.2, 0.2, 0, FLASH);
-                    if ((tick - WINDUP_END) % 3 == 0) w.playSound(tip, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.7f, 0.7f);
+                    if (vanilla && (tick - WINDUP_END) % 3 == 0) w.playSound(tip, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.7f, 0.7f);
                 }
 
                 /** Explosion rose-rouge au coeur de la zone : degats et projection. */
@@ -623,9 +633,11 @@ public final class Byleth extends Character implements Listener {
                     w.spawnParticle(Particle.DUST_COLOR_TRANSITION, c, 120, 2.2, 1.0, 2.2, 0, FLASH);
                     w.spawnParticle(Particle.DUST, c, 60, 2.5, 1.2, 2.5, 0, MIST);
                     w.spawnParticle(Particle.CRIT, c, 50, 2.0, 1.0, 2.0, 0.3);
-                    w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.8f);
-                    w.playSound(c, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.6f);
-                    w.playSound(c, Sound.ITEM_TRIDENT_THUNDER, 0.6f, 1.6f);
+                    if (vanilla) {
+                        w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.8f);
+                        w.playSound(c, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.6f);
+                        w.playSound(c, Sound.ITEM_TRIDENT_THUNDER, 0.6f, 1.6f);
+                    }
                     for (org.bukkit.entity.LivingEntity enemy : Effects.within(center, 2.5, isTarget)) {
                         if (enemy == caster || hit.contains(enemy.getUniqueId())) continue;
                         hit.add(enemy.getUniqueId());

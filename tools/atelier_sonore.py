@@ -766,9 +766,46 @@ def tutorat_ferme(variante):
     return p
 
 
+EPINE = {
+    "chaines": f"{S23}/InspectorJ - Essentials 04 Chains/CHAINMvmt_InsJ_Chains_Metal_Movement_Distant_Moderate_02-01.flac",
+    "etincelles": f"{S24}/BluezoneCorp - High Voltage/Bluezone_BC0299_electricity_texture_sizzling_crackling_006.flac",
+    "cliquetis": f"{S26}/344 Audio - Elemental Palette Designed Vol. 1/METLMisc_Metal, Slow Whoosh, Rattle, Pass By x4 01_344 Audio_Elemental Palette Designed Vol 1.flac",
+    "ruee": f"{S26}/David Dumais Audio - Melee Weapons Sound Effects Pack 2/METLFric_SWING SCRAPE Swift Melee Weapon Swing With A Long Blade 14_DDUMAIS_MWP2.flac",
+    "fouette": f"{S19}/Airborne Sound - Power Accents/Whoosh,Sound Design,Whip By,Airy,Thick,Release to Choppy,Very Slow.flac",
+    "claque": f"{S26}/David Dumais Audio - Melee Weapons Sound Effects Pack 2/WEAPWhip_WHIP Snap Crack 05_DDUMAIS_MWP2.flac",
+    "explosion": f"{S20}/David Dumais Audio - Magic Sound FX Pack 1/Magic_Explosion_Short19.flac",
+    "souffle": f"{S26}/Epic Stock Media - Anime Game/EXPLDsgn_Explosion Small Blast Enemy Death Crunchy Boom Cartoon Noisy Crash Impact Delay 03_ESM_AG.flac",
+    "boom_metal": f"{S24}/Jake Fielding - Haunted Metal Vol.1 - Cinematic Hits & Impacts/DSGNBoom_Cinematic Metallic Hit, Boom, Trailer, Sub_JF_Haunted Metal Vol 1_02.flac",
+    "decharge": f"{S18}/Gamemaster Audio - Magic and Spell Sounds/electric_surge_blast_04.flac",
+}
+
+
+def epine(variante):
+    """Le Dechainement d'Epine (actif, Harmonie), cale sur l'animation (Byleth.java : preparation 0 a 7 ticks, ruee a 7,
+    balayage 8 a 16, explosion a 17) : les segments de l'Epee du Createur qui se deploient et crepitent a la pointe, la
+    ruee (une lame qui racle l'air), le grand fouette au ras du sol et le claquement du fouet au bout de l'arc (0,8 s),
+    puis l'explosion rose-rouge (0,85 s), sur le sceau de l'Harmonie."""
+    p = piste(2.4)
+    poser(p, sceau("harmonie"), 0.05, SCEAU_ACTIF)
+    poser(p, fondu(montee(piece(EPINE["chaines"], 0.05 + 0.6 * variante, 0.6 + 0.6 * variante), 0.05), 0.5), 0.0, 0.45)   # les segments
+    poser(p, fondu(montee(filtre(piece(EPINE["etincelles"], 0.2, 0.75), "highpass", 2000), 0.1), 0.5), 0.0, 0.3)          # les etincelles
+    poser_crete(p, coupe(filtre(piece(EPINE["cliquetis"]), "lowpass", 7000), 0.1), 0.32, 0.3)
+    poser_crete(p, fondu(piece(EPINE["ruee"]), 0.6), 0.36, 0.6)                                                            # la ruee
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.3), 0.36, 0.25)
+    poser_crete(p, fondu(piece(EPINE["fouette"], 3.4, 4.9), 0.9), 0.62, 0.75)                                              # le grand fouette
+    poser_crete(p, fondu(piece(EPINE["cliquetis"]), 0.8), 0.6, 0.45)
+    poser_crete(p, fondu(piece(EPINE["claque"], 0.35, 1.47), 0.6), 0.8, 0.8)                                               # le claquement
+    poser_crete(p, fondu(vitesse(piece(EPINE["explosion"]), (1.0, 0.94)[variante]), 1.1), 0.86, 0.9)                      # l'explosion
+    poser_crete(p, fondu(piece(EPINE["souffle"]), 1.2), 0.87, 0.45)
+    poser_crete(p, fondu(piece(EPINE["boom_metal"], 0.5, 3.0), 1.6), 0.87, 0.6)
+    poser_crete(p, fondu(piece(EPINE["decharge"]), 1.2), 0.9, 0.35)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), 0.86, 0.5)
+    return p
+
+
 def byleth():
-    """Les sons de Byleth : le Tutorat refait (l'ouverture du livre, les pages, la lecon, le livre referme ; deux
-    variantes de chacun). L'Epee du Createur, le Dechainement d'Epine et l'ultime sont des exceptions (leurs bruitages
+    """Les sons de Byleth : le Tutorat refait (l'ouverture du livre, les pages, la lecon, le livre referme) et le
+    Dechainement d'Epine ; deux variantes de chacun. L'Epee du Createur et l'ultime sont des exceptions (leurs bruitages
     d'origine, au volume de leur rang)."""
     sons = {}
     for v in range(2):
@@ -777,11 +814,11 @@ def byleth():
         sons[f"byleth_tutorat_page_{n}"] = bible.ogive(tutorat_page(v), "interface", "harmonie")
         sons[f"byleth_tutorat_lecon_{n}"] = bible.ogive(tutorat_lecon(v), "actif", "harmonie")
         sons[f"byleth_tutorat_ferme_{n}"] = bible.ogive(tutorat_ferme(v), "passif", "harmonie")
+        sons[f"byleth_epine_{n}"] = bible.ogive(epine(v), "actif", "harmonie")
     return sons
 
 
-EXCEPTIONS_BYLETH = {"byleth_sword_1": "actif", "byleth_sword_2": "actif", "byleth_epine": "actif", "byleth_ult": "ultime",
-                     "byleth_ult_cri": "ultime"}
+EXCEPTIONS_BYLETH = {"byleth_sword_1": "actif", "byleth_sword_2": "actif", "byleth_ult": "ultime", "byleth_ult_cri": "ultime"}
 
 
 SIGNAL = {
