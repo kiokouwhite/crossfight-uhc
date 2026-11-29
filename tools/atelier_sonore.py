@@ -8,6 +8,7 @@ Usage : python3 -I tools/atelier_sonore.py <dossier> --sceaux
         versions : l'orgue seul, la nappe seule, l'orgue et la nappe, l'orgue et les cloches. Pour chacune : les quatre
         voies, une melee (un ultime et les quatre sceaux) et l'extrait de combat de la bible (le sceau sur les actifs et
         les ultimes). Plus la cadence entiere de l'orgue, en la, comme sceau possible d'un ultime.
+        Le sceau choisi : la nappe en la mineur (SCEAU_CHOISI), pour les actifs comme pour les ultimes.
 
 Ecrit dans <dossier> un .wav et un .mp3 par son, et les ajoute a sons.json (le meme format que bible_sonore.py, pour la
 page de la bible).
@@ -57,6 +58,7 @@ VERSIONS = {
     "orgue_nappe": (("orgue", 0.8), ("nappe", 0.6)),
     "orgue_cloches": (("orgue", 1.0), ("cloches", 0.35)),
 }
+SCEAU_CHOISI = "nappe"     # la matiere du sceau, choisie : la nappe en la mineur (les actifs comme les ultimes)
 _cache = {}
 
 
@@ -124,6 +126,12 @@ def sceau_enregistre(couches, voie):
     if voie == "chasse":
         p = filtre(p, "highpass", 300)
     return norm(p)
+
+
+def sceau(voie):
+    """Le sceau choisi d'une voie (la nappe en la mineur), avant la chaine commune ; il se joue ORGUE_GAIN dB sous les
+    autres sons, sur les actifs et les ultimes."""
+    return sceau_enregistre(VERSIONS[SCEAU_CHOISI], voie)
 
 
 def cadence():
