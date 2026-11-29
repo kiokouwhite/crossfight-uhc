@@ -1267,10 +1267,306 @@ def ruby():
     return sons
 
 
+WEISS = {
+    "givre": f"{S20}/David Dumais Audio - Ice & Frost Magic 1/Magic_Spells_CastLong_Frost03.flac",
+    "glace_sort": f"{S20}/David Dumais Audio - Ice & Frost Magic 1/Magic_Spells_CastShort_Ice_General24.flac",
+    "glace_impact": f"{S20}/David Dumais Audio - Ice & Frost Magic 1/Magic_Spells_Impact_Ice13.flac",
+    "glace_epaisse": f"{S17}/Mindful Audio - Elements - Ice/thick ice hits impacts debris bright 03.flac",     # coups a 0 et 1,6 s
+    "glace_glisse": f"{S19}/Soundopolis - Icy Snow 2 HD/Icicle_Sliding on Ice_Fienup_001_SIS2.flac",
+    "glace_eclats": f"{S19}/Soundopolis - Icy Snow 2 HD/Ice_Impact_Debris_Heavy_Single_Fienup_015_SIS2.flac",
+    "elec_sort": f"{S20}/David Dumais Audio - Electricity Magic 1/Magic_Spells_CastShort_Electricity_General08.flac",
+    "elec_impact": f"{S20}/David Dumais Audio - Electricity Magic 1/Magic_Spells_Impact_Electricity25.flac",
+    "elec_long": f"{S20}/David Dumais Audio - Electricity Magic 1/Magic_Spells_CastLong_Electricity11.flac",
+    "poussee": f"{S20}/David Dumais Audio - Spells Magic 1/Magic_Spells_CastShort_Push14.flac",
+    "creation": f"{S20}/David Dumais Audio - Spells Magic 1/Magic_Spells_Impact_Creation20.flac",
+    "sombre": f"{S20}/David Dumais Audio - Spells Magic 1/Magic_Spells_CastLong_Combo_Dark02.flac",
+    "transformation": f"{S20}/David Dumais Audio - Magic Sound FX Pack 1/Magic_Transformation03.flac",
+    "verre_ton": f"{S24}/Mechanical Wave - Glass/GLASTonl_Dark Tone Thrill_07_MWSFX_GL.flac",
+    "nappe": RUBY["harpe"].replace("Harp_Glissando_10b", "Synth_Pad_12"),                                      # la m7
+    "cotte": EPEE["cotte"],
+}
+DUSTS = ("rouge", "bleu", "jaune", "cyan", "blanc", "violet")     # l'ordre de Weiss.java
+
+
+def glyphe(p, t, g, variante, grave=False):
+    """Le signe des Schnee qui apparait a t : une creation magique, un anneau de verre en la (ou en mi), des eclats de
+    cristal ; grave : une poussee sourde dessous (les grands signes)."""
+    poser_crete(p, fondu(piece(WEISS["creation"]), 0.8), t + 0.02, 0.5 * g)
+    anneau = accorde(piece(MARTH["anneau"], depuis_crete=True), 1610.0, (1760.0, 1318.5)[variante])
+    poser(p, fondu(filtre(anneau, "highpass", 600), 1.2), t, 0.35 * g)
+    poser_crete(p, fondu(piece(TAKUMI["cristal"]), 0.9), t + 0.05, 0.4 * g)
+    if grave:
+        poser_crete(p, fondu(piece(WEISS["poussee"]), 0.9), t + 0.05, 0.45 * g)
+
+
+def weiss_glyphs(type_, variante):
+    """Glyphs, le signe commun aux six Dust (joue au lancer par le moteur) : le signe des Schnee qui apparait ; le type 2,
+    plus grand, a une poussee sourde dessous. Chaque Dust joue en plus son bruitage, cale sur son animation."""
+    p = piste(1.4)
+    glyphe(p, 0.0, 1.0, variante, grave=type_ == 2)
+    return p
+
+
+def myrtenaster(variante):
+    """Myrtenaster change de Dust : le barillet qui tourne d'un cran (deux declics) et le cristal qui tinte."""
+    p = piste(0.7)
+    poser_crete(p, coupe(vitesse(piece(EPEE["declic"]), (1.0, 1.1)[variante]), 0.05), 0.01, 0.7)
+    poser_crete(p, coupe(vitesse(piece(EPEE["verrou"]), (1.15, 1.25)[variante]), 0.05), 0.07, 0.5)
+    anneau = accorde(piece(MARTH["anneau"], depuis_crete=True), 1610.0, (3520.0, 2637.0)[variante])
+    poser(p, fondu(filtre(anneau, "highpass", 1500), 0.5), 0.08, 0.2)
+    return p
+
+
+def g1_rouge(variante):
+    """Glyphs 1, Dust rouge (Weiss.java fireSlash) : elle arme, et a 0,2 s le grand coup en diagonale dans le vide ; la
+    lame s'embrase (l'allumage, une torche qui fend l'air) et le feu reste sur elle."""
+    p = piste(1.8)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.6)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (1.0, 0.92)[variante]), 0.15), 0.2, 0.6)
+    poser_crete(p, fondu(piece(TAKUMI["allumage"]), 1.2), 0.21, 0.8)
+    poser_crete(p, fondu(piece(TAKUMI["torche"]), 0.8), 0.2, 0.6)
+    poser(p, fondu(montee(piece(TAKUMI["braises"], 0.5 + 1.0 * variante, 2.0 + 1.0 * variante), 0.2), 1.4), 0.3, 0.3)
+    return p
+
+
+def g1_bleu(variante):
+    """Glyphs 1, Dust bleue (iceBlade) : des eclats de glace convergent vers la lame (une glace a l'envers qui monte),
+    la main glisse sur la lame de 0,3 a 0,7 s (la glace qui crisse) et a 0,7 s la glace prend sur elle."""
+    p = piste(2.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.6)
+    poser_fin(p, montee(piece(WEISS["glace_sort"], 0.0, 0.9)[::-1], 0.1), 0.7, 0.5)
+    poser(p, fondu(montee(piece(WEISS["glace_glisse"], 0.0 + 0.2 * variante, 0.45 + 0.2 * variante), 0.05), 0.4), 0.3, 0.45)
+    poser_crete(p, fondu(piece(WEISS["glace_impact"]), 1.2), 0.72, 0.8)
+    poser_crete(p, fondu(piece(WEISS["glace_eclats"], 0.2, 1.0), 0.6), 0.74, 0.4)
+    return p
+
+
+def plante(p, t, variante):
+    """Weiss plante Myrtenaster dans le sol a t : l'acier dans la pierre, le poids."""
+    poser(p, piece(MARTH["acier_pierre"], depuis_crete=True), t, 0.8)
+    poser(p, filtre(piece(MARTH[("roche_a", "roche_b")[variante]], depuis_crete=True), "lowpass", 3500), t + 0.004, 0.4)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), t, 0.5)
+
+
+def g1_jaune(variante):
+    """Glyphs 1, Dust jaune (plantSword, speedZone) : l'epee plantee a 0,3 s, l'onde du signe qui part de la pointe en
+    crepitant, la zone de vitesse qui s'eveille (une electricite qui file)."""
+    p = piste(2.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.6)
+    plante(p, 0.3, variante)
+    poser_crete(p, fondu(piece(WEISS["elec_sort"]), 1.4), 0.34, 0.6)
+    poser(p, fondu(montee(filtre(piece(EPINE["etincelles"], 0.2 + 0.4 * variante, 1.4 + 0.4 * variante), "highpass", 2000), 0.05), 1.2), 0.32, 0.3)
+    poser(p, fondu(montee(piece(RUBY["sifflement"], 0.2, 1.3), 0.1), 1.0), 0.35, 0.3)
+    return p
+
+
+def g1_cyan(variante):
+    """Glyphs 1, Dust cyan (plantSword, barriere) : l'epee plantee a 0,3 s fait surgir d'un coup la barriere de verre
+    (le verre qui se forme, un ton de verre), le signe cyan dessus."""
+    p = piste(2.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.6)
+    plante(p, 0.3, variante)
+    poser_fin(p, fondu(piece(TAKUMI["verre_inverse"]), 1.5), 0.32, 0.4)
+    poser_crete(p, fondu(piece(WEISS["verre_ton"]), 1.6), 0.33, 0.6)
+    poser_crete(p, fondu(piece(TAKUMI["cristal"]), 1.0), 0.34, 0.5)
+    glyphe(p, 0.32, 0.6, variante)
+    return p
+
+
+def g1_blanc(variante):
+    """Glyphs 1, Dust blanche (tapBlade) : une pichenette sur la lame a 0,35 s, qui sonne et rebondit quatre fois
+    (0,35, 0,45, 0,55, 0,65 s), de plus en plus doucement, en la ; une lueur blanche reste."""
+    p = piste(1.8)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, coupe(piece(EPEE["declic"]), 0.04), 0.35, 0.6)
+    anneau = filtre(accorde(piece(MARTH["anneau"], depuis_crete=True), 1610.0, (1760.0, 1760.0)[variante]), "highpass", 600)
+    for k, g in enumerate((1.0, 0.7, 0.5, 0.35)):
+        poser(p, fondu(anneau, 1.2 - 0.2 * k), 0.35 + 0.1 * k, 0.5 * g)
+    poser(p, fondu(montee(lumiere_argent(1.0), 0.05), 1.0), 0.36, 0.06)
+    return p
+
+
+def g1_violet(variante):
+    """Glyphs 1, Dust violette (heavyBlade) : a 0,2 s la lame tombe vers le sol, lourde (une poussee grave, le poids,
+    un souffle sombre) ; de 0,45 a 1,05 s elle la remonte en tremblant (un grondement sombre qui tremble)."""
+    p = piste(1.8)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.6)
+    poser_crete(p, fondu(vitesse(piece(WEISS["poussee"]), (0.85, 0.8)[variante]), 1.0), 0.2, 0.8)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), 0.2, 0.6)
+    tremble = tourne(filtre(piece(WEISS["sombre"], 0.8, 1.6), "lowpass", 3000), f=11.0, fond=0.3)
+    poser(p, fondu(montee(tremble, 0.15), 0.7), 0.45, 0.45)
+    return p
+
+
+def glace_prison(variante):
+    """La cage de glace (Dust bleue, le coup suivant ; joue la ou est l'ennemi) : la glace epaisse qui se referme, des
+    eclats, le givre."""
+    p = piste(1.4)
+    poser(p, fondu(piece(WEISS["glace_epaisse"], 0.0 + 1.6 * variante, 0.5 + 1.6 * variante), 0.45), 0.02, 0.8)
+    poser_crete(p, fondu(piece(WEISS["glace_impact"]), 1.0), 0.04, 0.6)
+    poser_crete(p, fondu(piece(WEISS["glace_eclats"], 0.2, 1.0), 0.6), 0.08, 0.4)
+    return p
+
+
+def recul(variante):
+    """Le coup suivant de la Dust blanche (Recul III ; joue la ou est l'ennemi) : un souffle qui projette, l'anneau."""
+    p = piste(1.2)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"], 0.0, 0.9), 0.8), 0.03, 0.8)
+    anneau = filtre(accorde(piece(MARTH["anneau"], depuis_crete=True), 1610.0, 1760.0), "highpass", 600)
+    poser(p, fondu(anneau, 0.9), 0.02, 0.3)
+    return p
+
+
+def lenteur(variante):
+    """Le coup suivant de la Dust violette (Lenteur II ; joue la ou est l'ennemi) : un poids sombre qui descend."""
+    p = piste(1.2)
+    poser(p, fondu(glisse(piece(WEISS["sombre"], 0.1, 1.2), 1.0, 0.6), 0.9), 0.0, 0.6)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.6), 0.03, 0.5)
+    return p
+
+
+def g2_rouge(variante):
+    """Glyphs 2, Dust rouge (fireArrow) : le signe rouge devant elle, l'estoc a 0,25 s, et a 0,35 s la fleche de feu
+    qui sort du signe (l'allumage, une torche qui file)."""
+    p = piste(1.8)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.6)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), 1.25), 0.1), 0.25, 0.5)
+    poser_crete(p, fondu(piece(TAKUMI["allumage"]), 1.0), 0.36, 0.7)
+    poser_crete(p, fondu(vitesse(piece(TAKUMI["torche"]), (1.15, 1.25)[variante]), 0.8), 0.36, 0.7)
+    poser_crete(p, fondu(piece(TAKUMI["feu_volute"]), 1.0), 0.4, 0.35)
+    return p
+
+
+def feu_zone(variante):
+    """La fleche de feu tombe (Dust rouge, type 2 ; joue la ou elle tombe) : la zone de 5 x 5 s'embrase d'un coup."""
+    p = piste(1.8)
+    poser_crete(p, fondu(piece(TAKUMI["allumage"]), 1.2), 0.03, 0.8)
+    poser_crete(p, fondu(piece(TAKUMI["feu_grondant"]), 1.2), 0.05, 0.6)
+    poser(p, fondu(montee(piece(TAKUMI["braises"], 0.5 + 1.0 * variante, 2.3 + 1.0 * variante), 0.1), 1.6), 0.1, 0.45)
+    return p
+
+
+def g2_bleu(variante):
+    """Glyphs 2, Dust bleue (pirouetteRink) : elle tourne sur un pied de 0,15 a 0,95 s (une lame qui crisse sur la glace
+    en tournant), et la patinoire s'etend en anneaux toutes les 0,1 s de 0,15 a 0,65 s (la glace qui prend)."""
+    p = piste(2.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.6)
+    patin = tourne(piece(WEISS["glace_glisse"], 0.0, 1.0), f=2.5, fond=0.4)
+    poser(p, fondu(montee(patin, 0.05), 0.85), 0.15, 0.5)
+    for k in range(6):
+        eclat = piece(WEISS["glace_eclats"], 0.3, 0.7)
+        poser_crete(p, coupe(vitesse(eclat, 1.0 + 0.06 * k + 0.03 * variante), 0.12), 0.15 + 0.1 * k, 0.25 + 0.05 * k)
+    poser(p, fondu(montee(piece(WEISS["givre"], 0.1, 1.3), 0.1), 1.2), 0.15, 0.45)
+    return p
+
+
+def g2_jaune(variante):
+    """Glyphs 2, Dust jaune (kneelLightning) : un genou a terre, la charge monte sur le signe des 0,2 s, et a 0,5 s les
+    eclairs tombent sur les ennemis (le coup electrique, la decharge, le poids ; le tonnerre est celui de Minecraft)."""
+    p = piste(2.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.6)
+    poser_fin(p, montee(piece(WEISS["elec_long"], 0.2 + 0.5 * variante, 0.6 + 0.5 * variante), 0.1), 0.5, 0.45)
+    poser_crete(p, fondu(piece(WEISS["elec_impact"], 0.0, 1.2), 1.0), 0.5, 0.8)
+    poser_crete(p, fondu(piece(EPINE["decharge"]), 1.1), 0.5, 0.5)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), 0.5, 0.5)
+    return p
+
+
+def g2_cyan(variante):
+    """Glyphs 2, Dust cyan (glassCircle) : le cercle de verre se forme, puis cinq estocs (0,2 a 1,0 s) et une fleche qui
+    sort du verre 0,1 s apres chacun (le verre qui tinte, la fleche qui file)."""
+    p = piste(2.2)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.35)
+    poser_crete(p, fondu(piece(WEISS["verre_ton"]), 1.0), 0.04, 0.25)
+    poser_crete(p, fondu(piece(TAKUMI["cristal"]), 0.7), 0.05, 0.25)
+    anneau = filtre(accorde(piece(MARTH["anneau"], depuis_crete=True), 1610.0, 2637.0), "highpass", 1200)
+    for k in range(5):
+        t0 = 0.2 + 0.2 * k
+        poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), 1.3 + 0.04 * k), 0.06), t0, 0.5)
+        poser(p, coupe(fondu(anneau, 0.3), 0.12), t0 + 0.1, 0.45)
+        fleche = filtre(piece(TAKUMI["tir_arc"], 0.6, 1.0), "highpass", 800)
+        poser_crete(p, coupe(vitesse(fleche, 1.1 + 0.03 * k + 0.05 * variante), 0.1), t0 + 0.11, 0.6)
+    return p
+
+
+def g2_blanc(variante):
+    """Glyphs 2, Dust blanche (holdThen ; joue la ou est l'ennemi) : il est retenu sur le signe une seconde (un signe
+    clair qui bourdonne et monte), puis a 1,05 s il s'envole de 10 blocs (un grand souffle, un vent qui siffle)."""
+    p = piste(2.4)
+    glyphe(p, 0.0, 0.8, variante)
+    poser(p, fondu(montee(piece(TAKUMI["carillon"], 1.5, 2.6), 0.3), 1.0), 0.05, 0.3)
+    poser_fin(p, montee(piece(RUBY["souffle_air"], 0.0, 0.8)[::-1], 0.2), 1.05, 0.35)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"]), 1.2), 1.07, 0.9)
+    poser(p, fondu(montee(piece(RUBY["sifflement"], 0.2, 1.4), 0.05), 1.1), 1.08, 0.4)
+    return p
+
+
+def g2_violet(variante):
+    """Glyphs 2, Dust violette (holdThen, sink ; joue la ou est l'ennemi) : il est retenu sur le signe une seconde (un
+    signe sombre qui gronde et descend), puis a 1,05 s le sol s'ouvre sous lui (la pierre qui s'effondre, le poids)."""
+    p = piste(2.6)
+    glyphe(p, 0.0, 0.6, variante, grave=True)
+    poser(p, fondu(montee(glisse(piece(WEISS["sombre"], 0.1, 1.3), 1.0, 0.75), 0.2), 1.0), 0.05, 0.45)
+    poser(p, fondu(montee(piece(RUBY["roche"], 0.1 + 0.5 * variante, 1.4 + 0.5 * variante), 0.01), 1.2), 1.05, 0.7)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 1.0), 1.06, 0.8)
+    poser_crete(p, coupe(piece(EPEE["pierres"], 0.0, 0.07), 0.05), 1.07, 0.5)
+    poser_crete(p, fondu(piece(EPINE["sub"]), 1.0), 1.07, 0.5)
+    return p
+
+
+def weiss_ult(variante):
+    """L'Invocation, le lancer (ultime, Destruction ; le menu du choix s'ouvre) : le grand signe d'invocation s'eveille
+    (le signe des Schnee, une transformation magique, une nappe en la mineur, le poids), sur le sceau de la Destruction."""
+    p = piste(3.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
+    glyphe(p, 0.0, 1.0, variante, grave=True)
+    poser_crete(p, fondu(piece(WEISS["transformation"]), 2.4), 0.5, 0.6)
+    poser(p, fondu(montee(piece(WEISS["nappe"], 7.0 + 2.0 * variante, 10.0 + 2.0 * variante), 0.5), 2.6), 0.1, 0.45)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 1.0), 0.04, 0.5)
+    return p
+
+
+def weiss_invoque(variante):
+    """L'Invocation, le rappel (ultime ; l'ennemi choisi revient dans son equipe) : le chevalier blanc surgit du signe
+    (une creation magique, le poids, l'armure qui claque, la lame qui sort)."""
+    p = piste(2.6)
+    glyphe(p, 0.0, 0.9, variante, grave=True)
+    poser_crete(p, fondu(piece(EPINE["boom_metal"], 0.5, 2.5), 1.8), 0.08, 0.6)
+    poser_crete(p, fondu(piece(WEISS["cotte"]), 0.6), 0.25, 0.6)
+    poser_crete(p, fondu(piece(EPEE["frappe_metal"], 0.3, 1.6), 1.0), 0.28, 0.5)
+    poser_crete(p, fondu(piece(EPEE["degaine"], 4.25, 5.6), 1.0), 0.5, 0.45)
+    return p
+
+
+def weiss():
+    """Les sons de Weiss Schnee, refaits selon la bible (voie de la Destruction) et cales sur ses animations : le signe
+    commun des Glyphs (type 1 et 2), un bruitage par Dust pour chaque type, les coups suivants (cage de glace, Recul,
+    Lenteur), la zone de feu, Myrtenaster qui change de Dust, et l'Invocation (le lancer, le rappel)."""
+    sons = {}
+    rangs = {"g1_rouge": g1_rouge, "g1_bleu": g1_bleu, "g1_jaune": g1_jaune, "g1_cyan": g1_cyan, "g1_blanc": g1_blanc,
+             "g1_violet": g1_violet, "g2_rouge": g2_rouge, "g2_bleu": g2_bleu, "g2_jaune": g2_jaune, "g2_cyan": g2_cyan,
+             "g2_blanc": g2_blanc, "g2_violet": g2_violet}
+    for v in range(2):
+        n = v + 1
+        sons[f"weiss_glyphs1_{n}"] = bible.ogive(weiss_glyphs(1, v), "interface", "destruction")
+        sons[f"weiss_glyphs2_{n}"] = bible.ogive(weiss_glyphs(2, v), "interface", "destruction")
+        sons[f"weiss_myrtenaster_{n}"] = bible.ogive(myrtenaster(v), "interface", "destruction")
+        for cle, recette in rangs.items():
+            sons[f"weiss_{cle}_{n}"] = bible.ogive(recette(v), "actif", "destruction")
+        sons[f"weiss_glace_prison_{n}"] = bible.ogive(glace_prison(v), "actif", "destruction")
+        sons[f"weiss_recul_{n}"] = bible.ogive(recul(v), "passif", "destruction")
+        sons[f"weiss_lenteur_{n}"] = bible.ogive(lenteur(v), "passif", "destruction")
+        sons[f"weiss_feu_zone_{n}"] = bible.ogive(feu_zone(v), "passif", "destruction")
+        sons[f"weiss_ult_{n}"] = bible.ogive(weiss_ult(v), "ultime", "destruction")
+        sons[f"weiss_ult_invoque_{n}"] = bible.ogive(weiss_invoque(v), "ultime", "destruction")
+    return sons
+
+
 EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN),
           "ultime": (lambda: signaux(), {}), "takumi": (lambda: takumi(), {}),
-          "byleth": (lambda: byleth(), EXCEPTIONS_BYLETH), "ruby": (lambda: ruby(), {})}
+          "byleth": (lambda: byleth(), EXCEPTIONS_BYLETH), "ruby": (lambda: ruby(), {}),
+          "weiss": (lambda: weiss(), {})}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""

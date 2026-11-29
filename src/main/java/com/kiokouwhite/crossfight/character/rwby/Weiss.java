@@ -111,6 +111,15 @@ public final class Weiss extends Character implements Listener {
 
     private static CrossfightPlugin plugin() { return CrossfightPlugin.get(); }
 
+    /**
+     * Les bruitages refaits de Weiss (tools/atelier_sonore.py --weiss) sont dans le pack : chaque Dust joue le sien, cale
+     * sur son animation, a la place des sons de Minecraft (le moteur joue en plus le signe commun des Glyphs).
+     */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.weiss_g1_rouge"); }
+
+    /** Le nom de chaque Dust dans les cles de sons ("weiss_g1_rouge"...), dans l'ordre des modes. */
+    static final String[] DUST_KEYS = {"rouge", "bleu", "jaune", "cyan", "blanc", "violet"};
+
     /** Myrtenaster, telle que Weiss la porte (pour le pantin), ou une epee de diamant a defaut. */
     static ItemStack sword(Player p) {
         for (ItemStack it : p.getInventory().getContents()) {
@@ -279,8 +288,10 @@ public final class Weiss extends Character implements Listener {
                         TempBlocks wall = new TempBlocks().unbreakable();
                         for (int i = -2; i <= 2; i++) for (int y = 0; y < 5; y++) wall.place(base.clone().add(side.clone().multiply(i)).add(0, y, 0).getBlock(), Material.CYAN_STAINED_GLASS);
                         wall.restoreAfter(200L);
-                        w.playSound(base, Sound.BLOCK_GLASS_PLACE, 1f, 0.8f);
-                        w.playSound(base, Sound.BLOCK_AMETHYST_BLOCK_BREAK, 1f, 1.4f);
+                        if (!reworked()) {
+                            w.playSound(base, Sound.BLOCK_GLASS_PLACE, 1f, 0.8f);
+                            w.playSound(base, Sound.BLOCK_AMETHYST_BLOCK_BREAK, 1f, 1.4f);
+                        }
                         for (int i = -2; i <= 2; i++) w.spawnParticle(Particle.DUST, base.clone().add(side.clone().multiply(i)).add(0.5, 2.5, 0.5), 12, 0.3, 1.4, 0.3, 0, new Particle.DustOptions(dustColor(3), 1.4f));
                         closeLater(wallGlyph(base, fwd), 196);
                     });
@@ -299,7 +310,8 @@ public final class Weiss extends Character implements Listener {
                 }
             }
             w.spawnParticle(Particle.DUST, p.getLocation().add(0, 1, 0), 30, 0.6, 0.6, 0.6, 0, new Particle.DustOptions(dustColor(d), 1.6f));
-            w.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1f);
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.weiss_g1_" + DUST_KEYS[d]);
+            else w.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1f);
             return true;
         }
 
@@ -311,8 +323,10 @@ public final class Weiss extends Character implements Listener {
                 if (t == 0 && pu != null) pu.pose("weiss_feu_arme", 3);
                 if (t == 4) {
                     if (pu != null) pu.pose("weiss_feu_tranche", 3);
-                    p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.9f);
-                    p.getWorld().playSound(p.getLocation(), Sound.ITEM_FIRECHARGE_USE, 1f, 1.1f);
+                    if (!reworked()) {
+                        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.9f);
+                        p.getWorld().playSound(p.getLocation(), Sound.ITEM_FIRECHARGE_USE, 1f, 1.1f);
+                    }
                 }
                 if (t >= 4 && t < 8) flameArc(p, (t - 4) / 4.0, (t - 3) / 4.0);
                 if (t == 8) aura(p, "feu", 0, () -> System.currentTimeMillis() < (long) st.get("fireUntil", 0L), (at, k) -> {
@@ -366,8 +380,10 @@ public final class Weiss extends Character implements Listener {
                     p.getWorld().spawnParticle(Particle.DUST, hand, 3, 0.06, 0.04, 0.06, 0, frost);
                 }
                 if (t == 14) {
-                    p.getWorld().playSound(l, Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 1.4f);
-                    p.getWorld().playSound(l, Sound.BLOCK_GLASS_PLACE, 0.8f, 1.6f);
+                    if (!reworked()) {
+                        p.getWorld().playSound(l, Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 1.4f);
+                        p.getWorld().playSound(l, Sound.BLOCK_GLASS_PLACE, 0.8f, 1.6f);
+                    }
                     aura(p, "glace", 1, () -> st.get("nextIce", false), (at, k) -> {
                         p.getWorld().spawnParticle(Particle.SNOWFLAKE, at, 1, 0.03, 0.03, 0.03, 0.002);
                         p.getWorld().spawnParticle(Particle.DUST, bladePoint(p, Math.random()), 1, 0.02, 0.02, 0.02, 0, frost);
@@ -387,8 +403,10 @@ public final class Weiss extends Character implements Listener {
                     Location point = l.clone().add(-Math.sin(yaw) * 0.55, 0.05, Math.cos(yaw) * 0.55);
                     Block ground = point.clone().subtract(0, 0.2, 0).getBlock();
                     if (ground.getType().isSolid()) p.getWorld().spawnParticle(Particle.BLOCK, point, 25, 0.25, 0.05, 0.25, 0, ground.getBlockData());
-                    p.getWorld().playSound(point, Sound.ITEM_TRIDENT_HIT_GROUND, 1f, 0.8f);
-                    p.getWorld().playSound(point, Sound.BLOCK_ANVIL_LAND, 0.35f, 1.7f);
+                    if (!reworked()) {
+                        p.getWorld().playSound(point, Sound.ITEM_TRIDENT_HIT_GROUND, 1f, 0.8f);
+                        p.getWorld().playSound(point, Sound.BLOCK_ANVIL_LAND, 0.35f, 1.7f);
+                    }
                     // L'onde du Glyph part de la pointe plantee.
                     for (int k = 0; k < 5; k++) {
                         final double r = 0.8 + k * 0.8;
@@ -449,10 +467,12 @@ public final class Weiss extends Character implements Listener {
                     if (pu != null) pu.pose(rebounds[k], 2);
                     float vol = 1f - k * 0.2f;
                     if (k == 0) {
-                        p.getWorld().playSound(l, Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1.9f);
-                        p.getWorld().playSound(l, Sound.BLOCK_ANVIL_LAND, 0.25f, 2f);
+                        if (!reworked()) {
+                            p.getWorld().playSound(l, Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1.9f);
+                            p.getWorld().playSound(l, Sound.BLOCK_ANVIL_LAND, 0.25f, 2f);
+                        }
                         p.getWorld().spawnParticle(Particle.END_ROD, blade, 10, 0.05, 0.25, 0.05, 0.04);
-                    } else if (k < 4) {
+                    } else if (k < 4 && !reworked()) {
                         p.getWorld().playSound(l, Sound.BLOCK_NOTE_BLOCK_CHIME, vol, 1.9f);
                     }
                     p.getWorld().spawnParticle(Particle.DUST, blade, 8, 0.06, 0.3, 0.06, 0, white);
@@ -475,8 +495,10 @@ public final class Weiss extends Character implements Listener {
                 Vector fwd = new Vector(-Math.sin(yaw), 0, Math.cos(yaw));
                 if (t == 4) {
                     if (pu != null) pu.pose("weiss_violet_bas", 3);
-                    p.getWorld().playSound(l, Sound.BLOCK_ANVIL_LAND, 0.5f, 0.6f);
-                    p.getWorld().playSound(l, Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, 0.8f, 1.2f);
+                    if (!reworked()) {
+                        p.getWorld().playSound(l, Sound.BLOCK_ANVIL_LAND, 0.5f, 0.6f);
+                        p.getWorld().playSound(l, Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, 0.8f, 1.2f);
+                    }
                 }
                 if (t >= 9 && t < 21 && (t - 9) % 2 == 0 && pu != null) pu.pose(rise[(t - 9) / 2], 2);
                 if (t == 21 && pu != null) pu.pose("weiss_violet_garde", 3);
@@ -508,13 +530,15 @@ public final class Weiss extends Character implements Listener {
                 st.remove("nextKnock");
                 Effects.knockbackFrom(victim, attacker.getLocation(), 8);
                 victim.getWorld().spawnParticle(Particle.DUST, victim.getLocation().add(0, 1, 0), 25, 0.4, 0.5, 0.4, 0, new Particle.DustOptions(Color.WHITE, 1.4f));
-                victim.getWorld().playSound(victim.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 0.8f, 1.6f);
+                if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(victim.getLocation().add(0, 1, 0), "ability.weiss_recul");
+                else victim.getWorld().playSound(victim.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 0.8f, 1.6f);
             }
             if (st.get("nextSlow", false)) {
                 st.remove("nextSlow");
                 Effects.give(victim, PotionEffectType.SLOWNESS, 1, 200);
                 victim.getWorld().spawnParticle(Particle.DUST, victim.getLocation().add(0, 1, 0), 25, 0.4, 0.5, 0.4, 0, new Particle.DustOptions(dustColor(5), 1.4f));
                 victim.getWorld().spawnParticle(Particle.WITCH, victim.getLocation().add(0, 1, 0), 10, 0.4, 0.5, 0.4, 0);
+                com.kiokouwhite.crossfight.util.Sounds.at(victim.getLocation().add(0, 1, 0), "ability.weiss_lenteur");
             }
         }
 
@@ -527,7 +551,8 @@ public final class Weiss extends Character implements Listener {
                 if (!shell || (dx == 0 && dz == 0 && (dy == 0 || dy == 1 || dy == 2))) continue;
                 cage.place(c.clone().add(dx, dy, dz).getBlock(), Material.PACKED_ICE);
             }
-            victim.getWorld().playSound(c, Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 0.8f);
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(c.clone().add(0.5, 1, 0.5), "ability.weiss_glace_prison");
+            else victim.getWorld().playSound(c, Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 0.8f);
             victim.getWorld().spawnParticle(Particle.SNOWFLAKE, c.clone().add(0.5, 1, 0.5), 40, 1, 1, 1, 0.02);
             Effects.say(victim, "<blue>Emprisonne dans la glace !");
         }
@@ -569,7 +594,7 @@ public final class Weiss extends Character implements Listener {
                     holdThen(p, t, 4, "weiss_epee_levee", () -> {
                         Effects.launchUp(t, 10);
                         t.getWorld().spawnParticle(Particle.CLOUD, t.getLocation(), 30, 0.5, 0.2, 0.5, 0.05);
-                        t.getWorld().playSound(t.getLocation(), Sound.ENTITY_WIND_CHARGE_WIND_BURST, 1f, 1f);
+                        if (!reworked()) t.getWorld().playSound(t.getLocation(), Sound.ENTITY_WIND_CHARGE_WIND_BURST, 1f, 1f);
                     });
                     Msg.actionBar(p, "<white>Glyphs : " + (t instanceof Player tp ? tp.getName() : "la cible") + " est retenu, puis s'envole");
                 }
@@ -581,7 +606,9 @@ public final class Weiss extends Character implements Listener {
                 }
             }
             w.spawnParticle(Particle.DUST, p.getLocation().add(0, 1, 0), 30, 0.6, 0.6, 0.6, 0, new Particle.DustOptions(dustColor(d), 1.6f));
-            w.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.7f);
+            // Blanche et violette : leur bruitage est joue sur la cible (holdThen).
+            if (reworked()) { if (d <= 3) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.weiss_g2_" + DUST_KEYS[d]); }
+            else w.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.7f);
             return true;
         }
 
@@ -593,20 +620,22 @@ public final class Weiss extends Character implements Listener {
             Glyph sign = Glyph.spawn(at, Glyph.CERCLE, dustColor(0), 1.5f, Glyph.UPRIGHT, new Vector3f());
             if (sign != null) sign.spin(-6f);
             closeLater(sign, 20);
-            p.getWorld().playSound(at, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1f, 1.4f);
+            if (!reworked()) p.getWorld().playSound(at, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1f, 1.4f);
             play(p, 18, (pu, t) -> {
                 if (t == 0 && pu != null) { pu.face(eye.getYaw()); pu.pose("weiss_estoc_arme", 3); }
                 if (t == 5) {
                     if (pu != null) pu.pose("weiss_estoc", 2);
-                    p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.8f, 1.6f);
+                    if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.8f, 1.6f);
                 }
                 if (t == 7) {
-                    Arrow a = Effects.shootInstantArrow(p, at, dir, 2.2, 1.0);
+                    Arrow a = Effects.shootInstantArrow(p, at, dir, 2.2, 1.0, !reworked());
                     a.getPersistentDataContainer().set(FIRE_ARROW, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+                    // La zone qui s'embrase a son bruitage : la fleche ne fait plus son bruit d'impact de Minecraft.
+                    if (reworked()) a.setHitSound(Sound.INTENTIONALLY_EMPTY);
                     a.setFireTicks(200);
                     p.getWorld().spawnParticle(Particle.FLAME, at, 25, 0.25, 0.25, 0.25, 0.06);
                     p.getWorld().spawnParticle(Particle.DUST, at, 20, 0.4, 0.4, 0.4, 0, new Particle.DustOptions(dustColor(0), 1.4f));
-                    p.getWorld().playSound(at, Sound.ITEM_FIRECHARGE_USE, 1f, 1f);
+                    if (!reworked()) p.getWorld().playSound(at, Sound.ITEM_FIRECHARGE_USE, 1f, 1f);
                 }
                 if (t == 12 && sign != null) sign.close();
             });
@@ -620,7 +649,7 @@ public final class Weiss extends Character implements Listener {
             closeLater(sign, 30);
             TempBlocks rink = new TempBlocks();
             rink.restoreAfter(214L);
-            w.playSound(c, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.5f);
+            if (!reworked()) w.playSound(c, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.5f);
             play(p, 24, (pu, t) -> {
                 if (t == 0 && pu != null) pu.pose("weiss_pirouette", 3);
                 if (pu != null && t >= 3 && t <= 19) pu.spin(new Vector3f(0, 1, 0), (t - 3) * 45f, new Vector3f(), 1);
@@ -635,7 +664,7 @@ public final class Weiss extends Character implements Listener {
                         rink.replace(b, Material.PACKED_ICE);
                         if (Math.random() < 0.4) w.spawnParticle(Particle.SNOWFLAKE, b.getLocation().add(0.5, 1.1, 0.5), 2, 0.3, 0.05, 0.3, 0.01);
                     }
-                    w.playSound(c, Sound.BLOCK_GLASS_PLACE, 0.8f, 0.6f + r * 0.15f);
+                    if (!reworked()) w.playSound(c, Sound.BLOCK_GLASS_PLACE, 0.8f, 0.6f + r * 0.15f);
                 }
                 if (t == 13) {
                     new BukkitRunnable() {
@@ -657,7 +686,7 @@ public final class Weiss extends Character implements Listener {
             play(p, 22, (pu, t) -> {
                 if (t == 0 && pu != null) pu.pose("weiss_genou", 4);
                 if (t == 4) {
-                    p.getWorld().playSound(c, Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.6f);
+                    if (!reworked()) p.getWorld().playSound(c, Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.6f);
                     p.getWorld().spawnParticle(Particle.DUST, c.clone().add(0, 0.3, 0), 25, 1.2, 0.1, 1.2, 0, new Particle.DustOptions(Color.YELLOW, 1.4f));
                     p.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, c.clone().add(0, 0.4, 0), 20, 1.0, 0.2, 1.0, 0.05);
                 }
@@ -683,7 +712,7 @@ public final class Weiss extends Character implements Listener {
                 for (int i = -half; i <= half; i++) wall.place(base.clone().add(side.clone().multiply(i)).add(0, y, 0).getBlock(), Material.CYAN_STAINED_GLASS);
             }
             wall.restoreAfter(200L);
-            w.playSound(base, Sound.BLOCK_GLASS_PLACE, 1f, 0.8f);
+            if (!reworked()) w.playSound(base, Sound.BLOCK_GLASS_PLACE, 1f, 0.8f);
             closeLater(wallGlyph(base, fwd), 196);
             PotionType[] types = {PotionType.POISON, PotionType.SLOWNESS, PotionType.WEAKNESS, PotionType.HARMING, PotionType.STRONG_POISON};
             Location from = base.getBlock().getLocation().add(0.5, 1.5, 0.5).add(fwd);
@@ -696,12 +725,12 @@ public final class Weiss extends Character implements Listener {
                 if (t >= 6 && t <= 22 && t % 4 == 2) {
                     if (pu != null && t < 22) pu.pose("weiss_estoc_arme", 2);
                     w.spawnParticle(Particle.DUST, hit, 8, 0.15, 0.15, 0.15, 0, new Particle.DustOptions(dustColor(3), 1.2f));
-                    w.playSound(hit, Sound.BLOCK_AMETHYST_BLOCK_HIT, 1f, 1.6f);
+                    if (!reworked()) w.playSound(hit, Sound.BLOCK_AMETHYST_BLOCK_HIT, 1f, 1.6f);
                     Arrow a = w.spawnArrow(from, fwd.clone().add(new Vector(Math.random() * 0.2 - 0.1, 0.05, Math.random() * 0.2 - 0.1)), 2.5f, 2f);
                     com.kiokouwhite.crossfight.util.Effects.setShooter(a, p);
                     a.setBasePotionType(types[(int) (Math.random() * types.length)]);
                     a.setPickupStatus(org.bukkit.entity.AbstractArrow.PickupStatus.DISALLOWED);
-                    w.playSound(from, Sound.ENTITY_ARROW_SHOOT, 1f, 1f);
+                    if (!reworked()) w.playSound(from, Sound.ENTITY_ARROW_SHOOT, 1f, 1f);
                 }
             });
         }
@@ -715,7 +744,8 @@ public final class Weiss extends Character implements Listener {
             closeLater(sign, 30);
             Effects.freeze(t);
             Particle.DustOptions dust = new Particle.DustOptions(dustColor(mode), 1.2f);
-            t.getWorld().playSound(t.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, mode == 4 ? 1.8f : 0.7f);
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(t.getLocation().add(0, 1, 0), "ability.weiss_g2_" + DUST_KEYS[mode], 1.5f);
+            else t.getWorld().playSound(t.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, mode == 4 ? 1.8f : 0.7f);
             float yaw = RWBY.yawTowards(p, t);
             play(p, 26, (pu, k) -> {
                 if (k == 0 && pu != null) { pu.face(yaw); pu.pose(pose, 4); }
@@ -754,8 +784,10 @@ public final class Weiss extends Character implements Listener {
             }
             Block floor = w.getBlockAt(x, targetY - 1, z);
             if (!floor.getType().isSolid()) floor.setType(Material.STONE, false);
-            w.playSound(base, Sound.BLOCK_GRAVEL_BREAK, 1f, 0.6f);
-            w.playSound(base, Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.8f);
+            if (!reworked()) {
+                w.playSound(base, Sound.BLOCK_GRAVEL_BREAK, 1f, 0.6f);
+                w.playSound(base, Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.8f);
+            }
             Location bottom = new Location(w, x + 0.5, targetY, z + 0.5);
             bottom.setDirection(t.getLocation().getDirection());
             t.teleport(bottom);
@@ -776,7 +808,8 @@ public final class Weiss extends Character implements Listener {
             fire.place(w.getBlockAt(c.getBlockX() + x, y + 1, c.getBlockZ() + z), Material.FIRE);
         }
         fire.restoreAfter(160L);
-        w.playSound(c, Sound.ITEM_FIRECHARGE_USE, 1f, 1f);
+        if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(c, "ability.weiss_feu_zone");
+        else w.playSound(c, Sound.ITEM_FIRECHARGE_USE, 1f, 1f);
         a.remove();
     }
 

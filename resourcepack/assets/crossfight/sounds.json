@@ -1641,50 +1641,6 @@
    "crossfight:sfx/magic/5"
   ]
  },
- "ability.weiss_glyphs1": {
-  "sounds": [
-   "crossfight:sfx/crystal/1",
-   "crossfight:sfx/crystal/2",
-   "crossfight:sfx/crystal/3",
-   "crossfight:sfx/crystal/4"
-  ]
- },
- "ability.weiss_glyphs2": {
-  "sounds": [
-   "crossfight:sfx/magic/1",
-   "crossfight:sfx/magic/2",
-   "crossfight:sfx/magic/3",
-   "crossfight:sfx/magic/4",
-   "crossfight:sfx/magic/5"
-  ]
- },
- "ability.weiss_myrtenaster": {
-  "sounds": [
-   "crossfight:sfx/weapon/1",
-   "crossfight:sfx/weapon/2",
-   "crossfight:sfx/weapon/3",
-   "crossfight:sfx/weapon/4",
-   "crossfight:sfx/weapon/5"
-  ]
- },
- "ability.weiss_ult": {
-  "sounds": [
-   "crossfight:sfx/magic/1",
-   "crossfight:sfx/magic/2",
-   "crossfight:sfx/magic/3",
-   "crossfight:sfx/magic/4",
-   "crossfight:sfx/magic/5"
-  ]
- },
- "ability.weiss_ult_invoque": {
-  "sounds": [
-   "crossfight:sfx/magic/1",
-   "crossfight:sfx/magic/2",
-   "crossfight:sfx/magic/3",
-   "crossfight:sfx/magic/4",
-   "crossfight:sfx/magic/5"
-  ]
- },
  "ability.yang_brulure": {
   "sounds": [
    "crossfight:sfx/fire/1",
