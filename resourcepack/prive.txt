@@ -8,6 +8,8 @@ ability.corrin_sang
 ability.corrin_sang_eau
 ability.corrin_ult
 ability.corrin_ult_dragon
+ability.corrin_yato_lumiere
+ability.corrin_yato_tenebres
 ability.espace_blanc
 ability.marth_contre
 ability.marth_contre_hit

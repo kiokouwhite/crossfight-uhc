@@ -213,7 +213,13 @@ public final class Corrin extends Character {
             }
             if (stage > old) {
                 Msg.send(p, "<gold><bold>Ta Yato evolue !");
-                p.playSound(p.getLocation(), Sound.BLOCK_ANVIL_USE, 1f, 1.5f);
+                // Entendu du seul porteur, comme le message : la forge, puis la voie choisie.
+                String cle = "ability.corrin_yato_" + ("light".equals(path) ? "lumiere" : "tenebres");
+                if (com.kiokouwhite.crossfight.util.Sounds.has(cle)) {
+                    p.playSound(p.getLocation(), com.kiokouwhite.crossfight.util.Sounds.NS + ":" + cle, org.bukkit.SoundCategory.PLAYERS, 1f, 1f);
+                } else {
+                    p.playSound(p.getLocation(), Sound.BLOCK_ANVIL_USE, 1f, 1.5f);
+                }
             }
         }
     }

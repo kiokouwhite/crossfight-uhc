@@ -14,6 +14,10 @@ Usage : python3 -I tools/atelier_sonore.py <dossier> --sceaux
         de 3 s, le sceau de l'Harmonie). Avec --pack : ecrites dans le pack prive (ability/marth_falchion_<n>.ogg), et les
         exceptions (le Contre, le Coup Critique : les bruitages d'origine de Smash Bros) mises au volume de leur rang,
         rien d'autre ; leurs originaux sont gardes dans prive/sons/originaux.
+        python3 -I tools/atelier_sonore.py <dossier> --corrin [--pack]
+        Corrin : l'evolution de la Yato (passif, sans sceau), selon la voie choisie, Lumiere ou Tenebres (deux variantes
+        chacune : ability/corrin_yato_<voie>_<n>.ogg). Sang Draconique et les Vagues Bleues sont des exceptions : leur
+        volume seulement.
 
 Ecrit dans <dossier> un .wav et un .mp3 par son, et les ajoute a sons.json (le meme format que bible_sonore.py, pour la
 page de la bible).
@@ -226,12 +230,57 @@ def marth():
     return {f"marth_falchion_{v + 1}": bible.ogive(falchion(v), "actif", "harmonie") for v in range(3)}
 
 
+CORRIN = {
+    "enclume": f"{S20}/Bluezone - Cinematic Metal Impacts/Bluezone_BC0258_cinematic_metal_anvil_impact_005.flac",
+    "forge": f"{S17}/Mononeshot - MEDIEVAL, Smithy/MEDIEVAL, Smithy - 08 - Anvil hits - Tree hits.flac",
+    "anneau": MARTH["anneau"],
+    "harpe": MARTH["harpe"],
+    "gliss": f"{S19}/The Chris Alan - Gliss Bliss/Bell Guitar Gliss Up 01.flac",                 # en la diese : -1 demi-ton
+    "cloches": SOURCES["cloches"][0],
+    "necromancien": f"{S19}/Rock The Speakerbox - Sorcery/SORCERY - DESIGNED - MAGIC BLACK Summon Necromancer.flac",
+    "stinger": f"{S18}/Sir Bedlam Productions \u2013 Bedlam Stingers - Cinematic Horror Sound FX/Stinger-Low13.flac",
+    "la1": f"{S19}/344 Audio - Low Frequency Elements/Analogue Synthesizer Filter Resonance Wave Unison A1.flac",  # 54,3 Hz
+}
+
+
+def yato(voie, variante):
+    """L'evolution de la Yato de Corrin (passif, Destruction : pas de sceau) : un coup d'enclume, la lame qui sonne,
+    puis la couleur de la voie choisie (Lumiere : une harpe et des cloches qui montent, en la ; Tenebres : la lame au
+    triton, une invocation sombre et un grave)."""
+    p = piste(2.6)
+    poser(p, piece(CORRIN["enclume"], depuis_crete=True)[:n_(2.2)], 0.0, 0.8)
+    forge = piece(CORRIN["forge"], depuis_crete=True)
+    poser(p, fondu(forge[n_(0.6 * variante):], 0.9), 0.005, 0.45)
+    cible = 1760.0 if voie == "lumiere" else 1244.5                     # la6, ou re diese6 (le triton)
+    anneau = accorde(piece(CORRIN["anneau"], depuis_crete=True), 1610.0, cible * (1, 0.5)[variante])
+    poser(p, fondu(filtre(anneau, "highpass", 400), 1.8), 0.01, 0.32)
+    grave = fondu(accorde(piece(CORRIN["la1"], 3.0, 5.5), 54.3, 55.0), 1.6)
+    poser(p, grave * (0.5 - 0.5 * np.cos(np.pi * np.minimum(1, t_(len(grave)) / 0.15))), 0.02, 0.35)
+    if voie == "lumiere":
+        poser(p, fondu(piece(CORRIN["harpe"], depuis_crete=True), 1.8), 0.08, 0.45)
+        poser(p, fondu(accorde(piece(CORRIN["gliss"], depuis_crete=True), 466.2, 440.0), 1.4), 0.3, 0.3)
+        poser(p, fondu(piece(CORRIN["cloches"], 7.6 + 0.4 * variante, 9.6 + 0.4 * variante), 1.8), 0.45, 0.22)
+    else:
+        poser(p, fondu(filtre(piece(CORRIN["necromancien"], 1.0, 2.8), "lowpass", 5000), 1.7), 0.05, 0.5)
+        poser(p, fondu(piece(CORRIN["stinger"], 0.35 + 0.25 * variante, 2.4), 1.9), 0.0, 0.35)
+    return p
+
+
+def corrin():
+    """Les sons de Corrin : l'evolution de la Yato, selon la voie choisie (deux variantes chacune). Sang Draconique et
+    les Vagues Bleues sont des exceptions (leurs bruitages d'origine)."""
+    return {f"corrin_yato_{voie}_{v + 1}": bible.ogive(yato(voie, v), "passif", "destruction")
+            for voie in ("lumiere", "tenebres") for v in range(2)}
+
+
 PACK_PRIVE = ROOT / "resourcepack-prive" / "assets" / "crossfight" / "sounds" / "ability"
 ORIGINAUX = ROOT / "prive" / "sons" / "originaux"
 # Les exceptions de Marth (les bruitages d'origine de Smash Bros) : seulement le volume de leur rang.
 EXCEPTIONS_MARTH = {"marth_contre": "actif", "marth_contre_hit_1": "actif", "marth_contre_hit_2": "actif",
                     "marth_ult_eclat": "ultime", "marth_ult_charge": "ultime", "marth_ult_hit": "ultime"}
 
+EXCEPTIONS_CORRIN = {"corrin_sang": "actif", "corrin_sang_eau": "actif", "corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
+PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN)}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""
@@ -262,18 +311,20 @@ def au_rang(exceptions):
 
 
 def main():
-    if len(sys.argv) < 3 or sys.argv[2] not in ("--sceaux", "--marth"):
+    perso = sys.argv[2][2:] if len(sys.argv) > 2 else ""
+    if len(sys.argv) < 3 or (sys.argv[2] != "--sceaux" and perso not in PERSOS):
         print(__doc__)
         return 1
-    if sys.argv[2] == "--marth":
+    if perso in PERSOS:
         out = Path(sys.argv[1])
         out.mkdir(parents=True, exist_ok=True)
         import json
         infos = json.loads((out / "sons.json").read_text(encoding="utf-8")) if (out / "sons.json").exists() else {}
-        sons = marth()
+        recette, exceptions = PERSOS[perso]
+        sons = recette()
         if "--pack" in sys.argv:
             exporter(sons)
-            au_rang(EXCEPTIONS_MARTH)
+            au_rang(exceptions)
         return bible.ecrire(out, sons, infos)
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
