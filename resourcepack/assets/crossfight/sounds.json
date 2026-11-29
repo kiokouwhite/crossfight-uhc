@@ -1099,15 +1099,6 @@
    "crossfight:sfx/electric/5"
   ]
  },
- "ability.rwby_duo": {
-  "sounds": [
-   "crossfight:sfx/magic/1",
-   "crossfight:sfx/magic/2",
-   "crossfight:sfx/magic/3",
-   "crossfight:sfx/magic/4",
-   "crossfight:sfx/magic/5"
-  ]
- },
  "ability.sage_barriere": {
   "sounds": [
    "crossfight:sfx/crystal/1",

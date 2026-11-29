@@ -1940,11 +1940,364 @@ def yang():
     return sons
 
 
+# --------------------------------------------------------------------------- les Ultimes en Duo de RWBY
+
+DUO = {
+    "plongee": f"{S26}/Epic Stock Media - Elemental Mutation Whooshes and Impacts/WATRImpt_Impact Water Deep Submerge Bubble Drown Ship Hit 05_ESM_EMWI.flac",
+}
+
+
+def sceau_duo(p, a, b, g=SCEAU_ACTIF):
+    """Les sceaux des deux voies d'un duo, ensemble (un seul quand les deux sont de la meme voie)."""
+    if a == b:
+        poser(p, sceau(a), 0.0, g)
+    else:
+        poser(p, sceau(a), 0.0, g * 0.6)
+        poser(p, sceau(b), 0.0, g * 0.6)
+
+
+def tourne_var(x, f, fond=0.5):
+    """Comme tourne, mais la vitesse de rotation f (tours par seconde) change au fil du son (un tableau, un par
+    echantillon) : une toupie qui ralentit."""
+    f = np.broadcast_to(np.asarray(f, dtype=float), (len(x),))
+    phase = 2 * np.pi * np.cumsum(f) / SR
+    return x * (fond + (1 - fond) * (0.5 + 0.5 * np.sin(phase)))
+
+
+def vent_long(d, debut=0.0):
+    """Un vent qui file pendant d secondes (la tempete, sans son grondement grave)."""
+    return filtre(piece(RUBY["tempete"], debut, debut + d), "highpass", 250)
+
+
+def lame_levee(p, t, g, variante):
+    """Weiss leve Myrtenaster : la lame qui glisse et chante, en la (ou en mi)."""
+    lame = filtre(piece(EPEE["degaine"], 4.4, 4.9), "highpass", 1200)
+    poser(p, fondu(montee(lame, 0.02), 0.4), t, 0.35 * g)
+    anneau = accorde(piece(MARTH["anneau"], depuis_crete=True), 1610.0, (1760.0, 1318.5)[variante])
+    poser(p, fondu(filtre(anneau, "highpass", 600), 0.8), t + 0.05, 0.2 * g)
+
+
+def apparait_ombre(p, t, g):
+    """Blake apparait d'un pas d'ombre a cote de sa partenaire : un souffle sombre, bref."""
+    poser(p, fondu(montee(vitesse(piece(BLAKE["fantome"], 0.9, 1.8), 1.4), 0.02), 0.45), t, 0.45 * g)
+    poser_crete(p, coupe(filtre(piece(BLAKE["vie"], 0.0, 0.5), "highpass", 600), 0.12), t + 0.08, 0.2 * g)
+
+
+IF_PLANTE, IF_FIN = 0.3, 1.8   # Ice Flower : l'epee plantee (PLANT = 6 ticks), la glace a 25 blocs (PLANT + SPREAD)
+
+
+def ice_flower(variante):
+    """Ice Flower (Ruby et Weiss ; joue la ou Weiss plante son epee) : Weiss leve son epee et la plante dans le sol a
+    0,3 s (la glace epaisse, le signe des Schnee, le poids) ; la glace s'etend jusqu'a 25 blocs (le givre qui gagne, des
+    eclats en anneaux toutes les 0,15 s, de plus en plus aigus) ; a 1,8 s Ruby revient a sa place dans un tourbillon
+    de petales, et des cloches en la majeur. La course de Ruby a son son, qui la suit (duo_ruby_weiss_course)."""
+    p = piste(3.6)
+    sceau_duo(p, "destruction", "chasse")
+    lame_levee(p, 0.0, 1.0, variante)
+    t = IF_PLANTE
+    poser(p, fondu(piece(WEISS["glace_epaisse"], 0.0 + 1.6 * variante, 0.6 + 1.6 * variante), 0.55), t, 0.8)
+    poser_crete(p, fondu(piece(WEISS["glace_impact"]), 1.0), t + 0.01, 0.6)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.9), t, 0.6)
+    glyphe(p, t, 0.7, variante, grave=True)
+    poser(p, fondu(montee(piece(WEISS["givre"], 0.15, 1.8), 0.1), 1.6), t + 0.05, 0.45)        # la glace gagne
+    eclat = piece(WEISS["glace_eclats"], 0.3, 0.7)
+    for k in range(10):
+        poser_crete(p, coupe(vitesse(eclat, 0.9 + 0.06 * k + 0.03 * variante), 0.1), t + 0.15 * (k + 1), 0.2 + 0.02 * k)
+    r = IF_FIN                                                                                    # Ruby revient
+    poser_crete(p, fondu(piece(RUBY["souffle_air"], 0.0, 0.8), 0.6), r, 0.5)
+    poser(p, fondu(filtre(piece(RUBY["papier_vif"], 0.1, 1.0), "highpass", 1200), 0.8), r, 0.35)
+    cloches = accorde(piece(RUBY["cloches"], 0.8 + 0.8 * variante, 2.6 + 0.8 * variante), 527.0, 440.0)
+    poser(p, fondu(cloches, 1.6), r, 0.35)
+    poser_crete(p, fondu(piece(TAKUMI["cristal"]), 0.9), r + 0.02, 0.3)
+    return p
+
+
+def ice_flower_course(variante):
+    """Ruby fait le tour de la patinoire (attache a elle, de 0,3 a 1,8 s : pres de trois tours) : le vent de sa course,
+    la faux qui fend l'air et les petales qui battent cinq fois par seconde."""
+    d = IF_FIN - IF_PLANTE
+    p = piste(d + 0.3)
+    poser(p, fondu(montee(vent_long(d, 2.0 + 3.0 * variante), 0.1), d), 0.0, 0.6)
+    lame = tourne(filtre(vitesse(piece(RUBY["faux_longue"]), 1.1), "highpass", 300), f=5.0, fond=0.3)
+    poser(p, fondu(montee(lame, 0.05), 0.7), 0.0, 0.4)
+    papier = tourne(piece(RUBY["papier"], 0.4 + 0.8 * variante, 0.4 + 0.8 * variante + d), f=5.0, fond=0.35)
+    poser(p, fondu(montee(papier, 0.1), d), 0.0, 0.35)
+    poser(p, fondu(montee(piece(RUBY["sifflement"], 0.1, 0.1 + d), 0.2), d), 0.0, 0.25)
+    return p
+
+
+SS_LANCER, SS_VOL, SS_RALENTI = 0.35, 1.2, 0.25   # Strawberry Sunrise : THROW = 7, FLIGHT = 24, 5 ticks de ralenti
+SS_TOURS = 72.0 * 20 / 360                        # la toupie de Ruby : 72 degres par tick, quatre tours par seconde
+SS_RALENTIS = (60.0, 48.0, 36.0, 24.0, 12.0)      # TOP_LANDING (degres par tick)
+
+
+def strawberry(variante):
+    """Strawberry Sunrise (Ruby et Yang ; joue la ou est Yang) : Yang arme son gantelet, Ruby deja en toupie devant son
+    poing (la faux qui tourne, quatre tours par seconde), et a 0,35 s le coup part : le gantelet explose et projette
+    Ruby (la decharge, l'explosion, la gerbe de feu, le grave). Le vol de Ruby a son son, qui la suit (duo_ruby_yang_vol)."""
+    p = piste(2.6)
+    sceau_duo(p, "chasse", "chasse")
+    armement(p, 0.02, 1.0, variante)
+    toupie = tourne(filtre(vitesse(piece(RUBY["faux_longue"]), 1.15), "highpass", 400), f=SS_TOURS, fond=0.3)
+    poser_fin(p, montee(fondu(toupie, 0.25), 0.15), SS_LANCER, 0.3)
+    t = SS_LANCER
+    decharge(p, t, 1.0, variante, forte=True)
+    poser_crete(p, fondu(piece(EPINE["explosion"]), 1.0), t + 0.01, 0.8)
+    poser_crete(p, fondu(piece(YANG["artifice"], (1.3, 2.5)[variante], (2.4, 3.6)[variante]), 1.0), t + 0.01, 0.5)
+    poser_crete(p, fondu(piece(EPINE["boom"], 0.0, 2.0), 1.6), t, 0.5)
+    poser(p, fondu(montee(piece(TAKUMI["gerbe_feu"], 0.55, 2.0), 0.01), 1.2), t, 0.45)
+    return p
+
+
+def strawberry_vol(variante):
+    """Le vol de Ruby (attache a elle, 1,2 s puis le ralenti) : la toupie qui file a quatre tours par seconde dans une
+    couronne de petales et le vent, les flammes du depart, ce qu'elle brise sur son passage, puis la toupie qui
+    ralentit en retombant (60, 48, 36, 24, 12 degres par tick)."""
+    d = SS_VOL + SS_RALENTI
+    p = piste(d + 0.4)
+    vitesse_ = np.concatenate([np.full(n_(SS_VOL), SS_TOURS),
+                               np.repeat([a * 20 / 360 for a in SS_RALENTIS], n_(SS_RALENTI / 5))])
+    lame = filtre(vitesse(piece(RUBY["faux_longue"]), 1.1), "highpass", 300)
+    while len(lame) < len(vitesse_):
+        lame = np.concatenate([lame, lame])
+    lame = tourne_var(lame[:len(vitesse_)], vitesse_, fond=0.25)
+    lame[-n_(SS_RALENTI):] *= np.linspace(1, 0.3, n_(SS_RALENTI))
+    poser(p, montee(lame, 0.02), 0.0, 0.5)
+    vent = vent_long(len(vitesse_) / SR, 4.0 + 2.0 * variante)
+    poser(p, fondu(montee(tourne_var(vent, vitesse_, fond=0.6), 0.05), d), 0.0, 0.55)
+    papier = piece(RUBY["papier"], 0.4 + 0.8 * variante, 0.4 + 0.8 * variante + d)
+    poser(p, fondu(montee(tourne_var(papier, vitesse_[:len(papier)], fond=0.35), 0.05), d), 0.0, 0.35)
+    poser(p, fondu(filtre(piece(TAKUMI["torche"], 0.3, 1.0), "highpass", 400), 0.35), 0.0, 0.35)   # le feu du depart
+    for k, t0 in enumerate((0.15, 0.5, 0.85)):                                                     # ce qu'elle brise
+        roche = piece(RUBY["roche"], 0.1 + 0.4 * k + 0.3 * variante, 0.5 + 0.4 * k + 0.3 * variante)
+        poser(p, fondu(montee(roche, 0.01), 0.35), t0, 0.2)
+    return p
+
+
+def strawberry_impact(variante):
+    """La toupie de Ruby frappe un adversaire (joue la ou il est) : la faux qui tranche en tournant, la chair, une gerbe
+    de petales et le feu de l'explosion qui l'a lancee."""
+    p = piste(1.0)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), 1.15), 0.12), 0.0, 0.5)
+    poser_crete(p, fondu(piece(RUBY["lame"], 0.1, 0.6), 0.45), 0.03, 0.8)
+    poser_crete(p, fondu(vitesse(piece(RUBY["chair"], 0.0, 0.6), (1.0, 0.92)[variante]), 0.5), 0.035, 0.6)
+    poser_crete(p, fondu(piece(RUBY["papier_vif"]), 0.7), 0.06, 0.35)
+    poser(p, fondu(filtre(piece(TAKUMI["allumage"], 0.06, 0.5), "highpass", 600), 0.3), 0.03, 0.25)
+    return p
+
+
+LB_MAINS, LB_ENFONCE, LB_FIN = 0.4, 0.6, 1.5      # Ladybug : HANDS = 8, SINK = 12, SUNK = 30 ticks
+
+
+def ladybug(variante):
+    """Ladybug (Ruby et Blake ; joue la ou elles sont) : Blake apparait a cote de Ruby dans une ombre et lui tend la main ;
+    Ruby la prend (le gant, une note claire en la), et a 0,4 s la flaque noire s'ouvre sous elles (le liquide qui
+    s'ouvre, une ombre) ; elles s'y enfoncent ensemble de 0,6 a 1,5 s, les petales avales avec elles, et la flaque se
+    referme dans un dernier remous."""
+    p = piste(2.8)
+    sceau_duo(p, "chasse", "nihilite")
+    apparait_ombre(p, 0.0, 1.0)
+    poser(p, fondu(filtre(piece(RUBY["papier_vif"], 0.1, 0.8), "highpass", 1500), 0.5), 0.05, 0.15)
+    poser_crete(p, coupe(filtre(piece(AILES["cuir"], depuis_crete=True), "lowpass", 5000), 0.1), 0.22, 0.3)   # la main
+    poser(p, fondu(accorde(piece(RUBY["cloches"], 0.8 + 0.8 * variante, 1.8 + 0.8 * variante), 527.0, 440.0), 0.9), 0.22, 0.2)
+    t = LB_MAINS                                                                                  # la flaque s'ouvre
+    poser(p, piece(BLAKE["eclabousse"]), t, 0.35)
+    poser_crete(p, fondu(vitesse(piece(BLAKE["goutte"]), (0.7, 0.66)[variante]), 0.9), t + 0.05, 0.55)
+    poser_crete(p, fondu(piece(BLAKE["energie_sombre"], 0.0, 0.6), 0.5), t + 0.02, 0.3)
+    d = LB_FIN - LB_ENFONCE                                                                       # elles s'enfoncent
+    descente = glisse(filtre(piece(BLAKE["ombre"], 0.3, 1.5), "lowpass", 3500), 0.9, 0.6)
+    poser(p, fondu(montee(descente, 0.1), d + 0.2), LB_ENFONCE, 0.42)
+    poser(p, fondu(montee(piece(DUO["plongee"], 0.3, 1.6), 0.15), d + 0.2), LB_ENFONCE, 0.28)
+    petales = glisse(filtre(piece(RUBY["papier"], 1.0 + 0.6 * variante, 2.2 + 0.6 * variante), "lowpass", 4000), 1.0, 0.6)
+    poser(p, fondu(montee(petales, 0.1), d), LB_ENFONCE, 0.25)
+    poser_crete(p, fondu(vitesse(piece(BLAKE["goutte"], 0.0, 0.6), 0.5), 0.5), LB_FIN, 0.45)    # elle se referme
+    return p
+
+
+FB_GLYPHE, FB_SAUT, FB_RECEPTION = 0.35, 0.45, 1.1   # Freezerburn : FB_GLYPH = 7, FB_JUMP = 9, FB_LAND = 22 ticks
+
+
+def freezerburn(variante):
+    """Freezerburn (Weiss et Yang ; joue au centre du glyphe) : Weiss leve son epee et la pointe ; a 0,35 s le grand
+    glyphe de 12 blocs se dessine au sol (une force qui monte vers lui, le signe des Schnee, une poussee sourde, le
+    givre qui court sur son bord). Le bond de Yang et ses trois coups ont leurs sons."""
+    p = piste(2.6)
+    sceau_duo(p, "destruction", "chasse")
+    lame_levee(p, 0.0, 0.7, variante)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), 1.25), 0.08), 0.2, 0.35)                      # l'estoc
+    monte = piece(TAKUMI["montee_inverse"], 6.3, 7.0)
+    poser_fin(p, montee(monte, 0.2), FB_GLYPHE, 0.3)
+    t = FB_GLYPHE
+    glyphe(p, t, 1.0, variante, grave=True)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.9), t, 0.5)
+    givre = tourne(piece(WEISS["givre"], 0.15, 2.0), f=1.5, fond=0.5)                           # le bord qui tourne
+    poser(p, fondu(montee(givre, 0.1), 1.8), t + 0.05, 0.4)
+    return p
+
+
+def freezerburn_bond(variante):
+    """Le bond de Yang sur le glyphe (attache a elle ; elle retombe 0,65 s apres) : le feu sous ses pieds qui la lance,
+    l'air qui file, puis la reception lourde sur la glace au centre du glyphe."""
+    p = piste(1.5)
+    poser(p, fondu(montee(piece(TAKUMI["allumage"], 0.06, 0.6), 0.01), 0.35), 0.0, 0.6)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"], 0.0, 0.6), 0.5), 0.02, 0.5)
+    poser(p, fondu(montee(vent_long(0.6, 8.0 + 1.0 * variante), 0.15), 0.6), 0.05, 0.4)
+    t = FB_RECEPTION - FB_SAUT
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.6), t, 0.8)
+    poser_crete(p, coupe(piece(YANG["punch_lourd"]), 0.1), t, 0.35)
+    poser_crete(p, coupe(piece(EPEE["pierres"], 0.29 * variante, 0.07 + 0.29 * variante), 0.05), t + 0.01, 0.4)
+    poser_crete(p, fondu(piece(WEISS["glace_impact"]), 0.6), t + 0.01, 0.3)
+    return p
+
+
+def freezerburn_frappe(variante, fin=False):
+    """Un coup de Yang sur le glyphe (joue au centre) : le poing qui frappe la glace (la decharge de feu, l'explosion,
+    le grave), le pic de glace qui jaillit en quatre etages (0,2 s : la glace epaisse qui monte, des eclats) et le feu
+    qui prend a son pied. Le dernier coup est plus fort : la zone de glace et de feu s'eveille et tourbillonne."""
+    p = piste(2.4 if fin else 1.4)
+    g = 1.0 if fin else 0.85
+    poser_crete(p, coupe(piece(YANG["punch_lourd"]), 0.1), 0.02, 0.6 * g)
+    poser_crete(p, fondu(piece(EPINE["explosion"]), 0.8), 0.02, 0.7 * g)
+    poser(p, fondu(montee(piece(TAKUMI["allumage"], 0.06, 0.6), 0.01), 0.4), 0.02, 0.5 * g)
+    poser_crete(p, fondu(piece(EPINE["sub"]), 0.7), 0.02, 0.5 * g)
+    poser(p, fondu(piece(WEISS["glace_epaisse"], 0.0 + 1.6 * variante, 0.5 + 1.6 * variante), 0.45), 0.03, 0.7 * g)
+    eclat = piece(WEISS["glace_eclats"], 0.3, 0.7)
+    for k in range(4):                                                                           # les quatre etages
+        poser_crete(p, coupe(vitesse(eclat, 0.95 + 0.1 * k), 0.1), 0.04 + 0.05 * k, 0.3 * g)
+    poser_crete(p, fondu(piece(WEISS["glace_eclats"], 0.2, 1.0), 0.6), 0.22, 0.3 * g)
+    poser(p, fondu(montee(piece(TAKUMI["braises"], 82.0 + 3 * variante, 83.2 + 3 * variante), 0.1), 1.0), 0.2, 0.25)
+    if fin:
+        poser_crete(p, fondu(piece(EPINE["boom"], 0.0, 2.0), 1.6), 0.02, 0.5)
+        poser(p, fondu(montee(piece(TAKUMI["feu_grondant"], 0.5, 2.3), 0.1), 1.8), 0.15, 0.35)
+        tourbillon = tourne(piece(WEISS["givre"], 0.3, 2.3), f=1.2, fond=0.4)
+        poser(p, fondu(montee(tourbillon, 0.2), 2.0), 0.2, 0.3)
+    return p
+
+
+CM_GLYPHE, CM_SAUT, CM_RECEPTION, CM_ENFONCE, CM_ENGLOUTIES, CM_FIN = 0.25, 0.5, 0.85, 0.95, 1.75, 1.95
+
+
+def checkmate(variante):
+    """Checkmate (Weiss et Blake ; joue la ou elles sont) : Blake apparait a cote de Weiss dans une ombre, Weiss leve son
+    epee ; a 0,25 s le glyphe se dessine sous elles ; elles sautent ensemble a 0,5 s et retombent a 0,85 s : l'enorme
+    flaque noire jaillit du glyphe (le liquide qui eclate, l'ombre, le poids) ; elles s'enfoncent de 0,95 a 1,75 s, et a
+    1,95 s la flaque se referme sur le glyphe (le verre sombre qui se brise, l'ombre qui se dissipe)."""
+    p = piste(3.4)
+    sceau_duo(p, "destruction", "nihilite")
+    apparait_ombre(p, 0.0, 0.9)
+    lame_levee(p, 0.05, 0.6, variante)
+    glyphe(p, CM_GLYPHE, 0.8, variante)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), 0.8), 0.2), CM_SAUT + 0.03, 0.4)                # le saut
+    t = CM_RECEPTION                                                                             # la flaque jaillit
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), t, 0.7)
+    poser(p, fondu(piece(DUO["plongee"]), 1.4), t, 0.7)
+    poser(p, piece(BLAKE["eclabousse"]), t, 0.5)
+    poser_crete(p, fondu(vitesse(piece(BLAKE["goutte"]), (0.6, 0.56)[variante]), 0.9), t + 0.04, 0.5)
+    poser_crete(p, fondu(piece(BLAKE["energie_sombre"], 0.0, 0.8), 0.7), t + 0.02, 0.45)
+    d = CM_ENGLOUTIES - CM_ENFONCE                                                               # elles s'enfoncent
+    descente = glisse(filtre(piece(BLAKE["ombre"], 0.3, 1.5), "lowpass", 3500), 0.85, 0.55)
+    poser(p, fondu(montee(descente, 0.1), d + 0.2), CM_ENFONCE, 0.55)
+    t = CM_FIN                                                                                   # elle se referme
+    poser_crete(p, fondu(piece(BLAKE["verre_sombre"]), 1.0), t, 0.5)
+    poser_crete(p, coupe(vitesse(piece(BLAKE["vie"], 0.0, 0.5), 0.9), 0.2), t, 0.35)
+    poser_crete(p, fondu(vitesse(piece(BLAKE["goutte"], 0.0, 0.6), 0.45), 0.5), t + 0.02, 0.4)
+    return p
+
+
+def checkmate_gel(variante):
+    """Un coup de Weiss ou de Blake pendant Checkmate (joue la ou est l'adversaire) : il est immobilise 5 s ; la glace
+    qui le saisit d'un coup, des eclats, et une ombre."""
+    p = piste(1.2)
+    poser(p, fondu(piece(WEISS["glace_epaisse"], 0.0 + 1.6 * variante, 0.4 + 1.6 * variante), 0.4), 0.02, 0.7)
+    poser_crete(p, fondu(piece(WEISS["glace_impact"]), 0.7), 0.03, 0.5)
+    poser_crete(p, fondu(piece(WEISS["glace_eclats"], 0.2, 0.9), 0.5), 0.06, 0.3)
+    poser_crete(p, coupe(filtre(piece(BLAKE["vie"], 0.0, 0.5), "highpass", 600), 0.15), 0.05, 0.25)
+    return p
+
+
+BB_MAIN, BB_CLONES, BB_ELAN = 0.3, (0.4, 0.6, 0.8), 1.1   # Bumblebee : BB_TOUCH = 6, BB_FIRST = 8 tous les 4, BB_RUN = 22
+
+
+def bumblebee(variante):
+    """Bumblebee (Blake et Yang ; joue la ou est Yang) : Blake apparait derriere Yang dans une ombre et pose la main a
+    plat sur son dos a 0,3 s (l'ombre qui la traverse, le feu de Yang qui s'allume) ; les trois clones sortent d'elle a
+    0,4, 0,6 et 0,8 s (un eclat sombre et une flamme, de plus en plus hauts) et s'elancent a 1,1 s (trois ombres qui
+    filent). Chaque clone qui explose a son son (duo_blake_yang_explosion)."""
+    p = piste(2.6)
+    sceau_duo(p, "nihilite", "chasse")
+    apparait_ombre(p, 0.0, 1.0)
+    t = BB_MAIN
+    poser_crete(p, coupe(filtre(piece(AILES["cuir"], depuis_crete=True), "lowpass", 5000), 0.1), t, 0.3)   # la main
+    poser_crete(p, fondu(piece(BLAKE["energie_sombre"], 0.0, 0.7), 0.6), t + 0.02, 0.45)
+    poser_crete(p, fondu(piece(TAKUMI["torche"]), 0.6), t + 0.05, 0.4)
+    vie = coupe(piece(BLAKE["vie"], 0.0, 0.5), 0.12)
+    vie = vie[max(0, crete(vie) - n_(0.05)):]                                                    # l'eclat, sans sa montee
+    for k, t0 in enumerate(BB_CLONES):                                                           # les clones sortent
+        poser_crete(p, vitesse(vie, 1.0 + 0.12 * k + 0.05 * variante), t0, 0.5 + 0.05 * k)
+        flamme = filtre(piece(TAKUMI["allumage"], 0.06 + 0.5 * k, 0.4 + 0.5 * k), "highpass", 500)
+        poser(p, fondu(montee(flamme, 0.01), 0.18), t0, 0.35)
+    for k in range(3):                                                                           # ils s'elancent
+        fantome = vitesse(piece(BLAKE["fantome"], 1.0, 2.0), 1.4 + 0.12 * k + 0.05 * variante)
+        poser(p, fondu(montee(fantome, 0.02), 0.5), BB_ELAN + 0.05 * k, 0.25)
+    return p
+
+
+def bumblebee_explosion(variante):
+    """Un clone de Yang explose (joue la ou il est) : l'explosion de feu, la gerbe de flammes, le grave, et l'ombre de
+    Blake qui se dechire."""
+    p = piste(1.6)
+    poser_crete(p, fondu(piece(EPINE["explosion"]), 1.0), 0.03, 0.9)
+    poser_crete(p, fondu(piece(YANG["artifice"], (1.3, 2.5)[variante], (2.4, 3.6)[variante]), 1.0), 0.03, 0.5)
+    poser_crete(p, fondu(piece(EPINE["souffle"]), 0.9), 0.04, 0.45)
+    poser(p, fondu(montee(piece(TAKUMI["gerbe_feu"], 0.55, 1.8), 0.01), 1.0), 0.03, 0.5)
+    poser_crete(p, fondu(piece(EPINE["sub"]), 1.0), 0.03, 0.55)
+    poser_crete(p, fondu(piece(BLAKE["verre_sombre"]), 0.8), 0.05, 0.3)
+    return p
+
+
+def rwby_duo_menu(variante):
+    """Le menu des Ultimes en Duo s'ouvre : deux notes claires en la (la, mi) et un souffle leger."""
+    p = piste(1.0)
+    note = filtre(accorde(piece(MARTH["anneau"], depuis_crete=True), 1610.0, 880.0), "highpass", 400)
+    poser(p, fondu(note, 0.7), 0.0, 0.3)
+    note2 = filtre(accorde(piece(MARTH["anneau"], depuis_crete=True), 1610.0, (1318.5, 1760.0)[variante]), "highpass", 600)
+    poser(p, fondu(note2, 0.6), 0.09, 0.25)
+    poser(p, fondu(filtre(piece(RUBY["souffle_air"], 0.0, 0.5), "lowpass", 3000), 0.4), 0.0, 0.2)
+    return p
+
+
+def duos():
+    """Les Ultimes en Duo de RWBY, refaits selon la bible et cales sur leurs animations (DuoUltimates.java) : Ice Flower
+    (l'epee plantee, la glace qui s'etend, la course de Ruby), Strawberry Sunrise (le lancer, le vol de la toupie, ses
+    coups), Ladybug (la flaque qui les avale), Freezerburn (le glyphe, le bond de Yang, ses trois coups), Checkmate (la
+    flaque qui jaillit du glyphe, l'adversaire gele) et Bumblebee (les clones, leurs explosions) ; et le menu."""
+    sons = {}
+    for v in range(2):
+        n = v + 1
+        sons[f"duo_ruby_weiss_{n}"] = bible.ogive(ice_flower(v), "ultime", "destruction")
+        sons[f"duo_ruby_weiss_course_{n}"] = bible.ogive(ice_flower_course(v), "actif", "chasse")
+        sons[f"duo_ruby_yang_{n}"] = bible.ogive(strawberry(v), "ultime", "chasse")
+        sons[f"duo_ruby_yang_vol_{n}"] = bible.ogive(strawberry_vol(v), "actif", "chasse")
+        sons[f"duo_ruby_yang_impact_{n}"] = bible.ogive(strawberry_impact(v), "actif", "chasse")
+        sons[f"duo_ruby_blake_{n}"] = bible.ogive(ladybug(v), "ultime", "nihilite")
+        sons[f"duo_weiss_yang_{n}"] = bible.ogive(freezerburn(v), "ultime", "destruction")
+        sons[f"duo_weiss_yang_bond_{n}"] = bible.ogive(freezerburn_bond(v), "actif", "chasse")
+        sons[f"duo_weiss_yang_frappe_{n}"] = bible.ogive(freezerburn_frappe(v), "actif", "destruction")
+        sons[f"duo_weiss_yang_frappe_fin_{n}"] = bible.ogive(freezerburn_frappe(v, fin=True), "actif", "destruction")
+        sons[f"duo_weiss_blake_{n}"] = bible.ogive(checkmate(v), "ultime", "nihilite")
+        sons[f"duo_weiss_blake_gel_{n}"] = bible.ogive(checkmate_gel(v), "passif", "destruction")
+        sons[f"duo_blake_yang_{n}"] = bible.ogive(bumblebee(v), "ultime", "nihilite")
+        sons[f"duo_blake_yang_explosion_{n}"] = bible.ogive(bumblebee_explosion(v), "actif", "nihilite")
+        sons[f"rwby_duo_{n}"] = bible.ogive(rwby_duo_menu(v), "interface", "chasse")
+    return sons
+
+
 EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN),
           "ultime": (lambda: signaux(), {}), "takumi": (lambda: takumi(), {}),
           "byleth": (lambda: byleth(), EXCEPTIONS_BYLETH), "ruby": (lambda: ruby(), {}),
-          "weiss": (lambda: weiss(), {}), "blake": (lambda: blake(), {}), "yang": (lambda: yang(), {})}
+          "weiss": (lambda: weiss(), {}), "blake": (lambda: blake(), {}), "yang": (lambda: yang(), {}),
+          "duos": (lambda: duos(), {})}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""

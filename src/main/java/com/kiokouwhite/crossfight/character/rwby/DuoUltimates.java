@@ -39,6 +39,12 @@ final class DuoUltimates {
 
     private DuoUltimates() {}
 
+    /** Les bruitages des Ultimes en Duo refaits selon la bible sont dans le pack : ils remplacent les sons de Minecraft. */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.duo_blake_yang_explosion"); }
+
+    /** La portee des grands bruitages de duo : entendus jusqu'a 32 blocs (le volume ne monte pas au-dela de 1). */
+    static final float LOIN = 2f;
+
     /** Joueurs sous "Weiss et Blake" : leurs coups immobilisent 5 secondes. Valeur = fin en millisecondes. */
     static final Map<UUID, Long> FREEZING_HITS = new HashMap<>();
 
@@ -143,7 +149,9 @@ final class DuoUltimates {
         if (rpu != null) rpu.endAfter(PLANT + SPREAD + 4, 4);
         if (ruby instanceof Player rp) Ruby.noFallUntil(rp, (PLANT + SPREAD) * 50L + 4000);
         double startAngle = Math.atan2(rubyStart.getZ() - c.getZ(), rubyStart.getX() - c.getX());
-        w.playSound(c, Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 0.7f);
+        final boolean reworked = reworked();
+        if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(c, "ability.duo_ruby_weiss", LOIN);
+        else w.playSound(c, Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 0.7f);
 
         final Player side = Effects.sideOf(weiss);
         new BukkitRunnable() {
@@ -153,9 +161,12 @@ final class DuoUltimates {
                 t++;
                 if (t == 3 && wpu != null && com.kiokouwhite.crossfight.util.Puppet.of(weiss) == wpu) wpu.pose("weiss_plante", 3);
                 if (t == PLANT) {
-                    w.playSound(c, Sound.BLOCK_GLASS_PLACE, 1f, 0.6f);
-                    w.playSound(c, Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 0.8f);
-                    w.playSound(c, Sound.ITEM_TRIDENT_HIT_GROUND, 1f, 0.6f);
+                    if (reworked) com.kiokouwhite.crossfight.util.Sounds.on(ruby, "ability.duo_ruby_weiss_course");
+                    else {
+                        w.playSound(c, Sound.BLOCK_GLASS_PLACE, 1f, 0.6f);
+                        w.playSound(c, Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 0.8f);
+                        w.playSound(c, Sound.ITEM_TRIDENT_HIT_GROUND, 1f, 0.6f);
+                    }
                     w.spawnParticle(Particle.SNOWFLAKE, c.clone().add(0, 0.3, 0), 60, 0.6, 0.2, 0.6, 0.12);
                 }
                 if (t < PLANT) return;
@@ -173,7 +184,7 @@ final class DuoUltimates {
                         double a = i * Math.PI / 12 + t * 0.2;
                         w.spawnParticle(Particle.SNOWFLAKE, c.clone().add(Math.cos(a) * reach, 0.3, Math.sin(a) * reach), 1, 0.2, 0.1, 0.2, 0.01);
                     }
-                    w.playSound(c, Sound.BLOCK_GLASS_STEP, 0.8f, 0.7f + (float) k * 0.8f);
+                    if (!reworked) w.playSound(c, Sound.BLOCK_GLASS_STEP, 0.8f, 0.7f + (float) k * 0.8f);
                 }
                 // Ruby court sur le bord de la glace : pres de trois tours le temps qu'elle s'etende.
                 if (k < 1 && ruby.isValid() && !ruby.isDead()) {
@@ -191,7 +202,7 @@ final class DuoUltimates {
                         petals(last, at);
                         last = at.clone();
                     }
-                    if (t % 4 == 0) w.playSound(at, Sound.ENTITY_PHANTOM_FLAP, 0.7f, 1.8f);
+                    if (t % 4 == 0 && !reworked) w.playSound(at, Sound.ENTITY_PHANTOM_FLAP, 0.7f, 1.8f);
                 }
                 if (t == PLANT + SPREAD) {
                     // La patinoire est faite : Ruby revient a sa place dans un dernier tourbillon de petales.
@@ -202,7 +213,7 @@ final class DuoUltimates {
                         w.spawnParticle(Particle.DUST, rubyStart.clone().add(0, 1, 0), 30, 0.5, 0.7, 0.5, 0, PETAL);
                         w.spawnParticle(Particle.CHERRY_LEAVES, rubyStart.clone().add(0, 1.6, 0), 20, 0.6, 0.5, 0.6, 0);
                     }
-                    w.playSound(c, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.7f);
+                    if (!reworked) w.playSound(c, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.7f);
                 }
                 if (t >= PLANT + SPREAD && (t - PLANT - SPREAD) % 20 == 0) {
                     int seconds = (t - PLANT - SPREAD) / 20;
@@ -317,7 +328,9 @@ final class DuoUltimates {
         final Puppet py = puppet(yang, false), pr = puppet(ruby, true);
         if (py != null) { py.face(yaw); py.pose("yang_lancer_arme", 3); py.endAfter(THROW + 10, 4); }
         if (pr != null) { pr.face(yaw); pr.pose("ruby_toupie", 3); pr.endAfter(THROW + FLIGHT + TOP_LANDING.length + 2, 4); }
-        w.playSound(yang.getLocation(), Sound.ITEM_ARMOR_EQUIP_GOLD, 1f, 0.9f);
+        final boolean reworked = reworked();
+        if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(yang.getLocation(), "ability.duo_ruby_yang", LOIN);
+        else w.playSound(yang.getLocation(), Sound.ITEM_ARMOR_EQUIP_GOLD, 1f, 0.9f);
         List<UUID> hit = new ArrayList<>();
         new BukkitRunnable() {
             int t = 0;
@@ -350,8 +363,11 @@ final class DuoUltimates {
                     w.spawnParticle(Particle.EXPLOSION_EMITTER, fist, 1);
                     w.spawnParticle(Particle.FLAME, fist, 90, 0.1, 0.1, 0.1, 0.2);
                     w.spawnParticle(Particle.LAVA, fist, 12, 0.3, 0.3, 0.3, 0);
-                    w.playSound(fist, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 1.1f);
-                    w.playSound(fist, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1f, 0.7f);
+                    if (reworked) com.kiokouwhite.crossfight.util.Sounds.on(ruby, "ability.duo_ruby_yang_vol");
+                    else {
+                        w.playSound(fist, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 1.1f);
+                        w.playSound(fist, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1f, 0.7f);
+                    }
                     RWBY.ejectShell(yang, fist);
                     ruby.setVelocity(dir.clone().multiply(2.4).setY(0.35));
                     return;
@@ -374,7 +390,8 @@ final class DuoUltimates {
                     hit.add(enemy.getUniqueId());
                     Effects.damage(enemy, 10.0, ruby);
                     card(enemy, "duo_ruby_yang", false, 60);
-                    w.playSound(enemy.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.8f);
+                    if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(enemy.getLocation().add(0, 1, 0), "ability.duo_ruby_yang_impact");
+                    else w.playSound(enemy.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.8f);
                 }
                 if (flight < 12) ruby.setVelocity(dir.clone().multiply(1.2).setY(ruby.getVelocity().getY()));
             }
@@ -408,7 +425,9 @@ final class DuoUltimates {
         final Puppet pr = puppet(ruby, false), pb = puppet(blake, false);
         if (pb != null) { pb.face(yaw); pb.pin(bl); pb.rest("blake_duo_fond"); pb.pose("blake_main_tendue", 4); pb.endAfter(SUNK, 1); }
         if (pr != null) { pr.face(yaw); pr.pin(rl); pr.rest("ruby_duo_fond"); pr.endAfter(SUNK, 1); }
-        w.playSound(rl, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 1f, 0.8f);
+        final boolean reworked = reworked();
+        if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(mid, "ability.duo_ruby_blake", LOIN);
+        else w.playSound(rl, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 1f, 0.8f);
         new BukkitRunnable() {
             int t = 0;
             @Override public void run() {
@@ -420,13 +439,13 @@ final class DuoUltimates {
                         puddle.spin(0.6f);
                         Bukkit.getScheduler().runTaskLater(CrossfightPlugin.get(), puddle::close, SUNK - HANDS + 6L);
                     }
-                    w.playSound(mid, Sound.ITEM_BUCKET_EMPTY, 0.8f, 0.6f);
+                    if (!reworked) w.playSound(mid, Sound.ITEM_BUCKET_EMPTY, 0.8f, 0.6f);
                     w.spawnParticle(Particle.SQUID_INK, mid.clone().add(0, 0.1, 0), 24, 1.0, 0.05, 1.0, 0.02);
                 }
                 if (t == SINK) {
                     if (shown(ruby, pr)) pr.pose("ruby_duo_fond", 16);
                     if (shown(blake, pb)) pb.pose("blake_duo_fond", 16);
-                    w.playSound(mid, Sound.BLOCK_HONEY_BLOCK_SLIDE, 1f, 0.5f);
+                    if (!reworked) w.playSound(mid, Sound.BLOCK_HONEY_BLOCK_SLIDE, 1f, 0.5f);
                 }
                 if (t > SINK && t % 3 == 0) w.spawnParticle(Particle.SQUID_INK, mid.clone().add(0, 0.15, 0), 6, 0.9, 0.05, 0.9, 0.01);
                 if (t >= SUNK) {
@@ -475,7 +494,9 @@ final class DuoUltimates {
         final TempBlocks spikes = new TempBlocks();
         final Puppet pw = puppet(weiss, true);
         if (pw != null) { pw.face(yawTo(weiss.getLocation(), center)); pw.pose("weiss_epee_levee", 3); pw.endAfter(FB_GLYPH + 12, 4); }
-        w.playSound(weiss.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.8f);
+        final boolean reworked = reworked();
+        if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(center, "ability.duo_weiss_yang", LOIN);
+        else w.playSound(weiss.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.8f);
         new BukkitRunnable() {
             int t = 0;
             Glyph glyph;
@@ -493,8 +514,10 @@ final class DuoUltimates {
                 if (t == FB_GLYPH) {
                     glyph = Glyph.spawn(Glyph.ground(center), Glyph.CERCLE, FB_ICE, (float) (FB_RADIUS * 2), Glyph.FLAT, new Vector3f());
                     if (glyph != null) glyph.spin(1.5f);
-                    w.playSound(center, Sound.BLOCK_GLASS_PLACE, 1f, 0.5f);
-                    w.playSound(center, Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 0.6f);
+                    if (!reworked) {
+                        w.playSound(center, Sound.BLOCK_GLASS_PLACE, 1f, 0.5f);
+                        w.playSound(center, Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 0.6f);
+                    }
                     for (int k = 0; k < 40; k++) {
                         double a = k * Math.PI / 20;
                         w.spawnParticle(Particle.SNOWFLAKE, center.clone().add(Math.cos(a) * FB_RADIUS, 0.2, Math.sin(a) * FB_RADIUS), 2, 0.1, 0.1, 0.1, 0.01);
@@ -506,7 +529,8 @@ final class DuoUltimates {
                     py = puppet(yang, false);
                     if (py != null) { py.face(yawTo(from, center)); py.pose("yang_saut_frappe", 3); py.endAfter(FB_FIRST + 2 * FB_EVERY + 8 - FB_JUMP, 4); }
                     if (yang instanceof Player yp) Effects.noFallUntil(yp, 4000);
-                    w.playSound(from, Sound.ENTITY_BREEZE_JUMP, 1f, 0.9f);
+                    if (reworked) com.kiokouwhite.crossfight.util.Sounds.on(yang, "ability.duo_weiss_yang_bond");
+                    else w.playSound(from, Sound.ENTITY_BREEZE_JUMP, 1f, 0.9f);
                     w.spawnParticle(Particle.FLAME, from.clone().add(0, 0.2, 0), 20, 0.3, 0.1, 0.3, 0.05);
                 }
                 if (t >= FB_JUMP && t < FB_LAND && yangThere) {
@@ -537,8 +561,11 @@ final class DuoUltimates {
                     w.spawnParticle(Particle.EXPLOSION, fist, 1);
                     w.spawnParticle(Particle.FLAME, fist, 40, 0.1, 0.05, 0.1, 0.18);
                     w.spawnParticle(Particle.SNOWFLAKE, fist, 40, 0.1, 0.05, 0.1, 0.2);
-                    w.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 0.9f, 1.3f + 0.15f * i);
-                    w.playSound(center, Sound.BLOCK_GLASS_BREAK, 1f, 0.6f);
+                    if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(center, i == 2 ? "ability.duo_weiss_yang_frappe_fin" : "ability.duo_weiss_yang_frappe", LOIN);
+                    else {
+                        w.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 0.9f, 1.3f + 0.15f * i);
+                        w.playSound(center, Sound.BLOCK_GLASS_BREAK, 1f, 0.6f);
+                    }
                     erupted[i] = t;
                     Location foot = spots.get(i).clone().add(0.5, 0, 0.5);
                     // Le pic en flammes : un feu au pied de chacune de ses faces, un autre a sa pointe.
@@ -547,7 +574,7 @@ final class DuoUltimates {
                     Flames.pillar(foot.clone().add(0, 5, 0), 0.9f, 1.3f, burn);
                     w.spawnParticle(Particle.SNOWFLAKE, foot.clone().add(0, 2, 0), 40, 1, 2, 1, 0.05);
                     w.spawnParticle(Particle.FLAME, foot.clone().add(0, 2, 0), 40, 1, 2, 1, 0.05);
-                    w.playSound(foot, Sound.BLOCK_GLASS_PLACE, 1f, 0.5f);
+                    if (!reworked) w.playSound(foot, Sound.BLOCK_GLASS_PLACE, 1f, 0.5f);
                 }
                 // Chaque pic monte d'un etage par tick : la base de 3x3, le coeur en croix, puis la pointe.
                 for (int i = 0; i < 3; i++) {
@@ -624,7 +651,9 @@ final class DuoUltimates {
         final Puppet pw = puppet(weiss, true), pb = puppet(blake, false);
         if (pw != null) { pw.face(yaw); pw.pin(wl); pw.rest("blake_enfonce_fond"); pw.pose("weiss_epee_levee", 3); pw.endAfter(CM_SUNK, 1); }
         if (pb != null) { pb.face(yaw); pb.pin(bl); pb.rest("blake_enfonce_fond"); pb.endAfter(CM_SUNK, 1); }
-        w.playSound(wl, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 1f, 0.6f);
+        final boolean reworked = reworked();
+        if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(mid, "ability.duo_weiss_blake", LOIN);
+        else w.playSound(wl, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 1f, 0.6f);
         new BukkitRunnable() {
             int t = 0;
             Glyph glyph, puddle;
@@ -637,31 +666,35 @@ final class DuoUltimates {
                 if (t == CM_GLYPH) {
                     glyph = Glyph.spawn(mid, Glyph.CERCLE, Color.fromRGB(225, 240, 255), 5f, Glyph.FLAT, new Vector3f());
                     if (glyph != null) glyph.spin(2.5f);
-                    w.playSound(mid, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.7f);
-                    w.playSound(mid, Sound.BLOCK_GLASS_PLACE, 0.8f, 0.6f);
+                    if (!reworked) {
+                        w.playSound(mid, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.7f);
+                        w.playSound(mid, Sound.BLOCK_GLASS_PLACE, 0.8f, 0.6f);
+                    }
                     w.spawnParticle(Particle.SNOWFLAKE, mid.clone().add(0, 0.2, 0), 40, 1.6, 0.05, 1.6, 0.01);
                 }
-                if (t == CM_JUMP) { both("duo_saut", 4); w.playSound(mid, Sound.ENTITY_BREEZE_JUMP, 0.7f, 1.2f); }
+                if (t == CM_JUMP) { both("duo_saut", 4); if (!reworked) w.playSound(mid, Sound.ENTITY_BREEZE_JUMP, 0.7f, 1.2f); }
                 if (t == CM_JUMP + 4) both("duo_atterri", 3);
                 if (t == CM_LAND) {
                     // Elles retombent : la flaque jaillit du glyphe et le recouvre.
                     puddle = Glyph.spawn(mid.clone().add(0, 0.02, 0), "flaque_noire", Color.WHITE, 9f, Glyph.FLAT, new Vector3f());
                     if (puddle != null) puddle.spin(0.6f);
-                    w.playSound(mid, Sound.ITEM_BUCKET_EMPTY, 1f, 0.5f);
-                    w.playSound(mid, Sound.ENTITY_GENERIC_SPLASH, 0.8f, 0.5f);
+                    if (!reworked) {
+                        w.playSound(mid, Sound.ITEM_BUCKET_EMPTY, 1f, 0.5f);
+                        w.playSound(mid, Sound.ENTITY_GENERIC_SPLASH, 0.8f, 0.5f);
+                    }
                     for (int k = 0; k < 24; k++) {
                         double a = k * Math.PI / 12;
                         w.spawnParticle(Particle.SQUID_INK, mid.clone().add(Math.cos(a) * 1.2, 0.15, Math.sin(a) * 1.2), 0, Math.cos(a), 0.15, Math.sin(a), 0.25);
                     }
                 }
-                if (t == CM_SINK) { both("blake_enfonce_fond", 14); w.playSound(mid, Sound.BLOCK_HONEY_BLOCK_SLIDE, 1f, 0.5f); }
+                if (t == CM_SINK) { both("blake_enfonce_fond", 14); if (!reworked) w.playSound(mid, Sound.BLOCK_HONEY_BLOCK_SLIDE, 1f, 0.5f); }
                 if (t > CM_SINK && t % 3 == 0) w.spawnParticle(Particle.SQUID_INK, mid.clone().add(0, 0.15, 0), 8, 2.0, 0.05, 2.0, 0.01);
                 if (t >= CM_SUNK + 4) {
                     // Englouties : la flaque se referme, et le glyphe avec elle.
                     if (puddle != null) puddle.close();
                     if (glyph != null) glyph.close();
                     w.spawnParticle(Particle.SMOKE, mid.clone().add(0, 0.3, 0), 40, 2.0, 0.2, 2.0, 0.02);
-                    w.playSound(mid, Sound.BLOCK_FIRE_EXTINGUISH, 0.5f, 0.6f);
+                    if (!reworked) w.playSound(mid, Sound.BLOCK_FIRE_EXTINGUISH, 0.5f, 0.6f);
                     cancel();
                 }
             }
@@ -676,7 +709,8 @@ final class DuoUltimates {
         Effects.root(victim, 100);
         card(victim, "duo_weiss_blake", false, 100);
         victim.getWorld().spawnParticle(Particle.SNOWFLAKE, victim.getLocation().add(0, 1, 0), 25, 0.4, 0.6, 0.4, 0.02);
-        victim.getWorld().playSound(victim.getLocation(), Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 1f);
+        if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(victim.getLocation().add(0, 1, 0), "ability.duo_weiss_blake_gel");
+        else victim.getWorld().playSound(victim.getLocation(), Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 1f);
         Effects.say(victim, "<aqua>Gele sur place !");
     }
 
@@ -696,7 +730,8 @@ final class DuoUltimates {
         World w = at.getWorld();
         w.spawnParticle(Particle.EXPLOSION, at, 2);
         w.spawnParticle(Particle.FLAME, at, 40, 0.6, 0.6, 0.6, 0.05);
-        w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1.2f);
+        if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(at, "ability.duo_blake_yang_explosion", LOIN);
+        else w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1.2f);
         java.util.Set<LivingEntity> hit = new java.util.LinkedHashSet<>(Effects.enemiesAround(yang, at, 3.0));
         if (attacker != null) hit.add(attacker);
         for (LivingEntity e : hit) {
@@ -730,6 +765,8 @@ final class DuoUltimates {
         if (py != null) { py.face(yaw); py.pin(yl); py.pose("yang_garde", 3); py.endAfter(BB_RUN, 4); }
         if (pb != null) { pb.face(yawTo(bl, yl)); pb.pin(bl); pb.pose("blake_main_dos", 4); pb.endAfter(BB_RUN, 4); }
         final Location[] spots = {yl.clone().add(left.clone().multiply(1.4)), yl.clone().subtract(left.clone().multiply(1.4)), yl.clone().add(fwd.clone().multiply(1.4))};
+        final boolean reworked = reworked();
+        if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(yl, "ability.duo_blake_yang", LOIN);
         new BukkitRunnable() {
             int t = 0;
             @Override public void run() {
@@ -741,14 +778,17 @@ final class DuoUltimates {
                     w.spawnParticle(Particle.DUST, back, 30, 0.25, 0.4, 0.25, 0, SHADOW);
                     w.spawnParticle(Particle.SQUID_INK, back, 10, 0.2, 0.3, 0.2, 0.03);
                     w.spawnParticle(Particle.FLAME, yl.clone().add(0, 1, 0), 24, 0.35, 0.6, 0.35, 0.03);
-                    w.playSound(yl, Sound.ENTITY_ILLUSIONER_CAST_SPELL, 1f, 1.2f);
-                    w.playSound(yl, Sound.ENTITY_BLAZE_SHOOT, 1f, 0.8f);
+                    if (!reworked) {
+                        w.playSound(yl, Sound.ENTITY_ILLUSIONER_CAST_SPELL, 1f, 1.2f);
+                        w.playSound(yl, Sound.ENTITY_BLAZE_SHOOT, 1f, 0.8f);
+                    }
                 }
                 for (int i = 0; i < 3; i++) {
                     if (t != BB_FIRST + i * BB_EVERY) continue;
                     LivingEntity target = i < enemies.size() ? enemies.get(i) : (enemies.isEmpty() ? null : enemies.get(i % enemies.size()));
                     // Un clone explose dans tous les cas : frappe, arrive sur sa cible, ou au bout de 20 secondes.
-                    LivingEntity clone = Clones.spawn(owner, yang, target, 20 * 20, (c, attacker) -> explode(yang, c.getLocation().add(0, 1, 0), attacker), BB_RUN - t);
+                    // Avec les bruitages refaits, le clone apparait et disparait sans le son de Minecraft : son explosion suffit ("" : aucun son).
+                    LivingEntity clone = Clones.spawn(owner, yang, target, 20 * 20, (c, attacker) -> explode(yang, c.getLocation().add(0, 1, 0), attacker), BB_RUN - t, reworked ? "" : null);
                     Clones.onEnd(clone, c -> explode(yang, c.getLocation().add(0, 1, 0), null));
                     if (target == null && clone != null) {
                         // Personne a viser : il reste sur place, puis explose.
@@ -770,7 +810,7 @@ final class DuoUltimates {
                     }
                     w.spawnParticle(Particle.LARGE_SMOKE, spot.clone().add(0, 1, 0), 12, 0.3, 0.6, 0.3, 0.01);
                     w.spawnParticle(Particle.FLAME, spot.clone().add(0, 1, 0), 10, 0.3, 0.6, 0.3, 0.02);
-                    w.playSound(spot, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.8f, 1.4f + 0.2f * i);
+                    if (!reworked) w.playSound(spot, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.8f, 1.4f + 0.2f * i);
                 }
                 if (t >= BB_RUN) cancel();
             }
