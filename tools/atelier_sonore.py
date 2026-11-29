@@ -277,6 +277,15 @@ AILES = {
     "coup_sourd": MARTH["coup_sourd"],
     "bourrasque": f"{S24}/Rescopic Sound - Distinct Whooshes/WHSH_Airy-Whoosh Wind Gust 11_RSCPC_DW.flac",
     "eau": f"{S20}/David Dumais Audio - Water Magic 1/Magic_Spells_CastLong_Water_General05.flac",
+    # la pousse des ailes : la matiere qui grossit, la chair qui se tend, la peau percee, les os qui se construisent
+    "matiere": f"{S18}/Gamemaster Audio - Magic and Spell Sounds/casting_charge_matter_grow_04.flac",
+    "houle": f"{S18}/3maze - Rise & Swell/swell_mixed_002.flac",
+    "chair": f"{S18}/Articulated Sounds - Bones & Blood - Gore Elements/GORE Squeeze flesh with squealing air pressure.flac",
+    "dechirure": f"{S19}/Sound Spark LLC \u2013 Gore/Attack_Gore_Flesh_Rip_01.flac",
+    "os_tension": f"{S18}/Articulated Sounds - Bones & Blood - Gore Elements/GORE Crack bones crush and break with tension.flac",
+    "os_pointe": f"{S18}/Jeffrey Mengyan \u2013 Vegetable Carnage/Vegetable Carnage, Apple, Rip, Snap, Dry, Medium Long.flac",
+    "os_croissance": f"{S24}/Justsoundeffects - Gore Mini Pack/GOREBone_Bone Breaks Celery 01_JSE_GMP.flac",
+    "membrane": f"{S17}/Double Trouble Audio - Medieval Armor and Impacts/LeatherArmor_Rustle_03.flac",
 }
 
 
@@ -317,19 +326,56 @@ def battement(p, t, force, lent, premier=False):
                 (0.5 if premier else 0.2) * force)
 
 
+def montee(x, d):
+    """x avec une entree progressive sur d secondes (en cosinus)."""
+    x = x.copy()
+    f = min(len(x), n_(d))
+    x[:f] *= 0.5 - 0.5 * np.cos(np.pi * np.linspace(0, 1, f))
+    return x
+
+
+POUSSE = 1.26      # la duree de la pousse des ailes, avant le premier battement
+
+
+def pousse(p, variante):
+    """Les ailes qui poussent (0 a POUSSE s) : quelque chose grossit sous la peau, peu a peu (une houle et la matiere qui
+    enfle, la chair qui se tend), la peau est percee deux fois (une aile, puis l'autre : la dechirure et la pointe de
+    l'os), puis les os se construisent en craquant de plus en plus vite et la membrane se deplie."""
+    houle = filtre(vitesse(piece(AILES["houle"], 0.0, 2.4), 1.8), "lowpass", 2500)
+    poser(p, fondu(montee(houle, 1.0), 1.5), 0.0, 0.2)
+    matiere = filtre(vitesse(piece(AILES["matiere"]), 0.7), "lowpass", 4000)
+    poser(p, montee(matiere, 0.9)[-n_(POUSSE - 0.05):], 0.05, 0.2)                       # qui enfle jusqu'a l'envol
+    chair = filtre(vitesse(piece(AILES["chair"], 1.0 + 0.6 * variante, 2.4 + 0.6 * variante), 0.8), "lowpass", 5000)
+    poser(p, fondu(montee(chair, 0.5), 1.2), 0.05, 0.18)                                    # la chair qui se tend
+    percees = (0.5, 0.72) if variante == 0 else (0.46, 0.64)
+    dechirure = filtre(piece(AILES["dechirure"], 0.0, 0.7), "lowpass", 7000)
+    poser_crete(p, fondu(dechirure, 0.7), percees[0], 0.55)                                # la peau percee : une aile
+    poser_crete(p, coupe(filtre(piece(AILES["os_tension"], 0.9, 1.3), "lowpass", 6000), 0.12), percees[0] + 0.01, 0.5)
+    poser_crete(p, fondu(vitesse(dechirure, 0.9), 0.6), percees[1], 0.45)                  # puis l'autre
+    poser_crete(p, coupe(piece(AILES["os_pointe"], 1.7, 2.2), 0.1), percees[1] + 0.01, 0.45)
+    croissance = vitesse(piece(AILES["os_croissance"], 0.2 + 0.1 * variante, 1.45), 0.88)    # les os qui s'allongent
+    poser_crete(p, fondu(montee(croissance, 0.6), len(croissance) / SR), POUSSE - 0.1, 0.38)
+    membrane = filtre(vitesse(piece(AILES["membrane"], depuis_crete=True), 0.65), "lowpass", 5000)
+    poser_crete(p, montee(coupe(membrane, 0.15), 0.4), POUSSE - 0.04, 0.42)                 # la membrane qui se deplie
+
+
 def envol(variante):
-    """L'envol de Sang Draconique (actif, Destruction) : les ailes de dragon poussent Corrin vers le ciel (trois
-    battements qui s'allegent, le premier le plus lourd), puis la bourrasque qui monte et les embruns, sur le sceau de
-    la Destruction."""
-    p = piste(2.9)
+    """Sang Draconique (actif, Destruction) : les ailes de dragon poussent, percent la peau et se construisent, puis
+    battent et portent Corrin vers le ciel (trois battements qui s'allegent, le premier le plus lourd), avec la
+    bourrasque qui monte et les embruns, sur le sceau de la Destruction (qui entre avec l'envol)."""
+    p = piste(POUSSE + 2.9)
+    ailes = piste(POUSSE + 0.6)
+    pousse(ailes, variante)
+    poser(p, ailes, 0.0, 2.0)
     cretes, lents = ((0.24, 0.8, 1.3), (0.66, 0.7, 0.76)) if variante == 0 else ((0.24, 0.74, 1.2), (0.62, 0.68, 0.74))
     for k, (t, lent) in enumerate(zip(cretes, lents)):
-        battement(p, t, (1.0, 0.82, 0.62)[k], lent, premier=(k == 0))
+        battement(p, POUSSE + t, (1.0, 0.82, 0.62)[k], lent, premier=(k == 0))
     vent = piece(AILES["bourrasque"], 0.3 + 0.4 * variante, 3.0 + 0.4 * variante)
-    poser(p, fondu(vent, 2.4), 0.4, 0.25)                                                   # l'air qui porte
+    poser(p, fondu(vent, 2.4), POUSSE + 0.4, 0.25)                                          # l'air qui porte
     poser(p, fondu(filtre(piece(AILES["eau"], 0.1 + 0.6 * variante, 2.2 + 0.6 * variante), "highpass", 800), 1.7),
-          0.18, 0.22)                                                                       # les embruns du decollage
-    poser(p, sceau("destruction"), 0.1, 0.7 * 10 ** (bible.ORGUE_GAIN / 20))
+          POUSSE + 0.18, 0.22)                                                              # les embruns du decollage
+    # Le sceau accompagne l'envol (et non la pousse, qu'il couvrirait) : il entre juste avant le premier battement.
+    poser(p, sceau("destruction"), POUSSE - 0.25, 0.7 * 10 ** (bible.ORGUE_GAIN / 20))
     return p
 
 
