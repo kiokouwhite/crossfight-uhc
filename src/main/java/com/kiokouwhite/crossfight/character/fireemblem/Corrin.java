@@ -266,11 +266,16 @@ public final class Corrin extends Character {
             com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.corrin_sang_brise");
         }
 
+        /** Le decollage : au premier battement d'ailes du son (sa crete a 1,5 s), une fois les ailes construites. */
+        private static final long TAKEOFF = 28L;
+        /** Le vol, a partir du decollage (5 s). */
+        private static final long FLIGHT = 100L;
+
         @Override
         public boolean activate(Player p, CfPlayer cf, AbilityState st) {
             p.setAllowFlight(true);
             p.setFlying(true);
-            showFor(p, 100);
+            showFor(p, (int) (TAKEOFF + FLIGHT));
             st.set("noFallUntil", System.currentTimeMillis() + 15000L);
             shedWings(p);
             // Les ailes poussent sous les yeux pendant 25 ticks (1,25 s), comme la pousse du son, puis battent.
@@ -281,16 +286,30 @@ public final class Corrin extends Character {
                 w.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 1f, 1.2f);
                 w.playSound(p.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_2, 1f, 1.1f);
             }
-            w.spawnParticle(Particle.SPLASH, p.getLocation().add(0, 1.2, 0), 120, 1.5, 1.0, 1.5, 0.2);
-            w.spawnParticle(Particle.BUBBLE_POP, p.getLocation().add(0, 1.2, 0), 40, 1.2, 0.8, 1.2, 0.1);
+            Bukkit.getScheduler().runTaskLater(plugin(), () -> takeOff(p), TAKEOFF);
             Bukkit.getScheduler().runTaskLater(plugin(), () -> {
                 if (!p.isOnline()) { shedWings(p); return; }
                 p.setFlying(false);
                 p.setAllowFlight(false);
                 breakWings(p);
                 waitLanding(p, st);
-            }, 100L);
+            }, TAKEOFF + FLIGHT);
             return true;
+        }
+
+        /**
+         * Le premier battement pousse Corrin vers le ciel : une impulsion vers le haut (environ 3 blocs), puis le vol
+         * une fois en l'air (au sol, Minecraft coupe aussitot le vol d'un joueur), et les embruns du decollage.
+         */
+        private void takeOff(Player p) {
+            if (!p.isOnline() || p.isDead() || !WINGS.containsKey(p.getUniqueId())) return;
+            p.setVelocity(p.getVelocity().setY(0.85));
+            World w = p.getWorld();
+            w.spawnParticle(Particle.SPLASH, p.getLocation().add(0, 0.2, 0), 120, 1.5, 0.3, 1.5, 0.2);
+            w.spawnParticle(Particle.BUBBLE_POP, p.getLocation().add(0, 0.6, 0), 40, 1.2, 0.5, 1.2, 0.1);
+            Bukkit.getScheduler().runTaskLater(plugin(), () -> {
+                if (p.isOnline() && p.getAllowFlight() && WINGS.containsKey(p.getUniqueId())) p.setFlying(true);
+            }, 3L);
         }
 
         private void waitLanding(Player p, AbilityState st) {
