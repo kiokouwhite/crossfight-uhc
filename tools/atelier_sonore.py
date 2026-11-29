@@ -539,6 +539,183 @@ def segments_vague(x):
     return out
 
 
+TAKUMI = {
+    "tir_arc": f"{S19}/2496SoundEffects - Super Heroes Sound Design/Hawk's Arrow Flies Bow and Arrow shoot 2.flac",
+    "degaine": f"{S19}/Rock The Speakerbox - Hero/HERO - DESIGNED - SWORD Unsheathe.flac",
+    "bois": f"{S23}/David Dumais Audio - Melee Weapons Sound Effects Pack 1/WOODImpt_Impact Wood 23_DDUMAIS_NONE.flac",
+    "bois_roche": f"{S18}/Antisample - Rocks and Stones/Rock_Impact_Slide_Wood_Cave_MONO_04.flac",
+    "jet": f"{S16}/SoundBits - Just Whoosh 3 _ Whoosh Essentials/Whoosh_Rod_Pole_022.flac",
+    "corde": f"{S17}/Double Trouble Audio - Metal Resonances/MR - Small Metal Box, Bright Creaking, Tonal, Dragging [96 kHz].flac",
+    "vent": f"{S19}/Articulated Sounds - Magic Elements vol.1/MAGIC AIR Large Whoosh, Swirl, Wind Gust, Foliage 01.flac",
+    "allumage": f"{S18}/Gregor Quendel \u2013 Designed Fire/Designed Fire - Impacts - Large, ignition 03.flac",
+    "feu_volute": f"{S18}/Gregor Quendel \u2013 Designed Fire/Designed Fire - Swooshes - Burst, evolving 34.flac",
+    "torche": f"{S18}/Soundrangers - Whooshes And Transitions/torch_whoosh_20.flac",
+    "feu_sourd": f"{S17}/Zero-G - Dark Skies - Cinematic Ambiences/Firedrone - Firedrone 3.flac",
+    "braises": f"{S26}/Ivo Vicic - Campfire - Bonfire FX/24 Campfire, Dropping Fresh Pine Branches in Fire, Crackling, Sizzling Strong, Close 02.flac",
+    "feu_grondant": f"{S26}/Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.flac",
+    "gerbe_feu": f"{S19}/Sound Spark LLC \u2013 Magic Spells, Buffs and Attacks/Fire_Spell_Dragon_Trap_03.flac",
+    "flamme_monte": f"{S20}/Bluezone - Mountain Dweller - Orc Sound Effects/Bluezone_BC0261_mountain_dweller_texture_fire_whoosh_003.flac",
+    "coup_sol": f"{S23}/344 Audio - Epic Impacts Vol. 1/Impact 021.flac",
+    "craque": f"{S23}/344 Audio - Flesh, Bones & Gore/Heavy Body Crunch 02.flac",
+    "coeur": f"{S16}/ShapingWaves - STETHOSCOPE/SW002_Stethoscope_Chest_Heart_Heartbeat_Blood_Flow_A.flac",
+    "verre_inverse": f"{S24}/Mechanical Wave - Glass/GLASMisc_Reverse Glass Effect_04_MWSFX_GL.flac",
+    "demon": f"{S20}/Sound Spark LLC - Metal Souls/Metal_Souls_Vocalization_Textures_Reverse_Delay_Demon_03.flac",
+    "rayon": f"{S24}/Doex Studio - 90s Anime SFX Pack/Laser_Beam_004.flac",
+    "cristal": f"{S26}/Epic Stock Media - Elemental Mutation Whooshes and Impacts/GLASMvmt_Whoosh Glass Crystal Fragments Sharp Shards Dry 05_ESM_EMWI.flac",
+    "eclat_puissance": f"{S26}/Epic Stock Media - Anime Game/DSGNStngr_Power Up Bright Positive Successful Light Saturation Crash Shimmer 05_ESM_AG.flac",
+    "tension": f"{S26}/Alexander Kopeikin - Emotion and Magic/magic, drone, tension, spellbound, evanescence-002.flac",
+    "montee_inverse": f"{S20}/Async Audio - Trailer Reverses/Async Tonal Deep.flac",
+    "accord": f"{S26}/Cinematic Sound Design - Ultra Transitions & Impacts/Impact Hit Rapid Chord Reverb.flac",
+    "carillon": f"{S23}/BluezoneCorp - Eternity - Ethereal Ambient/Bluezone_BC0273_eternity_synth_chimes_texture_001.flac",
+    "scintillement": f"{S19}/2496SoundEffects - Sound Design FX Super Pack 1/Drone shimmer 3.flac",
+    "eclats_verre": f"{S17}/Double Trouble Audio - Shards/SHARDS [LD Mono] 16 - Drop, Glass, Small Shards.flac",
+    "verre_brise": f"{S24}/Mechanical Wave - Glass/GLASBrk_Glass Break Hit_04_MWSFX_GL.flac",
+    "impact_net": f"{S23}/344 Audio - Epic Impacts Vol. 1/Impact 045.flac",
+}
+SCEAU_ACTIF = 0.7 * 10 ** (bible.ORGUE_GAIN / 20)
+
+
+def contre(variante):
+    """Contre Rapproche (actif, Chasse) : Takumi leve son arc (le cuir, l'air), le jette a 0,35 s, l'arc s'ecrase au sol a
+    0,6 s puis rebondit a 0,9 s ; il degaine sa lame (1,1 s). Cale sur l'animation (Takumi.java : 7, 12, 18 ticks)."""
+    p = piste(2.0)
+    poser(p, sceau("chasse"), 0.05, SCEAU_ACTIF)
+    poser_crete(p, coupe(filtre(vitesse(piece(AILES["cuir"], depuis_crete=True), 0.9), "lowpass", 6000), 0.15), 0.3, 0.22)
+    poser_crete(p, coupe(vitesse(piece(TAKUMI["jet"], depuis_crete=True), (1.0, 0.92)[variante]), 0.25), 0.38, 0.4)
+    choc = piece(TAKUMI["bois"], depuis_crete=True)
+    poser_crete(p, fondu(choc, 0.8), 0.6, 1.0)                                          # l'arc s'ecrase
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.5), 0.6, 0.45)
+    poser_crete(p, fondu(piece(TAKUMI["bois_roche"], 0.0 + 0.5 * variante, 0.45 + 0.5 * variante), 0.4), 0.6, 0.45)
+    poser_crete(p, fondu(filtre(piece(MARTH["roche_a"], depuis_crete=True), "lowpass", 3000), 0.5), 0.61, 0.25)
+    poser_crete(p, fondu(vitesse(choc, 1.25), 0.4), 0.9, 0.35)                          # il rebondit
+    degaine = piece(TAKUMI["degaine"], (0.0, 3.6)[variante], (1.8, 5.4)[variante])
+    poser_crete(p, fondu(filtre(degaine, "highpass", 300), 1.0), 1.15, 0.85)             # la lame en main
+    return p
+
+
+def contre_retour(variante):
+    """La fin du Contre Rapproche : l'arc glisse jusqu'a ses pieds dans un souffle de vent (le Yumi Fujin est l'arc du
+    dieu du vent), et Takumi l'attrape a 0,45 s : le cuir, le bois, une note claire de l'arc divin."""
+    p = piste(1.6)
+    vent = filtre(piece(TAKUMI["vent"], 0.1 + 0.1 * variante, 2.2), "highpass", 150)
+    poser_crete(p, fondu(vent, 1.2), 0.3, 0.7)
+    poser_crete(p, coupe(piece(AILES["membrane"], depuis_crete=True), 0.15), 0.45, 0.45)
+    poser_crete(p, fondu(vitesse(piece(TAKUMI["bois"], depuis_crete=True), 1.45), 0.3), 0.46, 0.3)
+    poser(p, fondu(piece(SOURCES["cloches"][0], 7.6 + 0.4 * variante, 8.8 + 0.4 * variante), 1.0), 0.45, 0.14)
+    return p
+
+
+def vengeance(variante):
+    """Vengeance (actif, Chasse) : Takumi tend les bras (0 a 0,3 s), le feu prend aux poings a 0,3 s et remonte jusqu'aux
+    epaules ; puis ses bras brulent tant que dure la Vengeance (5 s), et s'eteignent."""
+    p = piste(5.4)
+    poser(p, sceau("chasse"), 0.05, SCEAU_ACTIF)
+    poser_crete(p, coupe(filtre(vitesse(piece(AILES["cuir"], depuis_crete=True), 0.85), "lowpass", 5000), 0.15), 0.25, 0.4)
+    feu = piece(TAKUMI["allumage"], 0.0 + 2.0 * variante, 5.0 + 2.0 * variante)
+    forme = np.interp(t_(len(feu)), [0, 1.3, 2.2, 4.4, 4.7], [1, 1, 0.32, 0.3, 0])
+    poser(p, montee(feu * forme, 0.02), 0.3, 0.75)                                      # le feu prend, puis brule
+    poser_crete(p, fondu(piece(TAKUMI["torche"]), 1.0), 0.42, 0.6)                      # il remonte vers l'epaule
+    poser_crete(p, fondu(piece(TAKUMI["flamme_monte"]), 1.8), 0.72, 0.45)
+    braises = piece(TAKUMI["braises"], 80.0 + 6 * variante, 84.6 + 6 * variante)
+    poser(p, fondu(montee(braises, 0.4), 4.4), 0.8, 0.3)                                # les bras qui crepitent
+    poser_crete(p, fondu(filtre(piece(VAGUE["ecume"]), "lowpass", 6000), 0.6), 5.0, 0.3)  # le feu s'eteint
+    return p
+
+
+def furie(variante):
+    """Furie (actif, Chasse) : Takumi perd 5 coeurs (un battement de coeur sourd), leve le poing, et frappe le sol a
+    0,4 s : le sol tremble, le feu jaillit de l'impact et monte en vrille autour de lui (1,3 s), puis crepite."""
+    p = piste(3.0)
+    poser(p, sceau("chasse"), 0.05, SCEAU_ACTIF)
+    coeur = piece(TAKUMI["coeur"], 52.3, 53.0)
+    poser_crete(p, fondu(filtre(coeur, "lowpass", 400), 0.6), 0.06, 0.6)                # ses coeurs perdus
+    poser_crete(p, fondu(piece(TAKUMI["feu_grondant"]), 1.6), 0.42, 0.65)                # le poing leve, le feu qui gronde
+    poser_crete(p, fondu(piece(TAKUMI["coup_sol"]), 1.8), 0.4, 1.0)                      # l'impact
+    poser_crete(p, fondu(piece(TAKUMI["craque"], 0.0, 1.2), 0.7), 0.42, 0.4)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), 0.4, 0.6)
+    poser_crete(p, fondu(filtre(piece(MARTH[("roche_a", "roche_b")[variante]], depuis_crete=True), "lowpass", 4000), 0.5), 0.41, 0.35)
+    poser_crete(p, fondu(piece(TAKUMI["gerbe_feu"]), 2.2), 0.55, 0.8)                    # le feu jaillit
+    volute = piece(TAKUMI["feu_volute"], 4.4 + 0.6 * variante, 7.2 + 0.6 * variante)
+    poser(p, fondu(montee(volute, 0.3), 2.2), 0.45, 0.5)                                  # la colonne qui monte en vrille
+    poser(p, fondu(montee(piece(TAKUMI["braises"], 90.0, 92.4), 0.3), 2.0), 1.0, 0.25)
+    return p
+
+
+# Les pulsations de la charge du Rayon Demoniaque (Takumi.java : un eclat tous les 14, puis 9, puis 5 ticks).
+PULSES_RAYON = (0.70, 1.40, 2.25, 2.70, 3.15, 3.25, 3.50, 3.75)
+NOTES_RAYON = (-12, -9, -5, 0, 3, 7, 12, 15)                 # en demi-tons sous la des cloches : la, do, mi qui montent
+
+
+def rayon_charge(variante):
+    """Le Rayon Demoniaque, la charge (ultime, Chasse ; 4 s) : une tension sombre et des voix de demon qui montent,
+    la corde de l'arc qui se tend en trois temps (0,3, 0,55, 0,8 s), l'energie qui converge (une montee inversee qui
+    culmine au tir, a 4 s) et les eclats qui pulsent de plus en plus vite et de plus en plus haut, en la mineur."""
+    p = piste(4.05)
+    poser(p, sceau("chasse"), 0.1, SCEAU_ACTIF)
+    tension = filtre(piece(TAKUMI["tension"], 20.0 + 6 * variante, 24.1 + 6 * variante), "lowpass", 6000)
+    poser(p, montee(tension, 0.8), 0.0, 0.28)
+    inverse = piece(TAKUMI["montee_inverse"], 3.0, 7.0)                                  # culmine a 7 s dans le fichier
+    poser(p, montee(inverse, 0.5), 0.0, 0.42)
+    demon = piece(TAKUMI["demon"], 0.0, 3.25)
+    poser(p, montee(filtre(demon, "lowpass", 5000), 0.6), 4.0 - len(demon) / SR, 0.35)
+    sourd = filtre(vitesse(piece(TAKUMI["feu_sourd"], 1.0, 6.0), 0.75), "lowpass", 2500)  # les flammes violettes
+    poser(p, montee(sourd, 1.0)[:n_(4.0)], 0.0, 0.3)
+    for k, t in enumerate((0.3, 0.55, 0.8)):                                             # la corde se tend
+        c = filtre(vitesse(piece(TAKUMI["corde"], 2.4 + 0.5 * k + 0.2 * variante, 2.85 + 0.5 * k + 0.2 * variante), 0.7 + 0.08 * k), "lowpass", 4000)
+        poser(p, fondu(montee(c, 0.05), 0.5), t, 0.35)
+    for t, st in zip(PULSES_RAYON, NOTES_RAYON):                                         # les eclats qui pulsent
+        c = vitesse(piece(SOURCES["cloches"][0], 7.6 + 0.37 * variante, 8.3 + 0.37 * variante), 2 ** (st / 12))
+        poser(p, fondu(c, 0.5), t, 0.42 + 0.03 * NOTES_RAYON.index(st))
+        poser_crete(p, coupe(filtre(piece(TAKUMI["verre_inverse"], 0.0, 1.0), "highpass", 800), 0.05), t, 0.22)
+    f = n_(0.03)
+    p[-f:] *= np.linspace(1, 0, f)
+    return p
+
+
+def rayon_tir(variante):
+    """Le Rayon Demoniaque, le tir (ultime, Chasse) : la corde lachee et le rayon qui part (un trait de lumiere, un eclat
+    de puissance, un accord, le poids) ; le verre qui se forme le long du rayon (0 a 0,5 s), le rayon qui tient en
+    resonnant (jusqu'a 1,3 s), puis qui se dissout en eclats (jusqu'a 2,4 s)."""
+    p = piste(3.0)
+    poser_crete(p, fondu(piece(TAKUMI["tir_arc"]), 1.2), 0.04, 0.55)
+    poser(p, fondu(piece(TAKUMI["rayon"], 0.0 + 2.8 * variante, 1.6 + 2.8 * variante), 1.2), 0.0, 0.7)
+    poser_crete(p, fondu(piece(TAKUMI["eclat_puissance"]), 1.4), 0.06, 0.6)
+    poser_crete(p, fondu(piece(TAKUMI["accord"]), 2.4), 0.08, 0.5)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), 0.02, 0.5)
+    poser_crete(p, fondu(piece(TAKUMI["cristal"]), 1.4), 0.45, 0.5)                       # le verre qui se forme
+    carillon = accorde(piece(TAKUMI["carillon"], 2.0, 3.6), 493.9, 440.0)                # si -> la
+    poser(p, fondu(montee(carillon, 0.3), 1.3), 0.4, 0.35)                               # le rayon qui tient
+    scint = accorde(piece(TAKUMI["scintillement"], 6.0, 7.8), 246.9, 220.0)
+    poser(p, fondu(montee(scint, 0.3), 1.4), 0.3, 0.3)
+    poser(p, fondu(piece(TAKUMI["eclats_verre"], 0.0, 1.6), 1.2), 1.3, 0.45)             # il se dissout
+    poser_crete(p, fondu(filtre(piece(TAKUMI["verre_brise"]), "highpass", 1200), 0.8), 1.35, 0.3)
+    return p
+
+
+def rayon_impact(variante):
+    """Un ennemi frappe par le Rayon Demoniaque : le verre qui eclate sur lui, un coup net."""
+    p = piste(0.9)
+    poser_crete(p, fondu(vitesse(piece(TAKUMI["verre_brise"]), (1.0, 0.9)[variante]), 0.7), 0.03, 0.8)
+    poser_crete(p, fondu(piece(TAKUMI["impact_net"]), 0.7), 0.02, 0.7)
+    return p
+
+
+def takumi():
+    """Les sons de Takumi, refaits selon la bible et cales sur ses animations (deux variantes de chacun) : le Contre
+    Rapproche et le retour de l'arc, la Vengeance, la Furie, et le Rayon Demoniaque (la charge, le tir, l'impact)."""
+    sons = {}
+    for v in range(2):
+        n = v + 1
+        sons[f"takumi_contre_{n}"] = bible.ogive(contre(v), "actif", "chasse")
+        sons[f"takumi_contre_retour_{n}"] = bible.ogive(contre_retour(v), "passif", "chasse")
+        sons[f"takumi_vengeance_{n}"] = bible.ogive(vengeance(v), "actif", "chasse")
+        sons[f"takumi_furie_{n}"] = bible.ogive(furie(v), "actif", "chasse")
+        sons[f"takumi_ult_{n}"] = bible.ogive(rayon_charge(v), "ultime", "chasse")
+        sons[f"takumi_ult_tir_{n}"] = bible.ogive(rayon_tir(v), "ultime", "chasse")
+        sons[f"takumi_ult_impact_{n}"] = bible.ogive(rayon_impact(v), "actif", "chasse")
+    return sons
+
+
 SIGNAL = {
     "souffle": f"{S23}/CB Sound Design - Whoosh And Push/W_a_P_Cinematic_Whoosh_Hit_8.flac",
     "impact_la": f"{S23}/344 Audio - Epic Impacts Vol. 1/Impact 038.flac",                  # la1 + 31 centiemes
@@ -586,7 +763,7 @@ EXCEPTIONS_MARTH = {"marth_contre": "actif", "marth_contre_hit_1": "actif", "mar
 
 EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN),
-          "ultime": (lambda: signaux(), {})}
+          "ultime": (lambda: signaux(), {}), "takumi": (lambda: takumi(), {})}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""

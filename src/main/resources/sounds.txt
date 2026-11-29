@@ -261,8 +261,11 @@ ability.taka_spear
 ability.taka_sword
 ability.taka_ult
 ability.takumi_contre
+ability.takumi_contre_retour
 ability.takumi_furie
 ability.takumi_ult
+ability.takumi_ult_impact
+ability.takumi_ult_tir
 ability.takumi_vengeance
 ability.ultime
 ability.uno_aura

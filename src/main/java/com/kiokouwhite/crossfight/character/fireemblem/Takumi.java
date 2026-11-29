@@ -108,6 +108,12 @@ public final class Takumi extends Character implements Listener {
         return com.kiokouwhite.crossfight.CrossfightPlugin.get();
     }
 
+    /**
+     * Les bruitages refaits de Takumi (tools/atelier_sonore.py --takumi) sont dans le pack : ses capacites jouent alors
+     * les leurs (cales sur l'animation) a la place des sons de Minecraft.
+     */
+    static boolean soundsReworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.takumi_ult_tir"); }
+
     // ------------------------------------------------------------------ arme
 
     static final class YumiFujin extends PassiveAbility {
@@ -157,7 +163,7 @@ public final class Takumi extends Character implements Listener {
             inv.setItem(bowSlot, sword);
             st.set("lockedUntil", System.currentTimeMillis() + 30_000L);
             showFor(p, 600);
-            p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 0.8f);
+            if (!soundsReworked()) p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 0.8f);
             Msg.actionBar(p, "<red>Lame en main ! Ton arc revient dans 30 s.");
             final ItemStack bowLook = ((ItemStack) st.get("bow", null)).clone();
             throwBow(p, bowLook);
@@ -219,7 +225,7 @@ public final class Takumi extends Character implements Listener {
             Bukkit.getScheduler().runTaskLater(plugin(), () -> {
                 if (com.kiokouwhite.crossfight.util.Puppet.of(p) != puppet) return;
                 puppet.pose("takumi_arc_jete", 2);
-                p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_STRONG, 1f, 0.7f);
+                if (!soundsReworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_STRONG, 1f, 0.7f);
             }, 7L);
             Bukkit.getScheduler().runTaskLater(plugin(), () -> {
                 if (com.kiokouwhite.crossfight.util.Puppet.of(p) != puppet) return;
@@ -255,9 +261,9 @@ public final class Takumi extends Character implements Listener {
                     Bukkit.getScheduler().runTaskLater(plugin(), () -> {
                         if (!bow.isValid()) return;
                         Location c = spot.clone().add(0, 0.1, 0);
-                        w.playSound(c, Sound.BLOCK_WOOD_BREAK, first ? 1.2f : 0.5f, first ? 0.6f : 0.9f);
+                        if (!soundsReworked()) w.playSound(c, Sound.BLOCK_WOOD_BREAK, first ? 1.2f : 0.5f, first ? 0.6f : 0.9f);
                         if (first) {
-                            w.playSound(c, Sound.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, 0.6f, 1.3f);
+                            if (!soundsReworked()) w.playSound(c, Sound.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, 0.6f, 1.3f);
                             w.spawnParticle(Particle.CRIT, c, 14, 0.25, 0.1, 0.25, 0.25);
                             w.spawnParticle(Particle.CLOUD, c, 5, 0.2, 0.05, 0.2, 0.03);
                             Block under = spot.clone().add(0, -0.5, 0).getBlock();
@@ -294,7 +300,9 @@ public final class Takumi extends Character implements Listener {
                 GROUND_BOWS.put(p.getUniqueId(), bow);
             }
             bow.setTeleportDuration(3);
-            w.playSound(p.getLocation(), Sound.ENTITY_PHANTOM_FLAP, 0.8f, 1.7f);
+            // L'arc revient dans un souffle de vent et il l'attrape (0,45 s) : ability.takumi_contre_retour.
+            if (soundsReworked()) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation(), "ability.takumi_contre_retour");
+            else w.playSound(p.getLocation(), Sound.ENTITY_PHANTOM_FLAP, 0.8f, 1.7f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -314,7 +322,7 @@ public final class Takumi extends Character implements Listener {
                     removeGroundBow(p.getUniqueId());
                     puppet.held(bowLook);
                     puppet.pose("takumi_arc", 4);
-                    w.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_LEATHER, 1f, 1.1f);
+                    if (!soundsReworked()) w.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_LEATHER, 1f, 1.1f);
                     cancel();
                 }
             }.runTaskTimer(plugin(), 1L, 1L);
@@ -342,7 +350,7 @@ public final class Takumi extends Character implements Listener {
             if (p.isOnline()) {
                 refreshPower(p);
                 Msg.actionBar(p, "<gray>Le Yumi Fujin est de retour.");
-                p.playSound(p.getLocation(), Sound.ITEM_CROSSBOW_LOADING_END, 1f, 1.2f);
+                if (!soundsReworked()) p.playSound(p.getLocation(), Sound.ITEM_CROSSBOW_LOADING_END, 1f, 1.2f);
             }
         }
 
@@ -373,7 +381,7 @@ public final class Takumi extends Character implements Listener {
             showFor(p, 100);
             refreshPower(p);
             Msg.actionBar(p, "<red>Vengeance : Puissance +" + bonus + " pendant 5 s");
-            p.playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 1f, 0.6f);
+            if (!soundsReworked()) p.playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 1f, 0.6f);
             igniteArms(p);
             Bukkit.getScheduler().runTaskLater(plugin(), () -> {
                 st.set("bonus", 0);
@@ -401,13 +409,15 @@ public final class Takumi extends Character implements Listener {
                     if (!p.isOnline() || p.isDead() || ++t > DURATION) { cancel(); return; }
                     World w = p.getWorld();
                     boolean posing = puppet != null && com.kiokouwhite.crossfight.util.Puppet.of(p) == puppet;
-                    if (t == IGNITE) {
+                    // Le son refait (ability.takumi_vengeance) suit deja le feu : il prend a 0,3 s et brule 5 s.
+                    boolean vanilla = !soundsReworked();
+                    if (t == IGNITE && vanilla) {
                         // Le feu prend aux poings.
                         w.playSound(p.getLocation(), Sound.ITEM_FIRECHARGE_USE, 1.1f, 0.8f);
                         w.playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 0.7f, 0.7f);
                     }
                     if (t < IGNITE) return;
-                    if (t % 8 == 0) w.playSound(p.getLocation(), Sound.BLOCK_FIRE_AMBIENT, posing ? 1.0f : 0.5f, 1.0f);
+                    if (vanilla && t % 8 == 0) w.playSound(p.getLocation(), Sound.BLOCK_FIRE_AMBIENT, posing ? 1.0f : 0.5f, 1.0f);
                     for (boolean right : new boolean[]{true, false}) {
                         if (posing) {
                             // Pendant la pose : le feu remonte du poing vers l'epaule, puis tout le bras flambe.
@@ -451,7 +461,7 @@ public final class Takumi extends Character implements Listener {
             st.set("bonus", 1);
             refreshPower(p);
             Effects.give(p, PotionEffectType.SPEED, 1, 20 * 10);
-            p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT, 1f, 0.7f);
+            if (!soundsReworked()) p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT, 1f, 0.7f);
             strikeGround(p);
             Bukkit.getScheduler().runTaskLater(plugin(), () -> {
                 st.set("bonus", 0);
@@ -486,9 +496,11 @@ public final class Takumi extends Character implements Listener {
                         Vector dir = feet.getDirection().setY(0);
                         if (dir.lengthSquared() < 1e-4) dir = new Vector(0, 0, 1);
                         Location fist = feet.clone().add(dir.normalize().multiply(0.6)).add(0, 0.1, 0);
-                        w.playSound(fist, Sound.ENTITY_GENERIC_EXPLODE, 0.9f, 0.6f);
-                        w.playSound(fist, Sound.ITEM_FIRECHARGE_USE, 1.2f, 0.6f);
-                        w.playSound(fist, Sound.ENTITY_BLAZE_SHOOT, 0.8f, 0.5f);
+                        if (!soundsReworked()) {
+                            w.playSound(fist, Sound.ENTITY_GENERIC_EXPLODE, 0.9f, 0.6f);
+                            w.playSound(fist, Sound.ITEM_FIRECHARGE_USE, 1.2f, 0.6f);
+                            w.playSound(fist, Sound.ENTITY_BLAZE_SHOOT, 0.8f, 0.5f);
+                        }
                         w.spawnParticle(Particle.EXPLOSION, fist, 1);
                         w.spawnParticle(Particle.LAVA, fist, 14, 0.4, 0.1, 0.4);
                         Block under = feet.clone().add(0, -0.5, 0).getBlock();
@@ -513,7 +525,7 @@ public final class Takumi extends Character implements Listener {
                         w.spawnParticle(Particle.FLAME, feet.clone().add(0, top * 0.5, 0), 10, 0.3, top * 0.35, 0.3, 0.03);
                         w.spawnParticle(Particle.SMALL_FLAME, feet.clone().add(0, top, 0), 4, 0.25, 0.15, 0.25, 0.02);
                         if (age % 5 == 0) w.spawnParticle(Particle.LAVA, feet.clone().add(0, 0.5, 0), 2, 0.4, 0.2, 0.4);
-                        if (age % 6 == 0) w.playSound(feet, Sound.BLOCK_FIRE_AMBIENT, 1.2f, 0.8f);
+                        if (age % 6 == 0 && !soundsReworked()) w.playSound(feet, Sound.BLOCK_FIRE_AMBIENT, 1.2f, 0.8f);
                     } else if (t >= IMPACT + 26 && t % 3 == 0) {
                         // Ensuite : quelques flammes autour de lui, tant que dure la Furie.
                         w.spawnParticle(Particle.FLAME, feet.clone().add(0, 1, 0), 2, 0.3, 0.5, 0.3, 0.01);
@@ -610,7 +622,7 @@ public final class Takumi extends Character implements Listener {
                     if (ticks > 8 && ticks % pulse == 0) {
                         w.spawnParticle(Particle.FLASH, tip, 1, 0, 0, 0, 0, org.bukkit.Color.fromRGB(255, 215, 250));
                         w.spawnParticle(Particle.END_ROD, tip, 6, 0.05, 0.05, 0.05, 0.06 + progress * 0.08);
-                        w.playSound(tip, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.9f, 0.7f + (float) progress);
+                        if (!soundsReworked()) w.playSound(tip, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.9f, 0.7f + (float) progress);
                     }
                     // Les flammes violettes qui l'enveloppent, en vrille.
                     for (int k = 0; k < 10; k++) {
@@ -629,7 +641,7 @@ public final class Takumi extends Character implements Listener {
                     for (int k = -1; k <= 1; k += 2) {
                         w.spawnParticle(Particle.DUST, feet.clone().add(0, 1.63, 0).add(dir.clone().multiply(0.27)).add(side.clone().multiply(0.1 * k)), 1, 0, 0, 0, 0, RED_EYE);
                     }
-                    if (ticks % 10 == 0) w.playSound(p.getLocation(), Sound.BLOCK_BEACON_AMBIENT, 1f, 0.5f + ticks / 80f);
+                    if (ticks % 10 == 0 && !soundsReworked()) w.playSound(p.getLocation(), Sound.BLOCK_BEACON_AMBIENT, 1f, 0.5f + ticks / 80f);
                     // Le modele 3D du Yumi Fujin : la corde se tend en trois temps pendant qu'il bande son arc.
                     if (drawn != null && (ticks == 6 || ticks == 11 || ticks == 16) && com.kiokouwhite.crossfight.util.Puppet.of(player) == puppet) {
                         puppet.heldLook(com.kiokouwhite.crossfight.util.Models.look(bow.clone(), drawn.name() + "_tire_" + (ticks / 5 - 1)));
@@ -671,10 +683,12 @@ public final class Takumi extends Character implements Listener {
             final List<Block> order = new ArrayList<>();
             final List<UUID> hit = new ArrayList<>();
             Effects.root(p, 40);
-            w.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_SHOOT, 1f, 0.5f);
-            // Le rayon part : sa seconde replique.
+            // Le rayon part : le tir (la corde lachee, le verre qui se forme, tient puis se dissout), entendu a 40 blocs.
+            if (soundsReworked()) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation(), "ability.takumi_ult_tir", 2.5f);
+            else w.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_SHOOT, 1f, 0.5f);
+            // Sa seconde replique.
             if (p instanceof Player tp) com.kiokouwhite.crossfight.util.Sounds.voice(tp, "takumi_ult_tir");
-            w.playSound(p.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.8f);
+            if (!soundsReworked()) w.playSound(p.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.8f);
 
             new BukkitRunnable() {
                 int tick = 0;
@@ -691,7 +705,7 @@ public final class Takumi extends Character implements Listener {
                             Location front = origin.clone().add(0.5, 0.5, 0.5).add(axis.clone().multiply(reach));
                             w.spawnParticle(Particle.DUST, front, 30, Math.abs(side.getX()) * HALF_WIDTH + 0.5, 1.5, Math.abs(side.getZ()) * HALF_WIDTH + 0.5, 0, PINK);
                             w.spawnParticle(Particle.END_ROD, front, 6, Math.abs(side.getX()) * HALF_WIDTH, 1, Math.abs(side.getZ()) * HALF_WIDTH, 0.05);
-                            if (reach % 6 == 0) w.playSound(front, Sound.BLOCK_GLASS_PLACE, 1f, 1.6f);
+                            if (reach % 6 == 0 && !soundsReworked()) w.playSound(front, Sound.BLOCK_GLASS_PLACE, 1f, 1.6f);
                         } else if (tick < LENGTH / BLOCKS_PER_TICK + HOLD_TICKS) {
                             // Le rayon reste allume : brume rose et etincelles le long du faisceau.
                             for (int i = 0; i < 6; i++) {
@@ -746,7 +760,8 @@ public final class Takumi extends Character implements Listener {
                         hit.add(enemy.getUniqueId());
                         Effects.damage(enemy, 10.0, p);
                         enemy.getWorld().spawnParticle(Particle.DUST, enemy.getLocation().add(0, 1, 0), 30, 0.5, 0.8, 0.5, 0, WHITE);
-                        enemy.getWorld().playSound(enemy.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.7f);
+                        if (soundsReworked()) com.kiokouwhite.crossfight.util.Sounds.at(enemy.getLocation().add(0, 1, 0), "ability.takumi_ult_impact");
+                        else enemy.getWorld().playSound(enemy.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.7f);
                         Effects.say(enemy, "<light_purple>Frappe par le Rayon Demoniaque !");
                     }
                 }

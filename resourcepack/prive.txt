@@ -41,6 +41,13 @@ ability.omori_porte
 ability.omori_rafale
 ability.omori_texte
 ability.omori_vaincu
+ability.takumi_contre
+ability.takumi_contre_retour
+ability.takumi_furie
+ability.takumi_ult
+ability.takumi_ult_impact
+ability.takumi_ult_tir
+ability.takumi_vengeance
 ability.ultime
 ability.yuki_snow
 actif.acura

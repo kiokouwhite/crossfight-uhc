@@ -1668,36 +1668,6 @@
    "crossfight:sfx/weapon/5"
   ]
  },
- "ability.takumi_contre": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.takumi_furie": {
-  "sounds": [
-   "crossfight:sfx/magic/1",
-   "crossfight:sfx/magic/2",
-   "crossfight:sfx/magic/3",
-   "crossfight:sfx/magic/4",
-   "crossfight:sfx/magic/5"
-  ]
- },
- "ability.takumi_ult": {
-  "sounds": [
-   "crossfight:sfx/laser/1",
-   "crossfight:sfx/laser/2",
-   "crossfight:sfx/laser/3"
-  ]
- },
- "ability.takumi_vengeance": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
  "ability.uno_aura": {
   "sounds": [
    "crossfight:sfx/magic/1",
