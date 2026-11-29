@@ -419,7 +419,12 @@ public final class AbilityEngine implements Listener {
         long usedAt = System.currentTimeMillis();
         if (a instanceof CustomUse custom && custom.onUse(p, cf, st, p.isSneaking())) {
             // Une capacite a usage particulier a reussi si elle n'a envoye aucun message de refus (rouge).
-            if (!Msg.refusedSince(p, usedAt)) com.kiokouwhite.crossfight.util.Sounds.ability(p, custom.useSoundKey() != null ? custom.useSoundKey() : a.id());
+            if (!Msg.refusedSince(p, usedAt)) {
+                String key = custom.useSoundKey() != null ? custom.useSoundKey() : a.id();
+                String sound = custom.useSoundKey(p, st);
+                if (sound == null) com.kiokouwhite.crossfight.util.Sounds.ability(p, key);
+                else if (!sound.isEmpty()) com.kiokouwhite.crossfight.util.Sounds.ability(p, sound, key);
+            }
             return;
         }
         switch (a) {

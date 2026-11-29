@@ -1,5 +1,19 @@
 # Sons du pack prive (resourcepack-prive/, non versionne). Genere par tools/build_pack.py.
 # Seuls les noms sont ici : le plugin doit les connaitre pour les jouer.
+ability.blake_balle_impact
+ability.blake_balle_sol
+ability.blake_discretion
+ability.blake_discretion_fin
+ability.blake_gambol_katana
+ability.blake_gambol_mode
+ability.blake_gambol_tir
+ability.blake_katana_plante
+ability.blake_katana_rattrape
+ability.blake_ombre
+ability.blake_ombre_dissipe
+ability.blake_ruee
+ability.blake_ult
+ability.blake_ult_bond
 ability.byleth_epine
 ability.byleth_sword
 ability.byleth_sword_prise

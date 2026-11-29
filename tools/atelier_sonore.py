@@ -1562,11 +1562,182 @@ def weiss():
     return sons
 
 
+BLAKE = {
+    "rugissement": f"{S24}/Chupapsound - Essential Scifi/GRWL ROAR ANGRY.flac",                                   # crete 0,81
+    "feulement": f"{S20}/Audiomeals - Dark Creature Sounds/Creature Snarl 2_Mono.flac",                            # crete 0,37
+    "souffle_hostile": f"{S18}/Airborne Sound - Variety 1 Sound Effects/Breaths,Male,Exhale,Ghost,Evil,Hostile,Snarl,1.flac",
+    "ombre": f"{S26}/Epic Stock Media - Anime Game/DSGNMisc_Misc Monster Tentacle Modulated Creature Shadow Abstract Swept Wobble Lfo 02_ESM_AG.flac",
+    "goutte": f"{S26}/344 Audio - Elemental Palette Designed Vol. 1/WATRMisc_Water, Liquid Impact, Bubble, Sci Fi, Hit 04_344 Audio_Elemental Palette Designed Vol 1.flac",
+    "eclabousse": f"{S26}/Epic Stock Media - Tower Defense Game/WOODImpt_Hit Blood Spill Splat Wood Impact Light Hit Squelch Small Thump 03_ESM_TDG.flac",
+    "vie": f"{S19}/Sound Spark LLC – Magic Spells, Buffs and Attacks/Dark_Spell_Life_Tap_03.flac",           # crete 0,17
+    "energie_sombre": f"{S23}/Rogue Waves - Druid Magic/MAGEvil_Dark Spell Dark Energy Attack_RogueWaves_DruidMagic.flac",
+    "fantome": f"{S20}/Fox Audio Post-Production - Ghost Whoosh – Male&Female/SFX_Ghost_Whoosh_Male_03.flac",  # crete 1,43
+    "bois": f"{S26}/344 Audio - Historical Weapons Vol. 2/WEAPBlnt_Spear And Stick Impact, Wooden MKH 2_344 Audio_Medieval Weapons Vol 2.flac",
+    "verre_sombre": WEISS["verre_ton"],
+}
+
+
+def gambol_mode(variante):
+    """Gambol Shroud change de forme (couperet, katana, pistolet) : un declic, la lame qui glisse, le verrou."""
+    p = piste(0.8)
+    poser_crete(p, coupe(vitesse(piece(EPEE["declic"]), (1.0, 0.92)[variante]), 0.05), 0.01, 0.6)
+    glisse_ = filtre(piece(EPEE["degaine"], 4.4, 4.75), "highpass", 1500)
+    poser(p, fondu(montee(vitesse(glisse_, 1.4), 0.02), 0.25), 0.04, 0.4)
+    poser_crete(p, coupe(vitesse(piece(EPEE["verrou"]), (1.1, 1.0)[variante]), 0.06), 0.24, 0.7)
+    return p
+
+
+def gambol_katana(variante):
+    """Gambol Shroud, le lancer du katana (Blake.java : armement 4 ticks, la lame part a 0,2 s) : le bras qui arme,
+    la lame qui part et le ruban qui claque derriere elle, puis la lame qui tournoie en vol, sur le sceau de la
+    Nihilite."""
+    p = piste(1.6)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_fin(p, montee(filtre(piece(RUBY["faux"], 0.0, 0.12), "lowpass", 3000), 0.05), 0.2, 0.25)       # elle arme
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (1.0, 1.08)[variante]), 0.15), 0.2, 0.8)             # la lame part
+    poser_crete(p, coupe(piece(EPEE["corde"]), 0.2), 0.24, 0.55)                                           # le ruban
+    vol = tourne(filtre(vitesse(piece(RUBY["faux_longue"]), 1.3), "highpass", 600), f=3.0, fond=0.3)
+    poser(p, fondu(montee(vol, 0.05), 0.7), 0.25, 0.4)                                                    # elle tournoie
+    return p
+
+
+def katana_plante(variante):
+    """La lame lancee se plante (joue la ou elle touche) : le coup sec dans le bloc, la lame qui vibre."""
+    p = piste(0.9)
+    poser(p, fondu(piece(BLAKE["bois"], 0.0 + 0.6 * variante, 0.4 + 0.6 * variante), 0.35), 0.0, 0.8)
+    anneau = filtre(accorde(piece(MARTH["anneau"], depuis_crete=True), 1610.0, 1318.5), "highpass", 800)
+    poser(p, fondu(tourne(anneau, f=18.0, fond=0.3), 0.6), 0.01, 0.25)
+    return p
+
+
+def blake_ruee(variante):
+    """La ruee vers la lame (quelques ticks) : Blake file le long du ruban, une ombre qui passe et le ruban qui se
+    rembobine."""
+    p = piste(0.9)
+    fantome = vitesse(piece(BLAKE["fantome"], 0.9, 1.8), 1.6 + 0.1 * variante)
+    poser(p, fondu(montee(fantome, 0.02), 0.45), 0.0, 0.7)
+    poser(p, fondu(montee(vitesse(piece(EPEE["ruban"], 1.38, 1.8), 1.6), 0.02), 0.3), 0.0, 0.4)
+    return p
+
+
+def katana_rattrape(variante):
+    """Elle rattrape la lame au bout de la ruee : un petit coup d'air, la poignee qui claque dans sa main."""
+    p = piste(0.6)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), 1.3), 0.08), 0.0, 0.35)
+    poser_crete(p, coupe(vitesse(piece(EPEE["verrou"]), (1.2, 1.3)[variante]), 0.05), 0.04, 0.8)
+    poser_crete(p, coupe(piece(EPEE["declic"]), 0.04), 0.06, 0.4)
+    return p
+
+
+def gambol_tir(variante):
+    """Gambol Shroud, le tir au pistolet (tenu a deux mains) : un tir plus leger que Crescent Rose, la culasse, et
+    une ombre dans l'echo, sur le sceau de la Nihilite."""
+    p = piste(1.4)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.4)
+    poser_crete(p, vitesse(piece(RUBY["tir"][(1, 2)[variante]]), 1.1), 0.01, 0.9)
+    poser_crete(p, fondu(piece(RUBY["punch"], 0.05, 0.35), 0.25), 0.012, 0.25)
+    poser_crete(p, coupe(vitesse(piece(EPEE["verrou"]), 1.3), 0.05), 0.12, 0.45)
+    poser_crete(p, fondu(filtre(piece(BLAKE["vie"]), "highpass", 800), 0.6), 0.05, 0.2)
+    return p
+
+
+def ombre(variante):
+    """L'Ombre (actif, Nihilite), calee sur la revelation (Blake.java : silhouettes violettes, puis jambes, corps, bras
+    et tete reviennent a 0,3, 0,45, 0,6 et 0,75 s, l'eclat final a 0,8 s) : l'ombre qui se dedouble, quatre eclats
+    sombres de plus en plus hauts, puis l'ombre qui se brise et les copies qui partent."""
+    p = piste(2.0)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.6)
+    poser(p, fondu(montee(piece(BLAKE["ombre"], 0.0, 0.9), 0.03), 0.8), 0.0, 0.6)                          # elle se dedouble
+    poser_crete(p, fondu(piece(BLAKE["energie_sombre"], 0.0, 0.6), 0.5), 0.1, 0.4)
+    vie = coupe(piece(BLAKE["vie"], 0.0, 0.5), 0.1)
+    for k, t0 in enumerate((0.3, 0.45, 0.6, 0.75)):
+        poser_crete(p, vitesse(vie, 1.0 + 0.12 * k + 0.05 * variante), t0, 0.35 + 0.05 * k)                 # les eclats
+    poser_crete(p, fondu(piece(BLAKE["verre_sombre"]), 1.0), 0.8, 0.6)                                     # elle se brise
+    poser_crete(p, fondu(piece(BLAKE["energie_sombre"], 0.9, 1.9), 0.9), 0.82, 0.5)
+    poser(p, fondu(montee(vitesse(piece(BLAKE["fantome"], 1.0, 2.0), 1.3), 0.05), 0.7), 0.85, 0.35)       # les copies partent
+    return p
+
+
+def ombre_dissipe(variante):
+    """Une copie de l'Ombre se dissipe (elle a atteint l'adversaire, ou il l'a frappee) : un eclat sombre, un souffle."""
+    p = piste(0.8)
+    poser_crete(p, coupe(vitesse(piece(BLAKE["vie"], 0.0, 0.5), (1.2, 1.3)[variante]), 0.15), 0.02, 0.6)
+    poser(p, fondu(montee(vitesse(piece(BLAKE["fantome"], 1.2, 1.9), 1.5), 0.02), 0.4), 0.0, 0.4)
+    return p
+
+
+def discretion(variante):
+    """La Discretion (actif, Nihilite) : Blake s'enfonce dans une flaque noire et disparait (le liquide qui s'ouvre,
+    une ombre qui l'avale et descend), sur le sceau de la Nihilite."""
+    p = piste(1.6)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, piece(BLAKE["eclabousse"]), 0.0, 0.4)
+    poser_crete(p, fondu(vitesse(piece(BLAKE["goutte"]), (0.7, 0.66)[variante]), 0.9), 0.08, 0.6)        # la flaque
+    descente = glisse(filtre(piece(BLAKE["ombre"], 0.3, 1.5), "lowpass", 3500), 0.9, 0.6)
+    poser(p, fondu(montee(descente, 0.1), 1.0), 0.1, 0.55)                                                # elle s'enfonce
+    return p
+
+
+def discretion_fin(variante):
+    """La Discretion prend fin (elle frappe, ou la jauge est vide) : Blake ressort de l'ombre, un souffle sombre qui
+    monte et se dissipe."""
+    p = piste(0.9)
+    sortie = piece(BLAKE["ombre"], 0.2, 0.9)[::-1]
+    poser_fin(p, montee(sortie, 0.1), 0.35, 0.45)
+    poser_crete(p, fondu(piece(BLAKE["goutte"], 0.15, 0.7), 0.4), 0.33, 0.3)
+    return p
+
+
+def blake_ult(variante):
+    """L'Instinct Animal (ultime, Nihilite) : Blake rugit, penchee en avant, les mains en griffes (un feulement qui
+    prend, un rugissement de fauve, le poids), et l'onde qui part d'elle, sur le sceau de la Nihilite."""
+    p = piste(2.8)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF)
+    poser_crete(p, fondu(vitesse(piece(BLAKE["feulement"]), (1.15, 1.1)[variante]), 0.6), 0.12, 0.55)     # le feulement
+    rugit = vitesse(piece(BLAKE["rugissement"], 0.1, 2.4), (1.12, 1.06)[variante])
+    poser_crete(p, fondu(rugit, 2.0), 0.5, 0.9)                                                          # le rugissement
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 1.0), 0.18, 0.5)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"]), 1.4), 0.25, 0.5)                                     # l'onde
+    return p
+
+
+def blake_bond(variante):
+    """Un bond de l'Instinct Animal (clic droit pendant l'ultime) : le bond du chat, un souffle bref, un feulement."""
+    p = piste(0.9)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (0.85, 0.9)[variante]), 0.2), 0.05, 0.7)
+    poser_crete(p, fondu(vitesse(piece(BLAKE["feulement"], 0.1, 0.7), 1.3), 0.4), 0.06, 0.3)
+    return p
+
+
+def blake():
+    """Les sons de Blake Belladonna, refaits selon la bible (voie de la Nihilite) et cales sur ses animations : Gambol
+    Shroud (le changement de forme ; le katana : le lancer, la lame qui se plante, la ruee, la lame rattrapee ; le tir
+    au pistolet et ses impacts), l'Ombre, la Discretion (et sa fin) et l'Instinct Animal (le rugissement, les bonds)."""
+    sons = {}
+    for v in range(2):
+        n = v + 1
+        sons[f"blake_gambol_mode_{n}"] = bible.ogive(gambol_mode(v), "interface", "nihilite")
+        sons[f"blake_gambol_katana_{n}"] = bible.ogive(gambol_katana(v), "actif", "nihilite")
+        sons[f"blake_katana_plante_{n}"] = bible.ogive(katana_plante(v), "passif", "nihilite")
+        sons[f"blake_ruee_{n}"] = bible.ogive(blake_ruee(v), "passif", "nihilite")
+        sons[f"blake_katana_rattrape_{n}"] = bible.ogive(katana_rattrape(v), "interface", "nihilite")
+        sons[f"blake_gambol_tir_{n}"] = bible.ogive(gambol_tir(v), "actif", "nihilite")
+        sons[f"blake_balle_impact_{n}"] = bible.ogive(crescent_impact(v), "passif", "nihilite")
+        sons[f"blake_balle_sol_{n}"] = bible.ogive(crescent_sol(v), "interface", "nihilite")
+        sons[f"blake_ombre_{n}"] = bible.ogive(ombre(v), "actif", "nihilite")
+        sons[f"blake_ombre_dissipe_{n}"] = bible.ogive(ombre_dissipe(v), "interface", "nihilite")
+        sons[f"blake_discretion_{n}"] = bible.ogive(discretion(v), "actif", "nihilite")
+        sons[f"blake_discretion_fin_{n}"] = bible.ogive(discretion_fin(v), "passif", "nihilite")
+        sons[f"blake_ult_{n}"] = bible.ogive(blake_ult(v), "ultime", "nihilite")
+        sons[f"blake_ult_bond_{n}"] = bible.ogive(blake_bond(v), "passif", "nihilite")
+    return sons
+
+
 EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN),
           "ultime": (lambda: signaux(), {}), "takumi": (lambda: takumi(), {}),
           "byleth": (lambda: byleth(), EXCEPTIONS_BYLETH), "ruby": (lambda: ruby(), {}),
-          "weiss": (lambda: weiss(), {})}
+          "weiss": (lambda: weiss(), {}), "blake": (lambda: blake(), {})}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""

@@ -43,6 +43,8 @@ public final class Clones implements Listener {
     private static final Map<UUID, BiConsumer<LivingEntity, Player>> ON_HIT = new HashMap<>();
     /** Ce que fait un clone qui finit sans avoir ete frappe (il atteint sa cible, ou sa duree de vie s'acheve). */
     private static final Map<UUID, java.util.function.Consumer<LivingEntity>> ON_END = new HashMap<>();
+    /** Le son de disparition de chaque clone qui a le sien (cle : le clone ; a la creation, sa source, le temps de la creer). */
+    private static final Map<UUID, String> VANISH = new HashMap<>();
 
     /** Declare ce que fait ce clone s'il finit sans avoir ete frappe : en atteignant sa cible, ou au bout de sa duree de vie (les clones de Bumblebee explosent). */
     public static void onEnd(LivingEntity clone, java.util.function.Consumer<LivingEntity> end) {
@@ -84,6 +86,15 @@ public final class Clones implements Listener {
 
     /** Idem, le clone attendant {@code startDelay} ticks sur place avant de courir (le temps d'une animation). */
     public static LivingEntity spawn(Player owner, LivingEntity source, LivingEntity target, int lifetimeTicks, BiConsumer<LivingEntity, Player> onHit, int startDelay) {
+        return spawn(owner, source, target, lifetimeTicks, onHit, startDelay, null);
+    }
+
+    /**
+     * Le meme clone, pour une capacite qui a ses bruitages : il apparait sans le son de Minecraft (la capacite joue le
+     * sien) et disparait en jouant {@code vanishSound} (un son du pack, "ability.<cle>"). Null : les sons de Minecraft.
+     */
+    public static LivingEntity spawn(Player owner, LivingEntity source, LivingEntity target, int lifetimeTicks, BiConsumer<LivingEntity, Player> onHit, int startDelay, String vanishSound) {
+        if (vanishSound != null) VANISH.put(source.getUniqueId(), vanishSound);
         Location at = source.getLocation().clone().add(Math.random() * 2 - 1, 0, Math.random() * 2 - 1);
         at.setDirection(target != null ? target.getLocation().toVector().subtract(at.toVector()) : source.getLocation().getDirection());
         Mannequin m = (Mannequin) source.getWorld().spawnEntity(at, EntityType.MANNEQUIN);
@@ -116,7 +127,9 @@ public final class Clones implements Listener {
         }
         if (onHit != null) ON_HIT.put(m.getUniqueId(), onHit);
         source.getWorld().spawnParticle(Particle.SMOKE, at.clone().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0.02);
-        source.getWorld().playSound(at, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.5f, 1.8f);
+        String vanish = VANISH.remove(source.getUniqueId());
+        if (vanish != null) VANISH.put(m.getUniqueId(), vanish);
+        else source.getWorld().playSound(at, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.5f, 1.8f);
         if (target != null && startDelay <= 0) run(m, target, lifetimeTicks);
         else if (target != null) Bukkit.getScheduler().runTaskLater(CrossfightPlugin.get(), () -> { if (m.isValid()) run(m, target, lifetimeTicks - startDelay); }, startDelay);
         return m;
@@ -192,7 +205,9 @@ public final class Clones implements Listener {
         ON_HIT.remove(clone.getUniqueId());
         ON_END.remove(clone.getUniqueId());
         clone.getWorld().spawnParticle(Particle.SMOKE, clone.getLocation().add(0, 1, 0), 25, 0.3, 0.5, 0.3, 0.03);
-        clone.getWorld().playSound(clone.getLocation(), Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.4f, 1.4f);
+        String vanish = VANISH.remove(clone.getUniqueId());
+        if (vanish != null) Sounds.at(clone.getLocation().add(0, 1, 0), vanish);
+        else clone.getWorld().playSound(clone.getLocation(), Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.4f, 1.4f);
         clone.remove();
     }
 

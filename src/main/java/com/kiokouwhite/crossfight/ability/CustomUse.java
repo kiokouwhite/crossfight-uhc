@@ -19,4 +19,11 @@ public interface CustomUse {
      * (les bonds pendant un ultime, par exemple).
      */
     default String useSoundKey() { return null; }
+
+    /**
+     * Le bruitage de ce clic quand il depend de ce que le clic a fait (une arme a plusieurs formes) : "ability.<cle>",
+     * appele juste apres onUse. La replique reste celle de useSoundKey (ou de la capacite). Null : comme avant ;
+     * "" : ni bruitage ni replique (le clic n'a rien fait).
+     */
+    default String useSoundKey(Player p, AbilityState state) { return null; }
 }

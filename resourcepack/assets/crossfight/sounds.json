@@ -174,13 +174,6 @@
    "crossfight:sfx/electric/5"
   ]
  },
- "ability.blake_discretion": {
-  "sounds": [
-   "crossfight:sfx/dark/1",
-   "crossfight:sfx/dark/2",
-   "crossfight:sfx/dark/3"
-  ]
- },
  "ability.blake_gambol": {
   "sounds": [
    "crossfight:sfx/weapon/1",
@@ -188,27 +181,6 @@
    "crossfight:sfx/weapon/3",
    "crossfight:sfx/weapon/4",
    "crossfight:sfx/weapon/5"
-  ]
- },
- "ability.blake_ombre": {
-  "sounds": [
-   "crossfight:sfx/dark/1",
-   "crossfight:sfx/dark/2",
-   "crossfight:sfx/dark/3"
-  ]
- },
- "ability.blake_ult": {
-  "sounds": [
-   "crossfight:sfx/roar/1",
-   "crossfight:sfx/roar/2",
-   "crossfight:sfx/roar/3"
-  ]
- },
- "ability.blake_ult_bond": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
   ]
  },
  "ability.crystal_cristal": {

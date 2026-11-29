@@ -96,6 +96,12 @@ public final class Blake extends Character implements Listener {
 
     // ------------------------------------------------------------------ arme
 
+    /**
+     * Les bruitages refaits de Blake (tools/atelier_sonore.py --blake) sont dans le pack : ses capacites jouent alors
+     * les leurs, cales sur ses animations, a la place des sons de Minecraft.
+     */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.blake_katana_plante"); }
+
     static final class GambolShroud extends Ability implements CustomUse {
         static final int MAX_BULLETS = 10;
         static final long RELOAD_MS = 3000L;
@@ -113,7 +119,8 @@ public final class Blake extends Character implements Listener {
                 st.setMode(next);
                 swapWeapon(p, next);
                 Msg.actionBar(p, "<dark_gray>Gambol Shroud : <white>" + MODES[next]);
-                p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 1.4f);
+                if (!reworked()) p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 1.4f);
+                st.set("son", "blake_gambol_mode");
                 return true;
             }
             switch (st.mode()) {
@@ -124,6 +131,15 @@ public final class Blake extends Character implements Listener {
                 default -> { }
             }
             return true;
+        }
+
+        /** Le bruitage de ce clic : la forme qui change, le katana lance ou la balle tiree ; rien si rien ne s'est passe. */
+        @Override
+        public String useSoundKey(Player p, AbilityState st) {
+            if (!reworked()) return null;
+            String key = st.get("son", "");
+            st.remove("son");
+            return key;
         }
 
         static void swapWeapon(Player p, int mode) {
@@ -141,6 +157,7 @@ public final class Blake extends Character implements Listener {
         void throwKatana(Player p, AbilityState st) {
             if (st.onCooldown()) { Msg.actionBar(p, "<red>Katana : encore " + st.cooldownLeftSeconds() + "s"); return; }
             st.startCooldown(10);
+            st.set("son", "blake_gambol_katana");
             katanaThrow(p);
         }
 
@@ -165,7 +182,9 @@ public final class Blake extends Character implements Listener {
             if (b == MAX_BULLETS) st.set("reloadAt", now);
             st.set("bullets", b - 1);
             st.set("lastShot", now);
-            com.kiokouwhite.crossfight.util.Bullets.shoot(p, p.getEyeLocation().getDirection(), 4.0, 2.2, Material.BLACK_CONCRETE, Color.fromRGB(40, 0, 60));
+            var bullet = com.kiokouwhite.crossfight.util.Bullets.shoot(p, p.getEyeLocation().getDirection(), 4.0, 2.2, Material.BLACK_CONCRETE, Color.fromRGB(40, 0, 60), !reworked());
+            com.kiokouwhite.crossfight.util.Bullets.hitSounds(bullet, "ability.blake_balle_impact", "ability.blake_balle_sol");
+            st.set("son", "blake_gambol_tir");
             aimPistol(p);
         }
 
@@ -209,7 +228,8 @@ public final class Blake extends Character implements Listener {
         dash(p, to, () -> {
             if (blade != null) { blade.remove(); THROWN.remove(p.getUniqueId(), blade); }
             if (!p.isOnline() || p.isDead()) return;
-            p.getWorld().playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 1.5f);
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1, 0), "ability.blake_katana_rattrape");
+            else p.getWorld().playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 1.5f);
             if (pu == null || Puppet.of(p) != pu) return;
             pu.held(new ItemStack(Material.IRON_SWORD));
             pu.pose("blake_katana_attrape", 2);
@@ -230,7 +250,8 @@ public final class Blake extends Character implements Listener {
         int steps = (int) Math.max(2, Math.min(8, Math.ceil(dist / 4.0)));
         Vector step = path.clone().multiply(1.0 / steps);
         Ruby.noFallUntil(p, 3000);
-        p.getWorld().playSound(from, Sound.ENTITY_PHANTOM_FLAP, 1f, 2f);
+        if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(from.clone().add(0, 1, 0), "ability.blake_ruee");
+        else p.getWorld().playSound(from, Sound.ENTITY_PHANTOM_FLAP, 1f, 2f);
         new org.bukkit.scheduler.BukkitRunnable() {
             int i = 0;
             Location current = from.clone();
@@ -249,7 +270,7 @@ public final class Blake extends Character implements Listener {
                 p.teleport(next);
                 current = next;
                 if (i == steps) {
-                    p.getWorld().playSound(next, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.6f);
+                    if (!reworked()) p.getWorld().playSound(next, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.6f);
                     cancel();
                     arrive.run();
                 }
@@ -334,7 +355,7 @@ public final class Blake extends Character implements Listener {
             d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(BLADE), new Quaternionf()));
         });
         THROWN.put(p.getUniqueId(), blade);
-        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.5f);
+        if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.5f);
         new org.bukkit.scheduler.BukkitRunnable() {
             int t = 0, landed = 0;
             @Override public void run() {
@@ -400,7 +421,8 @@ public final class Blake extends Character implements Listener {
         blade.setInterpolationDelay(0);
         blade.setInterpolationDuration(0);
         blade.setTransformation(new Transformation(back, turn, new Vector3f(BLADE), new Quaternionf()));
-        s.getWorld().playSound(at, Sound.ITEM_TRIDENT_HIT_GROUND, 0.9f, 1.5f);
+        if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(at, "ability.blake_katana_plante");
+        else s.getWorld().playSound(at, Sound.ITEM_TRIDENT_HIT_GROUND, 0.9f, 1.5f);
     }
 
     /**
@@ -446,7 +468,7 @@ public final class Blake extends Character implements Listener {
                         e.getWorld().spawnParticle(Particle.REVERSE_PORTAL, at.clone().add(0, 1, 0), 30, 0.2, 0.4, 0.2, 0.3);
                     }
                 }
-                if (t == 16 && !bodies.isEmpty() && bodies.get(0).isValid()) {
+                if (t == 16 && !reworked() && !bodies.isEmpty() && bodies.get(0).isValid()) {
                     Location l = bodies.get(0).getLocation();
                     l.getWorld().playSound(l, Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 1f, 0.8f);
                     l.getWorld().playSound(l, Sound.ENTITY_ILLUSIONER_CAST_SPELL, 1f, 1.3f);
@@ -464,8 +486,10 @@ public final class Blake extends Character implements Listener {
             puddle.spin(0.6f);
             Bukkit.getScheduler().runTaskLater(plugin(), puddle::close, 26L);
         }
-        p.getWorld().playSound(at, Sound.ITEM_BUCKET_EMPTY, 0.8f, 0.6f);
-        p.getWorld().playSound(at, Sound.BLOCK_HONEY_BLOCK_SLIDE, 1f, 0.5f);
+        if (!reworked()) {
+            p.getWorld().playSound(at, Sound.ITEM_BUCKET_EMPTY, 0.8f, 0.6f);
+            p.getWorld().playSound(at, Sound.BLOCK_HONEY_BLOCK_SLIDE, 1f, 0.5f);
+        }
         p.getWorld().spawnParticle(Particle.SQUID_INK, at.clone().add(0, 0.1, 0), 12, 0.4, 0.05, 0.4, 0.02);
         Puppet pu = Puppet.show(p, "blake", null, "debout");
         if (pu == null) return;
@@ -489,8 +513,10 @@ public final class Blake extends Character implements Listener {
     /** Instinct Animal : son rugissement, penchee en avant, les mains en griffes, et l'onde qui part d'elle. */
     static void roar(Player p) {
         Location l = p.getLocation();
-        p.getWorld().playSound(l, Sound.ENTITY_RAVAGER_ROAR, 1f, 1.45f);
-        p.getWorld().playSound(l, Sound.ENTITY_CAT_HISS, 1f, 0.6f);
+        if (!reworked()) {
+            p.getWorld().playSound(l, Sound.ENTITY_RAVAGER_ROAR, 1f, 1.45f);
+            p.getWorld().playSound(l, Sound.ENTITY_CAT_HISS, 1f, 0.6f);
+        }
         Puppet pu = Puppet.show(p, "blake", null, "debout");
         if (pu != null) { pu.pose("blake_rugit", 3); pu.endAfter(24, 5); }
         for (int k = 0; k < 6; k++) {
@@ -523,10 +549,10 @@ public final class Blake extends Character implements Listener {
                 bodies.add(Clones.spawn(p, p, target, 20 * 15, (clone, attacker) -> {
                     Effects.give(attacker, PotionEffectType.BLINDNESS, 0, 80);
                     Msg.actionBar(attacker, "<dark_gray>C'etait un clone de Blake !");
-                }, REVEAL + 4));
+                }, REVEAL + 4, reworked() ? "ability.blake_ombre_dissipe" : null));
             }
             shadowReveal(bodies);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 1f, 1.2f);
+            if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 1f, 1.2f);
             return true;
         }
     }
@@ -543,7 +569,7 @@ public final class Blake extends Character implements Listener {
             // L'invisibilite d'abord : le pantin qui s'enfonce ne l'enlevera pas en finissant.
             Effects.refresh(p, PotionEffectType.INVISIBILITY, 0, 45);
             Stealth.hideFromAll(p, "blake_discretion", v -> Effects.isEnemy(p, v));
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.6f, 1.6f);
+            if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 0.6f, 1.6f);
             sinkIntoShadow(p);
             return true;
         }
@@ -560,6 +586,8 @@ public final class Blake extends Character implements Listener {
             Stealth.reveal(p, "blake_discretion");
             Stealth.showArmor(p);
             p.removePotionEffect(PotionEffectType.INVISIBILITY);
+            // Elle ressort de l'ombre.
+            com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1, 0), "ability.blake_discretion_fin");
         }
 
         @Override
@@ -608,7 +636,7 @@ public final class Blake extends Character implements Listener {
             Ruby.noFallUntil(p, 1500);
             pounce(p);
             p.getWorld().spawnParticle(Particle.CLOUD, p.getLocation(), 8, 0.2, 0.1, 0.2, 0.02);
-            p.playSound(p.getLocation(), Sound.ENTITY_RABBIT_JUMP, 1f, 0.8f);
+            if (!reworked()) p.playSound(p.getLocation(), Sound.ENTITY_RABBIT_JUMP, 1f, 0.8f);
             return true;
         }
 
