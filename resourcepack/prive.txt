@@ -11,6 +11,7 @@ ability.corrin_ult_dragon
 ability.espace_blanc
 ability.marth_contre
 ability.marth_contre_hit
+ability.marth_falchion
 ability.marth_ult_charge
 ability.marth_ult_eclat
 ability.marth_ult_hit

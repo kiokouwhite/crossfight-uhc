@@ -145,7 +145,8 @@ public final class Marth extends Character {
                     p.getWorld().spawnParticle(Particle.HEART, p.getLocation().add(0, 1.5, 0), 2, 0.4, 0.3, 0.4);
                 }
             }.runTaskTimer(plugin(), 10L, 10L);
-            p.playSound(p.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 1.4f);
+            // Le son : ability.marth_falchion (l'epee plantee dans la pierre et le soin, selon la bible sonore), joue par
+            // le moteur des capacites.
             return true;
         }
 

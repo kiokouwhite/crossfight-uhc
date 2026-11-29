@@ -953,12 +953,6 @@
    "crossfight:sfx/whoosh/3"
   ]
  },
- "ability.marth_falchion": {
-  "sounds": [
-   "crossfight:sfx/heal/1",
-   "crossfight:sfx/heal/2"
-  ]
- },
  "ability.marth_ult": {
   "sounds": [
    "crossfight:sfx/slash/1",

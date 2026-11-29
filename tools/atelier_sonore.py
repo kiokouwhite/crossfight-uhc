@@ -9,6 +9,11 @@ Usage : python3 -I tools/atelier_sonore.py <dossier> --sceaux
         voies, une melee (un ultime et les quatre sceaux) et l'extrait de combat de la bible (le sceau sur les actifs et
         les ultimes). Plus la cadence entiere de l'orgue, en la, comme sceau possible d'un ultime.
         Le sceau choisi : la nappe en la mineur (SCEAU_CHOISI), pour les actifs comme pour les ultimes.
+        python3 -I tools/atelier_sonore.py <dossier> --marth [--pack]
+        Les sons de Marth : la Falchion refaite selon la bible (trois variantes : l'epee plantee dans la pierre, le soin
+        de 3 s, le sceau de l'Harmonie). Avec --pack : ecrites dans le pack prive (ability/marth_falchion_<n>.ogg), et les
+        exceptions (le Contre, le Coup Critique : les bruitages d'origine de Smash Bros) mises au volume de leur rang,
+        rien d'autre ; leurs originaux sont gardes dans prive/sons/originaux.
 
 Ecrit dans <dossier> un .wav et un .mp3 par son, et les ajoute a sons.json (le meme format que bible_sonore.py, pour la
 page de la bible).
@@ -159,10 +164,117 @@ def sceaux():
     return sons
 
 
+# --------------------------------------------------------------------------- les capacites
+
+def piece(chemin, debut=0.0, fin=None, depuis_crete=False):
+    """Un son de la banque (ou un passage) ; depuis_crete : coupe le silence avant son attaque."""
+    x = lire_banque(chemin, debut, fin)
+    if depuis_crete:
+        e = np.abs(x)
+        x = x[max(0, int(np.argmax(e > 0.05 * e.max())) - n_(0.004)):]
+    return x
+
+
+def accorde(x, f_mesure, f_cible):
+    """Transpose x (lecture plus lente ou plus rapide) pour que sa note mesuree tombe sur f_cible."""
+    return vitesse(x, f_cible / f_mesure)
+
+
+def fondu(x, d):
+    """Garde les d premieres secondes de x, avec une fin qui s'eteint sur le dernier tiers."""
+    x = x[:n_(d)].copy()
+    f = len(x) // 3
+    x[-f:] *= np.linspace(1, 0, f) ** 1.5
+    return x
+
+
+S17, S18, S19, S20, S23, S24 = (f"sonniss_gdc{a}" for a in (2017, 2018, 2019, 2020, 2023, 2024))
+MARTH = {
+    "acier_pierre": f"{S24}/BluezoneCorp - Stone Impact/Bluezone_BC0297_stone_impact_steel_bar_01_010.flac",
+    "marteau_pierre": f"{S24}/BluezoneCorp - Stone Impact/Bluezone_BC0297_stone_impact_hammer_015.flac",
+    "roche_a": f"{S20}/PMSFX - Rocky Impacts/PM_RI_Source_53 Rocks Impact Hit Single Stone.flac",
+    "roche_b": f"{S20}/PMSFX - Rocky Impacts/PM_RI_Source_92 Rocks Impact Hit Single Stone.flac",
+    "coup_sourd": f"{S19}/Baxter Audio - IMPACT/10 Hit Deep Thud.flac",
+    "anneau": f"{S19}/PMSFX - Industrial Terror/Metal_Ringout_DPA4060_10.flac",       # sonne vers 1610 Hz
+    "harpe": f"{S18}/Sounds Visual - 50 Flat Design Sound Effects/33 FX3184 Ascending Harp Glissando.flac",  # en la
+    "cloches": SOURCES["cloches"][0],
+}
+
+
+def falchion(variante):
+    """La Falchion de Marth (actif, Harmonie) : il plante l'epee dans le sol (acier sur la pierre, la lame qui vibre)
+    et se soigne 3 s immobile (une harpe qui monte, une cloche a chacun des six soins), sur le sceau de l'Harmonie."""
+    roche, anneau_cible, depart_cloches = (("roche_a", 1760.0, 7.4), ("roche_b", 1318.5, 8.1),
+                                           ("marteau_pierre", 1760.0, 9.0))[variante]
+    p = piste(3.8)
+    poser(p, piece(MARTH["acier_pierre"], depuis_crete=True), 0.0, 0.9)               # la lame entre dans la pierre
+    poser(p, filtre(piece(MARTH[roche], depuis_crete=True), "lowpass", 3500), 0.004, 0.5)
+    poser(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.9), 0.0, 0.45)      # le poids
+    anneau = accorde(piece(MARTH["anneau"], depuis_crete=True), 1610.0, anneau_cible)     # la lame qui vibre, en la (ou mi)
+    poser(p, fondu(filtre(anneau, "highpass", 600), 1.6), 0.012, 0.3)
+    poser(p, sceau("harmonie"), 0.1, 0.7 * 10 ** (bible.ORGUE_GAIN / 20))
+    poser(p, fondu(piece(MARTH["harpe"], depuis_crete=True), 2.2), 0.25, 0.4)            # le soin qui monte
+    for k in range(6):                                                                   # les six soins (tous les 10 ticks)
+        c = piece(MARTH["cloches"], depart_cloches + 0.37 * k, depart_cloches + 0.37 * k + 0.7)
+        poser(p, fondu(c, 0.7), 0.5 + 0.5 * k, 0.26 - 0.01 * k)
+    return p
+
+
+def marth():
+    """Les sons de Marth : la Falchion refaite selon la bible (trois variantes) ; le Contre et le Coup Critique sont
+    des exceptions (les bruitages d'origine de Smash Bros), qui gardent leur son."""
+    return {f"marth_falchion_{v + 1}": bible.ogive(falchion(v), "actif", "harmonie") for v in range(3)}
+
+
+PACK_PRIVE = ROOT / "resourcepack-prive" / "assets" / "crossfight" / "sounds" / "ability"
+ORIGINAUX = ROOT / "prive" / "sons" / "originaux"
+# Les exceptions de Marth (les bruitages d'origine de Smash Bros) : seulement le volume de leur rang.
+EXCEPTIONS_MARTH = {"marth_contre": "actif", "marth_contre_hit_1": "actif", "marth_contre_hit_2": "actif",
+                    "marth_ult_eclat": "ultime", "marth_ult_charge": "ultime", "marth_ult_hit": "ultime"}
+
+
+def exporter(sons):
+    """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""
+    PACK_PRIVE.mkdir(parents=True, exist_ok=True)
+    for nom, x in sons.items():
+        pcm = (np.clip(x, -1, 1) * 32767).astype("<i2").tobytes()
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "1",
+                        "-i", "-", "-c:a", "libvorbis", "-q:a", "5", str(PACK_PRIVE / f"{nom}.ogg")], input=pcm, check=True)
+        print(f"pack : ability/{nom}.ogg")
+
+
+def au_rang(exceptions):
+    """Met les exceptions au volume de leur rang (la crete du volume percu sur 400 ms, comme la chaine commune), et rien
+    d'autre. L'original est garde une fois pour toutes dans prive/sons/originaux : le gain part toujours de lui."""
+    ORIGINAUX.mkdir(parents=True, exist_ok=True)
+    for nom, rang in exceptions.items():
+        fichier, origine = PACK_PRIVE / f"{nom}.ogg", ORIGINAUX / f"{nom}.ogg"
+        if not origine.exists():
+            origine.write_bytes(fichier.read_bytes())
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(origine), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+                             capture_output=True, check=True).stdout
+        x = np.frombuffer(raw, dtype=np.float32).astype(np.float64)
+        avant = bible.mesure(x)
+        x = x * 10 ** ((bible.RANGS[rang][0] - avant) / 20)
+        x = np.where(np.abs(x) > 0.89, np.sign(x) * (0.89 + 0.1 * np.tanh((np.abs(x) - 0.89) / 0.1)), x)
+        exporter({nom: x})
+        print(f"{nom:20s} {rang:6s} {avant:6.1f} -> {bible.mesure(x):6.1f} LUFS")
+
+
 def main():
-    if len(sys.argv) < 3 or sys.argv[2] not in ("--sceaux",):
+    if len(sys.argv) < 3 or sys.argv[2] not in ("--sceaux", "--marth"):
         print(__doc__)
         return 1
+    if sys.argv[2] == "--marth":
+        out = Path(sys.argv[1])
+        out.mkdir(parents=True, exist_ok=True)
+        import json
+        infos = json.loads((out / "sons.json").read_text(encoding="utf-8")) if (out / "sons.json").exists() else {}
+        sons = marth()
+        if "--pack" in sys.argv:
+            exporter(sons)
+            au_rang(EXCEPTIONS_MARTH)
+        return bible.ecrire(out, sons, infos)
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     infos = {}
