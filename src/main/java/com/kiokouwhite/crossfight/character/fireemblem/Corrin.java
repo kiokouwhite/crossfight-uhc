@@ -462,6 +462,11 @@ public final class Corrin extends Character {
             return true;
         }
 
+        /** Ou l'on entend la vague : au milieu de sa crete, a hauteur d'oreille. */
+        private static Location crestAt(Location origin, Vector axis, int front) {
+            return origin.clone().add(0.5, 2.0, 0.5).add(axis.clone().multiply(front - 1));
+        }
+
         static void perform(org.bukkit.entity.LivingEntity p, Vector dir, java.util.function.Predicate<org.bukkit.entity.LivingEntity> isTarget) {
             // La vague part exactement la ou Corrin regarde (a l'horizontale) : droit, en diagonale, ou entre les deux.
             final Vector axis = dir.clone().setY(0).normalize();
@@ -485,8 +490,24 @@ public final class Corrin extends Character {
             final List<BlockDisplay> cubes = new ArrayList<>();
             final List<UUID> hit = new ArrayList<>();
 
-            w.playSound(p.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, 0.8f, 1.6f);
-            w.playSound(p.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_3, 1f, 0.7f);
+            // Le son de la vague (une vraie vague d'eau magique, 4 s puis son fracas) avance avec la crete : il est
+            // decoupe en quatre segments fondus l'un dans l'autre (tools/atelier_sonore.py), chacun joue la ou est la
+            // crete quand il commence (une seconde, 10 blocs, d'un segment a l'autre), entendu a 40 blocs. Sans le pack,
+            // ceux de Minecraft.
+            final boolean ownSound = com.kiokouwhite.crossfight.util.Sounds.has("ability.corrin_vague_a");
+            if (ownSound) {
+                // Debut de chaque segment, en ticks : 0, puis 0,15 s avant chaque seconde (le fondu est centre dessus).
+                final long[] at = {0L, 17L, 37L, 57L};
+                for (int k = 0; k < at.length; k++) {
+                    final String key = "ability.corrin_vague_" + "abcd".charAt(k);
+                    final int front = (int) (at[k] / TICKS_PER_STEP) + 2;
+                    Runnable play = () -> { if (p.isValid()) com.kiokouwhite.crossfight.util.Sounds.at(crestAt(origin, axis, front), key, 2.5f); };
+                    if (at[k] == 0L) play.run(); else Bukkit.getScheduler().runTaskLater(plugin(), play, at[k]);
+                }
+            } else {
+                w.playSound(p.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, 0.8f, 1.6f);
+                w.playSound(p.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_3, 1f, 0.7f);
+            }
 
             new BukkitRunnable() {
                 int step = 0;
@@ -570,7 +591,7 @@ public final class Corrin extends Character {
                     w.spawnParticle(Particle.SPLASH, crest, 80, sx, 1.0, sz, 0);
                     w.spawnParticle(Particle.BUBBLE_POP, crest, 20, sx, 1.0, sz, 0);
                     w.spawnParticle(Particle.CLOUD, crest.clone().add(0, 1, 0), 8, sx, 0.3, sz, 0.01);
-                    if (front % 2 == 0) {
+                    if (!ownSound && front % 2 == 0) {
                         w.playSound(crest, Sound.ENTITY_GENERIC_SPLASH, 1f, 0.6f);
                         w.playSound(crest, Sound.BLOCK_GLASS_BREAK, 0.4f, 1.4f);
                     }

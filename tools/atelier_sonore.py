@@ -23,6 +23,13 @@ Usage : python3 -I tools/atelier_sonore.py <dossier> --sceaux
         (ability/corrin_sang_eau_<n>.ogg, qui remplace celui de Smash). Les Vagues Bleues sont des exceptions : leur
         volume seulement.
 
+        python3 -I tools/atelier_sonore.py <dossier> --ultime [--pack]
+        Le signal commun a tous les ultimes (ability/ultime_<n>.ogg) : l'air aspire, un enorme impact en la, un braam
+        et le sceau.
+        python3 -I tools/atelier_sonore.py --voix-ultimes
+        Les repliques des ultimes (et des ultimes en duo, Synergies, Bursts) avec une reverberation legere, dans le pack
+        prive ; les originaux restent dans prive/sons/originaux/voice.
+
 Ecrit dans <dossier> un .wav et un .mp3 par son, et les ajoute a sons.json (le meme format que bible_sonore.py, pour la
 page de la bible).
 
@@ -448,6 +455,53 @@ def atterrissage(variante):
     return p
 
 
+VAGUE = {
+    "levee": f"{S19}/BlueZone - Lake Wave Sound Effects/Bluezone_BC0252_isolated_lake_wave_01_01.flac",
+    "fracas_lac": f"{S19}/BlueZone - Lake Wave Sound Effects/Bluezone_BC0252_isolated_lake_wave_02_04.flac",
+    "lac_court": f"{S19}/BlueZone - Lake Wave Sound Effects/Bluezone_BC0252_isolated_lake_wave_short_06.flac",
+    "deferlante": f"{S20}/Sound Spark LLC - Ocean Ambience 1 Caves, Crevices and Waves/Ocean_Wave_Crash_Distant_Obstructed_04.flac",
+    "rocher": f"{S20}/Sound Spark LLC - Ocean Ambience 1 Caves, Crevices and Waves/Ocean_Transient_Coquina_Rock_Splash_Low_Noise_06.flac",
+    "falaise": f"{S20}/justsoundeffects - Ocean Waves/JSE_Ocean Waves Strong Cliff_09.flac",
+    "eclabousse": f"{S20}/Bluezone - Splash/Bluezone_BC0256_water_splash_008.flac",
+    "gerbe": f"{S20}/Articulated Sounds - Magic Elements vol.2/LIQUID HIT Lake, Branch, Splash, Lake, Seaweed in Water, Small, CU 04.flac",
+    "ecume": f"{S20}/Articulated Sounds - Magic Elements vol.2/CHEMICAL ACID Sizzle, Burn, Short 02.flac",
+    "scintille": f"{S20}/Articulated Sounds - Magic Elements vol.2/"
+                 "MAGIC GENERIC Texture, Shimmer, Processed Glass, Reversed Layer, Disturbing, High.flac",
+    "fracas": f"{S20}/Soundholder - Abstract Aqua/Designed 055 Hydrophone Water Splash And Flow.flac",
+    "sort": f"{S23}/Rogue Waves - Druid Magic/MAGElem_Water Spell Splash Attack Medium 2_RogueWaves_DruidMagic.flac",
+    "large": f"{S24}/Nick McMahan - Cascadia Shore Waves/"
+             "WATRSurf_Ocean Hydrophone In Sand Large Near Single 01 _Cascadia Shore Waves.flac",
+}
+
+
+def vague(variante):
+    """Les Vagues Bleues (ultime, Destruction) : une vraie vague d'eau magique, jouee sur la crete qui avance (4 s,
+    10 blocs/s). Elle se leve des mains de Corrin (une vague isolee et un sort d'eau), roule (la houle d'une grande
+    vague du Pacifique, une vague qui deferle, le ressac sur une falaise, un scintillement magique et des cloches en
+    la), eclabousse ce qu'elle traverse, puis s'ecrase a 3,9 s et l'ecume gresille."""
+    p = piste(5.2)
+    d = 0.4 * variante
+    poser(p, fondu(montee(filtre(piece(VAGUE["large"], 14.6 + d, 19.8 + d), "highpass", 40), 0.5), 4.1), 0.0, 0.55)
+    poser(p, fondu(montee(piece(VAGUE["deferlante"], 0.8 + d, 5.6 + d), 0.4), 4.0), 0.1, 0.5)
+    poser(p, fondu(montee(filtre(piece(VAGUE["falaise"], 104.7 - 30 * variante, 109.5 - 30 * variante), "lowpass", 9000),
+                          0.6), 4.2), 0.2, 0.35)
+    poser_crete(p, fondu(piece(VAGUE["levee"], 0.0, 2.2), 1.6), 0.6, 0.6)            # la vague se leve
+    poser_crete(p, fondu(piece(VAGUE["sort"]), 2.0), 0.55, 0.45)                       # l'eau magique
+    scintille = filtre(piece(VAGUE["scintille"], 1.0 + 3 * variante, 5.8 + 3 * variante), "highpass", 1500)
+    poser(p, fondu(montee(scintille, 0.6), 4.4), 0.2, 0.25)
+    for k, t in enumerate((0.6, 1.8, 3.0)):                                            # des eclats de cloche, en la
+        c = piece(SOURCES["cloches"][0], 7.6 + 0.4 * ((k + variante) % 3), 9.0 + 0.4 * ((k + variante) % 3))
+        poser(p, fondu(c, 1.3), t, 0.15)
+    gerbes = (("eclabousse", 1.4, 0.35), ("lac_court", 2.5, 0.4), ("rocher", 2.2, 0.4), ("gerbe", 3.1, 0.35))
+    for nom, t, g in gerbes:                                                           # ce qu'elle traverse
+        poser_crete(p, fondu(piece(VAGUE[nom]), 1.4), t + 0.15 * variante * (nom == "rocher"), g)
+    poser_crete(p, fondu(piece(VAGUE["fracas_lac"]), 1.6), 3.9, 1.0)                   # elle s'ecrase
+    poser(p, fondu(filtre(piece(VAGUE["fracas"], 0.0, 2.0), "lowpass", 6000), 1.3), 3.8, 1.0)
+    poser_crete(p, fondu(piece(AILES["coup_sourd"], depuis_crete=True), 0.6), 3.9, 0.45)   # son poids
+    poser(p, fondu(montee(filtre(piece(VAGUE["ecume"]), "lowpass", 6000), 0.15), 1.1), 4.0, 0.25)
+    return p
+
+
 def corrin():
     """Les sons de Corrin : l'evolution de la Yato, selon la voie choisie (deux variantes chacune), et Sang Draconique
     en entier (deux variantes de chaque moment) : la pousse des ailes et l'envol, les ailes qui se brisent en eau a
@@ -460,7 +514,68 @@ def corrin():
         sons[f"corrin_sang_brise_{v + 1}"] = bible.ogive(brise(v), "actif", "destruction")
         sons[f"corrin_sang_chute_{v + 1}"] = bible.ogive(chute(v), "passif", "destruction")
         sons[f"corrin_sang_eau_{v + 1}"] = bible.ogive(atterrissage(v), "actif", "destruction")
+    sons.update(segments_vague(bible.ogive(vague(0), "ultime", "destruction")))
     return sons
+
+
+SEGMENTS_VAGUE = (0.0, 1.0, 2.0, 3.0)    # les debuts des segments de la vague (s) : un par seconde, 10 blocs de crete
+FONDU_VAGUE = 0.3                         # le fondu enchaine entre deux segments (s), centre sur la limite
+
+
+def segments_vague(x):
+    """La vague en quatre segments (ability/corrin_vague_a.ogg ... _d.ogg), joues chacun la ou est la crete quand il
+    commence (Corrin.java) : le son avance avec elle. Ils se chevauchent de FONDU_VAGUE autour de chaque limite, en
+    fondus a puissance constante ; le dernier garde le fracas et l'ecume jusqu'au bout."""
+    out, f = {}, n_(FONDU_VAGUE)
+    for k, t0 in enumerate(SEGMENTS_VAGUE):
+        debut = max(0, n_(t0 - FONDU_VAGUE / 2)) if k else 0
+        fin = n_(SEGMENTS_VAGUE[k + 1] + FONDU_VAGUE / 2) if k + 1 < len(SEGMENTS_VAGUE) else len(x)
+        s = x[debut:fin].copy()
+        if k:
+            s[:f] *= np.sin(np.linspace(0, np.pi / 2, f))
+        if k + 1 < len(SEGMENTS_VAGUE):
+            s[-f:] *= np.cos(np.linspace(0, np.pi / 2, f))
+        out["corrin_vague_" + "abcd"[k]] = s
+    return out
+
+
+SIGNAL = {
+    "souffle": f"{S23}/CB Sound Design - Whoosh And Push/W_a_P_Cinematic_Whoosh_Hit_8.flac",
+    "impact_la": f"{S23}/344 Audio - Epic Impacts Vol. 1/Impact 038.flac",                  # la1 + 31 centiemes
+    "impact_si": f"{S23}/344 Audio - Geophonic Design Vol. 2/DSGNBoom_Cinematic Hit 2_344 Audio_Geophonic Design Vol 2.flac",
+    "aspiration": f"{S23}/344 Audio - Epic Impacts Vol. 1/Impact 045.flac",
+    "tonnerre": f"{S23}/InspectorJ - Essentials 01 Thunder/THUN_InsJ_Thunder_Extremely-Close_03.flac",
+    "braam": f"{S23}/344 Audio - Intense Trailer Elements/DSGNBram_Braam Dystopian C_344 Audio_Intense Trailer Elements.flac",
+}
+
+
+def signal_ultime(variante):
+    """Le signal commun a tous les ultimes (et aux Synergies, ultimes en duo, Bursts) : l'air aspire, puis a 0,45 s un
+    enorme impact en la (le coup, son poids, un coup de tonnerre), un braam en la et le sceau, qui resonnent. Joue la
+    ou l'ultime est lance, entendu a 50 blocs (la meme portee que l'annonce de l'ultime)."""
+    p = piste(3.6)
+    t = 0.45
+    poser_crete(p, fondu(piece(SIGNAL["souffle"], 2.4, 5.6), 2.4), t, 0.5)               # l'air aspire...
+    aspiration = piece(SIGNAL["aspiration"], 0.0, 0.42)[::-1]
+    poser(p, montee(aspiration, 0.3), t - len(aspiration) / SR, 0.35)
+    if variante == 0:                                                                   # ...le coup, en la
+        coup = accorde(piece(SIGNAL["impact_la"], depuis_crete=True), 56.0, 55.0)
+    else:
+        coup = accorde(piece(SIGNAL["impact_si"], 0.3, 4.0), 61.0, 55.0)
+    poser_crete(p, fondu(coup, 3.0), t, 1.0)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 1.6), t, 0.6)    # son poids
+    poser_crete(p, fondu(filtre(piece(SIGNAL["tonnerre"], 1.0 + 0.4 * variante, 4.0), "highpass", 200), 2.4), t + 0.02, 0.45)
+    braam = accorde(piece(SIGNAL["braam"], 0.0, 3.2), 130.0, 110.0)                     # do3 -> la2
+    poser(p, fondu(montee(filtre(braam, "lowpass", 4000), 0.03), 2.8), t, 0.55)
+    poser(p, sceau("destruction"), t, 0.8 * 10 ** (bible.ORGUE_GAIN / 20))
+    grave = fondu(accorde(piece(CORRIN["la1"], 3.0, 5.5), 54.3, 55.0), 2.2)
+    poser(p, grave * (0.5 - 0.5 * np.cos(np.pi * np.minimum(1, t_(len(grave)) / 0.05))), t, 0.4)
+    return p
+
+
+def signaux():
+    """Le signal des ultimes, deux variantes : ability/ultime_<n>.ogg."""
+    return {f"ultime_{v + 1}": bible.ogive(signal_ultime(v), "ultime", "destruction") for v in range(2)}
 
 
 PACK_PRIVE = ROOT / "resourcepack-prive" / "assets" / "crossfight" / "sounds" / "ability"
@@ -470,7 +585,8 @@ EXCEPTIONS_MARTH = {"marth_contre": "actif", "marth_contre_hit_1": "actif", "mar
                     "marth_ult_eclat": "ultime", "marth_ult_charge": "ultime", "marth_ult_hit": "ultime"}
 
 EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
-PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN)}
+PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN),
+          "ultime": (lambda: signaux(), {})}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""
@@ -509,7 +625,70 @@ def au_rang(exceptions):
         print(f"{nom:20s} {rang:6s} {avant:6.1f} -> {bible.mesure(x):6.1f} LUFS")
 
 
+VOIX_PACK = PACK_PRIVE.parent / "voice"
+# Les repliques dites pendant un ultime sans en porter l'id, et celles des ultimes en duo (RWBY : l'appel et la
+# reponse par le nom ; Synergies) et des Bursts.
+VOIX_ULTIMES_EN_PLUS = ("blake_ult_bond", "byleth_ult_cri", "livai_ult_fonce", "takumi_ult_tir", "weiss_ult_invoque")
+VOIX_ULTIMES_MOTIFS = (r"(ruby|weiss|blake|yang)_(duo|nom)_(ruby|weiss|blake|yang)", r"syn_.+", r".+_burst(_.+)?")
+NEF_VOIX = 0.25           # la reverberation des voix d'ultime : la nef de la bible, 12 dB sous la voix (legere)
+
+
+def ids_ultimes():
+    """Les id des ultimes, lus dans le code du plugin (les classes qui etendent UltimateAbility)."""
+    import re
+    ids = set()
+    for f in (ROOT / "src" / "main" / "java").rglob("*.java"):
+        texte = f.read_text(encoding="utf-8", errors="replace")
+        for m in re.finditer(r"extends\s+UltimateAbility[^{]*\{", texte):
+            s = re.search(r'super\(\s*"([a-z0-9_]+)"', texte[m.end():m.end() + 3000])
+            if s:
+                ids.add(s.group(1))
+    return ids
+
+
+def voix_ultimes():
+    """Les repliques des ultimes, avec une reverberation legere : la nef de la bible (2,4 s, reflexions precoces puis
+    une queue sombre), 25 ms apres la voix, filtree a 5 kHz, 12 dB sous elle ; la queue est coupee 0,8 s apres la
+    voix, et la replique garde son volume (la crete du volume percu, mesuree avant et apres). L'original est garde une
+    fois pour toutes dans prive/sons/originaux/voice : l'effet part toujours de lui."""
+    import re
+    from scipy import signal as sig
+    cles = ids_ultimes() | set(VOIX_ULTIMES_EN_PLUS)
+    origines = ORIGINAUX / "voice"
+    origines.mkdir(parents=True, exist_ok=True)
+    faits = 0
+    for f in sorted(VOIX_PACK.glob("*.ogg")):
+        cle = re.sub(r"_\d+$", "", f.stem)
+        if cle not in cles and not any(re.fullmatch(m, cle) for m in VOIX_ULTIMES_MOTIFS):
+            continue
+        origine = origines / f.name
+        if not origine.exists():
+            origine.write_bytes(f.read_bytes())
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(origine), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+                             capture_output=True, check=True).stdout
+        x = np.frombuffer(raw, dtype=np.float32).astype(np.float64)
+        avant = bible.mesure(x)
+        sec = np.concatenate([x, np.zeros(n_(0.8))])
+        mouille = filtre(sig.fftconvolve(np.concatenate([np.zeros(n_(0.025)), x]), bible.NEF)[:len(sec)], "lowpass", 5000)
+        y = sec + NEF_VOIX * mouille * np.sqrt(np.mean(x ** 2)) / (np.sqrt(np.mean(mouille ** 2)) + 1e-12)
+        fin = n_(0.5)
+        y[-fin:] *= np.linspace(1, 0, fin) ** 1.5
+        y *= 10 ** ((avant - bible.mesure(y)) / 20)
+        y = np.where(np.abs(y) > 0.95, np.sign(y) * (0.95 + 0.04 * np.tanh((np.abs(y) - 0.95) / 0.04)), y)
+        pcm = (np.clip(y, -1, 1) * 32767).astype("<i2").tobytes()
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "1",
+                        "-i", "-", "-c:a", "libvorbis", "-q:a", "5", "-metadata", "CROSSFIGHT_QUEUE=800", str(f)],
+                       input=pcm, check=True)
+        faits += 1
+        print(f"voix : {f.name:32s} {len(x) / SR:5.2f} s -> {len(y) / SR:5.2f} s, {avant:6.1f} LUFS")
+    print(f"{faits} repliques d'ultime reverberees")
+    return faits
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--voix-ultimes":
+        voix_ultimes()
+        return 0
     perso = sys.argv[2][2:] if len(sys.argv) > 2 else ""
     if len(sys.argv) < 3 or (sys.argv[2] != "--sceaux" and perso not in PERSOS):
         print(__doc__)

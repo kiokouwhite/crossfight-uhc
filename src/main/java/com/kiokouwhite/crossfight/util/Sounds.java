@@ -99,6 +99,9 @@ public final class Sounds {
     /** Un son du pack, a un endroit fixe (ex. "ability.corrin_sang_eau"). */
     public static void at(Location at, String event) { playAt(at, event, SoundCategory.PLAYERS, 1f); }
 
+    /** Le meme, plus loin : au-dela de 1, le volume ne monte plus, mais le son porte a 16 x volume blocs. */
+    public static void at(Location at, String event, float volume) { playAt(at, event, SoundCategory.PLAYERS, volume); }
+
     /** Un son du pack attache a une entite : il la suit (ex. l'eau qui tombe avec Corrin). */
     public static void on(org.bukkit.entity.Entity e, String event) { if (e != null) playOn(e, event, SoundCategory.PLAYERS, 1f); }
 
@@ -108,6 +111,17 @@ public final class Sounds {
         for (Player pl : at.getWorld().getPlayers()) {
             if (pl.getLocation().distanceSquared(at) <= radius * radius) pl.stopSound(NS + ":" + event, SoundCategory.PLAYERS);
         }
+    }
+
+    /**
+     * Un ultime vient d'etre lance (ultime, Synergie, ultime en duo, Burst) : le signal commun (ability.ultime : l'air
+     * aspire, un enorme impact en la, un braam et le sceau), joue la ou il est lance et entendu a 50 blocs, la portee
+     * de l'annonce. Renvoie false sans le pack prive : l'appelant garde alors ses sons de Minecraft.
+     */
+    public static boolean ultimate(Location at) {
+        if (!INDEX.contains("ability.ultime")) return false;
+        playAt(at, "ability.ultime", SoundCategory.PLAYERS, 3.2f);
+        return true;
     }
 
     /** Un bruitage de la bibliotheque, a un endroit. */
@@ -201,7 +215,7 @@ public final class Sounds {
 
     /** Une Synergie est lancee : le lanceur dit sa replique, son partenaire repond. */
     public static void synergy(Player caster, String idCaster, org.bukkit.entity.LivingEntity partner, String idPartner) {
-        playOn(caster, "sfx.ultimate", SoundCategory.PLAYERS, 1f);
+        if (!ultimate(caster.getLocation())) playOn(caster, "sfx.ultimate", SoundCategory.PLAYERS, 1f);
         String[] d = duo(idCaster, idPartner);
         if (d == null) return;
         String base = "syn_" + d[0] + "_" + d[1] + "_";

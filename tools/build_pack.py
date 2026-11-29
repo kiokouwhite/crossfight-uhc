@@ -239,8 +239,25 @@ def other_assets(base: Path):
 
 
 def voice_ms(events):
-    """La duree (ms) de chaque replique : la plus longue de ses variantes."""
-    return {name: max(millis(f) for f in files) for name, files in events.items() if name.startswith("voice.")}
+    """La duree (ms) de chaque replique : la plus longue de ses variantes, sans la queue de reverberation qu'on lui a
+    ajoutee (l'etiquette CROSSFIGHT_QUEUE, en ms : tools/atelier_sonore.py --voix-ultimes) ; la replique suivante
+    s'enchaine sur la voix, pas sur sa resonance."""
+    return {name: max(millis(f) - queue(f) for f in files) for name, files in events.items() if name.startswith("voice.")}
+
+
+def queue(f: Path) -> int:
+    """La queue de reverberation ajoutee a une replique (etiquette CROSSFIGHT_QUEUE, en ms), 0 sinon."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags:stream_tags", "-of", "json", str(f)],
+                       capture_output=True, text=True)
+    try:
+        info = json.loads(r.stdout)
+    except ValueError:
+        return 0
+    for holder in [info.get("format", {})] + info.get("streams", []):
+        for k, v in holder.get("tags", {}).items():
+            if k.upper() == "CROSSFIGHT_QUEUE" and str(v).isdigit():
+                return int(v)
+    return 0
 
 
 def sounds_json(events, root_of):

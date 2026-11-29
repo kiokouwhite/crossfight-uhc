@@ -475,7 +475,7 @@ public final class AbilityEngine implements Listener {
                 }
                 if (ult.cast(p, cf, st)) {
                     if (free) cf.setUltimateCharge(100); else cf.resetUltimate();
-                    p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.6f);
+                    if (!com.kiokouwhite.crossfight.util.Sounds.ultimate(p.getLocation())) p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.6f);
                     com.kiokouwhite.crossfight.util.Sounds.ability(p, a.id());
                     plugin.game().broadcastNear(p, "<light_purple>" + p.getName() + " utilise <bold>" + ult.name() + "</bold> !");
                 }

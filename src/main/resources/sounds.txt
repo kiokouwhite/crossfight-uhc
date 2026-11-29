@@ -38,6 +38,10 @@ ability.corrin_sang_chute
 ability.corrin_sang_eau
 ability.corrin_ult
 ability.corrin_ult_dragon
+ability.corrin_vague_a
+ability.corrin_vague_b
+ability.corrin_vague_c
+ability.corrin_vague_d
 ability.corrin_yato_lumiere
 ability.corrin_yato_tenebres
 ability.crystal_cristal
@@ -260,6 +264,7 @@ ability.takumi_contre
 ability.takumi_furie
 ability.takumi_ult
 ability.takumi_vengeance
+ability.ultime
 ability.uno_aura
 ability.weiss_glyphs1
 ability.weiss_glyphs2

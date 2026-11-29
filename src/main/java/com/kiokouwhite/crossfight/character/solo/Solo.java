@@ -107,10 +107,11 @@ public final class Solo {
             String voice = cf.character().id() + "_burst";
             if ("shoja".equals(cf.character().id())) voice = p.getHealth() > 10.0 ? "shoja_burst_monde" : "shoja_burst_enfers";
             if (!b.burst(p, cf, st)) return true;
-            com.kiokouwhite.crossfight.util.Sounds.sfx(p.getLocation(), "ultimate");
+            boolean signal = com.kiokouwhite.crossfight.util.Sounds.ultimate(p.getLocation());
+            if (!signal) com.kiokouwhite.crossfight.util.Sounds.sfx(p.getLocation(), "ultimate");
             com.kiokouwhite.crossfight.util.Sounds.voice(p, voice);
             if (!plugin().game().isTest()) consume(p);
-            p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.7f, 1.3f);
+            if (!signal) p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.7f, 1.3f);
             plugin().game().broadcastNear(p, "<gold>" + p.getName() + " lance son Burst : <bold>" + b.burstName() + "</bold> !");
             return true;
         }

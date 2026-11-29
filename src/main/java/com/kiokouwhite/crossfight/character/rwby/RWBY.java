@@ -256,8 +256,10 @@ public final class RWBY {
             if (DuoUltimates.cast(p, ally)) {
                 if (ally instanceof Player ap) duo().consume(p, ap);
                 String name = DuoUltimates.name(p, ally);
-                for (LivingEntity o : new LivingEntity[]{p, ally}) {
-                    o.getWorld().playSound(o.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.6f);
+                if (!com.kiokouwhite.crossfight.util.Sounds.ultimate(p.getLocation())) {
+                    for (LivingEntity o : new LivingEntity[]{p, ally}) {
+                        o.getWorld().playSound(o.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.6f);
+                    }
                 }
                 // Comme les appels de partenaire de BlazBlue : le lanceur appelle sa coequipiere, qui repond par son nom.
                 String a = characterId(p), b = characterId(ally);
