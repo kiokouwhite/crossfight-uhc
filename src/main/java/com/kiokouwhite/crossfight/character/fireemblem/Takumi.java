@@ -27,7 +27,10 @@ import java.util.Map;
 import java.util.UUID;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.inventory.ItemStack;
@@ -102,6 +105,40 @@ public final class Takumi extends Character implements Listener {
             e.setCancelled(true);
             Msg.actionBar(p, "<red>Ton arc est range pendant Contre Rapproche.");
         }
+    }
+
+    /** Les fleches tirees par le Yumi Fujin (leur impact joue le son de l'arme). */
+    static final NamespacedKey YUMI_ARROW = new NamespacedKey("crossfight", "takumi_yumi");
+
+    /**
+     * Les fleches du Yumi Fujin ont leurs bruitages (tools/atelier_sonore.py --takumi) : le tir de l'arc de Minecraft est
+     * retire (le serveur le joue meme quand le tir est annule, voir ClientSlots.mute) et la fleche joue le sien, plus
+     * fort quand l'arc est bien tendu ; elle ne fait plus son bruit d'impact de Minecraft et joue le sien la ou elle
+     * touche (une creature, ou un bloc ou elle se plante).
+     */
+    static boolean arrowsReworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.takumi_yumi_tir"); }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onShootSound(EntityShootBowEvent e) {
+        if (!(e.getEntity() instanceof Player p) || !arrowsReworked()) return;
+        if (!"takumi".equals(Items.tag(e.getBow(), AbilityEngine.WEAPON_KEY))) return;
+        CfPlayer cf = plugin().players().get(p);
+        if (cf.character() == null || !"takumi".equals(cf.character().id())) return;
+        com.kiokouwhite.crossfight.util.ClientSlots.mute(p.getLocation(), "entity.arrow.shoot");
+        // L'arc range pendant Contre Rapproche : pas de fleche, donc pas de son.
+        if (e.isCancelled()) return;
+        com.kiokouwhite.crossfight.util.Sounds.at(p.getEyeLocation(), "ability.takumi_yumi_tir", 0.45f + 0.55f * e.getForce());
+        if (e.getProjectile() instanceof AbstractArrow a) {
+            a.setHitSound(Sound.INTENTIONALLY_EMPTY);
+            a.getPersistentDataContainer().set(YUMI_ARROW, PersistentDataType.BYTE, (byte) 1);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onArrowHit(ProjectileHitEvent e) {
+        if (!(e.getEntity() instanceof AbstractArrow a) || !a.getPersistentDataContainer().has(YUMI_ARROW)) return;
+        if (e.getHitEntity() != null) com.kiokouwhite.crossfight.util.Sounds.at(a.getLocation(), "ability.takumi_yumi_impact");
+        else if (e.getHitBlock() != null) com.kiokouwhite.crossfight.util.Sounds.at(a.getLocation(), "ability.takumi_yumi_sol");
     }
 
     private static com.kiokouwhite.crossfight.CrossfightPlugin plugin() {

@@ -156,7 +156,13 @@ public final class ClientSlots {
                     case "toString": return RELAY;
                     case "handlerAdded", "handlerRemoved": return null;
                     case "exceptionCaught": return ctxType.getMethod("fireExceptionCaught", Throwable.class).invoke(args[0], args[1]);
-                    case "write": args[1] = rewrite(id, args[1]); break;
+                    case "write": {
+                        Object out = rewrite(id, args[1]);
+                        // Un son retire : le paquet ne part pas, l'ecriture est tenue pour faite.
+                        if (out == DROP) { promiseDone(args[2]); return null; }
+                        args[1] = out;
+                        break;
+                    }
                     default: break;
                 }
                 // Le reste passe tel quel au maillon suivant (ctx.write, ctx.flush, ctx.close...).
@@ -191,8 +197,9 @@ public final class ClientSlots {
         }
     }
 
-    /** Le paquet tel qu'il doit partir : ses cases tenues remplacees par l'objet du HUD. */
+    /** Le paquet tel qu'il doit partir : ses cases tenues remplacees par l'objet du HUD (DROP : il ne part pas). */
     private static Object rewrite(java.util.UUID id, Object msg) {
+        if (msg != null && !MUTED.isEmpty() && muted(msg)) return DROP;
         Object[] pins = PINNED.get(id);
         if (pins == null || msg == null) return msg;
         try {
@@ -213,5 +220,71 @@ public final class ClientSlots {
             }
         } catch (Throwable ignored) { }
         return msg;
+    }
+
+    // ------------------------------------------------------------ sons retires
+
+    /*
+     * Certains sons de Minecraft ne passent par aucun evenement qu'on puisse annuler : le tir d'un arc est joue par le
+     * serveur juste apres EntityShootBowEvent, meme quand le tir est annule. Le relais les retire des paquets qui partent :
+     * un son retire l'est un court instant, la ou il est joue, chez tous les joueurs.
+     */
+
+    private static final Object DROP = new Object();
+    /** Les sons retires : {cle du son, x, y, z, fin (ms)}. */
+    private static final java.util.Queue<Object[]> MUTED = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private static volatile boolean soundsBroken;
+    private static Class<?> soundPacket;
+    private static Method soundOf, soundX, soundY, soundZ, holderValue, eventLocation, trySuccess;
+
+    /**
+     * Retire, pendant 250 ms, le son de Minecraft {@code key} (ex. "entity.arrow.shoot") joue a moins d'un demi-bloc de
+     * {@code at}. Faux si le relais ne s'y prete pas (le son passera).
+     */
+    public static boolean mute(org.bukkit.Location at, String key) {
+        if (!relayed || soundsBroken) return false;
+        long now = System.currentTimeMillis();
+        MUTED.removeIf(m -> (long) m[4] < now);
+        MUTED.add(new Object[]{"minecraft:" + key, at.getX(), at.getY(), at.getZ(), now + 250});
+        return true;
+    }
+
+    /** Vrai si ce paquet est un son retire (lu depuis le fil de la connexion). */
+    private static boolean muted(Object msg) {
+        if (soundsBroken) return false;
+        try {
+            if (soundPacket == null) {
+                Class<?> c = Class.forName("net.minecraft.network.protocol.game.ClientboundSoundPacket");
+                soundOf = c.getMethod("getSound");
+                soundX = c.getMethod("getX");
+                soundY = c.getMethod("getY");
+                soundZ = c.getMethod("getZ");
+                holderValue = Class.forName("net.minecraft.core.Holder").getMethod("value");
+                eventLocation = Class.forName("net.minecraft.sounds.SoundEvent").getMethod("location");
+                soundPacket = c;
+            }
+            if (msg.getClass() != soundPacket) return false;
+            long now = System.currentTimeMillis();
+            MUTED.removeIf(m -> (long) m[4] < now);
+            String key = eventLocation.invoke(holderValue.invoke(soundOf.invoke(msg))).toString();
+            double x = ((Number) soundX.invoke(msg)).doubleValue(), y = ((Number) soundY.invoke(msg)).doubleValue(),
+                    z = ((Number) soundZ.invoke(msg)).doubleValue();
+            for (Object[] m : MUTED) {
+                if (!key.equals(m[0])) continue;
+                if (Math.abs(x - (double) m[1]) < 0.5 && Math.abs(y - (double) m[2]) < 0.5 && Math.abs(z - (double) m[3]) < 0.5) return true;
+            }
+        } catch (Throwable t) {
+            soundsBroken = true;
+            CrossfightPlugin.get().getLogger().warning("Sons de Minecraft non retirables (ils passeront) : " + t);
+        }
+        return false;
+    }
+
+    /** L'ecriture d'un paquet retire est tenue pour faite. */
+    private static void promiseDone(Object promise) {
+        try {
+            if (trySuccess == null) trySuccess = Class.forName("io.netty.channel.ChannelPromise").getMethod("trySuccess");
+            if (promise != null) trySuccess.invoke(promise);
+        } catch (Throwable ignored) { }
     }
 }

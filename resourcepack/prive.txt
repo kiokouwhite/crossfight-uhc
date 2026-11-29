@@ -2,6 +2,9 @@
 # Seuls les noms sont ici : le plugin doit les connaitre pour les jouer.
 ability.byleth_epine
 ability.byleth_sword
+ability.byleth_sword_prise
+ability.byleth_sword_rappel
+ability.byleth_sword_verrou
 ability.byleth_tutorat
 ability.byleth_tutorat_ferme
 ability.byleth_tutorat_lecon
@@ -52,6 +55,9 @@ ability.takumi_ult
 ability.takumi_ult_impact
 ability.takumi_ult_tir
 ability.takumi_vengeance
+ability.takumi_yumi_impact
+ability.takumi_yumi_sol
+ability.takumi_yumi_tir
 ability.ultime
 ability.yuki_snow
 actif.acura

@@ -700,9 +700,55 @@ def rayon_impact(variante):
     return p
 
 
+YUMI = {
+    "tir": TAKUMI["tir_arc"],
+    "corde": f"{S18}/Alexander Kopeikin - Prepared Piano/piano string pick resonant muted 02.flac",           # vers 84,5 Hz
+    "vent": TAKUMI["vent"],
+    "fleche": f"{S20}/SmartSoundFX \u2013 Medieval/BOW Arrow Hit 05.flac",
+    "chair": f"{S19}/PMSFX - BLOODBATH/PM_BB_CLEAN_STABS_20.flac",
+    "bois": TAKUMI["bois"],
+}
+
+
+def yumi_tir(variante):
+    """Une fleche du Yumi Fujin (son arme, Chasse ; a la place du tir de l'arc de Minecraft) : la corde lachee et la
+    fleche qui part, la corde qui vibre en la, le souffle de Fujin qui la porte, et la corde qui brille un instant."""
+    p = piste(1.4)
+    poser_crete(p, fondu(vitesse(piece(YUMI["tir"], 0.5, 1.45), (1.0, 1.05)[variante]), 0.9), 0.03, 0.8)
+    corde = accorde(piece(YUMI["corde"], 0.3 + 0.1 * variante, 1.5), 84.5, 110.0)
+    poser_crete(p, fondu(filtre(corde, "highpass", 90), 0.8), 0.03, 0.45)
+    vent = filtre(vitesse(piece(YUMI["vent"], 0.35, 1.3), 1.25 + 0.1 * variante), "highpass", 400)
+    poser(p, fondu(montee(vent, 0.03), 0.7), 0.02, 0.35)
+    scint = accorde(piece(TAKUMI["scintillement"], 6.0 + 0.5 * variante, 7.0 + 0.5 * variante), 246.9, 440.0)
+    poser(p, fondu(montee(scint, 0.05), 0.6), 0.03, 0.12)
+    return p
+
+
+def yumi_impact(variante):
+    """Une fleche du Yumi Fujin qui touche une creature (joue la ou elle frappe) : la fleche qui se plante, la chair,
+    puis le vent de Fujin qui se referme sur elle (la Lenteur), un souffle a l'envers."""
+    p = piste(1.2)
+    poser_crete(p, fondu(piece(YUMI["fleche"]), 0.6), 0.02, 0.8)
+    poser_crete(p, fondu(vitesse(piece(YUMI["chair"], 0.0, 0.6), (1.0, 1.08)[variante]), 0.4), 0.025, 0.55)
+    vent = filtre(piece(YUMI["vent"], 0.3 + 0.1 * variante, 1.1)[::-1], "highpass", 500)
+    poser(p, coupe(vent, 0.05), 0.04, 0.3)
+    return p
+
+
+def yumi_sol(variante):
+    """Une fleche du Yumi Fujin plantee dans un bloc : la fleche dans le bois et sa hampe qui vibre."""
+    p = piste(0.8)
+    poser_crete(p, fondu(vitesse(piece(YUMI["fleche"]), (1.0, 1.06)[variante]), 0.5), 0.02, 0.7)
+    poser_crete(p, fondu(piece(YUMI["bois"]), 0.4), 0.02, 0.4)
+    hampe = accorde(piece(YUMI["corde"], 0.3, 0.9), 84.5, 220.0)
+    poser_crete(p, fondu(filtre(hampe, "highpass", 150), 0.35), 0.04, 0.2)
+    return p
+
+
 def takumi():
     """Les sons de Takumi, refaits selon la bible et cales sur ses animations (deux variantes de chacun) : le Contre
-    Rapproche et le retour de l'arc, la Vengeance, la Furie, et le Rayon Demoniaque (la charge, le tir, l'impact)."""
+    Rapproche et le retour de l'arc, la Vengeance, la Furie, le Rayon Demoniaque (la charge, le tir, l'impact) et les
+    fleches du Yumi Fujin (le tir, la fleche qui touche, la fleche plantee)."""
     sons = {}
     for v in range(2):
         n = v + 1
@@ -713,6 +759,9 @@ def takumi():
         sons[f"takumi_ult_{n}"] = bible.ogive(rayon_charge(v), "ultime", "chasse")
         sons[f"takumi_ult_tir_{n}"] = bible.ogive(rayon_tir(v), "ultime", "chasse")
         sons[f"takumi_ult_impact_{n}"] = bible.ogive(rayon_impact(v), "actif", "chasse")
+        sons[f"takumi_yumi_tir_{n}"] = bible.ogive(yumi_tir(v), "passif", "chasse")
+        sons[f"takumi_yumi_impact_{n}"] = bible.ogive(yumi_impact(v), "passif", "chasse")
+        sons[f"takumi_yumi_sol_{n}"] = bible.ogive(yumi_sol(v), "interface", "chasse")
     return sons
 
 
@@ -829,10 +878,74 @@ def epine(variante):
     return p
 
 
+EPEE = {
+    "degaine": f"{S19}/Rock The Speakerbox - Hero/HERO - DESIGNED - SWORD Unsheathe.flac",              # la lame : 4,1 a 4,8 s
+    "jet": f"{S23}/Pole Position Production - The Cinematic Transformation Library/CINEMATIC - WHOOSH - Upfront Short - 2 Jet Sharp Ricochet Metallic Sliding Whipping.flac",
+    "verrou": f"{S26}/Epic Stock Media - HD Lock And Mechanism Sound Design Kit/MECHLtch_Click Deep Mechanism Latch Button Nearfield Thunk 02_ESM_HDLM.flac",
+    "declic": f"{S26}/Epic Stock Media - HD Lock And Mechanism Sound Design Kit/MACHMech_Mechanism Counting Machine Interact Loose Container Short 01_ESM_HDLM.flac",
+    "ruban": f"{S26}/Epic Stock Media - HD Lock And Mechanism Sound Design Kit/MECHMisc_Tool Tape Measure Pull Retract Spring Slide Spin Long 07_ESM_HDLM.flac",
+    "maillons": f"{S23}/InspectorJ - Essentials 04 Chains/CHAINImpt_InsJ_Chains_Metal_Dropping_Close_01-03.flac",
+    "corde": f"{S16}/SoundBits - Just Whoosh 3 _ Whoosh Essentials/Swoosh_Rope_Whip_075.flac",
+    "cotte": f"{S17}/Double Trouble Audio - Medieval Armor and Impacts/Chainmail_Impact_Hard_03.flac",
+    "chaine_coup": f"{S17}/SoundBits - The Blacksmith/Metal_Chain_Hit_10.flac",
+    "frappe_metal": f"{S26}/David Dumais Audio - Melee Weapons Sound Effects Pack 2/METLImpt_METAL SWING HIT Weapon Swing To Metallic Body Impact And Resonant Tail 01_DDUMAIS_MWP2.flac",
+}
+
+
+def epee(variante):
+    """L'Epee du Createur (actif, Harmonie), calee sur le coup (Byleth.java : la lame-fouet file sur 10 blocs en 4 ticks) :
+    les segments qui se deverrouillent d'un declic, la lame qui sort dans un shing, puis le fouet qui file droit devant,
+    un jet de metal qui glisse, la corde qui fend l'air et les maillons qui se deroulent, sur le sceau de l'Harmonie.
+    La prise, le rappel et la lame qui se referme ont chacun leur son (epee_prise, epee_rappel, epee_verrou)."""
+    p = piste(1.4)
+    poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF * 0.7)
+    poser_crete(p, coupe(vitesse(piece(EPEE["declic"]), (1.0, 1.08)[variante]), 0.08), 0.015, 0.55)     # le declic
+    poser_crete(p, fondu(piece(EPEE["degaine"], 4.25, 5.6), 0.9), 0.07, 0.6)                              # la lame qui sort
+    jet = vitesse(piece(EPEE["jet"], 0.22 + 0.4 * variante, 1.2 + 0.4 * variante), 1.6)                   # le fouet qui file
+    poser(p, fondu(montee(jet, 0.03), 0.4), 0.0, 0.65)
+    poser_crete(p, coupe(vitesse(piece(EPEE["corde"]), 1.2), 0.18), 0.13, 0.5)                            # la corde
+    maillons = filtre(piece(EPEE["maillons"], 0.75 + 0.25 * variante, 1.2 + 0.25 * variante), "highpass", 1500)
+    poser(p, fondu(montee(maillons, 0.02), 0.4), 0.02, 0.35)                                               # les maillons
+    return p
+
+
+def epee_prise(variante):
+    """L'Epee du Createur attrape (joue la ou est l'ennemi) : la pointe qui claque, les segments qui s'enroulent autour
+    de lui (des maillons sur une cotte de mailles), le choc sur le corps, puis l'ennemi arrache vers Byleth."""
+    p = piste(1.1)
+    claque = piece(EPINE["claque"])
+    poser_crete(p, coupe(vitesse(claque[n_(0.15):n_(0.27)], (1.0, 1.08)[variante]), 0.08), 0.03, 0.8)  # la pointe
+    poser_crete(p, fondu(piece(EPEE["cotte"]), 0.5), 0.045, 0.7)                                          # l'enroulement
+    poser_crete(p, fondu(piece(EPEE["chaine_coup"], 0.0, 0.6), 0.5), 0.08, 0.4)
+    poser_crete(p, fondu(piece(EPEE["frappe_metal"], 0.3 + 0.05 * variante, 1.4), 0.7), 0.05, 0.35)       # le choc
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.3), 0.05, 0.35)
+    poser_crete(p, coupe(vitesse(piece(EPEE["corde"]), 0.78), 0.3), 0.22, 0.5)                            # arrache vers elle
+    return p
+
+
+def epee_rappel(variante):
+    """La lame-fouet qui revient (le rappel commence : prise, mur ou bout des 10 blocs) : les segments qui
+    s'enroulent a toute vitesse, comme un ruban qui se rembobine, et les maillons qui cliquettent."""
+    p = piste(0.6)
+    ruban = vitesse(piece(EPEE["ruban"], 1.38, 1.8), 1.6 + 0.1 * variante)
+    poser(p, fondu(montee(ruban, 0.02), 0.3), 0.0, 0.8)
+    poser(p, fondu(montee(filtre(piece(EPINE["chaines"], 0.1 + 0.5 * variante, 0.6 + 0.5 * variante), "highpass", 1200), 0.03), 0.3), 0.0, 0.4)
+    return p
+
+
+def epee_verrou(variante):
+    """La lame redevenue epee (joue quand le fouet est rentre) : le verrou qui claque et la lame qui sonne un instant."""
+    p = piste(0.8)
+    poser_crete(p, vitesse(piece(EPEE["verrou"]), (1.0, 0.94)[variante]), 0.01, 0.9)
+    poser_crete(p, coupe(piece(EPEE["declic"]), 0.06), 0.035, 0.35)
+    poser(p, fondu(filtre(piece(EPEE["degaine"], 4.6, 5.6), "highpass", 3000), 0.6), 0.015, 0.2)
+    return p
+
+
 def byleth():
-    """Les sons de Byleth : le Tutorat refait (l'ouverture du livre, les pages, la lecon, le livre referme) et le
-    Dechainement d'Epine ; deux variantes de chacun. L'Epee du Createur et l'ultime sont des exceptions (leurs bruitages
-    d'origine, au volume de leur rang)."""
+    """Les sons de Byleth : le Tutorat refait (l'ouverture du livre, les pages, la lecon, le livre referme), le
+    Dechainement d'Epine et l'Epee du Createur (le fouet qui file, la prise, le rappel, la lame qui se referme) ; deux
+    variantes de chacun. L'ultime est une exception (ses bruitages d'origine, au volume de leur rang)."""
     sons = {}
     for v in range(2):
         n = v + 1
@@ -841,10 +954,14 @@ def byleth():
         sons[f"byleth_tutorat_lecon_{n}"] = bible.ogive(tutorat_lecon(v), "actif", "harmonie")
         sons[f"byleth_tutorat_ferme_{n}"] = bible.ogive(tutorat_ferme(v), "passif", "harmonie")
         sons[f"byleth_epine_{n}"] = bible.ogive(epine(v), "actif", "harmonie")
+        sons[f"byleth_sword_{n}"] = bible.ogive(epee(v), "actif", "harmonie")
+        sons[f"byleth_sword_prise_{n}"] = bible.ogive(epee_prise(v), "actif", "harmonie")
+        sons[f"byleth_sword_rappel_{n}"] = bible.ogive(epee_rappel(v), "passif", "harmonie")
+        sons[f"byleth_sword_verrou_{n}"] = bible.ogive(epee_verrou(v), "interface", "harmonie")
     return sons
 
 
-EXCEPTIONS_BYLETH = {"byleth_sword_1": "actif", "byleth_sword_2": "actif", "byleth_ult": "ultime", "byleth_ult_cri": "ultime"}
+EXCEPTIONS_BYLETH = {"byleth_ult": "ultime", "byleth_ult_cri": "ultime"}
 
 
 SIGNAL = {

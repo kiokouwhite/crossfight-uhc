@@ -181,13 +181,21 @@ public final class Byleth extends Character implements Listener {
         public boolean castOn(org.bukkit.entity.LivingEntity caster, Player target, AbilityState st) {
             Vector dir = target.getEyeLocation().toVector().subtract(caster.getEyeLocation().toVector());
             if (dir.lengthSquared() < 0.01) dir = caster.getLocation().getDirection();
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(caster.getLocation(), "ability.byleth_sword");
             perform(caster, dir.normalize(), Effects.enemiesOf(caster, target));
             return true;
         }
 
+        /**
+         * Les bruitages refaits de l'epee (tools/atelier_sonore.py --byleth) sont dans le pack : le fouet qui file (joue
+         * au lancer par le moteur des capacites), la prise, le rappel et la lame qui se referme, a la place des sons de
+         * Minecraft.
+         */
+        private static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.byleth_sword_verrou"); }
+
         /** Le fouet d'os part tout droit depuis les yeux du lanceur et ramene la premiere cible attrapee. */
         static void perform(org.bukkit.entity.LivingEntity caster, Vector lockedDir, java.util.function.Predicate<org.bukkit.entity.LivingEntity> isTarget) {
-            caster.getWorld().playSound(caster.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 1f, 1.5f);
+            if (!reworked()) caster.getWorld().playSound(caster.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 1f, 1.5f);
             // Le lanceur est immobilise tant que le fouet est sorti (au plus 3 secondes de securite).
             Effects.root(caster, 60);
             // Byleth se fend et tend le bras de l'epee droit devant : la lame-fouet part de sa main.
@@ -208,7 +216,11 @@ public final class Byleth extends Character implements Listener {
                     if (!caster.isValid() || caster.isDead()) { clear(); cancel(); return; }
                     if (retracting) {
                         length -= 2.5;
-                        if (length <= 0) { clear(); cancel(); return; }
+                        if (length <= 0) {
+                            // La lame est rentree : elle redevient epee.
+                            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(start(), "ability.byleth_sword_verrou");
+                            clear(); cancel(); return;
+                        }
                         whip.layout(start(), lockedDir, length);
                         return;
                     }
@@ -219,7 +231,7 @@ public final class Byleth extends Character implements Listener {
                     for (double d = 0.5; d <= length; d += 0.5) {
                         if (!eye.clone().add(lockedDir.clone().multiply(d)).getBlock().isPassable()) {
                             length = Math.max(0.5, d - 0.5);
-                            retracting = true;
+                            retract();
                             break;
                         }
                     }
@@ -235,15 +247,23 @@ public final class Byleth extends Character implements Listener {
                             double dist = pull.length();
                             pull.normalize().multiply(Math.min(2.5, 0.4 + dist * 0.22)).setY(0.35);
                             enemy.setVelocity(pull);
-                            enemy.getWorld().playSound(enemy.getLocation(), Sound.ENTITY_FISHING_BOBBER_RETRIEVE, 1f, 0.7f);
+                            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(enemy.getLocation().add(0, 1, 0), "ability.byleth_sword_prise");
+                            else enemy.getWorld().playSound(enemy.getLocation(), Sound.ENTITY_FISHING_BOBBER_RETRIEVE, 1f, 0.7f);
                             enemy.getWorld().spawnParticle(Particle.CRIT, enemy.getLocation().add(0, 1, 0), 15, 0.3, 0.4, 0.3, 0.1);
                             Effects.say(enemy, "<gold>Byleth t'attrape avec son epee !");
                             Effects.say(caster, "<gold>Attrape !");
-                            retracting = true;
+                            retract();
                             return;
                         }
                     }
-                    if (length >= 10) retracting = true;
+                    if (length >= 10) retract();
+                }
+
+                /** Le fouet revient (prise, mur ou bout des 10 blocs). */
+                void retract() {
+                    if (retracting) return;
+                    retracting = true;
+                    if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(start(), "ability.byleth_sword_rappel");
                 }
 
                 /** Le fouet sort de la main tendue (des yeux, sans modele articule). */
