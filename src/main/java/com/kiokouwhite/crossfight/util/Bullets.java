@@ -24,7 +24,12 @@ import org.joml.Vector3f;
 public final class Bullets implements Listener {
 
     public static Arrow shoot(LivingEntity shooter, Vector dir, double speed, double damage, Material bullet, Color trail) {
-        Arrow arrow = Effects.shootInstantArrow(shooter, dir, speed, damage);
+        return shoot(shooter, dir, speed, damage, bullet, trail, true);
+    }
+
+    /** @param shootSound faux : sans le tir de fleche de Minecraft (l'arme joue son propre bruitage) */
+    public static Arrow shoot(LivingEntity shooter, Vector dir, double speed, double damage, Material bullet, Color trail, boolean shootSound) {
+        Arrow arrow = Effects.shootInstantArrow(shooter, shooter.getEyeLocation().add(dir.clone().multiply(0.5)), dir, speed, damage, shootSound);
         arrow.setInvisible(true);
         BlockDisplay bead = arrow.getWorld().spawn(arrow.getLocation(), BlockDisplay.class, d -> {
             d.setBlock(bullet.createBlockData());
@@ -90,10 +95,29 @@ public final class Bullets implements Listener {
         return arrow;
     }
 
+    private static final org.bukkit.NamespacedKey HIT_ENTITY = new org.bukkit.NamespacedKey("crossfight", "balle_son_cible");
+    private static final org.bukkit.NamespacedKey HIT_BLOCK = new org.bukkit.NamespacedKey("crossfight", "balle_son_decor");
+
+    /**
+     * Les impacts de cette balle ont leurs bruitages (sons du pack) : sur une creature, dans le decor. Le bruit
+     * d'impact de la fleche de Minecraft est alors retire. Sans le pack, rien ne change.
+     */
+    public static void hitSounds(Arrow a, String onEntity, String onBlock) {
+        if (!Sounds.has(onEntity) && !Sounds.has(onBlock)) return;
+        a.setHitSound(org.bukkit.Sound.INTENTIONALLY_EMPTY);
+        var pdc = a.getPersistentDataContainer();
+        pdc.set(HIT_ENTITY, org.bukkit.persistence.PersistentDataType.STRING, onEntity);
+        pdc.set(HIT_BLOCK, org.bukkit.persistence.PersistentDataType.STRING, onBlock);
+    }
+
     @EventHandler
     public void onHit(ProjectileHitEvent e) {
         if (!(e.getEntity() instanceof Arrow a) || !a.isInvisible()) return;
         for (var passenger : a.getPassengers()) if (passenger instanceof Display) passenger.remove();
+        var pdc = a.getPersistentDataContainer();
+        String sound = e.getHitEntity() != null ? pdc.get(HIT_ENTITY, org.bukkit.persistence.PersistentDataType.STRING)
+                : e.getHitBlock() != null ? pdc.get(HIT_BLOCK, org.bukkit.persistence.PersistentDataType.STRING) : null;
+        if (sound != null) Sounds.at(a.getLocation(), sound);
         if (e.getHitEntity() != null) {
             a.getWorld().spawnParticle(Particle.CRIT, a.getLocation(), 8, 0.2, 0.2, 0.2, 0.1);
         }

@@ -48,6 +48,17 @@ ability.omori_porte
 ability.omori_rafale
 ability.omori_texte
 ability.omori_vaincu
+ability.ruby_crescent
+ability.ruby_crescent_impact
+ability.ruby_crescent_sol
+ability.ruby_petales_impact
+ability.ruby_petales_lent
+ability.ruby_petales_lent_fin
+ability.ruby_petales_rapide
+ability.ruby_ult
+ability.ruby_ult_rush
+ability.ruby_yeux
+ability.ruby_yeux_pierre
 ability.takumi_contre
 ability.takumi_contre_retour
 ability.takumi_furie

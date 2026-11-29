@@ -81,6 +81,12 @@ public final class Ruby extends Character {
         return new ItemStack(Material.DIAMOND_HOE);
     }
 
+    /**
+     * Les bruitages refaits de Ruby (tools/atelier_sonore.py --ruby) sont dans le pack : ses capacites jouent alors les
+     * leurs, cales sur ses animations, a la place des sons de Minecraft.
+     */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.ruby_yeux_pierre"); }
+
     static void trail(Player p) {
         Location l = p.getLocation().add(0, 0.8, 0);
         p.getWorld().spawnParticle(Particle.CHERRY_LEAVES, l, 6, 0.4, 0.5, 0.4, 0.02);
@@ -128,8 +134,9 @@ public final class Ruby extends Character {
             }
             if (b == MAX) st.set("reloadAt", System.currentTimeMillis());
             st.set("bullets", b - 1);
-            com.kiokouwhite.crossfight.util.Bullets.shoot(p, p.getEyeLocation().getDirection(), 4.0, 2.75, Material.RED_CONCRETE, Color.fromRGB(255, 30, 40));
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1f, 1.6f);
+            var bullet = com.kiokouwhite.crossfight.util.Bullets.shoot(p, p.getEyeLocation().getDirection(), 4.0, 2.75, Material.RED_CONCRETE, Color.fromRGB(255, 30, 40), !reworked());
+            com.kiokouwhite.crossfight.util.Bullets.hitSounds(bullet, "ability.ruby_crescent_impact", "ability.ruby_crescent_sol");
+            if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1f, 1.6f);
             aim(p);
             return true;
         }
@@ -180,6 +187,7 @@ public final class Ruby extends Character {
 
         @Override
         public boolean castOn(LivingEntity caster, Player target, AbilityState st) {
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.on(caster, "ability.ruby_petales_rapide");
             perform(caster, Effects.towards(caster, target), Effects.enemiesOf(caster, target));
             return true;
         }
@@ -195,7 +203,7 @@ public final class Ruby extends Character {
         static void perform(LivingEntity caster, Vector dir, java.util.function.Predicate<LivingEntity> isTarget) {
             Location start = caster.getLocation();
             if (caster instanceof Player pl) noFallUntil(pl, 3000);
-            caster.getWorld().playSound(start, Sound.ENTITY_PHANTOM_FLAP, 1f, 1.8f);
+            if (!reworked()) caster.getWorld().playSound(start, Sound.ENTITY_PHANTOM_FLAP, 1f, 1.8f);
             caster.getWorld().spawnParticle(Particle.CHERRY_LEAVES, start.clone().add(0, 0.3, 0), 30, 0.6, 0.2, 0.6, 0.08);
             caster.getWorld().spawnParticle(Particle.DUST, start.clone().add(0, 0.3, 0), 20, 0.6, 0.2, 0.6, 0, ROSE);
             final Puppet puppet = caster instanceof Player pl ? Puppet.show(pl, "ruby", weapon(pl), "debout") : null;
@@ -242,7 +250,8 @@ public final class Ruby extends Character {
                     for (LivingEntity enemy : Effects.within(caster.getLocation(), 1.6, isTarget)) {
                         if (enemy == caster) continue;
                         Effects.damage(enemy, 4.0, caster);
-                        enemy.getWorld().playSound(enemy.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.3f);
+                        if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(enemy.getLocation().add(0, 1, 0), "ability.ruby_petales_impact");
+                        else enemy.getWorld().playSound(enemy.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.3f);
                         caster.setVelocity(new Vector(0, 0, 0));
                         stop();
                         return;
@@ -278,6 +287,8 @@ public final class Ruby extends Character {
             Stealth.reveal(p, "ruby_lent");
             Stealth.showArmor(p);
             p.removePotionEffect(PotionEffectType.INVISIBILITY);
+            // Elle reapparait : les petales retombent.
+            com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1, 0), "ability.ruby_petales_lent_fin");
         }
     }
 
@@ -313,7 +324,7 @@ public final class Ruby extends Character {
                 puppet.pose("ruby_yeux_serre", 4);
                 puppet.endAfter(FLASH + BEAM, 8);
             }
-            ruby.getWorld().playSound(ruby.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.6f);
+            if (!reworked()) ruby.getWorld().playSound(ruby.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.6f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -344,9 +355,11 @@ public final class Ruby extends Character {
             w.spawnParticle(Particle.FLASH, eye, 3, 0.2, 0.2, 0.2, 0, Color.WHITE);
             w.spawnParticle(Particle.END_ROD, eye, 120, 0.2, 0.2, 0.2, 0.6);
             w.spawnParticle(Particle.DUST, eye, 60, 3, 1.5, 3, 0, SILVER);
-            w.playSound(eye, Sound.ENTITY_ELDER_GUARDIAN_CURSE, 1f, 2f);
-            w.playSound(eye, Sound.BLOCK_BEACON_ACTIVATE, 1.2f, 1.4f);
-            w.playSound(eye, Sound.ITEM_TOTEM_USE, 0.6f, 1.8f);
+            if (!reworked()) {
+                w.playSound(eye, Sound.ENTITY_ELDER_GUARDIAN_CURSE, 1f, 2f);
+                w.playSound(eye, Sound.BLOCK_BEACON_ACTIVATE, 1.2f, 1.4f);
+                w.playSound(eye, Sound.ITEM_TOTEM_USE, 0.6f, 1.8f);
+            }
             // Le blanc qui envahit l'ecran : un eclair juste devant les yeux de chacun, pendant quelques ticks.
             for (Player o : w.getPlayers()) {
                 if (o.getLocation().distanceSquared(ruby.getLocation()) > 24 * 24) continue;
@@ -365,6 +378,7 @@ public final class Ruby extends Character {
                 Location at = enemy.getLocation().add(0, 1, 0);
                 w.spawnParticle(Particle.BLOCK, at, 30, 0.35, 0.6, 0.35, 0, Material.STONE.createBlockData());
                 w.spawnParticle(Particle.DUST, at, 20, 0.35, 0.6, 0.35, 0, new Particle.DustOptions(Color.fromRGB(150, 150, 155), 1.6f));
+                com.kiokouwhite.crossfight.util.Sounds.at(at, "ability.ruby_yeux_pierre");
                 n++;
             }
             Msg.send(ruby, "<white><bold>Yeux d'Argent !</bold> <gray>" + n + " ennemi(s) touche(s).");
@@ -406,12 +420,19 @@ public final class Ruby extends Character {
             Effects.give(p, PotionEffectType.INVISIBILITY, 0, 20 * 15);
             Stealth.hideFromAll(p, "ruby_ult", v -> Effects.isEnemy(p, v));
             noFallUntil(p, 16000);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PHANTOM_FLAP, 1f, 1.5f);
+            if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PHANTOM_FLAP, 1f, 1.5f);
+            // Le vent de la course, attache a Ruby pendant les 15 secondes.
+            com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.ruby_ult_rush");
             new BukkitRunnable() {
                 int ticks = 0;
                 @Override public void run() {
                     ticks++;
-                    if (ticks > 20 * 15 || !p.isOnline() || p.isDead()) { Stealth.reveal(p, "ruby_ult"); Stealth.showArmor(p); cancel(); return; }
+                    if (ticks > 20 * 15 || !p.isOnline() || p.isDead()) {
+                        Stealth.reveal(p, "ruby_ult"); Stealth.showArmor(p);
+                        // Arretee avant la fin (morte, partie) : le vent s'arrete avec elle.
+                        if (ticks <= 20 * 15) com.kiokouwhite.crossfight.util.Sounds.stop(p.getLocation(), 48, "ability.ruby_ult_rush");
+                        cancel(); return;
+                    }
                     if (ticks % 20 == 1) Stealth.hideArmor(p);
                     Vector dir = p.getLocation().getDirection().setY(0);
                     if (dir.lengthSquared() > 0.01) {

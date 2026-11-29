@@ -196,9 +196,16 @@ ability.remi_electricite
 ability.remi_electrocution
 ability.remi_ult
 ability.ruby_crescent
+ability.ruby_crescent_impact
+ability.ruby_crescent_sol
+ability.ruby_petales_impact
 ability.ruby_petales_lent
+ability.ruby_petales_lent_fin
 ability.ruby_petales_rapide
 ability.ruby_ult
+ability.ruby_ult_rush
+ability.ruby_yeux
+ability.ruby_yeux_pierre
 ability.rwby_duo
 ability.sage_barriere
 ability.sage_lenteur

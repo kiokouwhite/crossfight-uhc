@@ -1127,34 +1127,6 @@
    "crossfight:sfx/electric/5"
   ]
  },
- "ability.ruby_crescent": {
-  "sounds": [
-   "crossfight:sfx/gun/1",
-   "crossfight:sfx/gun/2",
-   "crossfight:sfx/gun/3"
-  ]
- },
- "ability.ruby_petales_lent": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.ruby_petales_rapide": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.ruby_ult": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
  "ability.rwby_duo": {
   "sounds": [
    "crossfight:sfx/magic/1",

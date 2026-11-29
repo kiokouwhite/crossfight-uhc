@@ -390,12 +390,17 @@ public final class Effects {
 
     /** La meme fleche, tiree depuis un point donne (un Glyph devant le tireur...). */
     public static org.bukkit.entity.Arrow shootInstantArrow(LivingEntity shooter, Location from, Vector dir, double speed, double damage) {
+        return shootInstantArrow(shooter, from, dir, speed, damage, true);
+    }
+
+    /** @param shootSound faux : sans le tir de fleche de Minecraft (l'arme joue son propre bruitage) */
+    public static org.bukkit.entity.Arrow shootInstantArrow(LivingEntity shooter, Location from, Vector dir, double speed, double damage, boolean shootSound) {
         org.bukkit.entity.Arrow arrow = shooter.getWorld().spawnArrow(from, dir, (float) speed, 0f);
         setShooter(arrow, shooter);
         arrow.setDamage(damage);
         arrow.setCritical(true);
         arrow.setPickupStatus(org.bukkit.entity.AbstractArrow.PickupStatus.DISALLOWED);
-        shooter.getWorld().playSound(from, org.bukkit.Sound.ENTITY_ARROW_SHOOT, 1f, 1.2f);
+        if (shootSound) shooter.getWorld().playSound(from, org.bukkit.Sound.ENTITY_ARROW_SHOOT, 1f, 1.2f);
         return arrow;
     }
 

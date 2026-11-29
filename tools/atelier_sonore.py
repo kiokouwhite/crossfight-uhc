@@ -1044,10 +1044,233 @@ ORIGINAUX = ROOT / "prive" / "sons" / "originaux"
 EXCEPTIONS_MARTH = {"marth_contre": "actif", "marth_contre_hit_1": "actif", "marth_contre_hit_2": "actif",
                     "marth_ult_eclat": "ultime", "marth_ult_charge": "ultime", "marth_ult_hit": "ultime"}
 
+# Les tirs et canons libres du pack public (OpenGameArt, CC0 : resourcepack/CREDITS.md) : les banques n'ont aucune arme
+# a feu.
+SFX_PUBLIC = ROOT / "resourcepack" / "assets" / "crossfight" / "sounds" / "sfx"
+RUBY = {
+    "tir": [str(SFX_PUBLIC / f"gun/{i}.ogg") for i in (1, 2, 3)],
+    "canon": str(SFX_PUBLIC / "big_explosion/2.ogg"),
+    "punch": f"{S24}/Doex Studio - 90s Anime SFX Pack/Noise_Punch_006.flac",
+    "douille": f"{S26}/Epic Stock Media - HD Lock And Mechanism Sound Design Kit/METLTonl_Item Spring Wire Impact Flick Top Clatter Light Tap Roll Handling Short 01_ESM_HDLM.flac",
+    "papier": f"{S26}/Cinematic Sound Design - Paper Foley/Newspaper Static Foley Rummage.flac",
+    "papier_vif": f"{S26}/Cinematic Sound Design - Paper Foley/A4 Printing Paper Rattle Page Turn Tail.flac",
+    "feuillage": TAKUMI["vent"],                                                    # tourbillon de vent dans le feuillage
+    "sifflement": f"{S20}/David Dumais Audio - Air Magic 1/Magic_Spells_CastShort_Air_Whistling04.flac",
+    "souffle_air": f"{S20}/David Dumais Audio - Air Magic 1/Magic_Spells_Impact_Air24.flac",
+    "faux": f"{S20}/David Dumais Audio - Weapon Sounds - Weapon Swings/MeleeSwingsPack_96khz_Stereo_HighSwings15.flac",
+    "faux_longue": f"{S20}/David Dumais Audio - Weapon Sounds - Weapon Swings/MeleeSwingsPack_96khz_Mono_DesignedSwings12.flac",
+    "lame": f"{S26}/344 Audio - Historical Weapons Vol. 2/WEAPSwrd_Sword Slide Cuts, Metallic, Impact CM4 2_344 Audio_Medieval Weapons Vol 2.flac",
+    "chair": f"{S24}/Justsoundeffects - Melee Weapons/WEAPAxe_Long Two-Handed Axe Flesh Hit_JSE_MW.flac",
+    "fantome": f"{S20}/Fox Audio Post-Production - Ghost Whoosh \u2013 Male&Female/SFX_Ghost_Whoosh_Female_05.flac",
+    "cloches": f"{S23}/CB Sound Design - Dreamcatcher - The Sound of Dreams & Magic/Enchanting_Bells_4.flac",   # do majeur
+    "harpe": f"{S23}/CB Sound Design - Dreamcatcher - The Sound of Dreams & Magic/Harp_Glissando_10b.flac",   # fa# majeur
+    "roche": f"{S17}/Mechanical Wave - Rock,Brick and Dirt - Part 02/Crumbling Rock Slide_RBDII 07.flac",
+    "vent_rush": f"{S26}/344 Audio - Elemental Palette Designed Vol. 1/WINDDsgn_Wind, Rush, Whoosh, Long x5 01_344 Audio_Elemental Palette Designed Vol 1.flac",
+    "tempete": f"{S26}/344 Audio - Extreme Winds Vol. 1/WINDDsgn_EXT, Eye Of The Storm_344 Audio_Extreme Winds Vol 1.flac",
+}
+VRILLE = 4.75          # Petales (rapide) : la vrille de Ruby, pres de cinq tours par seconde (Ruby.java, SPIN_PER_TICK)
+
+
+def tourne(x, f=VRILLE, fond=0.55):
+    """x qui tourne : son volume bat f fois par seconde (une toupie, une vrille)."""
+    t = np.arange(len(x)) / SR
+    return x * (fond + (1 - fond) * (0.5 + 0.5 * np.sin(2 * np.pi * f * t)))
+
+
+def poser_fin(p, x, t, g):
+    """Pose x de facon qu'il finisse a l'instant t (s) : une montee a l'envers qui aboutit sur un coup."""
+    debut = t - len(x) / SR
+    if debut < 0:
+        x, debut = x[n_(-debut):], 0.0
+    poser(p, x, debut, g)
+
+
+def crescent(variante):
+    """Crescent Rose, le tir (son arme, Chasse ; Ruby a genou, l'oeil dans la lunette) : un tir de gros calibre (le coup,
+    le canon dessous, un punch d'anime, le grave, le claquement de la balle), sur le sceau de la Chasse ; la culasse qui
+    ejecte la douille a 0,2 s et la douille qui tinte au sol. Trois variantes (des tirs enchaines)."""
+    p = piste(2.0)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.6)
+    poser_crete(p, piece(RUBY["tir"][variante]), 0.01, 0.9)                                              # le coup
+    poser_crete(p, fondu(filtre(piece(RUBY["canon"]), "lowpass", 2500), 1.4), 0.012, 0.7)               # le calibre
+    poser_crete(p, fondu(piece(RUBY["punch"], 0.05, 0.4), 0.3), 0.012, 0.3)
+    poser_crete(p, fondu(piece(EPINE["sub"]), 1.0), 0.015, 0.6)                                          # le grave
+    claque = piece(EPINE["claque"])
+    poser_crete(p, coupe(filtre(claque[n_(0.15):n_(0.27)], "highpass", 2500), 0.04), 0.008, 0.3)        # la balle
+    poser_crete(p, coupe(vitesse(piece(EPEE["verrou"]), (1.0, 0.94, 1.06)[variante]), 0.08), 0.2, 0.45)  # la culasse
+    poser_crete(p, coupe(piece(EPEE["declic"]), 0.05), 0.24, 0.3)
+    douille = filtre(piece(RUBY["douille"], 0.27 + 0.5 * variante, 0.9 + 0.5 * variante), "highpass", 1500)
+    poser(p, fondu(douille, 0.6), 0.55, 0.3)                                                             # la douille
+    return p
+
+
+def crescent_impact(variante):
+    """Une balle de Crescent Rose qui touche une creature (joue la ou elle frappe) : le choc sourd dans le corps."""
+    p = piste(0.8)
+    poser_crete(p, fondu(vitesse(piece(RUBY["chair"], 0.0, 0.6), (1.0, 1.1)[variante]), 0.5), 0.03, 0.8)
+    poser_crete(p, fondu(piece(YUMI["chair"], 0.0, 0.4), 0.3), 0.03, 0.5)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.4), 0.03, 0.5)
+    return p
+
+
+def crescent_sol(variante):
+    """Une balle de Crescent Rose dans le decor : l'impact sur la pierre, des eclats, et un ricochet qui siffle."""
+    p = piste(0.9)
+    poser_crete(p, coupe(piece(EPEE["pierres"], 0.0 + 0.29 * variante, 0.07 + 0.29 * variante), 0.05), 0.02, 0.8)
+    poser(p, fondu(filtre(piece(EPEE["graviers"], 0.18, 0.5), "lowpass", 9000), 0.3), 0.02, 0.35)
+    ricochet = filtre(vitesse(piece(EPEE["jet"], 0.34, 0.75), 1.8 + 0.2 * variante), "highpass", 1500)
+    poser(p, fondu(montee(ricochet, 0.01), 0.22), 0.04, 0.35)
+    return p
+
+
+def petales_rapide(variante):
+    """Explosion de Petales, la ruee (actif, Chasse) : l'explosion de petales au depart (un souffle d'air, le feuillage
+    qui s'envole, le papier qui claque), puis la vrille (la faux qui fend l'air et les petales qui battent pres de cinq
+    fois par seconde, au rythme de ses tours) jusqu'a 0,6 s, et les petales qui retombent a l'arrivee."""
+    p = piste(1.6)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.6)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"], 0.0, 0.8), 0.6), 0.02, 0.6)                          # l'explosion
+    poser_crete(p, fondu(piece(RUBY["papier_vif"]), 0.6), 0.04, 0.45)
+    poser(p, fondu(montee(piece(RUBY["feuillage"], 0.4, 1.4), 0.04), 0.9), 0.0, 0.5)
+    vrille = tourne(filtre(vitesse(piece(RUBY["faux_longue"]), (1.1, 1.18)[variante]), "highpass", 300))
+    poser(p, fondu(montee(vrille, 0.05), 0.7), 0.08, 0.6)                                                # la vrille
+    papier = tourne(piece(RUBY["papier"], 0.4 + 0.8 * variante, 1.3 + 0.8 * variante), fond=0.35)
+    poser(p, fondu(montee(papier, 0.05), 0.8), 0.1, 0.35)
+    poser(p, fondu(filtre(piece(RUBY["papier_vif"], 0.3, 1.2), "highpass", 1500), 0.8), 0.6, 0.3)       # l'arrivee
+    return p
+
+
+def petales_impact(variante):
+    """La ruee de Ruby qui touche un adversaire (joue la ou il est) : la faux qui fend l'air et tranche, la chair, et
+    une gerbe de petales."""
+    p = piste(1.0)
+    poser_crete(p, coupe(piece(RUBY["faux"]), 0.12), 0.0, 0.5)
+    poser_crete(p, fondu(piece(RUBY["lame"], 0.1 + 0.0 * variante, 0.6), 0.45), 0.03, 0.8)
+    poser_crete(p, fondu(vitesse(piece(RUBY["chair"], 0.0, 0.6), (1.0, 0.92)[variante]), 0.5), 0.035, 0.6)
+    poser_crete(p, fondu(piece(RUBY["papier_vif"]), 0.7), 0.06, 0.35)
+    return p
+
+
+def petales_lent(variante):
+    """Explosion de Petales, la lente (actif, Chasse) : Ruby se defait en petales et disparait, un souffle leger,
+    le feuillage qui tourbillonne, le papier qui bruisse, sur le sceau de la Chasse."""
+    p = piste(1.8)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, fondu(montee(piece(RUBY["fantome"], 0.55, 1.6), 0.03), 1.0), 0.0, 0.5)
+    poser(p, fondu(montee(piece(RUBY["feuillage"], 0.45 + 0.2 * variante, 1.5), 0.05), 1.0), 0.02, 0.45)
+    poser(p, fondu(montee(piece(RUBY["papier"], 1.0 + 0.6 * variante, 2.2 + 0.6 * variante), 0.1), 1.1), 0.05, 0.3)
+    return p
+
+
+def petales_lent_fin(variante):
+    """Ruby reapparait (fin de l'Explosion de Petales lente) : un petit souffle, et les petales qui retombent."""
+    p = piste(1.0)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"], 0.0, 0.5), 0.4), 0.02, 0.5)
+    poser(p, fondu(filtre(piece(RUBY["papier_vif"], 0.1 + 0.3 * variante, 1.0), "highpass", 1200), 0.8), 0.03, 0.4)
+    return p
+
+
+def lumiere_argent(d):
+    """Le faisceau des Yeux d'Argent : un accord tenu en la majeur (la, do#, mi, la), tres aigu, qui scintille."""
+    t = np.arange(n_(d)) / SR
+    x = np.zeros_like(t)
+    for f, g in ((880.0, 1.0), (1108.7, 0.7), (1318.5, 0.6), (1760.0, 0.4)):
+        x += g * np.sin(2 * np.pi * f * t + 0.3 * np.sin(2 * np.pi * 5.5 * t))
+    return x * (0.6 + 0.4 * np.sin(2 * np.pi * 7.0 * t) ** 2) / 2.7
+
+
+def yeux(variante):
+    """Les Yeux d'Argent (passif, Chasse), cales sur l'animation (Ruby.java : la lumiere se rassemble 12 ticks, l'eclair
+    a 0,6 s, le faisceau 1,5 s) : des cloches a l'envers qui montent vers l'eclair et un coeur qui bat ; l'eclair, un
+    grand coup de lumiere (un eclat de puissance, un souffle d'air, le poids), une harpe qui monte et des cloches en la
+    majeur ; puis le faisceau, un accord tres aigu qui scintille et s'eteint."""
+    p = piste(3.0)
+    cloches = accorde(piece(RUBY["cloches"], 0.8 + 0.8 * variante, 2.6 + 0.8 * variante), 527.0, 440.0)
+    poser_fin(p, montee(cloches[::-1], 0.3), 0.6, 0.35)                                                   # elle monte
+    poser_crete(p, fondu(piece(TAKUMI["coeur"], depuis_crete=True), 0.35), 0.15, 0.3)
+    poser_crete(p, fondu(piece(TAKUMI["eclat_puissance"]), 1.6), 0.6, 0.8)                               # l'eclair
+    poser_crete(p, fondu(piece(RUBY["souffle_air"]), 1.4), 0.6, 0.55)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.9), 0.6, 0.5)
+    harpe = accorde(piece(RUBY["harpe"], 0.05, 1.8), 372.0, 440.0)
+    poser(p, fondu(harpe, 1.5), 0.6, 0.35)
+    poser(p, fondu(accorde(piece(RUBY["cloches"], 0.8, 3.0), 527.0, 440.0), 1.8), 0.62, 0.3)
+    poser(p, fondu(montee(lumiere_argent(1.7), 0.08), 1.7), 0.62, 0.12)                                  # le faisceau
+    return p
+
+
+def yeux_pierre(variante):
+    """Un ennemi frappe par les Yeux d'Argent (joue la ou il est) : il se petrifie un instant, la pierre qui craque."""
+    p = piste(1.0)
+    poser(p, fondu(montee(piece(RUBY["roche"], 0.1 + 0.5 * variante, 0.9 + 0.5 * variante), 0.02), 0.8), 0.0, 0.6)
+    poser_crete(p, coupe(piece(EPEE["pierres"], 0.0, 0.07), 0.05), 0.02, 0.5)
+    return p
+
+
+def ruby_ult(variante):
+    """Le Rush du Chaperon Rouge, le depart (ultime, Chasse) : une grande explosion de roses (un souffle d'air, le
+    feuillage et les petales qui s'envolent, le papier qui claque), un vent qui se leve et siffle, sur le sceau de la
+    Chasse. Le vent de la course a son son (ruby_ult_rush)."""
+    p = piste(2.6)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"]), 1.6), 0.03, 0.8)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.9), 0.03, 0.5)
+    poser(p, fondu(montee(piece(RUBY["feuillage"], 0.3, 1.8), 0.03), 1.5), 0.0, 0.6)
+    poser_crete(p, fondu(piece(RUBY["papier_vif"]), 1.0), 0.06, 0.5)
+    poser(p, fondu(montee(piece(RUBY["papier"], 0.4 + 1.0 * variante, 2.4 + 1.0 * variante), 0.05), 1.8), 0.05, 0.4)
+    poser(p, fondu(montee(piece(RUBY["sifflement"], 0.1, 2.0), 0.2), 1.6), 0.15, 0.4)
+    return p
+
+
+RUSH = 15.0            # le Rush du Chaperon Rouge dure 15 s (Ruby.java)
+
+
+def ruby_ult_rush():
+    """Le vent de la course (15 s, attache a Ruby) : le vent qui file, et des petales qui battent par bouffees."""
+    p = piste(RUSH)
+    vent = piece(RUBY["vent_rush"])
+    while len(vent) < n_(RUSH):
+        vent = np.concatenate([vent, piece(RUBY["tempete"])])
+    vent = filtre(vent[:n_(RUSH)], "highpass", 200)
+    poser(p, vent, 0.0, 0.7)
+    t = 0.3
+    k = 0
+    while t < RUSH - 1.2:
+        bouffee = piece(RUBY["papier"], 0.4 + (0.7 * k) % 3.5, 1.2 + (0.7 * k) % 3.5)
+        poser(p, fondu(montee(bouffee, 0.1), 0.8), t, 0.25)
+        t += 1.1 + 0.3 * ((k * 7) % 3)
+        k += 1
+    p = montee(p, 0.4)
+    p[-n_(1.0):] *= np.linspace(1, 0, n_(1.0)) ** 1.5
+    return p
+
+
+def ruby():
+    """Les sons de Ruby Rose, refaits selon la bible et cales sur ses animations : Crescent Rose (le tir, trois
+    variantes ; la balle qui touche une creature, ou le decor), l'Explosion de Petales rapide (la ruee, la frappe) et
+    lente (elle disparait, elle reapparait), les Yeux d'Argent (l'eclair, l'ennemi petrifie) et le Rush du Chaperon Rouge
+    (le depart et le vent de la course)."""
+    sons = {}
+    for v in range(3):
+        sons[f"ruby_crescent_{v + 1}"] = bible.ogive(crescent(v), "actif", "chasse")
+    for v in range(2):
+        n = v + 1
+        sons[f"ruby_crescent_impact_{n}"] = bible.ogive(crescent_impact(v), "passif", "chasse")
+        sons[f"ruby_crescent_sol_{n}"] = bible.ogive(crescent_sol(v), "interface", "chasse")
+        sons[f"ruby_petales_rapide_{n}"] = bible.ogive(petales_rapide(v), "actif", "chasse")
+        sons[f"ruby_petales_impact_{n}"] = bible.ogive(petales_impact(v), "actif", "chasse")
+        sons[f"ruby_petales_lent_{n}"] = bible.ogive(petales_lent(v), "actif", "chasse")
+        sons[f"ruby_petales_lent_fin_{n}"] = bible.ogive(petales_lent_fin(v), "passif", "chasse")
+        sons[f"ruby_yeux_{n}"] = bible.ogive(yeux(v), "passif", "chasse")
+        sons[f"ruby_yeux_pierre_{n}"] = bible.ogive(yeux_pierre(v), "passif", "chasse")
+        sons[f"ruby_ult_{n}"] = bible.ogive(ruby_ult(v), "ultime", "chasse")
+    sons["ruby_ult_rush"] = bible.ogive(ruby_ult_rush(), "interface", "chasse")
+    return sons
+
+
 EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN),
           "ultime": (lambda: signaux(), {}), "takumi": (lambda: takumi(), {}),
-          "byleth": (lambda: byleth(), EXCEPTIONS_BYLETH)}
+          "byleth": (lambda: byleth(), EXCEPTIONS_BYLETH), "ruby": (lambda: ruby(), {})}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""
