@@ -3,6 +3,9 @@
 
 Usage : python3 -I tools/importer_banque.py <banque> <pack.zip> [<pack.zip> ...]
 
+Un zip trop gros pour l'envoi peut arriver en morceaux (« <pack> - morceau 1 sur 3.zip », ...) : on donne tous ses
+morceaux, ils sont recolles dans l'ordre et le zip obtenu est verifie avant l'import.
+
 Pour chaque zip : il est extrait dans un dossier temporaire (un chemin qui en sortirait est refuse), chaque son
 (wav, aif, aiff, flac, ogg, mp3) est converti en mono FLAC 48 kHz 24 bits dans prive/banques/<banque>/<pack>/, les
 licences et notices (pdf, txt, md, rtf) y sont copiees, et prive/banques/<banque>/inventaire.json recoit une ligne par
@@ -24,10 +27,56 @@ SONS = {".wav", ".aif", ".aiff", ".flac", ".ogg", ".mp3"}
 NOTICES = {".pdf", ".txt", ".md", ".rtf"}
 
 
+def sans_prefixe(nom):
+    """Le nom d'un fichier envoye, sans le prefixe ajoute a l'envoi (8 chiffres hexadecimaux et un tiret)."""
+    return re.sub(r"^[0-9a-f]{8}-", "", nom)
+
+
 def nom_pack(zip_path):
-    """Le nom du pack : celui du zip, sans le prefixe ajoute a l'envoi (8 chiffres hexadecimaux et un tiret)."""
-    nom = Path(zip_path).stem
-    return re.sub(r"^[0-9a-f]{8}-", "", nom).replace("_", " ").strip()
+    """Le nom du pack : le dossier unique a la racine du zip s'il y en a un (il garde les & que l'envoi remplace),
+    sinon le nom du zip sans le prefixe d'envoi."""
+    with zipfile.ZipFile(zip_path) as z:
+        chemins = [i.filename.replace("\\", "/") for i in z.infolist()]
+    racines = {c.split("/")[0] for c in chemins}
+    if len(racines) == 1 and all("/" in c for c in chemins):
+        nom = racines.pop()
+    else:
+        nom = sans_prefixe(Path(zip_path).stem).replace("_", " ")
+    return re.sub(r"\s+", " ", nom).strip()
+
+
+MORCEAU = re.compile(r"(.+?)[ _]-[ _]morceau[ _](\d+)[ _]sur[ _](\d+)\.zip$", re.I)
+
+
+def recoller(chemins, tmp):
+    """Les zips trop gros pour l'envoi arrivent en morceaux (<pack> - morceau 1 sur 3.zip, ...) : ils sont recolles
+    dans l'ordre et le zip obtenu est verifie (CRC de chaque fichier). Un morceau manquant arrete tout."""
+    zips, morceaux = [], {}
+    for c in chemins:
+        m = MORCEAU.match(sans_prefixe(Path(c).name))
+        if m:
+            morceaux.setdefault((m.group(1), int(m.group(3))), {})[int(m.group(2))] = c
+        else:
+            zips.append(c)
+    for (base, total), parts in sorted(morceaux.items()):
+        manquants = sorted(set(range(1, total + 1)) - set(parts))
+        if manquants:
+            raise SystemExit(f"{base} : il manque le(s) morceau(x) {', '.join(map(str, manquants))} sur {total}")
+        entier = tmp / f"{base}.zip"
+        with open(entier, "wb") as sortie:
+            for k in range(1, total + 1):
+                with open(parts[k], "rb") as morceau:
+                    shutil.copyfileobj(morceau, sortie)
+        try:
+            with zipfile.ZipFile(entier) as z:
+                abime = z.testzip()
+        except zipfile.BadZipFile as e:
+            raise SystemExit(f"{base} : les {total} morceaux ne forment pas un zip valide ({e})")
+        if abime:
+            raise SystemExit(f"{base} : fichier abime apres recollage ({abime})")
+        print(f"{base} : {total} morceaux recolles")
+        zips.append(entier)
+    return zips
 
 
 def extraire(zip_path, dest):
@@ -113,4 +162,5 @@ if __name__ == "__main__":
     if len(sys.argv) < 3:
         print(__doc__)
         sys.exit(1)
-    importer(sys.argv[1], sys.argv[2:])
+    with tempfile.TemporaryDirectory() as recolles:
+        importer(sys.argv[1], recoller(sys.argv[2:], Path(recolles)))
