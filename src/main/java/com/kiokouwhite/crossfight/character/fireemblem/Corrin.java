@@ -262,8 +262,11 @@ public final class Corrin extends Character {
             shedWings(p);
             WINGS.put(p.getUniqueId(), com.kiokouwhite.crossfight.util.DragonWings.grow(p));
             World w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 1f, 1.2f);
-            w.playSound(p.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_2, 1f, 1.1f);
+            // Le son de l'envol (ability.corrin_sang : les ailes qui poussent) ; sans le pack, ceux de Minecraft.
+            if (!com.kiokouwhite.crossfight.util.Sounds.has("ability.corrin_sang")) {
+                w.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 1f, 1.2f);
+                w.playSound(p.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_2, 1f, 1.1f);
+            }
             w.spawnParticle(Particle.SPLASH, p.getLocation().add(0, 1.2, 0), 120, 1.5, 1.0, 1.5, 0.2);
             w.spawnParticle(Particle.BUBBLE_POP, p.getLocation().add(0, 1.2, 0), 40, 1.2, 0.8, 1.2, 0.1);
             Bukkit.getScheduler().runTaskLater(plugin(), () -> {

@@ -16,8 +16,10 @@ Usage : python3 -I tools/atelier_sonore.py <dossier> --sceaux
         rien d'autre ; leurs originaux sont gardes dans prive/sons/originaux.
         python3 -I tools/atelier_sonore.py <dossier> --corrin [--pack]
         Corrin : l'evolution de la Yato (passif, sans sceau), selon la voie choisie, Lumiere ou Tenebres (deux variantes
-        chacune : ability/corrin_yato_<voie>_<n>.ogg). Sang Draconique et les Vagues Bleues sont des exceptions : leur
-        volume seulement.
+        chacune : ability/corrin_yato_<voie>_<n>.ogg), et l'envol de Sang Draconique (les ailes de dragon qui poussent,
+        la bourrasque, les embruns, sur le sceau de la Destruction : ability/corrin_sang_<n>.ogg, qui remplace le
+        bruitage de Smash). L'atterrissage de Sang Draconique et les Vagues Bleues sont des exceptions : leur volume
+        seulement.
 
 Ecrit dans <dossier> un .wav et un .mp3 par son, et les ajoute a sons.json (le meme format que bible_sonore.py, pour la
 page de la bible).
@@ -266,11 +268,79 @@ def yato(voie, variante):
     return p
 
 
+S16, S26 = "sonniss_gdc2016", "sonniss_gdc2026"
+AILES = {
+    "battement": f"{S20}/David Dumais Audio - Weapon Sounds - Weapon Swings/MeleeSwingsPack_96khz_Stereo_LowSwings31.flac",
+    "cuir": f"{S16}/SoundBits - Just Whoosh 3 _ Whoosh Essentials/Whoosh_Cloth_Leather_Fight_174.flac",
+    "toile": f"{S26}/Epic Stock Media - Fantasy Game 2 - Sound Kit for Enchanted Realms/"
+             "CLOTHFlp_Action Inventory Open Flip Cloth Canvas Bag Slide Light 02_ESM_FG2.flac",
+    "coup_sourd": MARTH["coup_sourd"],
+    "bourrasque": f"{S24}/Rescopic Sound - Distinct Whooshes/WHSH_Airy-Whoosh Wind Gust 11_RSCPC_DW.flac",
+    "eau": f"{S20}/David Dumais Audio - Water Magic 1/Magic_Spells_CastLong_Water_General05.flac",
+}
+
+
+def crete(x):
+    """L'instant (en echantillons) ou l'enveloppe de x est la plus forte (lissee sur 20 ms)."""
+    e = np.convolve(np.abs(x), np.ones(n_(0.02)) / n_(0.02), mode="same")
+    return int(np.argmax(e))
+
+
+def poser_crete(p, x, t, g):
+    """Pose x de facon que sa crete tombe a l'instant t (s)."""
+    debut = t - crete(x) / SR
+    if debut < 0:
+        x, debut = x[n_(-debut):], 0.0
+    poser(p, x, debut, g)
+
+
+def coupe(x, apres):
+    """Garde x jusqu'a apres secondes passe sa crete, avec une chute rapide : un battement net, qui ne traine pas sur
+    le suivant."""
+    c = crete(x)
+    x = x[:c + n_(apres)].copy()
+    f = len(x) - c - n_(0.04)
+    if f > 0:
+        x[-f:] *= np.linspace(1, 0, f) ** 2
+    return x
+
+
+def battement(p, t, force, lent, premier=False):
+    """Un battement d'ailes de dragon dont la crete tombe a t : la grande aile qui fend l'air (un elan grave, ralenti
+    d'autant que lent < 1), le cuir de la membrane, la toile qui claque quand l'aile prend l'air, et le poids."""
+    elan = filtre(filtre(vitesse(piece(AILES["battement"], depuis_crete=True), lent), "lowpass", 2500), "highpass", 90)
+    poser_crete(p, coupe(elan, 0.3), t, 1.0 * force)
+    cuir = filtre(vitesse(piece(AILES["cuir"], depuis_crete=True), lent * 1.08), "lowpass", 5000)
+    poser_crete(p, coupe(cuir, 0.25), t, 0.75 * force)
+    poser_crete(p, coupe(vitesse(piece(AILES["toile"], depuis_crete=True), 0.8), 0.15), t + 0.02, 0.45 * force)
+    poser_crete(p, fondu(piece(AILES["coup_sourd"], depuis_crete=True), 0.5 if premier else 0.3), t,
+                (0.5 if premier else 0.2) * force)
+
+
+def envol(variante):
+    """L'envol de Sang Draconique (actif, Destruction) : les ailes de dragon poussent Corrin vers le ciel (trois
+    battements qui s'allegent, le premier le plus lourd), puis la bourrasque qui monte et les embruns, sur le sceau de
+    la Destruction."""
+    p = piste(2.9)
+    cretes, lents = ((0.24, 0.8, 1.3), (0.66, 0.7, 0.76)) if variante == 0 else ((0.24, 0.74, 1.2), (0.62, 0.68, 0.74))
+    for k, (t, lent) in enumerate(zip(cretes, lents)):
+        battement(p, t, (1.0, 0.82, 0.62)[k], lent, premier=(k == 0))
+    vent = piece(AILES["bourrasque"], 0.3 + 0.4 * variante, 3.0 + 0.4 * variante)
+    poser(p, fondu(vent, 2.4), 0.4, 0.25)                                                   # l'air qui porte
+    poser(p, fondu(filtre(piece(AILES["eau"], 0.1 + 0.6 * variante, 2.2 + 0.6 * variante), "highpass", 800), 1.7),
+          0.18, 0.22)                                                                       # les embruns du decollage
+    poser(p, sceau("destruction"), 0.1, 0.7 * 10 ** (bible.ORGUE_GAIN / 20))
+    return p
+
+
 def corrin():
-    """Les sons de Corrin : l'evolution de la Yato, selon la voie choisie (deux variantes chacune). Sang Draconique et
-    les Vagues Bleues sont des exceptions (leurs bruitages d'origine)."""
-    return {f"corrin_yato_{voie}_{v + 1}": bible.ogive(yato(voie, v), "passif", "destruction")
+    """Les sons de Corrin : l'evolution de la Yato, selon la voie choisie (deux variantes chacune), et l'envol de Sang
+    Draconique (deux variantes). L'atterrissage de Sang Draconique et les Vagues Bleues sont des exceptions (leurs
+    bruitages d'origine)."""
+    sons = {f"corrin_yato_{voie}_{v + 1}": bible.ogive(yato(voie, v), "passif", "destruction")
             for voie in ("lumiere", "tenebres") for v in range(2)}
+    sons.update({f"corrin_sang_{v + 1}": bible.ogive(envol(v), "actif", "destruction") for v in range(2)})
+    return sons
 
 
 PACK_PRIVE = ROOT / "resourcepack-prive" / "assets" / "crossfight" / "sounds" / "ability"
@@ -279,13 +349,22 @@ ORIGINAUX = ROOT / "prive" / "sons" / "originaux"
 EXCEPTIONS_MARTH = {"marth_contre": "actif", "marth_contre_hit_1": "actif", "marth_contre_hit_2": "actif",
                     "marth_ult_eclat": "ultime", "marth_ult_charge": "ultime", "marth_ult_hit": "ultime"}
 
-EXCEPTIONS_CORRIN = {"corrin_sang": "actif", "corrin_sang_eau": "actif", "corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
+EXCEPTIONS_CORRIN = {"corrin_sang_eau": "actif", "corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN)}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""
     PACK_PRIVE.mkdir(parents=True, exist_ok=True)
+    ORIGINAUX.mkdir(parents=True, exist_ok=True)
     for nom, x in sons.items():
+        # Des variantes (<cle>_<n>) remplacent un son unique <cle>.ogg (un bruitage d'origine refait) : l'original est
+        # garde dans prive/sons/originaux, puis retire du pack (sinon il serait tire au sort avec elles).
+        base = nom.rsplit("_", 1)[0] if nom.rsplit("_", 1)[-1].isdigit() else None
+        if base and (PACK_PRIVE / f"{base}.ogg").exists():
+            if not (ORIGINAUX / f"{base}.ogg").exists():
+                (ORIGINAUX / f"{base}.ogg").write_bytes((PACK_PRIVE / f"{base}.ogg").read_bytes())
+            (PACK_PRIVE / f"{base}.ogg").unlink()
+            print(f"pack : ability/{base}.ogg remplace (original dans prive/sons/originaux)")
         pcm = (np.clip(x, -1, 1) * 32767).astype("<i2").tobytes()
         subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "1",
                         "-i", "-", "-c:a", "libvorbis", "-q:a", "5", str(PACK_PRIVE / f"{nom}.ogg")], input=pcm, check=True)
