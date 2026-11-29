@@ -211,14 +211,6 @@
    "crossfight:sfx/whoosh/3"
   ]
  },
- "ability.byleth_tutorat": {
-  "sounds": [
-   "crossfight:sfx/book/1",
-   "crossfight:sfx/book/2",
-   "crossfight:sfx/book/3",
-   "crossfight:sfx/book/4"
-  ]
- },
  "ability.crystal_cristal": {
   "sounds": [
    "crossfight:sfx/crystal/1",

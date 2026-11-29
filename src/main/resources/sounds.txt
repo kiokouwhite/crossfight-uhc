@@ -30,6 +30,9 @@ ability.blake_ult_bond
 ability.byleth_epine
 ability.byleth_sword
 ability.byleth_tutorat
+ability.byleth_tutorat_ferme
+ability.byleth_tutorat_lecon
+ability.byleth_tutorat_page
 ability.byleth_ult
 ability.byleth_ult_cri
 ability.corrin_sang

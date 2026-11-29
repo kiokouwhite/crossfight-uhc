@@ -421,12 +421,17 @@ public final class Byleth extends Character implements Listener {
                         + (bonusText.isEmpty() ? "" : " <gray>- niveau " + pr.level[cat] + " ! " + bonusText));
             }
             var heard = ally != null ? ally : byleth;
-            heard.getWorld().playSound(heard.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
+            // La lecon recue, la ou est l'eleve : une harpe qui monte en la et des cloches (ability.byleth_tutorat_lecon).
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(heard.getLocation().add(0, 1, 0), "ability.byleth_tutorat_lecon");
+            else heard.getWorld().playSound(heard.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
             // La lecon est donnee : elle lit encore un instant, puis referme son livre.
             stopReading(byleth, 30);
         }
 
         // ------------------------------------------------------------ la lecture
+
+        /** Les bruitages refaits du Tutorat (tools/atelier_sonore.py --byleth) sont dans le pack. */
+        private static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.byleth_tutorat_lecon"); }
 
         /** Les pantins de celles qui sont en train de lire. */
         private static final Map<UUID, com.kiokouwhite.crossfight.util.Puppet> READING = new HashMap<>();
@@ -459,7 +464,10 @@ public final class Byleth extends Character implements Listener {
                     int phase = (t - 16) % 30;   // premiere page au bout de 0,8 s, puis une toutes les 1,5 s
                     if (t >= 16 && phase < 8 && phase % 2 == 0) {
                         puppet.heldLook(book(flip[phase / 2]));
-                        if (phase == 0) p.getWorld().playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1f);
+                        if (phase == 0) {
+                            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1, 0), "ability.byleth_tutorat_page");
+                            else p.getWorld().playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1f);
+                        }
                     }
                 }
             }.runTaskTimer(plugin(), 1L, 1L);
@@ -470,6 +478,10 @@ public final class Byleth extends Character implements Listener {
             var puppet = READING.remove(p.getUniqueId());
             if (puppet == null || com.kiokouwhite.crossfight.util.Puppet.of(p) != puppet) return;
             puppet.endAfter(delay, 4);
+            // Le livre se referme au moment ou elle le ferme (ability.byleth_tutorat_ferme).
+            if (reworked()) Bukkit.getScheduler().runTaskLater(plugin(), () -> {
+                if (p.isOnline()) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1, 0), "ability.byleth_tutorat_ferme");
+            }, Math.max(1, delay));
         }
 
         @Override

@@ -716,6 +716,74 @@ def takumi():
     return sons
 
 
+BYLETH = {
+    "feuillette": f"{S26}/344 Audio - Antique Books/PAPRMisc_Antique Books Flicking Through Pages 11_344 Audio_Antiques - Books.flac",
+    "pages_lentes": f"{S26}/344 Audio - Antique Books/PAPRMisc_Antique Books Slow Page Turns 6_344 Audio_Antiques - Books.flac",
+    "livres_tombent": f"{S26}/344 Audio - Antique Books/PAPRMisc_Pile Of Antique Books Falling Over 8_344 Audio_Antiques - Books.flac",
+    "page_glacee": f"{S26}/Cinematic Sound Design - Paper Foley/Encyclopedia Glossy Page Turn Muted.flac",
+    "page_papier": f"{S26}/Cinematic Sound Design - Paper Foley/A4 Printing Paper Rattle Page Turn Tail.flac",
+    "harpe": MARTH["harpe"],                                                            # en la
+    "cloches": SOURCES["cloches"][0],
+}
+
+
+def tutorat(variante):
+    """Tutorat (actif, Harmonie) : Byleth ouvre son livre (la couverture, les pages qui s'ecartent) ; une harpe qui monte
+    et une cloche, sur le sceau de l'Harmonie. Les pages qu'elle tourne ensuite ont leur son (tutorat_page)."""
+    p = piste(2.6)
+    poser(p, sceau("harmonie"), 0.1, SCEAU_ACTIF)
+    poser_crete(p, fondu(piece(BYLETH["feuillette"], 0.1 + 0.3 * variante, 0.9 + 0.3 * variante), 0.7), 0.2, 0.7)
+    poser(p, fondu(piece(BYLETH["harpe"], depuis_crete=True), 2.0), 0.2, 0.35)
+    poser(p, fondu(piece(BYLETH["cloches"], 7.6 + 0.4 * variante, 8.8 + 0.4 * variante), 1.2), 0.45, 0.2)
+    return p
+
+
+def tutorat_page(variante):
+    """Une page qu'elle tourne en lisant (toutes les 1,5 s, tant qu'elle lit)."""
+    p = piste(1.0)
+    if variante == 0:
+        poser_crete(p, fondu(piece(BYLETH["page_glacee"]), 0.55), 0.15, 0.8)
+    else:
+        poser_crete(p, fondu(piece(BYLETH["pages_lentes"], 1.8, 2.8), 0.8), 0.15, 0.8)
+    return p
+
+
+def tutorat_lecon(variante):
+    """La lecon recue : la ou est l'eleve, une harpe qui monte en la et des cloches, comme un niveau gagne."""
+    p = piste(2.4)
+    poser(p, fondu(accorde(piece(BYLETH["harpe"], depuis_crete=True), 440.0, 440.0 * (1, 2 ** (7 / 12))[variante] / 1), 2.0), 0.0, 0.6)
+    for k, t in enumerate((0.25, 0.55, 0.85)):
+        poser(p, fondu(piece(BYLETH["cloches"], 7.6 + 0.37 * k, 8.6 + 0.37 * k), 1.2), t, 0.3 - 0.04 * k)
+    poser(p, sceau("harmonie"), 0.05, SCEAU_ACTIF * 0.8)
+    return p
+
+
+def tutorat_ferme(variante):
+    """Elle referme son livre : le bruit sourd de la couverture, un souffle de pages."""
+    p = piste(1.0)
+    poser_crete(p, fondu(piece(BYLETH["livres_tombent"], 0.8 + 0.05 * variante, 1.4), 0.5), 0.12, 0.9)
+    poser_crete(p, fondu(filtre(piece(BYLETH["page_papier"]), "highpass", 1500), 0.5), 0.08, 0.35)
+    return p
+
+
+def byleth():
+    """Les sons de Byleth : le Tutorat refait (l'ouverture du livre, les pages, la lecon, le livre referme ; deux
+    variantes de chacun). L'Epee du Createur, le Dechainement d'Epine et l'ultime sont des exceptions (leurs bruitages
+    d'origine, au volume de leur rang)."""
+    sons = {}
+    for v in range(2):
+        n = v + 1
+        sons[f"byleth_tutorat_{n}"] = bible.ogive(tutorat(v), "actif", "harmonie")
+        sons[f"byleth_tutorat_page_{n}"] = bible.ogive(tutorat_page(v), "interface", "harmonie")
+        sons[f"byleth_tutorat_lecon_{n}"] = bible.ogive(tutorat_lecon(v), "actif", "harmonie")
+        sons[f"byleth_tutorat_ferme_{n}"] = bible.ogive(tutorat_ferme(v), "passif", "harmonie")
+    return sons
+
+
+EXCEPTIONS_BYLETH = {"byleth_sword_1": "actif", "byleth_sword_2": "actif", "byleth_epine": "actif", "byleth_ult": "ultime",
+                     "byleth_ult_cri": "ultime"}
+
+
 SIGNAL = {
     "souffle": f"{S23}/CB Sound Design - Whoosh And Push/W_a_P_Cinematic_Whoosh_Hit_8.flac",
     "impact_la": f"{S23}/344 Audio - Epic Impacts Vol. 1/Impact 038.flac",                  # la1 + 31 centiemes
@@ -763,7 +831,8 @@ EXCEPTIONS_MARTH = {"marth_contre": "actif", "marth_contre_hit_1": "actif", "mar
 
 EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN),
-          "ultime": (lambda: signaux(), {}), "takumi": (lambda: takumi(), {})}
+          "ultime": (lambda: signaux(), {}), "takumi": (lambda: takumi(), {}),
+          "byleth": (lambda: byleth(), EXCEPTIONS_BYLETH)}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""

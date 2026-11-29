@@ -2,6 +2,10 @@
 # Seuls les noms sont ici : le plugin doit les connaitre pour les jouer.
 ability.byleth_epine
 ability.byleth_sword
+ability.byleth_tutorat
+ability.byleth_tutorat_ferme
+ability.byleth_tutorat_lecon
+ability.byleth_tutorat_page
 ability.byleth_ult
 ability.byleth_ult_cri
 ability.corrin_sang
