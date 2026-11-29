@@ -317,9 +317,15 @@ ability.weiss_recul
 ability.weiss_ult
 ability.weiss_ult_invoque
 ability.yang_brulure
+ability.yang_colere_feu
 ability.yang_ember
+ability.yang_ember_explosion
+ability.yang_ember_impact
 ability.yang_incendie
+ability.yang_incendie_fin
 ability.yang_ult
+ability.yang_ult_fin
+ability.yang_ult_tient
 ability.yuki_desesperee
 ability.yuki_insaisissable
 ability.yuki_insatiable

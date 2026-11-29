@@ -1613,38 +1613,6 @@
    "crossfight:sfx/magic/5"
   ]
  },
- "ability.yang_brulure": {
-  "sounds": [
-   "crossfight:sfx/fire/1",
-   "crossfight:sfx/fire/2",
-   "crossfight:sfx/fire/3",
-   "crossfight:sfx/fire/4"
-  ]
- },
- "ability.yang_ember": {
-  "sounds": [
-   "crossfight:sfx/explosion/1",
-   "crossfight:sfx/explosion/2",
-   "crossfight:sfx/explosion/3",
-   "crossfight:sfx/explosion/4"
-  ]
- },
- "ability.yang_incendie": {
-  "sounds": [
-   "crossfight:sfx/fire/1",
-   "crossfight:sfx/fire/2",
-   "crossfight:sfx/fire/3",
-   "crossfight:sfx/fire/4"
-  ]
- },
- "ability.yang_ult": {
-  "sounds": [
-   "crossfight:sfx/fire/1",
-   "crossfight:sfx/fire/2",
-   "crossfight:sfx/fire/3",
-   "crossfight:sfx/fire/4"
-  ]
- },
  "ability.yuki_desesperee": {
   "sounds": [
    "crossfight:sfx/dark/1",

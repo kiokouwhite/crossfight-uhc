@@ -1733,11 +1733,218 @@ def blake():
     return sons
 
 
+YANG = {
+    "enclume": f"{S17}/Mononeshot - MEDIEVAL, Smithy/MEDIEVAL, Smithy - 08 - Anvil hits - Tree hits.flac",       # coups a 0,3, 0,85, 1,3 s
+    "enclume_cine": f"{S20}/Bluezone - Cinematic Metal Impacts/Bluezone_BC0258_cinematic_metal_anvil_impact_005.flac",
+    "punch_lourd": f"{S20}/Shapeforms - Hit & Punch/PUNCH_PERCUSSIVE_HEAVY_06.flac",
+    "punch_grave": f"{S20}/PMSFX - Lethal Blow/PM_LB_DESIGNED_PUNCH_SIMPLE_CLEAN_DEEP_48.flac",
+    "punch_corps": f"{S26}/344 Audio - Cinematic Fight Vol. 1/FGHTImpt_4 x Punch, Body 02_344 Audio_Cinematic Fight Vol 1.flac",  # 0,3, 1,15, 2,2, 3,2 s
+    "vent_feu": f"{S18}/Gregor Quendel – Designed Fire/Designed Fire - Winds - Binaural, swoosh, waves 02.flac",       # crete 1,8 s
+    "gresille": f"{S20}/Articulated Sounds - Magic Elements vol.2/CHEMICAL ACID Sizzle, Burn, Short 02.flac",
+    "eteint": f"{S26}/Ivo Vicic - Campfire - Bonfire FX/42 Campfire, Putting Out Fire, Water from Bottle, Variation, Close.flac",
+    "artifice": f"{S26}/Ivo Vicic - Fireworks FX/13 Fireworks_powerful explosions_multiples in a row_near.flac",           # 1,4 et 2,6 s
+}
+EMBER = (0.2, 0.6)     # Ember Celica : les deux directs (Yang.java, PUNCH_1 = 4 et PUNCH_2 = 12 ticks)
+
+
+def armement(p, t, g, variante):
+    """Le gantelet d'Ember Celica qui s'arme : la culasse qui se referme sur une cartouche, un declic."""
+    poser_crete(p, coupe(vitesse(piece(EPEE["verrou"]), (0.85, 0.8)[variante]), 0.06), t, 0.7 * g)
+    poser_crete(p, coupe(vitesse(piece(EPEE["declic"]), 0.9), 0.04), t + 0.05, 0.4 * g)
+    poser(p, fondu(filtre(piece(RUBY["douille"], 0.27, 0.5), "highpass", 2000), 0.2), t + 0.02, 0.25 * g)
+
+
+def decharge(p, t, g, variante, forte=False):
+    """Une decharge d'Ember Celica a t : le poing qui fend l'air, le coup de fusil du gantelet (plus grave que
+    Crescent Rose), la gerbe de feu qui en sort, le grave ; la douille ejectee qui tinte au sol."""
+    poser_fin(p, montee(filtre(piece(RUBY["faux"], 0.0, 0.1), "lowpass", 3500), 0.03), t, 0.3 * g)          # le poing part
+    poser_crete(p, coupe(piece(YANG["punch_lourd"]), 0.1), t, 0.5 * g)
+    poser_crete(p, vitesse(piece(RUBY["tir"][(variante + (1 if forte else 0)) % 3]), 0.82), t + 0.005, 0.9 * g)
+    poser_crete(p, fondu(filtre(piece(RUBY["canon"]), "lowpass", 1800), 0.9), t + 0.01, (0.6 if forte else 0.45) * g)
+    feu = fondu(montee(piece(TAKUMI["allumage"], 0.06, 0.7), 0.01), 0.32)                                 # le feu
+    poser(p, feu, t + 0.01, (0.5 if forte else 0.4) * g)
+    poser_crete(p, fondu(piece(EPINE["sub"]), 0.7), t + 0.01, 0.5 * g)
+    douille = filtre(piece(RUBY["douille"], 0.27 + 0.5 * variante, 0.8 + 0.5 * variante), "highpass", 1500)
+    poser(p, fondu(douille, 0.45), t + 0.3, 0.1 * g)
+
+
+def ember(variante):
+    """Ember Celica (son arme, Chasse) : le gantelet s'arme, puis les deux directs dans le vide a 0,2 et 0,6 s, chacun
+    une decharge de fusil et de feu ; le second plus fort. Les coups sur l'adversaire ont leurs sons."""
+    p = piste(1.6)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    armement(p, 0.02, 1.0, variante)
+    decharge(p, EMBER[0], 0.85, variante)
+    decharge(p, EMBER[1], 1.0, variante, forte=True)
+    return p
+
+
+def ember_impact(variante):
+    """La premiere decharge touche l'adversaire (joue la ou il est) : un coup dans le corps, une bouffee de feu."""
+    p = piste(0.8)
+    poser_crete(p, fondu(piece(YANG["punch_corps"], (0.15, 1.0)[variante], (0.6, 1.5)[variante]), 0.4), 0.03, 0.8)
+    poser(p, fondu(filtre(piece(TAKUMI["allumage"], 0.06, 0.6), "highpass", 500), 0.4), 0.03, 0.4)
+    return p
+
+
+def ember_explosion(variante):
+    """La seconde decharge explose sur l'adversaire (joue la ou il est) : l'explosion, le coup dans le corps, la gerbe
+    de feu qui l'enflamme, le grave qui le repousse."""
+    p = piste(1.8)
+    poser_crete(p, fondu(piece(EPINE["explosion"]), 1.0), 0.03, 0.9)
+    poser_crete(p, fondu(piece(YANG["artifice"], (1.3, 2.5)[variante], (2.4, 3.6)[variante]), 1.0), 0.03, 0.6)
+    poser_crete(p, fondu(piece(EPINE["souffle"]), 0.9), 0.04, 0.5)
+    poser_crete(p, fondu(piece(YANG["punch_corps"], 2.05, 2.6), 0.4), 0.03, 0.6)
+    poser_crete(p, fondu(piece(TAKUMI["gerbe_feu"]), 1.4), 0.06, 0.6)
+    poser_crete(p, fondu(piece(EPINE["sub"]), 1.0), 0.03, 0.6)
+    poser(p, fondu(montee(piece(TAKUMI["braises"], 82.0 + 3 * variante, 83.6 + 3 * variante), 0.1), 1.2), 0.2, 0.3)
+    return p
+
+
+def brulure(variante):
+    """Brulure (actif, Chasse ; Yang.java : elle ecarte les poings, ils se frappent devant sa poitrine a 0,4 s) : les
+    deux gantelets qui s'arment, les poings qui se rejoignent dans un souffle, puis le choc : le metal contre le metal
+    comme une enclume, l'explosion qui part entre ses poings, le feu qui gronde et crepite."""
+    p = piste(2.4)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.6)
+    armement(p, 0.02, 0.8, variante)
+    armement(p, 0.1, 0.7, 1 - variante)
+    souffle = montee(filtre(vitesse(piece(RUBY["faux_longue"]), 0.9), "lowpass", 4000), 0.1)
+    poser_fin(p, fondu(souffle, 0.3), 0.38, 0.25)                                                        # ils se rejoignent
+    choc = 0.4
+    poser_crete(p, fondu(vitesse(piece(YANG["enclume"], 0.75, 1.25), (0.8, 0.86)[variante]), 0.5), choc, 0.8)  # le metal
+    poser_crete(p, fondu(filtre(piece(YANG["enclume_cine"]), "lowpass", 5000), 1.0), choc, 0.35)
+    poser_crete(p, fondu(piece(EPINE["boom_metal"]), 1.4), choc, 0.6)
+    poser_crete(p, fondu(piece(EPINE["explosion"]), 1.0), choc + 0.01, 0.75)                          # l'explosion
+    poser(p, fondu(montee(piece(TAKUMI["allumage"], 0.06, 1.6), 0.01), 1.2), choc, 0.55)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), choc, 0.55)
+    poser(p, fondu(montee(piece(TAKUMI["feu_grondant"], 0.45, 1.8), 0.05), 1.2), choc + 0.06, 0.35)     # le feu gronde
+    poser(p, fondu(montee(piece(TAKUMI["braises"], 85.0 + 4 * variante, 86.8 + 4 * variante), 0.2), 1.6), choc + 0.2, 0.3)
+    return p
+
+
+INCENDIE = (0.2, 0.45)  # Incendie Interne : le feu court des epaules aux poings de 0,2 a 0,45 s (Yang.java, SPREAD + 3)
+
+
+def incendie(variante):
+    """Incendie Interne (actif, Chasse ; un interrupteur) : le feu s'allume en elle (un grondement sourd qui monte), elle
+    etend les bras, le feu court des epaules aux poings et s'embrase au bout a 0,45 s ; puis ses bras brulent et
+    crepitent."""
+    p = piste(2.4)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.6)
+    poser(p, coupe(filtre(piece(TAKUMI["allumage"], 0.06, 0.6), "highpass", 300), 0.12), 0.02, 0.5)        # il s'allume
+    sourd = filtre(vitesse(piece(TAKUMI["feu_sourd"], 2.0, 4.0), 0.8), "lowpass", 1500)
+    poser_fin(p, montee(fondu(sourd, 0.55)[::-1], 0.3), INCENDIE[1] + 0.02, 0.5)                          # en elle
+    course = piece(YANG["vent_feu"], 1.4 + 0.4 * variante, 1.85 + 0.4 * variante)
+    poser_fin(p, montee(course, 0.2), INCENDIE[1], 0.4)                                                   # il court
+    poser_crete(p, fondu(piece(TAKUMI["torche"]), 0.8), INCENDIE[1], 0.45)                                 # il s'embrase
+    poser(p, fondu(montee(piece(TAKUMI["allumage"], 0.06, 0.6), 0.01), 0.4), INCENDIE[1], 0.5)
+    poser_crete(p, fondu(piece(TAKUMI["flamme_monte"]), 1.4), INCENDIE[1] + 0.03, 0.45)
+    braises = piece(TAKUMI["braises"], 88.0 + 4 * variante, 89.9 + 4 * variante)
+    poser(p, fondu(montee(braises, 0.2), 1.8), INCENDIE[1] + 0.05, 0.3)                                 # ses bras brulent
+    return p
+
+
+def incendie_fin(variante):
+    """Incendie Interne s'eteint (elle le coupe, ou n'a plus assez de vie) : les flammes qui gresillent et meurent,
+    une fumee."""
+    p = piste(1.4)
+    poser_crete(p, fondu(piece(YANG["gresille"], 0.1 + 0.2 * variante, 1.6), 1.2), 0.2, 0.6)
+    poser(p, fondu(montee(piece(YANG["eteint"], (2.4, 3.1)[variante], (3.4, 4.1)[variante]), 0.02), 0.9), 0.02, 0.5)
+    poser(p, fondu(filtre(piece(RUBY["souffle_air"], 0.0, 0.6), "lowpass", 2000), 0.5), 0.05, 0.3)
+    return p
+
+
+def colere_feu(variante):
+    """La Colere Flamboyante (passif, Chasse) : sous 5 coeurs, le coup de Yang enflamme l'adversaire (joue la ou il
+    est) : une flamme breve qui prend sur lui."""
+    p = piste(0.8)
+    poser_crete(p, fondu(filtre(piece(TAKUMI["torche"]), "highpass", 400), 0.5), 0.05, 0.6)
+    poser(p, fondu(montee(piece(TAKUMI["allumage"], 0.06 + 1.0 * variante, 0.8 + 1.0 * variante), 0.01), 0.35), 0.04, 0.45)
+    return p
+
+
+COURROUX = (0.3, 1.0)   # Courroux Imperissable : elle s'embrase a 0,3 s, les rubans de feu montent jusqu'a 1 s (Yang.java)
+
+
+def yang_ult(variante):
+    """Le Courroux Imperissable (ultime, Chasse ; Yang.java : le poing leve, l'embrasement a 0,3 s, deux rubans de feu
+    qui montent en spirale de ses pieds au poing jusqu'a 1 s) : une force qui monte vers l'embrasement, l'explosion de
+    feu a ses pieds, les deux rubans qui tournent en montant, puis le brasier qui gronde autour d'elle."""
+    p = piste(3.2)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF)
+    monte = piece(TAKUMI["montee_inverse"], 6.0, 7.0)                                                   # culmine a 7 s
+    poser_fin(p, montee(monte, 0.2), COURROUX[0], 0.45)
+    poser_fin(p, montee(filtre(piece(YANG["vent_feu"], 1.0, 1.85), "lowpass", 5000), 0.2), COURROUX[0], 0.35)
+    t = COURROUX[0]
+    poser_crete(p, fondu(piece(EPINE["boom"], 0.0, 2.4), 1.8), t, 0.7)                                  # l'embrasement
+    poser(p, fondu(montee(piece(TAKUMI["gerbe_feu"], 0.55, 2.6), 0.01), 1.8), t, 0.7)
+    poser_crete(p, fondu(piece(EPINE["explosion"]), 1.0), t, 0.55)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 1.0), t, 0.6)
+    poser(p, fondu(montee(piece(TAKUMI["feu_grondant"], 0.5, 2.3), 0.05), 1.6), t + 0.05, 0.5)
+    spirale = tourne(filtre(piece(YANG["vent_feu"], 1.5 + 0.5 * variante, 2.5 + 0.5 * variante), "highpass", 300),
+                     f=2.0 / (COURROUX[1] - COURROUX[0]), fond=0.4)                                     # deux tours
+    poser(p, fondu(montee(spirale, 0.1), 1.0), t + 0.02, 0.55)
+    volute = piece(TAKUMI["feu_volute"], 4.4 + 0.6 * variante, 6.8 + 0.6 * variante)
+    poser(p, fondu(montee(volute, 0.2), 2.2), t + 0.05, 0.45)                                           # le brasier
+    poser(p, fondu(montee(piece(TAKUMI["braises"], 90.0, 92.6), 0.3), 2.2), COURROUX[1] - 0.2, 0.3)
+    return p
+
+
+def yang_ult_tient(variante):
+    """Un coup mortel pendant le Courroux : Yang ne tombe pas (elle reste a un demi-coeur) ; un battement de coeur
+    sourd et le feu qui se ravive sur elle."""
+    p = piste(1.2)
+    coeur = piece(TAKUMI["coeur"], 52.3, 53.0)
+    poser_crete(p, fondu(filtre(coeur, "lowpass", 400), 0.6), 0.05, 0.8)
+    poser_crete(p, fondu(piece(TAKUMI["torche"]), 0.8), 0.12, 0.55)
+    poser(p, fondu(montee(piece(TAKUMI["allumage"], 0.06 + 2.0 * variante, 1.0 + 2.0 * variante), 0.01), 0.6), 0.1, 0.45)
+    return p
+
+
+def yang_ult_fin(variante):
+    """Le Courroux prend fin (25 s) et Yang regenere toute sa vie : le feu qui retombe, puis un souffle chaud qui
+    monte, un coeur qui bat fort, un eclat de puissance, une harpe qui monte et des cloches en la majeur."""
+    p = piste(2.8)
+    retombe = filtre(piece(TAKUMI["feu_volute"], 6.0, 7.4), "lowpass", 4000)
+    poser(p, fondu(retombe, 0.9), 0.0, 0.35)                                                          # le feu retombe
+    cloches = accorde(piece(RUBY["cloches"], 0.8 + 0.8 * variante, 1.8 + 0.8 * variante), 527.0, 440.0)
+    poser_fin(p, montee(cloches[::-1], 0.3), 0.5, 0.3)
+    poser_crete(p, fondu(piece(TAKUMI["coeur"], 52.3, 53.0), 0.6), 0.5, 0.45)                         # son coeur
+    poser_crete(p, fondu(piece(TAKUMI["eclat_puissance"]), 1.6), 0.5, 0.65)                          # la vie revient
+    harpe = accorde(piece(RUBY["harpe"], 0.05, 1.8), 372.0, 440.0)
+    poser(p, fondu(harpe, 1.5), 0.5, 0.35)
+    poser(p, fondu(accorde(piece(RUBY["cloches"], 0.8, 3.0), 527.0, 440.0), 1.8), 0.52, 0.3)
+    poser(p, fondu(montee(piece(TAKUMI["braises"], 94.0, 95.6), 0.2), 1.2), 0.55, 0.15)
+    return p
+
+
+def yang():
+    """Les sons de Yang Xiao Long, refaits selon la bible (voie de la Chasse) et cales sur ses animations : Ember Celica
+    (le gantelet s'arme, les deux directs ; la decharge qui touche, celle qui explose), Brulure (le choc des poings),
+    l'Incendie Interne (il s'allume, il s'eteint), la Colere Flamboyante (le coup qui enflamme) et le Courroux
+    Imperissable (l'embrasement, le coup mortel tenu, la vie regeneree a la fin)."""
+    sons = {}
+    for v in range(2):
+        n = v + 1
+        sons[f"yang_ember_{n}"] = bible.ogive(ember(v), "actif", "chasse")
+        sons[f"yang_ember_impact_{n}"] = bible.ogive(ember_impact(v), "passif", "chasse")
+        sons[f"yang_ember_explosion_{n}"] = bible.ogive(ember_explosion(v), "actif", "chasse")
+        sons[f"yang_brulure_{n}"] = bible.ogive(brulure(v), "actif", "chasse")
+        sons[f"yang_incendie_{n}"] = bible.ogive(incendie(v), "actif", "chasse")
+        sons[f"yang_incendie_fin_{n}"] = bible.ogive(incendie_fin(v), "passif", "chasse")
+        sons[f"yang_colere_feu_{n}"] = bible.ogive(colere_feu(v), "interface", "chasse")
+        sons[f"yang_ult_{n}"] = bible.ogive(yang_ult(v), "ultime", "chasse")
+        sons[f"yang_ult_tient_{n}"] = bible.ogive(yang_ult_tient(v), "passif", "chasse")
+        sons[f"yang_ult_fin_{n}"] = bible.ogive(yang_ult_fin(v), "actif", "chasse")
+    return sons
+
+
 EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN),
           "ultime": (lambda: signaux(), {}), "takumi": (lambda: takumi(), {}),
           "byleth": (lambda: byleth(), EXCEPTIONS_BYLETH), "ruby": (lambda: ruby(), {}),
-          "weiss": (lambda: weiss(), {}), "blake": (lambda: blake(), {})}
+          "weiss": (lambda: weiss(), {}), "blake": (lambda: blake(), {}), "yang": (lambda: yang(), {})}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""

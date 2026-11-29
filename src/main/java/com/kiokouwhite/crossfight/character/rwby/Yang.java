@@ -64,6 +64,9 @@ public final class Yang extends Character {
                 "<light_purple>Ultime : 25 s sans pouvoir mourir, puis soin complet");
     }
 
+    /** Les bruitages de Yang refaits selon la bible sont dans le pack : ils remplacent les sons de Minecraft. */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.yang_ember_explosion"); }
+
     /** Vrai tant que ce joueur joue Yang (ses flammes s'eteignent s'il change de personnage). */
     static boolean playing(Player p) {
         CfPlayer cf = com.kiokouwhite.crossfight.CrossfightPlugin.get().players().get(p);
@@ -89,6 +92,7 @@ public final class Yang extends Character {
         @Override
         public boolean castOn(LivingEntity caster, Player target, AbilityState st) {
             if (target.getLocation().distance(caster.getLocation()) > 6) { Msg.actionBar(target, "<red>Approche-toi du mannequin (4 blocs)."); return false; }
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.on(caster, "ability.yang_ember");
             perform(caster, target);
             return true;
         }
@@ -108,7 +112,7 @@ public final class Yang extends Character {
                 puppet.pose("yang_garde", 2);
                 puppet.endAfter(END, 4);
             }
-            caster.getWorld().playSound(caster.getLocation(), Sound.ITEM_ARMOR_EQUIP_GOLD, 1f, 1.4f);
+            if (!reworked()) caster.getWorld().playSound(caster.getLocation(), Sound.ITEM_ARMOR_EQUIP_GOLD, 1f, 1.4f);
             new org.bukkit.scheduler.BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -148,16 +152,21 @@ public final class Yang extends Character {
                 w.spawnParticle(Particle.FLAME, at, 2, 0.08, 0.08, 0.08, 0.01);
                 if (((int) (d / 0.35)) % 2 == 0) w.spawnParticle(Particle.SMALL_FLAME, at, 1, 0.05, 0.05, 0.05, 0);
             }
-            w.playSound(fist, Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.8f);
-            w.playSound(fist, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1f, 0.7f);
+            boolean reworked = reworked();
+            if (!reworked) {
+                w.playSound(fist, Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.8f);
+                w.playSound(fist, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1f, 0.7f);
+            }
             RWBY.ejectShell(caster, fist);
             if (!reach) return;
             if (explode) {
                 w.spawnParticle(Particle.EXPLOSION, aim, 1);
                 w.spawnParticle(Particle.FLAME, aim, 40, 0.5, 0.5, 0.5, 0.08);
-                w.playSound(aim, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1.3f);
+                if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(aim, "ability.yang_ember_explosion");
+                else w.playSound(aim, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1.3f);
             } else {
                 w.spawnParticle(Particle.FLAME, aim, 12, 0.25, 0.3, 0.25, 0.04);
+                if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(aim, "ability.yang_ember_impact");
             }
             // Le second coup suit le premier de peu : sans cela l'invulnerabilite de la cible l'annulerait.
             target.setNoDamageTicks(0);
@@ -217,7 +226,7 @@ public final class Yang extends Character {
             puppet.pose("yang_poings_arme", 3);
             puppet.endAfter(CLASH_END, 4);
         }
-        p.getWorld().playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_GOLD, 1f, 1.2f);
+        if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_GOLD, 1f, 1.2f);
         new BukkitRunnable() {
             int t = 0;
             @Override public void run() {
@@ -234,9 +243,11 @@ public final class Yang extends Character {
                 w.spawnParticle(Particle.FLAME, at, 70, 0.05, 0.05, 0.05, 0.16);
                 w.spawnParticle(Particle.LAVA, at, 10, 0.2, 0.2, 0.2, 0);
                 w.spawnParticle(Particle.LARGE_SMOKE, at, 8, 0.2, 0.2, 0.2, 0.04);
-                w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 0.9f, 1.5f);
-                w.playSound(at, Sound.ITEM_FIRECHARGE_USE, 1f, 0.8f);
-                w.playSound(at, Sound.BLOCK_ANVIL_LAND, 0.4f, 1.6f);
+                if (!reworked()) {
+                    w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 0.9f, 1.5f);
+                    w.playSound(at, Sound.ITEM_FIRECHARGE_USE, 1f, 0.8f);
+                    w.playSound(at, Sound.BLOCK_ANVIL_LAND, 0.4f, 1.6f);
+                }
                 cancel();
             }
         }.runTaskTimer(com.kiokouwhite.crossfight.CrossfightPlugin.get(), 1L, 1L);
@@ -269,7 +280,7 @@ public final class Yang extends Character {
                 puppet.endAfter(SPREAD_END - 4, 4);
             }
             var w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.ITEM_FIRECHARGE_USE, 1f, 0.7f);
+            if (!reworked()) w.playSound(p.getLocation(), Sound.ITEM_FIRECHARGE_USE, 1f, 0.7f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -287,7 +298,7 @@ public final class Yang extends Character {
                             }
                             if (t == SPREAD + 3) w.spawnParticle(Particle.FLAME, puppet.armPoint(right, 1.0), 14, 0.05, 0.05, 0.05, 0.08);
                         }
-                        if (t == SPREAD + 3) w.playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 0.8f, 0.9f);
+                        if (t == SPREAD + 3 && !reworked()) w.playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 0.8f, 0.9f);
                     }
                     if (animated && t < SPREAD_END) return;
                     Flames old = ARM_FIRE.put(p.getUniqueId(), Flames.arms(p, () -> st.isEnabled() && playing(p)));
@@ -317,7 +328,8 @@ public final class Yang extends Character {
             if (fire != null) {
                 fire.remove();
                 p.getWorld().spawnParticle(Particle.SMOKE, p.getLocation().add(0, 1.1, 0), 14, 0.4, 0.3, 0.4, 0.02);
-                p.getWorld().playSound(p.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 0.6f, 1.2f);
+                if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1, 0), "ability.yang_incendie_fin");
+                else p.getWorld().playSound(p.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 0.6f, 1.2f);
             }
         }
 
@@ -336,6 +348,7 @@ public final class Yang extends Character {
         public void onDealDamage(Player attacker, LivingEntity victim, EntityDamageByEntityEvent e, AbilityState st) {
             if (attacker.getHealth() < 10.0 && e.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK) {
                 victim.setFireTicks(Math.max(victim.getFireTicks(), 80));
+                com.kiokouwhite.crossfight.util.Sounds.at(victim.getLocation().add(0, 1, 0), "ability.yang_colere_feu");
                 signal(attacker);
                 // Sa colere s'allume : elle le dit, au plus une fois toutes les 30 secondes.
                 long now = System.currentTimeMillis();
@@ -359,14 +372,15 @@ public final class Yang extends Character {
         public boolean cast(Player p, CfPlayer cf, AbilityState st) {
             st.set("until", System.currentTimeMillis() + 25_000L);
             showFor(p, 500);
-            p.getWorld().playSound(p.getLocation(), Sound.ITEM_TOTEM_USE, 1f, 0.7f);
+            if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.ITEM_TOTEM_USE, 1f, 0.7f);
             blaze(p, st);
             Bukkit.getScheduler().runTaskLater(plugin(), () -> {
                 if (!p.isOnline() || p.isDead()) return;
                 var mh = p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
                 p.setHealth(mh == null ? 20 : mh.getValue());
                 p.getWorld().spawnParticle(Particle.HEART, p.getLocation().add(0, 1.5, 0), 20, 0.5, 0.5, 0.5);
-                p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 0.8f);
+                if (reworked()) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.yang_ult_fin");
+                else p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 0.8f);
                 Msg.send(p, "<gold>Courroux Imperissable : vie entierement regeneree.");
             }, 20L * 25);
             return true;
@@ -398,8 +412,10 @@ public final class Yang extends Character {
                         w.spawnParticle(Particle.FLAME, feet.clone().add(0, 1, 0), 90, 0.3, 0.6, 0.3, 0.14);
                         w.spawnParticle(Particle.LAVA, feet.clone().add(0, 1, 0), 14, 0.4, 0.6, 0.4, 0);
                         w.spawnParticle(Particle.EXPLOSION, feet.clone().add(0, 1, 0), 1);
-                        w.playSound(feet, Sound.ENTITY_BLAZE_SHOOT, 1f, 0.6f);
-                        w.playSound(feet, Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.4f);
+                        if (!reworked()) {
+                            w.playSound(feet, Sound.ENTITY_BLAZE_SHOOT, 1f, 0.6f);
+                            w.playSound(feet, Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.4f);
+                        }
                     }
                     // Deux rubans de feu qui montent en spirale autour d'elle, des pieds au poing leve.
                     double up = (t - RAISE) / 14.0;
@@ -419,6 +435,7 @@ public final class Yang extends Character {
                 double allowed = Math.max(0, victim.getHealth() - 1.0);
                 e.setDamage(allowed <= 0 ? 0 : allowed * (e.getDamage() / Math.max(0.01, e.getFinalDamage())));
                 victim.getWorld().spawnParticle(Particle.FLAME, victim.getLocation().add(0, 1, 0), 20, 0.4, 0.5, 0.4, 0.05);
+                com.kiokouwhite.crossfight.util.Sounds.at(victim.getLocation().add(0, 1, 0), "ability.yang_ult_tient");
             }
         }
 
