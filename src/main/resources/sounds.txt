@@ -1391,6 +1391,7 @@ skin.weiss_gris
 skin.yang
 skin.yang_gris
 skin.yuki
+skin.yuki_gris
 voice.arlo_barriere
 voice.arlo_barriere_ultime
 voice.arlo_enfermement

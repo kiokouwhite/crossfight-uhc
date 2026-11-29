@@ -1128,6 +1128,7 @@ skin.weiss_gris
 skin.yang
 skin.yang_gris
 skin.yuki
+skin.yuki_gris
 voice.arlo_barriere 730
 voice.arlo_barriere_ultime 2050
 voice.arlo_enfermement 900
