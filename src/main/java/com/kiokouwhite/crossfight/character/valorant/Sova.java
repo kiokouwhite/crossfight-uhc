@@ -58,6 +58,9 @@ public final class Sova extends Character implements Listener {
     @Override
     public ItemStack createWeapon() { return Valorant.meleeWeapon(0); }
 
+    /** Les bruitages de Sova refaits selon la bible sont dans le pack : ils remplacent les sons de Minecraft. */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.sova_electro_impact"); }
+
     @Override
     public List<String> summary() {
         return List.of(
@@ -101,10 +104,16 @@ public final class Sova extends Character implements Listener {
                 try {
                     if (!p.isOnline() || !isElectricBow(p.getActiveItem(), id) || !p.isHandRaised()) {
                         // Quelques ticks de tolerance au tout debut, le temps que le client commence a bander.
-                        if (t > 0 || ++idle > 4) { st.set("charging", false); cancel(); }
+                        if (t > 0 || ++idle > 4) {
+                            // L'arc n'est plus bande (il a tire, ou l'a relache) : la charge se tait.
+                            if (t > 0 && reworked()) com.kiokouwhite.crossfight.util.Sounds.stop(p.getLocation(), 8, "ability.sova_arc_charge");
+                            st.set("charging", false);
+                            cancel();
+                        }
                         return;
                     }
                     t++;
+                    if (t == 1 && reworked()) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.sova_arc_charge");
                     double f = Math.min(1.0, t / 20.0);
                     Location eye = p.getEyeLocation();
                     Vector dir = eye.getDirection();
@@ -112,8 +121,11 @@ public final class Sova extends Character implements Listener {
                     Location hand = eye.clone().add(dir.clone().multiply(0.9)).add(right.multiply(0.35)).add(0, -0.3, 0);
                     w.spawnParticle(Particle.ELECTRIC_SPARK, hand, 1 + (int) (f * 3), 0.15, 0.25, 0.15, 0.02);
                     for (double y = -0.45; y <= -0.45 + 0.9 * f; y += 0.12) w.spawnParticle(Particle.DUST, hand.clone().add(0, y + 0.3, 0), 1, 0, 0, 0, 0, ARC);
-                    if (t % 4 == 0 && t <= 20) w.playSound(hand, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.25f, 0.7f + (float) f * 1.0f);
-                    if (t == 20) { w.playSound(hand, Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 2f); w.spawnParticle(Particle.ELECTRIC_SPARK, hand, 20, 0.3, 0.4, 0.3, 0.15); }
+                    if (t % 4 == 0 && t <= 20 && !reworked()) w.playSound(hand, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.25f, 0.7f + (float) f * 1.0f);
+                    if (t == 20) {
+                        if (!reworked()) w.playSound(hand, Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 2f);
+                        w.spawnParticle(Particle.ELECTRIC_SPARK, hand, 20, 0.3, 0.4, 0.3, 0.15);
+                    }
                 } catch (Exception ex) { st.set("charging", false); cancel(); }
             }
         }.runTaskTimer(plugin(), 1L, 1L);
@@ -135,9 +147,11 @@ public final class Sova extends Character implements Listener {
     /** Tir d'un dard bleu a la vitesse de la charge. */
     static Arrow shootDart(Player p, double force, NamespacedKey tag) {
         Vector dir = p.getEyeLocation().getDirection();
-        Arrow a = Bullets.shoot(p, dir, 0.6 + 2.4 * force, 1.0, Material.LIGHT_BLUE_CONCRETE, PALE);
+        boolean reworked = reworked();
+        Arrow a = Bullets.shoot(p, dir, 0.6 + 2.4 * force, 1.0, Material.LIGHT_BLUE_CONCRETE, PALE, !reworked);
         a.getPersistentDataContainer().set(tag, PersistentDataType.BYTE, (byte) 1);
-        p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.8f);
+        if (reworked) a.setHitSound(Sound.INTENTIONALLY_EMPTY);
+        else p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.8f);
         p.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, p.getEyeLocation().add(dir), 15, 0.2, 0.2, 0.2, 0.1);
         releaseLook(p, 7);
         return a;
@@ -201,6 +215,8 @@ public final class Sova extends Character implements Listener {
         boolean electro = Electrofleche.isBow(e.getBow()), reco = FlecheDeReconnaissance.isBow(e.getBow());
         if (!electro && !reco) return;
         e.setCancelled(true);
+        // Le serveur joue le tir d'arc de Minecraft meme quand le tir est annule : la fleche de Sova joue le sien.
+        if (reworked()) com.kiokouwhite.crossfight.util.ClientSlots.mute(p.getLocation(), "entity.arrow.shoot");
         CfPlayer cf = plugin().players().get(p);
         if (cf.character() == null) return;
         if (!plugin().game().isRunning()) { Msg.send(p, "<red>La partie n'a pas commence."); return; }
@@ -230,7 +246,9 @@ public final class Sova extends Character implements Listener {
             d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
             d.setGlowing(true); d.setGlowColorOverride(BLUE); d.setPersistent(false);
         });
-        w.playSound(c, Sound.BLOCK_AMETHYST_BLOCK_HIT, 1f, 1.6f);
+        final boolean reworked = reworked();
+        if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(c, "ability.sova_electro_impact", 1.5f);
+        else w.playSound(c, Sound.BLOCK_AMETHYST_BLOCK_HIT, 1f, 1.6f);
         // Points repartis uniformement sur une sphere (spirale de Fibonacci).
         final int N = 150; final double golden = Math.PI * (3 - Math.sqrt(5));
         new BukkitRunnable() {
@@ -241,7 +259,7 @@ public final class Sova extends Character implements Listener {
                     if (tick <= 20) {
                         // Clignotement : anneaux qui s'elargissent toutes les 5 ticks, bip de plus en plus aigu.
                         if (tick % 5 == 1) {
-                            w.playSound(c, Sound.BLOCK_NOTE_BLOCK_BIT, 0.8f, 1.2f + tick * 0.04f);
+                            if (!reworked) w.playSound(c, Sound.BLOCK_NOTE_BLOCK_BIT, 0.8f, 1.2f + tick * 0.04f);
                             dart.setGlowing(true);
                         } else if (tick % 5 == 3) dart.setGlowing(false);
                         double r = 0.3 + (tick % 5) * 0.25;
@@ -253,9 +271,11 @@ public final class Sova extends Character implements Listener {
                     if (t == 0) {
                         dart.remove();
                         w.spawnParticle(Particle.FLASH, c, 1, 0, 0, 0, 0, PALE);
-                        w.playSound(c, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1f, 1.6f);
-                        w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.8f);
-                        w.playSound(c, Sound.BLOCK_BEACON_DEACTIVATE, 1f, 1.4f);
+                        if (!reworked) {
+                            w.playSound(c, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1f, 1.6f);
+                            w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.8f);
+                            w.playSound(c, Sound.BLOCK_BEACON_DEACTIVATE, 1f, 1.4f);
+                        }
                         for (LivingEntity enemy : Effects.enemiesWithin(p, c, R)) {
                             Effects.damage(enemy, 4.0, p);
                             Effects.root(enemy, 20);
@@ -300,13 +320,16 @@ public final class Sova extends Character implements Listener {
             d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
             d.setGlowing(true); d.setGlowColorOverride(BLUE); d.setPersistent(false);
         });
-        w.playSound(c, Sound.BLOCK_AMETHYST_BLOCK_HIT, 1f, 1.6f);
+        final boolean reworked = reworked();
+        // Le dard, ses trois ondes et sa fin d'un seul son, entendu loin (les ondes balaient 40 blocs).
+        if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(c, "ability.sova_reco_impact", 2.5f);
+        else w.playSound(c, Sound.BLOCK_AMETHYST_BLOCK_HIT, 1f, 1.6f);
         new BukkitRunnable() {
             int tick = 0; int pulses = 0;
             @Override public void run() {
                 tick++;
                 try {
-                    if (tick > 120) { bolt.remove(); w.spawnParticle(Particle.ELECTRIC_SPARK, c, 25, 0.3, 0.3, 0.3, 0.1); w.playSound(c, Sound.BLOCK_GLASS_BREAK, 0.8f, 1.6f); cancel(); return; }
+                    if (tick > 120) { bolt.remove(); w.spawnParticle(Particle.ELECTRIC_SPARK, c, 25, 0.3, 0.3, 0.3, 0.1); if (!reworked) w.playSound(c, Sound.BLOCK_GLASS_BREAK, 0.8f, 1.6f); cancel(); return; }
                     // Le dard respire en bleu entre les impulsions.
                     w.spawnParticle(Particle.DUST, c, 2, 0.12, 0.12, 0.12, 0, core);
                     if (tick % 8 == 0) w.spawnParticle(Particle.ELECTRIC_SPARK, c, 3, 0.15, 0.15, 0.15, 0.03);
@@ -315,8 +338,10 @@ public final class Sova extends Character implements Listener {
                     if (k < 3 && phase < 20) {
                         if (phase == 0) {
                             pulses++;
-                            w.playSound(c, Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.6f);
-                            w.playSound(c, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 0.6f);
+                            if (!reworked) {
+                                w.playSound(c, Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.6f);
+                                w.playSound(c, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 0.6f);
+                            }
                             w.spawnParticle(Particle.FLASH, c, 1, 0, 0, 0, 0, PALE);
                             for (double y = 0.3; y <= 3; y += 0.3) w.spawnParticle(Particle.DUST, c.clone().add(0, y, 0), 1, 0, 0, 0, 0, ring);
                             int n = 0;
@@ -372,11 +397,24 @@ public final class Sova extends Character implements Listener {
             drone.customName(Msg.mm("<aqua>Drone Rapace"));
             drone.setCustomNameVisible(true);
             drone.setGlowing(true);
+            final boolean reworked = reworked();
+            if (reworked) com.kiokouwhite.crossfight.util.Sounds.on(drone, "ability.sova_drone_vol");
             new BukkitRunnable() {
                 int ticks = 0;
                 @Override public void run() {
                     ticks++;
-                    if (ticks > 200 || !p.isOnline() || !drone.isValid()) { if (drone.isValid()) { drone.getWorld().spawnParticle(Particle.EXPLOSION, drone.getLocation(), 1); drone.remove(); } cancel(); return; }
+                    if (ticks > 200 || !p.isOnline() || !drone.isValid()) {
+                        if (drone.isValid()) {
+                            drone.getWorld().spawnParticle(Particle.EXPLOSION, drone.getLocation(), 1);
+                            if (reworked) {
+                                com.kiokouwhite.crossfight.util.Sounds.stop(drone.getLocation(), 32, "ability.sova_drone_vol");
+                                com.kiokouwhite.crossfight.util.Sounds.at(drone.getLocation(), "ability.sova_drone_fin");
+                            }
+                            drone.remove();
+                        }
+                        cancel();
+                        return;
+                    }
                     Location want = p.getEyeLocation().add(0, 2.0, 0).add(Effects.towards(p, null).multiply(-1.0));
                     Location cur = drone.getLocation();
                     Location next = cur.clone().add(want.toVector().subtract(cur.toVector()).multiply(0.3));
@@ -390,11 +428,12 @@ public final class Sova extends Character implements Listener {
                         a.setDamage(1.0);
                         a.setBasePotionType(PotionType.WEAKNESS);
                         a.setPickupStatus(org.bukkit.entity.AbstractArrow.PickupStatus.DISALLOWED);
-                        drone.getWorld().playSound(drone.getLocation(), Sound.ENTITY_ARROW_SHOOT, 0.7f, 1.4f);
+                        if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(drone.getLocation(), "ability.sova_drone_tir");
+                        else drone.getWorld().playSound(drone.getLocation(), Sound.ENTITY_ARROW_SHOOT, 0.7f, 1.4f);
                     }
                 }
             }.runTaskTimer(plugin(), 1L, 1L);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ALLAY_ITEM_GIVEN, 1f, 1.2f);
+            if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ALLAY_ITEM_GIVEN, 1f, 1.2f);
             return true;
         }
     }
@@ -413,6 +452,9 @@ public final class Sova extends Character implements Listener {
         }
         static boolean active(AbilityState st) { return System.currentTimeMillis() < st.get("furyUntil", 0L) && st.get("shots", 0) > 0; }
 
+        /** Un tir pendant la Fureur a ses bruitages (la charge, le rayon) : le moteur ne rejoue ni le son ni la replique du lancer. */
+        @Override public String useSoundKey(Player p, AbilityState st) { return active(st) || st.get("winding", false) ? "" : null; }
+
         /** Clic pendant la Fureur : un tir. Sinon, lancement normal de l'ultime. */
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             if (!active(st)) return false;
@@ -429,8 +471,10 @@ public final class Sova extends Character implements Listener {
             org.bukkit.Bukkit.getScheduler().runTask(plugin(), () -> cf.setUltimateLocked(true));
             Effects.give(p, PotionEffectType.SLOWNESS, 0, (int) (DURATION_MS / 50));
             World w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.5f);
-            w.playSound(p.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.5f, 1.8f);
+            if (!reworked()) {
+                w.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.5f);
+                w.playSound(p.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.5f, 1.8f);
+            }
             w.spawnParticle(Particle.ELECTRIC_SPARK, p.getLocation().add(0, 1, 0), 60, 0.6, 0.8, 0.6, 0.2);
             // Comme dans Valorant : il leve son arc, l'energie converge sur lui avant qu'il se mette a viser.
             var raised = com.kiokouwhite.crossfight.util.Puppet.show(p, "sova", bowLook(), "debout");
@@ -466,7 +510,8 @@ public final class Sova extends Character implements Listener {
             st.set("furyUntil", 0L); st.set("shots", 0); st.set("winding", false);
             cf.setUltimateLocked(false);
             p.removePotionEffect(PotionEffectType.SLOWNESS);
-            if (p.isOnline()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.2f);
+            if (p.isOnline() && reworked()) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1, 0), "ability.sova_ult_fin");
+            else if (p.isOnline()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.2f);
         }
         @Override public String barText(Player p, CfPlayer cf, AbilityState st) {
             if (!active(st)) return null;
@@ -478,7 +523,8 @@ public final class Sova extends Character implements Listener {
         /** Mise en tension d'un tir : 8 ticks ou l'energie se concentre dans l'arc, puis le rayon part. */
         static void windUp(Player p, CfPlayer cf, AbilityState st) {
             World w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.8f);
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.sova_ult_charge");
+            else w.playSound(p.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.8f);
             // De profil, l'arc bande a bout de bras pendant que l'energie se concentre ; la corde claque au tir.
             final var aim = com.kiokouwhite.crossfight.util.Puppet.show(p, "sova", bowLook(), "sova_vise");
             if (aim != null) { aim.rest("sova_vise"); aim.endAfter(8 + 8, 3); }
@@ -499,7 +545,7 @@ public final class Sova extends Character implements Listener {
                             w.spawnParticle(Particle.DUST, hand.clone().add(Math.sin(b) * Math.cos(a) * r, Math.cos(b) * r, Math.sin(b) * Math.sin(a) * r), 1, 0, 0, 0, 0, BEAM);
                         }
                         w.spawnParticle(Particle.ELECTRIC_SPARK, hand, 6, r, r, r, 0.08);
-                        w.playSound(hand, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.4f, 0.8f + t * 0.15f);
+                        if (!reworked()) w.playSound(hand, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.4f, 0.8f + t * 0.15f);
                         if (t >= 8) {
                             st.set("winding", false);
                             st.set("shots", st.get("shots", 0) - 1);
@@ -517,9 +563,13 @@ public final class Sova extends Character implements Listener {
             Location eye = p.getEyeLocation();
             Vector dir = eye.getDirection().normalize();
             World w = p.getWorld();
-            w.playSound(eye, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1f, 1.9f);
-            w.playSound(eye, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1f, 1.5f);
-            w.playSound(eye, Sound.BLOCK_BEACON_DEACTIVATE, 1f, 1.6f);
+            final boolean reworked = reworked();
+            if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(eye, "ability.sova_ult_tir", 2f);
+            else {
+                w.playSound(eye, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1f, 1.9f);
+                w.playSound(eye, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1f, 1.5f);
+                w.playSound(eye, Sound.BLOCK_BEACON_DEACTIVATE, 1f, 1.6f);
+            }
             w.spawnParticle(Particle.FLASH, eye.clone().add(dir), 1, 0, 0, 0, 0, PALE);
             // Degats et revelation : tout ennemi a moins de 1,5 bloc de la ligne, murs compris.
             List<UUID> hit = new ArrayList<>();
@@ -532,7 +582,8 @@ public final class Sova extends Character implements Listener {
                     Effects.damage(enemy, 6.0, p);
                     Effects.give(enemy, PotionEffectType.GLOWING, 0, 60);
                     w.spawnParticle(Particle.ELECTRIC_SPARK, enemy.getLocation().add(0, 1, 0), 30, 0.4, 0.6, 0.4, 0.2);
-                    w.playSound(enemy.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1f, 1.2f);
+                    if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(enemy.getLocation().add(0, 1, 0), "ability.sova_ult_impact");
+                    else w.playSound(enemy.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1f, 1.2f);
                     touched++;
                 }
             }

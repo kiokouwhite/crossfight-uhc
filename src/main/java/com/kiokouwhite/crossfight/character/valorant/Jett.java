@@ -47,6 +47,9 @@ public final class Jett extends Character {
     @Override
     public ItemStack createWeapon() { return Valorant.meleeWeapon(0); }
 
+    /** Les bruitages de Jett refaits selon la bible sont dans le pack : ils remplacent les sons de Minecraft. */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.jett_lame_impact"); }
+
     @Override
     public List<String> summary() {
         return List.of(
@@ -67,7 +70,7 @@ public final class Jett extends Character {
             p.setVelocity(dir.multiply(1.6).setY(0.15));
             Ruby.noFallUntil(p, 2000);
             p.getWorld().spawnParticle(Particle.CLOUD, p.getLocation().add(0, 0.5, 0), 20, 0.3, 0.3, 0.3, 0.05);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PHANTOM_FLAP, 1f, 1.8f);
+            if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PHANTOM_FLAP, 1f, 1.8f);
             return true;
         }
 
@@ -111,7 +114,7 @@ public final class Jett extends Character {
             Effects.launchUp(p, 5);
             Ruby.noFallUntil(p, 3000);
             p.getWorld().spawnParticle(Particle.CLOUD, p.getLocation(), 25, 0.4, 0.1, 0.4, 0.05);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1f, 1.2f);
+            if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1f, 1.2f);
             riseLook(p);
             return true;
         }
@@ -202,9 +205,13 @@ public final class Jett extends Character {
             if (knives <= 0) return false; // lancement standard de l'ultime
             st.set("knives", knives - 1);
             Vector dir = p.getEyeLocation().getDirection();
-            Bullets.shoot(p, dir, 3.0, 1.34, knife(), 0.55f, false, Fx.has("kunai"), Color.WHITE);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.6f);
-            p.getWorld().playSound(p.getLocation(), Sound.ITEM_TRIDENT_THROW, 0.7f, 1.7f);
+            boolean reworked = reworked();
+            var thrown = Bullets.shoot(p, dir, 3.0, 1.34, knife(), 0.55f, false, Fx.has("kunai"), Color.WHITE, !reworked);
+            if (reworked) Bullets.hitSounds(thrown, "ability.jett_lame_impact", "ability.jett_lame_sol");
+            else {
+                p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.6f);
+                p.getWorld().playSound(p.getLocation(), Sound.ITEM_TRIDENT_THROW, 0.7f, 1.7f);
+            }
             List<ItemDisplay> displays = st.get("displays", null);
             if (displays != null && !displays.isEmpty()) displays.remove(displays.size() - 1).remove();
             // Comme dans Valorant : un geste sec du bras, le couteau part de sa main.
@@ -268,7 +275,7 @@ public final class Jett extends Character {
                     }
                 }
             }.runTaskTimer(plugin(), 0L, 1L);
-            p.getWorld().playSound(p.getLocation(), Sound.ITEM_TRIDENT_RETURN, 1f, 1.5f);
+            if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.ITEM_TRIDENT_RETURN, 1f, 1.5f);
             Msg.send(p, "<white>Tempete de Lames : 5 couteaux, clic droit sur l'item pour lancer.");
             return true;
         }

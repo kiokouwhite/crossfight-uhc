@@ -2292,12 +2292,692 @@ def duos():
     return sons
 
 
+# --------------------------------------------------------------------------- Valorant
+
+VALO = {
+    "rafale": f"{S24}/Rescopic Sound - Distinct Whooshes/WHSH_Airy-Whoosh Wind Gust 11_RSCPC_DW.flac",          # crete 1,4 s
+    "scifi": f"{S24}/Rescopic Sound - Distinct Whooshes/WHSH_Pure SciFi-Whoosh Fast 03_RSCPC_DW.flac",          # crete 0,5 s
+    "lame_glisse": f"{S18}/L.A. Sounds – Transitions 001/Sword Slide Swish.flac",                          # crete 0,6 s
+    "lames_eventail": f"{S26}/Epic Stock Media - Tower Defense Game/DSGNStngr_Action Deploy Units Sword Slice Special Move Layered Swish 04_ESM_TDG.flac",
+    "lame_energie": f"{S24}/Rogue Waves - Anime Studio/WEAPSwrd_Mecha Energy Sword Cut_RogueWaves_AnimeStudio.flac",
+    "poignard": f"{S18}/Articulated Sounds - Bones & Blood - Gore Elements/GORE Impact stab dagger in bodyparts flesh.flac",  # 0, 1,2, 2,4 s
+    "arc_elec": f"{S19}/Airborne Sound - Electric-Magnetic/Accent,Sound Design,Electric,Arc,Buzz,Resonant,Fizzle,Surges,Long.flac",  # 98 Hz
+    "elec_sol": f"{S18}/Wakerone - Electric Deluxe/30-Electric-Ground-Woosh-Flow.flac",
+    "elec_souffle": f"{S18}/Gamemaster Audio - Magic and Spell Sounds/electric_surge_blast_04.flac",              # crete 0,3-0,5 s
+    "charge": f"{S18}/Gamemaster Audio - Magic and Spell Sounds/casting_charge_matter_grow_04.flac",               # monte jusqu'a 1,1 s
+    "zap": f"{S24}/Rescopic Sound - Parallax/SCIMisc_Zap Short 14_RSCPC_PX.flac",
+    "elec_grand": f"{S19}/Rock The Speakerbox - Sorcery/SORCERY - DESIGNED - MAGIC ELECTRIC Cast Large.flac",
+    "servo": f"{S26}/Epic Stock Media - Tower Defense Game/ROBTMvmt_Tower Deploy Hitech Robot Motor Dark Thump Servo Whine 04_ESM_TDG.flac",
+    "robot": f"{S16}/Soundbankster - The Sci-Fi Book/SF_sdb__ROBOT_electronic_01.flac",
+    "ping": f"{S20}/Federico Soler Fernandez - Effective Trailer Pings/Ping 003.flac",                            # sol, 386 Hz
+    "ping_clair": f"{S23}/MatiasMacSD - Informer/DSGNTonl_Ping Cinematic Clean thought B 001_MMSD.flac",         # si, 490 Hz
+    "ping_bas": f"{S26}/Cinematic Sound Design - System & UI Feedback Elements/Interface Sci-Fi Ping Down.flac",  # fa#, 370 Hz
+    "lumiere": f"{S26}/Epic Stock Media - Fantasy Game 2 - Sound Kit for Enchanted Realms/MAGAngl_Magic Light Spell Enchantment Potion Effect Tonal Bright 03_ESM_FG2.flac",  # re, 294 Hz
+    "credits": f"{S26}/Epic Stock Media - Fantasy Game 2 - Sound Kit for Enchanted Realms/UIAlert_Collect Scifi Futuristic Electronic Bass Burst Sweep Heavy 04_ESM_FG2.flac",
+    "piece": f"{S26}/Cinematic Sound Design - Hybrid Game & UI Elements/Foley Coin Flip Single Fast.flac",
+    "loquet": f"{S26}/Epic Stock Media - HD Lock And Mechanism Sound Design Kit/MECHLtch_Click Deep Mechanism Latch Button Nearfield Thunk 02_ESM_HDLM.flac",
+    "ressort": f"{S26}/Epic Stock Media - HD Lock And Mechanism Sound Design Kit/MECHMisc_Tool Tape Measure Pull Retract Spring Slide Spin Long 07_ESM_HDLM.flac",
+    "mecanisme": f"{S26}/Epic Stock Media - HD Lock And Mechanism Sound Design Kit/MACHMech_Mechanism Counting Machine Interact Loose Container Short 01_ESM_HDLM.flac",
+}
+_bruit = np.random.default_rng(23)
+
+
+def boucle(x, d, xf=0.3):
+    """x repete en fondu enchaine jusqu'a durer d secondes (un bourdon, un moteur)."""
+    f = n_(xf)
+    out = x.copy()
+    while len(out) < n_(d):
+        a, b = out[-f:] * np.linspace(1, 0, f), x[:f] * np.linspace(0, 1, f)
+        out = np.concatenate([out[:-f], a + b, x[f:]])
+    return out[:n_(d)]
+
+
+def note_la(st, g=1.0, d=0.8, coupure=600):
+    """Une note claire (l'anneau de la Falchion) a st demi-tons du la 880."""
+    return fondu(filtre(accorde(piece(MARTH["anneau"], depuis_crete=True), 1610.0, 880.0 * 2 ** (st / 12)), "highpass", coupure), d) * g
+
+
+def eclair_sec(variante, d=0.35):
+    """Une decharge electrique seche (le zap, sans sa queue)."""
+    return coupe(piece(VALO["zap"], 0.0 + 0.5 * variante, 0.6 + 0.5 * variante), d)
+
+
+# Jett (Destruction) ------------------------------------------------------------
+
+def jett_vent(variante):
+    """Vent Arriere (actif, Destruction ; Jett.java : 8 ticks de dash) : une bourrasque s'ouvre derriere Jett et la jette
+    en avant (le souffle qui claque, le vent qui file 0,4 s, l'air fendu), sur le sceau de la Destruction."""
+    p = piste(1.3)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, fondu(montee(piece(VALO["rafale"], 1.0 + 0.2 * variante, 2.0 + 0.2 * variante), 0.01), 0.8), 0.0, 0.7)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"], 0.0, 0.7), 0.6), 0.02, 0.7)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (1.0, 0.92)[variante]), 0.15), 0.04, 0.4)
+    poser(p, fondu(montee(filtre(piece(RUBY["sifflement"], 0.1, 0.6), "highpass", 1200), 0.05), 0.45), 0.05, 0.25)
+    return p
+
+
+JETT_VRILLE = 0.9 * 20 / (2 * np.pi)    # Courant Ascendant : la colonne de vent tourne de 0,9 radian par tick
+
+
+def jett_courant(variante):
+    """Courant Ascendant (actif, Destruction ; 12 ticks) : la bourrasque s'ouvre au sol sous ses pieds (un souffle sourd
+    qui la projette) et une colonne de vent en vrille monte avec elle pendant 0,6 s, de plus en plus aigue."""
+    p = piste(1.6)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"]), 0.9), 0.02, 0.8)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.5), 0.02, 0.4)
+    colonne = glisse(filtre(piece(VALO["rafale"], 1.0 + 0.3 * variante, 1.9 + 0.3 * variante), "highpass", 300), 0.9, 1.3)
+    poser(p, fondu(montee(tourne(colonne, f=JETT_VRILLE, fond=0.45), 0.03), 0.7), 0.0, 0.6)
+    poser(p, fondu(montee(glisse(piece(RUBY["sifflement"], 0.1, 0.8), 0.9, 1.25), 0.1), 0.6), 0.05, 0.3)
+    return p
+
+
+def jett_flottement(variante):
+    """Flottement (actif, Destruction ; un interrupteur) : le vent se leve sous ses mains, un souffle doux et porteur
+    qui monte, et une note claire en la."""
+    p = piste(1.6)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.35)
+    poser(p, fondu(montee(filtre(piece(VALO["rafale"], 0.6 + 0.3 * variante, 1.9 + 0.3 * variante), "lowpass", 4000), 0.3), 1.2), 0.0, 0.5)
+    poser(p, fondu(montee(piece(TAKUMI["vent"], 0.3, 1.5), 0.3), 1.1), 0.05, 0.3)
+    poser(p, note_la((0, 7)[variante], d=1.0), 0.15, 0.15)
+    return p
+
+
+JETT_LAMES = (0, 3, 7, 12, 15)          # les cinq couteaux : la, do, mi, la, do (la mineur)
+
+
+def jett_ult(variante):
+    """La Tempete de Lames (ultime, Destruction) : une bourrasque tourne a ses pieds et les cinq couteaux sortent de son
+    dos en eventail (cinq lames qui glissent et chantent, de 0,05 a 0,4 s, en la mineur qui monte), puis flottent
+    derriere elle dans un vent qui tourne."""
+    p = piste(2.6)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"]), 1.2), 0.02, 0.6)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), 0.02, 0.4)
+    tourbillon = tourne(filtre(piece(VALO["rafale"], 0.8, 2.6), "highpass", 250), f=2.0, fond=0.5)
+    poser(p, fondu(montee(tourbillon, 0.1), 1.8), 0.0, 0.45)
+    poser_crete(p, fondu(piece(VALO["lames_eventail"]), 1.4), 0.3, 0.5)
+    lame = filtre(piece(VALO["lame_glisse"], 0.35, 0.9), "highpass", 1500)
+    for k, st in enumerate(JETT_LAMES):
+        t0 = 0.05 + 0.09 * k
+        poser_crete(p, coupe(vitesse(lame, 1.2 + 0.08 * k + 0.04 * variante), 0.12), t0, 0.35)
+        poser(p, note_la(st, d=0.7), t0, 0.14)
+    return p
+
+
+def jett_lance(variante):
+    """Un couteau de la Tempete de Lames, lance (clic droit pendant l'ultime) : un geste sec, la lame qui fend l'air et
+    siffle, un souffle de vent."""
+    p = piste(0.9)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (1.35, 1.45)[variante]), 0.12), 0.03, 0.6)
+    poser_crete(p, fondu(filtre(vitesse(piece(VALO["lame_glisse"], 0.3, 0.9), 1.5), "highpass", 1500), 0.4), 0.04, 0.4)
+    poser(p, fondu(montee(filtre(piece(RUBY["sifflement"], 0.1, 0.7), "highpass", 1500), 0.02), 0.5), 0.04, 0.3)
+    poser_crete(p, coupe(filtre(piece(RUBY["souffle_air"], 0.0, 0.4), "highpass", 600), 0.15), 0.03, 0.35)
+    return p
+
+
+def jett_lame_impact(variante):
+    """Un couteau de Jett touche une creature (joue la ou il frappe) : la lame qui entre, la chair."""
+    p = piste(0.8)
+    poser_crete(p, coupe(piece(VALO["poignard"], (0.0, 1.15)[variante], (0.5, 1.6)[variante]), 0.2), 0.03, 0.8)
+    poser_crete(p, fondu(piece(RUBY["chair"], 0.0, 0.5), 0.4), 0.035, 0.4)
+    return p
+
+
+def jett_lame_sol(variante):
+    """Un couteau de Jett se plante dans le decor : le coup sec, la lame qui vibre en la."""
+    p = piste(0.9)
+    poser(p, fondu(piece(BLAKE["bois"], 0.0 + 0.6 * variante, 0.35 + 0.6 * variante), 0.3), 0.0, 0.6)
+    poser(p, fondu(tourne(note_la(12, d=0.6, coupure=800), f=24.0, fond=0.3), 0.6), 0.01, 0.2)
+    return p
+
+
+# Neon (Chasse) ------------------------------------------------------------------
+
+def neon_vitesse(variante):
+    """Vitesse Superieure (actif, Chasse ; un interrupteur) : Neon se ramasse et part, l'electricite jaillit (une
+    decharge seche, l'energie qui siffle) et un sillage crepite au sol derriere elle."""
+    p = piste(1.6)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, eclair_sec(variante, 0.15), 0.02, 0.6)
+    poser_crete(p, fondu(piece(WEISS["elec_sort"]), 0.6), 0.03, 0.4)
+    poser(p, fondu(montee(piece(VALO["elec_sol"], 0.15 + 0.6 * variante, 1.4 + 0.6 * variante), 0.05), 1.2), 0.03, 0.55)
+    poser_crete(p, fondu(piece(VALO["scifi"]), 0.8), 0.15, 0.4)
+    return p
+
+
+def neon_vitesse_fin(variante):
+    """Vitesse Superieure s'arrete (elle la coupe, ou la jauge est vide) : l'energie qui retombe, une decharge breve."""
+    p = piste(0.9)
+    poser(p, fondu(montee(glisse(piece(VALO["arc_elec"], 1.6, 2.2), 1.0, 0.55), 0.01), 0.6), 0.0, 0.5)
+    poser_crete(p, coupe(vitesse(piece(VALO["zap"], 0.0, 0.3), (0.8, 0.75)[variante]), 0.1), 0.02, 0.35)
+    return p
+
+
+def neon_relais(variante):
+    """L'Eclair Relais, le lancer (actif, Chasse ; il part de sa main a 0,2 s) : l'energie qui se ramasse dans sa main,
+    le bras qui jette, l'eclair qui part en crepitant et file."""
+    p = piste(1.4)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_fin(p, montee(piece(VALO["charge"], 0.6, 1.1), 0.1), 0.2, 0.35)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), 1.2), 0.1), 0.2, 0.4)
+    poser_crete(p, eclair_sec(variante, 0.2), 0.2, 0.7)
+    poser(p, fondu(montee(filtre(piece(VALO["scifi"], 0.3, 1.0), "highpass", 800), 0.02), 0.6), 0.2, 0.4)
+    return p
+
+
+def neon_relais_rebond(variante):
+    """L'eclair rebondit sur le sol : une decharge qui ricoche."""
+    p = piste(0.7)
+    poser_crete(p, vitesse(eclair_sec(variante, 0.12), 1.15), 0.02, 0.7)
+    poser_crete(p, coupe(filtre(piece(WEISS["elec_impact"], 0.0, 0.5), "highpass", 1200), 0.15), 0.03, 0.4)
+    return p
+
+
+RELAIS = 1.0     # l'explosion de l'Eclair Relais, une seconde apres l'impact (RELAY_DELAY_TICKS)
+
+
+def neon_cercle(variante):
+    """Le cercle de l'Eclair Relais (joue la ou il touche le sol) : l'impact, puis l'anneau interieur qui grandit
+    pendant 1 s (un bourdon electrique qui monte et quatre bips, la, do, mi, la) ; a 1 s l'explosion de 15 blocs (le
+    souffle electrique, la decharge, le grave) qui immobilise."""
+    p = piste(2.8)
+    poser_crete(p, fondu(piece(WEISS["elec_impact"], 0.0, 0.6), 0.4), 0.02, 0.4)
+    bourdon = glisse(piece(VALO["arc_elec"], 0.1 + 0.3 * variante, 1.5 + 0.3 * variante), 0.95, 1.35)
+    poser(p, montee(fondu(bourdon, RELAIS + 0.1), 0.1), 0.0, 0.4)
+    for k, st in enumerate((0, 3, 7, 12)):
+        ping = accorde(piece(VALO["ping_bas"], 0.0, 0.5), 370.0, 440.0 * 2 ** (st / 12))
+        poser(p, fondu(ping, 0.3), 0.25 * k, 0.22 + 0.04 * k)
+    t = RELAIS
+    poser(p, fondu(montee(piece(VALO["elec_souffle"], 0.25, 1.6), 0.005), 1.3), t, 0.8)
+    poser_crete(p, fondu(piece(WEISS["elec_impact"]), 1.0), t + 0.01, 0.6)
+    poser_crete(p, fondu(piece(EPINE["decharge"]), 1.0), t + 0.01, 0.5)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), t, 0.6)
+    poser_crete(p, fondu(filtre(piece(EPINE["boom"], 0.0, 2.0), "lowpass", 3000), 1.4), t, 0.4)
+    return p
+
+
+VOIE = 5.0       # la Voie Rapide dure 5 s (DURATION_TICKS)
+
+
+def neon_voie(variante):
+    """La Voie Rapide (actif, Chasse) : les deux bras tendus, l'energie part de ses mains (deux arcs qui crepitent, de
+    0,15 a 0,45 s), les deux murs filent sur 50 blocs en un quart de seconde (un souffle electrique qui s'eloigne), puis
+    bourdonnent et crepitent jusqu'a leur fin. Leur disparition a son son."""
+    p = piste(VOIE + 0.2)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.6)
+    poser_crete(p, fondu(piece(WEISS["elec_sort"]), 0.6), 0.1, 0.5)
+    for k in range(2):
+        poser_crete(p, eclair_sec((k + variante) % 2, 0.15), 0.15 + 0.15 * k, 0.45)
+    elan = glisse(filtre(piece(VALO["elec_sol"], 0.15, 0.9), "highpass", 400), 1.2, 0.8)
+    poser(p, fondu(montee(elan, 0.02), 0.6), 0.05, 0.6)
+    poser_crete(p, fondu(piece(VALO["scifi"]), 0.7), 0.15, 0.4)
+    bourdon = filtre(accorde(boucle(piece(VALO["arc_elec"], 0.0, 3.9), 5.6), 98.0, 110.0), "lowpass", 5000)
+    bourdon = montee(bourdon[:n_(VOIE - 0.4)], 0.5)
+    bourdon[-n_(0.4):] *= np.linspace(1, 0, n_(0.4))
+    poser(p, bourdon, 0.4, 0.3)
+    for k, t0 in enumerate((1.0, 1.8, 2.5, 3.3, 4.0)):
+        poser_crete(p, vitesse(eclair_sec(k % 2, 0.1), 1.0 + 0.1 * ((k + variante) % 3)), t0, 0.15)
+    return p
+
+
+def neon_voie_fin(variante):
+    """Les murs de la Voie Rapide disparaissent : l'energie qui retombe, le verre qui tinte et s'efface."""
+    p = piste(1.4)
+    poser(p, fondu(montee(glisse(piece(VALO["arc_elec"], 1.6, 2.4), 1.0, 0.6), 0.01), 0.8), 0.0, 0.45)
+    poser(p, fondu(piece(TAKUMI["eclats_verre"], 0.0 + 0.6 * variante, 1.2 + 0.6 * variante), 1.0), 0.02, 0.4)
+    poser_crete(p, fondu(piece(WEISS["verre_ton"]), 0.9), 0.05, 0.25)
+    return p
+
+
+def neon_ult(variante):
+    """La Surmultipliee (ultime, Chasse) : Neon se cambre, les poings serres ; la foudre tombe sur elle (le tonnerre est
+    celui de l'eclair de Minecraft), l'energie monte en elle, quatre eclairs la frappent de plus en plus aigus (0,05,
+    0,25, 0,45, 0,65 s) et deux anneaux d'electricite s'ouvrent a ses pieds."""
+    p = piste(3.0)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.9), 0.02, 0.5)
+    poser(p, fondu(montee(piece(VALO["elec_grand"], 0.05, 2.7), 0.02), 2.5), 0.0, 0.55)
+    poser_crete(p, fondu(piece(VALO["elec_souffle"]), 1.2), 0.3, 0.55)
+    poser(p, fondu(montee(glisse(piece(VALO["arc_elec"], 1.6, 2.4), 0.8, 1.4), 0.1), 0.8), 0.1, 0.4)
+    for k, t0 in enumerate((0.05, 0.25, 0.45, 0.65)):
+        poser_crete(p, vitesse(eclair_sec((k + variante) % 2, 0.15), 1.0 + 0.1 * k), t0, 0.4)
+    poser(p, fondu(montee(piece(VALO["elec_sol"], 0.15, 0.7), 0.02), 0.5), 0.05, 0.4)          # les anneaux
+    return p
+
+
+# Sage (Harmonie) ----------------------------------------------------------------
+
+def jade(debut, fin, g=1.0):
+    """La lumiere de jade de Sage : un ton clair accorde en mi."""
+    return accorde(piece(VALO["lumiere"], debut, fin), 294.0, 330.0) * g
+
+
+def sage_soin(variante):
+    """L'Orbe de Soin (actif, Harmonie) : l'orbe vert se forme dans sa main (une lumiere claire en mi, une note), elle
+    le tend, et il quitte sa main a 0,3 s pour rejoindre son allie (un souffle doux). Le soin a son son, sur l'allie."""
+    p = piste(1.6)
+    poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, fondu(montee(jade(0.4, 1.6), 0.1), 1.0), 0.0, 0.45)
+    poser(p, note_la((7, 4)[variante], d=0.9), 0.02, 0.2)
+    souffle = filtre(piece(VALO["rafale"], 1.0, 1.6), "lowpass", 5000)
+    poser(p, fondu(montee(souffle, 0.05), 0.4), 0.3, 0.35)
+    poser(p, fondu(montee(accorde(piece(TAKUMI["scintillement"], 6.0, 7.0), 246.9, 220.0), 0.1), 0.8), 0.3, 0.2)
+    return p
+
+
+def sage_soin_recu(variante):
+    """Le soin de Sage arrive sur l'allie (attache a lui, pendant le soin) : des cloches en la majeur, une lumiere de
+    jade qui l'enveloppe, une harpe qui monte et un scintillement qui s'eteint."""
+    p = piste(3.4)
+    poser(p, fondu(accorde(piece(RUBY["cloches"], 0.8 + 0.8 * variante, 2.4 + 0.8 * variante), 527.0, 440.0), 1.4), 0.0, 0.35)
+    poser(p, fondu(montee(jade(0.6, 3.4), 0.2), 2.8), 0.0, 0.45)
+    poser(p, fondu(accorde(piece(RUBY["harpe"], 0.05, 1.8), 372.0, 440.0), 1.5), 0.1, 0.25)
+    poser(p, fondu(montee(accorde(piece(TAKUMI["scintillement"], 6.0, 9.0), 246.9, 220.0), 0.3), 3.0), 0.05, 0.25)
+    return p
+
+
+def sage_lenteur(variante):
+    """L'Orbe de Lenteur, le lancer (actif, Harmonie ; l'orbe part de sa main a 0,2 s) : l'orbe dans sa paume, le bras
+    qui lance par en dessous, l'orbe qui file en tintant."""
+    p = piste(1.2)
+    poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, fondu(montee(jade(0.5, 0.9), 0.05), 0.3), 0.0, 0.3)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (0.9, 0.85)[variante]), 0.12), 0.2, 0.45)
+    poser(p, fondu(montee(filtre(piece(VALO["rafale"], 1.1, 1.8), "highpass", 500), 0.02), 0.5), 0.2, 0.35)
+    poser_crete(p, fondu(piece(TAKUMI["cristal"]), 0.6), 0.22, 0.25)
+    return p
+
+
+SAGE_ACCORD = (0, 4, 7, 12, 16)          # la majeur : la, do#, mi, la, do#
+
+
+def sage_lenteur_eclat(variante):
+    """L'Orbe de Lenteur eclate au sol (joue la ou il tombe) : le verre qui eclate, le tapis de cristal qui s'etend en
+    0,25 s (cinq eclats, la majeur qui monte), puis un ton qui ralentit et descend sur la zone, le givre."""
+    p = piste(3.2)
+    poser_crete(p, fondu(piece(TAKUMI["verre_brise"]), 0.8), 0.02, 0.7)
+    poser_crete(p, fondu(piece(TAKUMI["cristal"]), 0.9), 0.03, 0.5)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.5), 0.02, 0.35)
+    eclat = piece(WEISS["glace_eclats"], 0.3, 0.7)
+    for k, st in enumerate(SAGE_ACCORD):
+        poser(p, note_la(st, d=0.7), 0.05 * (k + 1), 0.16)
+        poser_crete(p, coupe(vitesse(eclat, 1.0 + 0.08 * k + 0.04 * variante), 0.08), 0.05 * (k + 1), 0.2)
+    poser(p, fondu(montee(glisse(jade(0.6, 3.0), 1.0, 0.8), 0.2), 2.6), 0.25, 0.3)
+    poser(p, fondu(montee(piece(WEISS["givre"], 0.3, 2.4), 0.2), 2.2), 0.25, 0.22)
+    return p
+
+
+BARRIERE = 0.4   # Orbe Barriere : l'orbe touche le sol (RISE_AT = 8 ticks), puis une rangee tous les 2 ticks
+
+
+def sage_barriere(variante):
+    """L'Orbe Barriere (actif, Harmonie) : l'orbe dans sa paume (une note en mi), elle l'abat vers le sol, il touche a
+    0,4 s (le verre qui eclate, le poids) et le mur d'emeraude se leve en quatre rangees jusqu'a 0,7 s (la pierre et le
+    cristal qui craquent, la majeur qui monte)."""
+    p = piste(2.2)
+    poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF * 0.6)
+    poser(p, fondu(montee(jade(0.5, 1.0), 0.05), 0.35), 0.0, 0.35)
+    poser(p, note_la(7, d=0.6), 0.02, 0.15)
+    poser_fin(p, fondu(filtre(piece(VALO["rafale"], 1.1, 1.5), "lowpass", 4000), 0.15), BARRIERE, 0.3)
+    t = BARRIERE
+    poser_crete(p, fondu(piece(TAKUMI["verre_brise"]), 0.6), t, 0.5)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.6), t, 0.6)
+    eclat = piece(WEISS["glace_eclats"], 0.3, 0.7)
+    for k in range(4):
+        t0 = t + 0.1 * k
+        pierre = piece(EPEE["pierres"], 0.29 * ((k + variante) % 3), 0.07 + 0.29 * ((k + variante) % 3))
+        poser_crete(p, coupe(vitesse(pierre, 1.0 + 0.06 * k), 0.06), t0, 0.45)
+        poser_crete(p, coupe(vitesse(eclat, 0.9 + 0.08 * k), 0.1), t0 + 0.01, 0.3)
+        poser(p, note_la(SAGE_ACCORD[k], d=0.6), t0, 0.12)
+    poser(p, fondu(montee(accorde(piece(TAKUMI["scintillement"], 6.0, 7.2), 246.9, 220.0), 0.1), 1.0), t + 0.3, 0.2)
+    return p
+
+
+def sage_ult(variante):
+    """La Resurrection, le lancer (ultime, Harmonie ; le menu du choix s'ouvre) : la lumiere de jade qui grandit en elle,
+    une harpe qui monte, un eclat de puissance et un carillon en la, sur le sceau de l'Harmonie."""
+    p = piste(3.0)
+    poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF)
+    poser(p, fondu(montee(jade(0.0, 2.6), 0.3), 2.4), 0.0, 0.5)
+    poser(p, fondu(accorde(piece(RUBY["harpe"], 0.05, 1.8), 372.0, 440.0), 1.6), 0.2, 0.35)
+    poser_crete(p, fondu(piece(TAKUMI["eclat_puissance"]), 1.6), 0.6, 0.45)
+    poser(p, fondu(montee(accorde(piece(TAKUMI["carillon"], 2.0 + variante, 3.6 + variante), 493.9, 440.0), 0.3), 1.4), 0.5, 0.3)
+    return p
+
+
+RESURRECTION = 1.35   # le cocon eclate et l'allie se releve (t == 27)
+
+
+def sage_resurrection(variante):
+    """La Resurrection (joue la ou l'allie revient) : le cocon de jade pousse du sol (0,1 a 0,6 s : le cristal qui
+    grandit), la colonne de lumiere et quatre resonances en la majeur qui montent (0,3, 0,6, 0,9, 1,2 s), un coeur qui
+    bat, puis a 1,35 s le cocon vole en eclats : il se releve (le verre, un eclat de puissance, des cloches, une
+    harpe)."""
+    p = piste(3.8)
+    poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF * 0.7)
+    pousse = glisse(filtre(piece(WEISS["glace_glisse"], 0.0, 0.8), "highpass", 800), 0.8, 1.3)
+    poser(p, fondu(montee(pousse, 0.05), 0.6), 0.1, 0.4)
+    poser_crete(p, fondu(piece(TAKUMI["cristal"]), 0.9), 0.55, 0.35)
+    poser(p, fondu(montee(jade(0.0, 1.5), 0.2), RESURRECTION), 0.0, 0.45)
+    for k, st in enumerate((0, 4, 7, 12)):
+        poser(p, note_la(st - 12, d=0.9), 0.3 * (k + 1), 0.2 + 0.03 * k)
+    poser_crete(p, fondu(filtre(piece(TAKUMI["coeur"], 52.3, 53.0), "lowpass", 400), 0.5), 1.15, 0.5)
+    t = RESURRECTION
+    poser_crete(p, fondu(piece(TAKUMI["verre_brise"]), 0.8), t, 0.6)
+    poser(p, fondu(piece(TAKUMI["eclats_verre"], 0.0, 1.4), 1.2), t, 0.35)
+    poser_crete(p, fondu(piece(TAKUMI["eclat_puissance"]), 1.6), t, 0.6)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), t, 0.45)
+    poser(p, fondu(accorde(piece(RUBY["cloches"], 0.8 + 0.8 * variante, 3.0 + 0.8 * variante), 527.0, 440.0), 2.0), t, 0.35)
+    poser(p, fondu(accorde(piece(RUBY["harpe"], 0.05, 1.8), 372.0, 440.0), 1.6), t + 0.02, 0.3)
+    return p
+
+
+# Sova (Nihilite) ----------------------------------------------------------------
+
+SOVA_CHARGE = 1.0     # l'arc est bande a fond en 20 ticks
+
+
+def sova_arc_charge(variante):
+    """Sova bande son arc electrique (attache a lui ; coupe s'il tire plus tot) : l'energie qui monte le long de la
+    corde pendant 1 s (un bourdon, cinq bips de plus en plus aigus), et a pleine charge un tintement en la."""
+    p = piste(1.8)
+    poser_fin(p, montee(piece(VALO["charge"], 0.0, 1.1), 0.1), SOVA_CHARGE, 0.5)
+    poser(p, fondu(montee(glisse(piece(VALO["arc_elec"], 0.2, 1.4), 0.85, 1.25), 0.2), 1.1), 0.0, 0.25)
+    for k in range(5):
+        bip = accorde(piece(VALO["ping_bas"], 0.0, 0.3), 370.0, 440.0 * 2 ** ((0, 3, 5, 7, 10)[k] / 12))
+        poser(p, fondu(bip, 0.18), 0.2 * k, 0.15 + 0.02 * k)
+    poser(p, fondu(accorde(piece(VALO["ping_clair"], 0.0, 1.2), 490.0, 880.0), 0.8), SOVA_CHARGE, 0.4)
+    poser(p, fondu(montee(piece(VALO["arc_elec"], 1.6, 2.3), 0.05), 0.7), SOVA_CHARGE, 0.2)
+    return p
+
+
+def sova_tir(variante, reco=False):
+    """Une fleche de Sova part (actif, Nihilite) : la corde lachee, le dard electrique qui file (un souffle, une
+    decharge), sur le sceau de la Nihilite ; la fleche de reconnaissance laisse un sonar dans son sillage."""
+    p = piste(1.4)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.45)
+    poser_crete(p, fondu(piece(TAKUMI["tir_arc"]), 0.9), 0.03, 0.6)
+    poser_crete(p, coupe(piece(YUMI["corde"]), 0.2), 0.02, 0.45)
+    poser_crete(p, vitesse(eclair_sec(variante, 0.15), 1.2), 0.04, 0.45)
+    poser(p, fondu(montee(filtre(piece(VALO["scifi"], 0.3, 1.1), "highpass", 700), 0.02), 0.6), 0.04, 0.4)
+    if reco:
+        poser(p, fondu(accorde(piece(VALO["ping"], 0.0, 1.2), 386.0, 330.0), 1.0), 0.1, 0.3)
+    return p
+
+
+ELECTRO_BIPS, ELECTRO = (0.05, 0.3, 0.55, 0.8), 1.05   # l'Electrofleche clignote (tick % 5 == 1), explose au tick 21
+
+
+def sova_electro_impact(variante):
+    """L'Electrofleche se plante (joue la ou elle touche) : le dard dans le bloc, quatre bips de plus en plus aigus, et
+    a 1,05 s la sphere electrique de 6 blocs (le souffle, la decharge, le grave)."""
+    p = piste(2.4)
+    poser(p, fondu(piece(BLAKE["bois"], 0.0 + 0.6 * variante, 0.3 + 0.6 * variante), 0.25), 0.0, 0.5)
+    poser_crete(p, coupe(piece(VALO["mecanisme"]), 0.05), 0.01, 0.3)
+    for k, t0 in enumerate(ELECTRO_BIPS):
+        bip = accorde(piece(VALO["ping_bas"], 0.0, 0.25), 370.0, 880.0 * 2 ** ((0, 2, 3, 5)[k] / 12))
+        poser(p, fondu(bip, 0.15), t0, 0.25 + 0.04 * k)
+    t = ELECTRO
+    poser(p, fondu(montee(piece(VALO["elec_souffle"], 0.25, 1.5), 0.005), 1.1), t, 0.8)
+    poser_crete(p, vitesse(eclair_sec(variante, 0.2), 0.9), t, 0.6)
+    poser_crete(p, fondu(piece(WEISS["elec_impact"]), 0.9), t + 0.01, 0.5)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.7), t, 0.5)
+    return p
+
+
+RECO_ONDES, RECO_FIN = (0.05, 1.55, 3.05), 6.0   # la Fleche de reconnaissance : trois ondes (ticks 1, 31, 61), fin au tick 120
+
+
+def sova_reco_impact(variante):
+    """La Fleche de reconnaissance se plante (joue la ou elle touche) : le dard dans le bloc, puis trois ondes de sonar
+    qui balaient 40 blocs (un ping en mi, un souffle qui s'etend, une decharge sourde), et a 6 s le dard qui se brise."""
+    p = piste(RECO_FIN + 0.8)
+    poser(p, fondu(piece(BLAKE["bois"], 0.0 + 0.6 * variante, 0.3 + 0.6 * variante), 0.25), 0.0, 0.5)
+    for k, t0 in enumerate(RECO_ONDES):
+        poser(p, fondu(accorde(piece(VALO["ping"], 0.0, 1.4), 386.0, 330.0), 1.3), t0, 0.55)
+        onde = glisse(filtre(piece(VALO["rafale"], 1.1, 2.2), "highpass", 400), 1.1, 0.8)
+        poser(p, fondu(montee(onde, 0.05), 1.0), t0, 0.3)
+        poser_crete(p, coupe(filtre(piece(WEISS["elec_impact"], 0.0, 0.5), "lowpass", 2500), 0.2), t0 + 0.01, 0.3)
+    poser_crete(p, fondu(piece(TAKUMI["verre_brise"]), 0.5), RECO_FIN, 0.4)
+    poser_crete(p, vitesse(eclair_sec(variante, 0.12), 1.2), RECO_FIN, 0.35)
+    return p
+
+
+DRONE = 10.0     # le Drone Rapace vole 10 s (200 ticks)
+
+
+def rotor(d):
+    """Le bourdon du drone : les pales (un souffle module a 38 Hz) et un moteur qui chante en la et mi."""
+    t = np.arange(n_(d)) / SR
+    souffle = filtre(filtre(_bruit.standard_normal(len(t)), "highpass", 1500), "lowpass", 6000)
+    souffle *= 0.55 + 0.45 * np.sin(2 * np.pi * 38 * t)
+    ton = 0.15 * np.sin(2 * np.pi * 880 * t + 0.4 * np.sin(2 * np.pi * 3.0 * t)) + 0.06 * np.sin(2 * np.pi * 1320 * t)
+    return 0.5 * souffle / (np.abs(souffle).max() + 1e-9) + ton
+
+
+def sova_drone(variante):
+    """Le Drone Rapace (actif, Nihilite) : Sova leve le bras et lache le drone (le moteur qui se deploie, l'electronique
+    qui s'eveille, un souffle qui monte), sur le sceau de la Nihilite. Son vol a son son, qui le suit."""
+    p = piste(1.6)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, fondu(piece(VALO["servo"]), 0.9), 0.15, 0.7)
+    poser(p, fondu(montee(filtre(piece(VALO["robot"], 0.0 + 0.4 * variante, 1.2 + 0.4 * variante), "highpass", 500), 0.05), 0.9), 0.05, 0.35)
+    poser(p, fondu(montee(glisse(filtre(piece(VALO["rafale"], 1.0, 1.8), "highpass", 600), 0.9, 1.3), 0.1), 0.7), 0.05, 0.3)
+    poser(p, fondu(montee(rotor(1.2), 0.4), 1.2), 0.3, 0.35)
+    return p
+
+
+def sova_drone_vol(variante):
+    """Le vol du drone (attache a lui, 10 s) : le bourdon des pales et du moteur, qui se tait a la fin."""
+    p = piste(DRONE)
+    poser(p, fondu(montee(rotor(DRONE), 0.5), DRONE), 0.0, 0.6)
+    p[-n_(0.8):] *= np.linspace(1, 0, n_(0.8)) ** 1.5
+    return p
+
+
+def sova_drone_tir(variante):
+    """Le drone tire une fleche de Faiblesse : une petite corde electrique et une decharge breve."""
+    p = piste(0.7)
+    poser_crete(p, coupe(vitesse(piece(TAKUMI["tir_arc"]), 1.4), 0.2), 0.02, 0.5)
+    poser_crete(p, vitesse(eclair_sec(variante, 0.1), 1.4), 0.02, 0.4)
+    return p
+
+
+def sova_drone_fin(variante):
+    """Le drone se detruit au bout de 10 s : un petit eclat, le metal, une decharge."""
+    p = piste(1.0)
+    poser_crete(p, fondu(piece(EPINE["souffle"]), 0.6), 0.02, 0.6)
+    poser_crete(p, fondu(piece(EPINE["metal_broye"], 0.0, 0.5), 0.4), 0.03, 0.4)
+    poser_crete(p, vitesse(eclair_sec(variante, 0.12), 1.1), 0.03, 0.4)
+    return p
+
+
+def sova_ult(variante):
+    """La Fureur du Chasseur (ultime, Nihilite) : Sova leve son arc et l'energie converge sur lui (une charge qui monte,
+    des eclairs qui arrivent de 0,15 a 0,75 s, un grand bourdon electrique), sur le sceau de la Nihilite."""
+    p = piste(3.0)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), 0.02, 0.45)
+    poser(p, fondu(montee(piece(VALO["elec_grand"], 0.05, 2.6), 0.05), 2.4), 0.0, 0.5)
+    poser(p, montee(piece(VALO["charge"], 0.0, 1.1), 0.2), 0.0, 0.4)
+    for k, t0 in enumerate((0.15, 0.35, 0.55, 0.75)):
+        poser_crete(p, vitesse(eclair_sec((k + variante) % 2, 0.12), 0.9 + 0.08 * k), t0, 0.3)
+    poser(p, fondu(montee(glisse(piece(VALO["arc_elec"], 1.6, 2.4), 0.8, 1.2), 0.2), 1.4), 0.2, 0.35)
+    return p
+
+
+def sova_ult_charge(variante):
+    """Un tir de la Fureur se prepare (0,4 s) : l'energie se rassemble en une boule devant l'arc, qui monte."""
+    p = piste(0.6)
+    poser_fin(p, montee(piece(VALO["charge"], 0.6, 1.1), 0.05), 0.4, 0.6)
+    poser_fin(p, montee(glisse(piece(VALO["arc_elec"], 1.6, 2.0), 0.8, 1.5), 0.05), 0.4, 0.35)
+    return p
+
+
+def sova_ult_tir(variante):
+    """Un rayon de la Fureur du Chasseur : la corde qui claque, le rayon qui traverse tout sur 60 blocs (une decharge
+    enorme, le rayon, le grave), et les eclairs qui serpentent autour de lui."""
+    p = piste(2.4)
+    poser_crete(p, coupe(piece(YUMI["corde"]), 0.2), 0.01, 0.5)
+    poser(p, fondu(montee(piece(VALO["elec_souffle"], 0.25, 1.8), 0.005), 1.5), 0.0, 0.8)
+    poser(p, fondu(piece(TAKUMI["rayon"], 0.0 + 2.8 * variante, 1.4 + 2.8 * variante), 1.2), 0.0, 0.55)
+    poser_crete(p, fondu(piece(EPINE["boom"], 0.0, 2.0), 1.6), 0.02, 0.55)
+    poser_crete(p, fondu(piece(EPINE["decharge"]), 1.0), 0.02, 0.5)
+    for k, t0 in enumerate((0.08, 0.16, 0.24)):
+        poser_crete(p, vitesse(eclair_sec((k + variante) % 2, 0.1), 1.1 + 0.1 * k), t0, 0.3)
+    return p
+
+
+def sova_ult_impact(variante):
+    """Un adversaire traverse par le rayon de la Fureur (joue la ou il est) : la decharge qui le frappe."""
+    p = piste(0.9)
+    poser_crete(p, fondu(piece(WEISS["elec_impact"]), 0.7), 0.02, 0.7)
+    poser_crete(p, vitesse(eclair_sec(variante, 0.15), 1.0), 0.02, 0.5)
+    poser_crete(p, fondu(piece(RUBY["chair"], 0.0, 0.5), 0.4), 0.03, 0.3)
+    return p
+
+
+def sova_ult_fin(variante):
+    """La Fureur du Chasseur prend fin : l'energie de l'arc qui retombe et s'eteint."""
+    p = piste(1.2)
+    poser(p, fondu(montee(glisse(piece(VALO["arc_elec"], 1.6, 2.4), 1.0, 0.55), 0.01), 0.8), 0.0, 0.5)
+    poser(p, fondu(accorde(piece(VALO["ping_bas"], 0.0, 0.6), 370.0, 220.0), 0.6), 0.02, 0.3)
+    return p
+
+
+# Les armes a feu (toutes les agents) --------------------------------------------
+
+ARMES = ("pistolet", "smg", "pompe", "fusil", "sniper", "mitrailleuse")   # les categories de Guns.java
+
+
+def arme_tir(categorie, variante):
+    """Un tir d'arme a feu, par categorie (les tirs libres du pack public, et la mecanique) : le pistolet, net et
+    claquant, sa culasse ; le SMG, leger et sec ; le fusil a pompe, lourd et large, le coup de pompe a 0,35 s ; le
+    fusil, le claquement de la balle ; le sniper, enorme, son echo et la culasse a 0,5 s ; la mitrailleuse, breve et
+    grave (elle tire en rafale)."""
+    tir = piece(RUBY["tir"][variante % 3])
+    if categorie == "pistolet":
+        p = piste(0.7)
+        poser_crete(p, vitesse(tir, 1.2), 0.01, 0.9)
+        poser_crete(p, fondu(piece(RUBY["punch"], 0.05, 0.3), 0.2), 0.012, 0.25)
+        poser_crete(p, coupe(vitesse(piece(EPEE["verrou"]), 1.3), 0.04), 0.06, 0.35)
+    elif categorie == "smg":
+        p = piste(0.45)
+        poser_crete(p, coupe(vitesse(tir, 1.4), 0.12), 0.01, 0.9)
+        poser_crete(p, coupe(piece(VALO["mecanisme"]), 0.04), 0.04, 0.25)
+    elif categorie == "pompe":
+        p = piste(1.3)
+        poser_crete(p, vitesse(tir, 0.8), 0.01, 0.9)
+        poser_crete(p, fondu(filtre(piece(RUBY["canon"]), "lowpass", 2500), 0.8), 0.012, 0.6)
+        poser_crete(p, fondu(piece(RUBY["punch"], 0.05, 0.4), 0.3), 0.012, 0.35)
+        poser_crete(p, fondu(piece(EPINE["sub"]), 0.6), 0.015, 0.5)
+        poser_crete(p, coupe(piece(VALO["loquet"]), 0.06), 0.35, 0.5)                       # la pompe
+        poser(p, fondu(piece(VALO["ressort"], 1.35, 1.65), 0.25), 0.37, 0.35)
+    elif categorie == "fusil":
+        p = piste(0.8)
+        poser_crete(p, tir, 0.01, 0.9)
+        poser_crete(p, fondu(filtre(piece(RUBY["canon"]), "lowpass", 2000), 0.5), 0.012, 0.35)
+        claque = piece(EPINE["claque"])
+        poser_crete(p, coupe(filtre(claque[n_(0.15):n_(0.27)], "highpass", 2500), 0.04), 0.008, 0.3)
+    elif categorie == "sniper":
+        p = piste(1.6)
+        poser_crete(p, vitesse(tir, 0.75), 0.01, 0.9)
+        poser_crete(p, fondu(filtre(piece(RUBY["canon"]), "lowpass", 2500), 1.2), 0.012, 0.7)
+        poser_crete(p, fondu(piece(EPINE["sub"]), 1.0), 0.015, 0.6)
+        claque = piece(EPINE["claque"])
+        poser_crete(p, coupe(filtre(claque[n_(0.15):n_(0.27)], "highpass", 2500), 0.04), 0.008, 0.35)
+        poser_crete(p, coupe(piece(VALO["loquet"]), 0.06), 0.5, 0.45)                       # la culasse
+        poser_crete(p, coupe(vitesse(piece(EPEE["verrou"]), 0.95), 0.06), 0.62, 0.4)
+    else:
+        p = piste(0.5)
+        poser_crete(p, coupe(vitesse(tir, 1.1), 0.2), 0.01, 0.9)
+        poser_crete(p, fondu(piece(EPINE["sub"]), 0.3), 0.015, 0.4)
+    return p
+
+
+def arme_recharge(variante):
+    """Le rechargement commence : le chargeur qui se libere et glisse hors de l'arme."""
+    p = piste(0.9)
+    poser_crete(p, coupe(vitesse(piece(VALO["loquet"]), (1.1, 1.0)[variante]), 0.05), 0.02, 0.6)
+    poser(p, fondu(piece(VALO["ressort"], 1.35 + 0.3 * variante, 1.75 + 0.3 * variante), 0.35), 0.08, 0.4)
+    poser_crete(p, coupe(piece(VALO["mecanisme"]), 0.05), 0.3, 0.35)
+    return p
+
+
+def arme_recharge_fin(variante):
+    """Le rechargement est fini : le chargeur qui claque en place, la culasse armee."""
+    p = piste(0.8)
+    poser_crete(p, coupe(piece(VALO["mecanisme"]), 0.05), 0.02, 0.5)
+    poser_crete(p, coupe(vitesse(piece(EPEE["verrou"]), (1.0, 1.1)[variante]), 0.06), 0.12, 0.6)
+    poser_crete(p, coupe(piece(EPEE["declic"]), 0.04), 0.16, 0.35)
+    return p
+
+
+def arme_tete(variante):
+    """Un tir a la tete (joue la ou est la victime) : un tintement metallique tres aigu en la, et le coup sec."""
+    p = piste(0.9)
+    poser(p, note_la((12, 19)[variante], d=0.6, coupure=1500), 0.0, 0.45)
+    poser_crete(p, coupe(filtre(piece(YANG["punch_lourd"]), "highpass", 800), 0.08), 0.01, 0.5)
+    poser_crete(p, fondu(piece(RUBY["chair"], 0.0, 0.4), 0.3), 0.015, 0.3)
+    return p
+
+
+def arme_achat(variante):
+    """Un achat a la boutique d'armes : une piece qui tinte, le compte de credits qui s'affiche, une note claire."""
+    p = piste(0.9)
+    poser_crete(p, fondu(piece(VALO["piece"]), 0.5), 0.02, 0.5)
+    poser_crete(p, fondu(piece(VALO["credits"]), 0.3), 0.04, 0.4)
+    poser(p, note_la((7, 12)[variante], d=0.5, coupure=900), 0.05, 0.2)
+    return p
+
+
+def valorant():
+    """Les sons de Valorant, refaits selon la bible et cales sur leurs animations : Jett (Destruction), Neon (Chasse),
+    Sage (Harmonie), Sova (Nihilite), et les armes a feu et la boutique de tous les agents."""
+    sons = {}
+    for v in range(2):
+        n = v + 1
+        for cle, recette, rang, voie in (
+                ("jett_vent", jett_vent, "actif", "destruction"), ("jett_courant", jett_courant, "actif", "destruction"),
+                ("jett_flottement", jett_flottement, "actif", "destruction"), ("jett_ult", jett_ult, "ultime", "destruction"),
+                ("jett_ult_lance", jett_lance, "actif", "destruction"), ("jett_lame_impact", jett_lame_impact, "passif", "destruction"),
+                ("jett_lame_sol", jett_lame_sol, "interface", "destruction"),
+                ("neon_vitesse", neon_vitesse, "actif", "chasse"), ("neon_vitesse_fin", neon_vitesse_fin, "passif", "chasse"),
+                ("neon_relais", neon_relais, "actif", "chasse"), ("neon_relais_rebond", neon_relais_rebond, "interface", "chasse"),
+                ("neon_relais_cercle", neon_cercle, "actif", "chasse"), ("neon_voie", neon_voie, "actif", "chasse"),
+                ("neon_voie_fin", neon_voie_fin, "passif", "chasse"), ("neon_ult", neon_ult, "ultime", "chasse"),
+                ("sage_soin", sage_soin, "actif", "harmonie"), ("sage_soin_recu", sage_soin_recu, "passif", "harmonie"),
+                ("sage_lenteur", sage_lenteur, "actif", "harmonie"), ("sage_lenteur_eclat", sage_lenteur_eclat, "actif", "harmonie"),
+                ("sage_barriere", sage_barriere, "actif", "harmonie"), ("sage_ult", sage_ult, "ultime", "harmonie"),
+                ("sage_ult_resurrection", sage_resurrection, "ultime", "harmonie"),
+                ("sova_arc_charge", sova_arc_charge, "interface", "nihilite"),
+                ("sova_electro", sova_tir, "actif", "nihilite"), ("sova_reco", lambda x: sova_tir(x, reco=True), "actif", "nihilite"),
+                ("sova_electro_impact", sova_electro_impact, "actif", "nihilite"),
+                ("sova_reco_impact", sova_reco_impact, "actif", "nihilite"),
+                ("sova_drone", sova_drone, "actif", "nihilite"), ("sova_drone_tir", sova_drone_tir, "interface", "nihilite"),
+                ("sova_drone_fin", sova_drone_fin, "passif", "nihilite"), ("sova_ult", sova_ult, "ultime", "nihilite"),
+                ("sova_ult_charge", sova_ult_charge, "actif", "nihilite"), ("sova_ult_tir", sova_ult_tir, "ultime", "nihilite"),
+                ("sova_ult_impact", sova_ult_impact, "passif", "nihilite"), ("sova_ult_fin", sova_ult_fin, "passif", "nihilite"),
+                ("valorant_recharge", arme_recharge, "interface", "chasse"),
+                ("valorant_recharge_fin", arme_recharge_fin, "interface", "chasse"),
+                ("valorant_tete", arme_tete, "passif", "chasse"), ("valorant_achat", arme_achat, "interface", "chasse"),
+                ("valorant_balle_impact", crescent_impact, "passif", "chasse"),
+                ("valorant_balle_sol", crescent_sol, "interface", "chasse")):
+            sons[f"{cle}_{n}"] = bible.ogive(recette(v), rang, voie)
+    sons["sova_drone_vol"] = bible.ogive(sova_drone_vol(0), "interface", "nihilite")
+    for cat in ARMES:
+        for v in range(3):
+            sons[f"valorant_tir_{cat}_{v + 1}"] = bible.ogive(arme_tir(cat, v), "actif" if cat in ("pompe", "sniper") else "passif", "chasse")
+    return sons
+
+
 EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN),
           "ultime": (lambda: signaux(), {}), "takumi": (lambda: takumi(), {}),
           "byleth": (lambda: byleth(), EXCEPTIONS_BYLETH), "ruby": (lambda: ruby(), {}),
           "weiss": (lambda: weiss(), {}), "blake": (lambda: blake(), {}), "yang": (lambda: yang(), {}),
-          "duos": (lambda: duos(), {})}
+          "duos": (lambda: duos(), {}), "valorant": (lambda: valorant(), {})}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""

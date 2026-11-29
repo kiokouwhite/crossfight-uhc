@@ -61,6 +61,9 @@ public final class Sage extends Character implements Listener {
     @Override
     public ItemStack createWeapon() { return Valorant.meleeWeapon(0); }
 
+    /** Les bruitages de Sage refaits selon la bible sont dans le pack : ils remplacent les sons de Minecraft. */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.sage_soin_recu"); }
+
     @Override
     public List<String> summary() {
         return List.of(
@@ -98,7 +101,7 @@ public final class Sage extends Character implements Listener {
                     ally.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, ally.getLocation().add(0, 1, 0), 6, 0.4, 0.5, 0.4);
                 }
             }.runTaskTimer(plugin(), 0L, 10L);
-            p.getWorld().playSound(ally.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.4f);
+            if (!reworked()) p.getWorld().playSound(ally.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.4f);
             Msg.actionBar(p, "<green>Orbe de Soin sur " + (ally instanceof Player ap ? ap.getName() : "l'allie"));
             healLook(p, ally);
             return true;
@@ -121,7 +124,7 @@ public final class Sage extends Character implements Listener {
             if (dir.lengthSquared() < 0.01) dir = new Vector(0, 0, 1);
             final Vector ahead = dir.normalize().multiply(5);
             ItemDisplay orb = orb(palm(p, pu), HEAL, 0.38f);
-            w.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.4f);
+            if (!reworked()) w.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.4f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -166,7 +169,8 @@ public final class Sage extends Character implements Listener {
                         if (t == 13) {
                             orb.remove();
                             w.spawnParticle(Particle.HAPPY_VILLAGER, chest, 14, 0.4, 0.6, 0.4);
-                            w.playSound(chest, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1f, 1.3f);
+                            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.on(ally, "ability.sage_soin_recu");
+                            else w.playSound(chest, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1f, 1.3f);
                         }
                         // La lueur qui tourne autour de lui, des pieds a la tete.
                         if (t % 2 == 0) {
@@ -221,10 +225,12 @@ public final class Sage extends Character implements Listener {
         static void release(Player p) {
             Vector dir = p.getEyeLocation().getDirection();
             Color trail = Color.fromRGB(100, 230, 220);
-            Arrow a = Fx.has("orbe") ? Bullets.shoot(p, dir, 1.8, 0.5, Fx.image("orbe", JADE), 0.5f, true, trail)
-                    : Bullets.shoot(p, dir, 1.8, 0.5, Material.CYAN_CONCRETE, trail);
+            boolean reworked = reworked();
+            Arrow a = Fx.has("orbe") ? Bullets.shoot(p, dir, 1.8, 0.5, Fx.image("orbe", JADE), 0.5f, true, false, trail, !reworked)
+                    : Bullets.shoot(p, dir, 1.8, 0.5, Material.CYAN_CONCRETE, trail, !reworked);
             a.getPersistentDataContainer().set(SLOW_ORB, PersistentDataType.BYTE, (byte) 1);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_SNOWBALL_THROW, 1f, 0.8f);
+            if (reworked) a.setHitSound(Sound.INTENTIONALLY_EMPTY);
+            else p.getWorld().playSound(p.getLocation(), Sound.ENTITY_SNOWBALL_THROW, 1f, 0.8f);
         }
     }
 
@@ -245,8 +251,12 @@ public final class Sage extends Character implements Listener {
         // Eclatement de l'orbe.
         w.spawnParticle(Particle.FLASH, center.clone().add(0, 0.5, 0), 1, 0, 0, 0, 0, Color.fromRGB(150, 255, 240));
         w.spawnParticle(Particle.DUST, center.clone().add(0, 0.5, 0), 60, 1.0, 0.5, 1.0, 0, ICE);
-        w.playSound(center, Sound.BLOCK_GLASS_BREAK, 1f, 1.4f);
-        w.playSound(center, Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 1f, 0.8f);
+        final boolean reworked = reworked();
+        if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(center, "ability.sage_lenteur_eclat");
+        else {
+            w.playSound(center, Sound.BLOCK_GLASS_BREAK, 1f, 1.4f);
+            w.playSound(center, Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 1f, 0.8f);
+        }
 
         TempBlocks floor = new TempBlocks();
         List<org.bukkit.entity.BlockDisplay> shards = new ArrayList<>();
@@ -279,7 +289,7 @@ public final class Sage extends Character implements Listener {
                             }));
                         }
                     }
-                    w.playSound(center, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.2f + tick * 0.1f);
+                    if (!reworked) w.playSound(center, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.2f + tick * 0.1f);
                 }
                 // Scintillement et effet de lenteur chaque seconde.
                 if (tick % 4 == 0) {
@@ -311,7 +321,8 @@ public final class Sage extends Character implements Listener {
             if (pu != null) pu.endAfter(RISE_AT + 10, 4);
             ItemDisplay orb = orb(palm(p, pu), JADE, 0.4f);
             Location foot = base.clone().add(fwd.clone().multiply(1)).add(0, 0.3, 0);
-            w.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.9f);
+            final boolean reworked = reworked();
+            if (!reworked) w.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.9f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -328,7 +339,7 @@ public final class Sage extends Character implements Listener {
                         if (t == RISE_AT) {
                             orb.remove();
                             w.spawnParticle(Particle.FLASH, foot, 1, 0, 0, 0, 0, Color.fromRGB(170, 255, 235));
-                            w.playSound(foot, Sound.BLOCK_GLASS_BREAK, 0.8f, 1.5f);
+                            if (!reworked) w.playSound(foot, Sound.BLOCK_GLASS_BREAK, 0.8f, 1.5f);
                         }
                         if ((t - RISE_AT) % 2 == 0 && layer < 4) {
                             for (int i = -4; i <= 3; i++) for (int d = 0; d < 3; d++) {
@@ -336,8 +347,10 @@ public final class Sage extends Character implements Listener {
                                 wall.place(at.getBlock(), Material.EMERALD_BLOCK);
                                 if (d != 1) w.spawnParticle(Particle.DUST, at.getBlock().getLocation().add(0.5, 1.05, 0.5), 1, 0.3, 0.05, 0.3, 0, ICE);
                             }
-                            w.playSound(base, Sound.BLOCK_AMETHYST_BLOCK_PLACE, 1f, 0.7f + layer * 0.15f);
-                            w.playSound(base, Sound.BLOCK_AMETHYST_CLUSTER_PLACE, 0.8f, 0.6f + layer * 0.1f);
+                            if (!reworked) {
+                                w.playSound(base, Sound.BLOCK_AMETHYST_BLOCK_PLACE, 1f, 0.7f + layer * 0.15f);
+                                w.playSound(base, Sound.BLOCK_AMETHYST_CLUSTER_PLACE, 0.8f, 0.6f + layer * 0.1f);
+                            }
                         }
                         if (layer >= 4) {
                             wall.restoreAfter(600L);
@@ -413,8 +426,12 @@ public final class Sage extends Character implements Listener {
                 d.setTransformation(shard(0.05f, k));
             }));
         }
-        w.playSound(at, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.6f);
-        w.playSound(at, Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 1.6f);
+        final boolean reworked = reworked();
+        if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(at, "ability.sage_ult_resurrection", 2f);
+        else {
+            w.playSound(at, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.6f);
+            w.playSound(at, Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 1.6f);
+        }
         new BukkitRunnable() {
             int t = 0;
             @Override public void run() {
@@ -433,7 +450,7 @@ public final class Sage extends Character implements Listener {
                     if (pu != null && Puppet.of(sage) == pu && t % 2 == 0) {
                         Fx.line(pu.armPoint(t % 4 == 0, 1.0), at.clone().add(0, 1.0, 0), 0.35, HEAL_DUST);
                     }
-                    if (t % 6 == 0) w.playSound(at, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 0.8f, 0.8f + t * 0.03f);
+                    if (t % 6 == 0 && !reworked) w.playSound(at, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 0.8f, 0.8f + t * 0.03f);
                 }
                 if (t == 27) {
                     // Le cocon eclate : il est revenu.
@@ -443,8 +460,10 @@ public final class Sage extends Character implements Listener {
                     }
                     w.spawnParticle(Particle.FLASH, at.clone().add(0, 1.0, 0), 1, 0, 0, 0, 0, Color.fromRGB(190, 255, 240));
                     w.spawnParticle(Particle.TOTEM_OF_UNDYING, at.clone().add(0, 1.0, 0), 40, 0.3, 0.6, 0.3, 0.35);
-                    w.playSound(at, Sound.BLOCK_GLASS_BREAK, 1f, 1.3f);
-                    w.playSound(at, Sound.ITEM_TOTEM_USE, 0.6f, 1.4f);
+                    if (!reworked) {
+                        w.playSound(at, Sound.BLOCK_GLASS_BREAK, 1f, 1.3f);
+                        w.playSound(at, Sound.ITEM_TOTEM_USE, 0.6f, 1.4f);
+                    }
                     cancel();
                 }
             }

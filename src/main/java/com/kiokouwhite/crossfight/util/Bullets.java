@@ -53,7 +53,12 @@ public final class Bullets implements Listener {
 
     /** @param upright l'objet est une image d'effet dessinee debout (pointe en haut), pas une image d'objet en diagonale */
     public static Arrow shoot(LivingEntity shooter, Vector dir, double speed, double damage, org.bukkit.inventory.ItemStack look, float size, boolean billboard, boolean upright, Color trail) {
-        Arrow arrow = Effects.shootInstantArrow(shooter, dir, speed, damage);
+        return shoot(shooter, dir, speed, damage, look, size, billboard, upright, trail, true);
+    }
+
+    /** @param shootSound faux : sans le tir de fleche de Minecraft (la capacite joue son propre bruitage) */
+    public static Arrow shoot(LivingEntity shooter, Vector dir, double speed, double damage, org.bukkit.inventory.ItemStack look, float size, boolean billboard, boolean upright, Color trail, boolean shootSound) {
+        Arrow arrow = Effects.shootInstantArrow(shooter, shooter.getEyeLocation().add(dir.clone().multiply(0.5)), dir, speed, damage, shootSound);
         arrow.setInvisible(true);
         Location at = arrow.getLocation();
         at.setYaw(0);

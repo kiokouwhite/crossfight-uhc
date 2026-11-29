@@ -75,6 +75,21 @@ public final class Guns implements Listener {
             new Gun("odin", "Odin", "Mitrailleuse", 3200, 0, 20, 2.0, 20, Mode.MACHINE, false, Material.IRON_SHOVEL, Color.RED)
     );
 
+    /** Les bruitages des armes refaits selon la bible sont dans le pack : ils remplacent les sons de Minecraft. */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.valorant_tete"); }
+
+    /** Le bruitage de tir d'une arme : celui de sa categorie (ability.valorant_tir_<categorie>). */
+    static String shotSound(Gun g) {
+        return "ability.valorant_tir_" + switch (g.category()) {
+            case "SMG" -> "smg";
+            case "Shotgun" -> "pompe";
+            case "Fusil" -> "fusil";
+            case "Sniper" -> "sniper";
+            case "Mitrailleuse" -> "mitrailleuse";
+            default -> "pistolet";
+        };
+    }
+
     public static Gun byId(String id) {
         for (Gun g : ALL) if (g.id().equals(id)) return g;
         return null;
@@ -182,13 +197,15 @@ public final class Guns implements Listener {
 
         void reload(Player p, Gun g, AbilityState st) {
             st.set("reloadUntil", System.currentTimeMillis() + g.reloadSeconds() * 1000L);
-            p.getWorld().playSound(p.getLocation(), Sound.ITEM_CROSSBOW_LOADING_START, 1f, 1.3f);
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1, 0), "ability.valorant_recharge");
+            else p.getWorld().playSound(p.getLocation(), Sound.ITEM_CROSSBOW_LOADING_START, 1f, 1.3f);
             Msg.actionBar(p, "<gold>" + g.name() + " <gray>: rechargement " + g.reloadSeconds() + " s");
             Bukkit.getScheduler().runTaskLater(plugin(), () -> {
                 if (!p.isOnline()) return;
                 st.set("mag", g.magazine());
                 st.set("reloadUntil", 0L);
-                p.getWorld().playSound(p.getLocation(), Sound.ITEM_CROSSBOW_LOADING_END, 1f, 1.3f);
+                if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1, 0), "ability.valorant_recharge_fin");
+                else p.getWorld().playSound(p.getLocation(), Sound.ITEM_CROSSBOW_LOADING_END, 1f, 1.3f);
             }, g.reloadSeconds() * 20L);
         }
 
@@ -197,10 +214,17 @@ public final class Guns implements Listener {
         }
 
         static Arrow fire(Player p, Gun g, Vector dir) {
-            Arrow a = Bullets.shoot(p, dir, 3.0, g.arrowDamage(), Material.YELLOW_CONCRETE, g.color());
+            boolean reworked = reworked();
+            Arrow a = Bullets.shoot(p, dir, 3.0, g.arrowDamage(), Material.YELLOW_CONCRETE, g.color(), !reworked);
             if (g.headshot()) a.getPersistentDataContainer().set(HEADSHOT_KEY, PersistentDataType.BYTE, (byte) 1);
-            com.kiokouwhite.crossfight.util.Sounds.sfx(p.getLocation(), "gun");
-            p.getWorld().playSound(p.getLocation(), g.power() >= 4 ? Sound.ENTITY_GENERIC_EXPLODE : Sound.ENTITY_FIREWORK_ROCKET_BLAST, 0.6f, g.power() >= 4 ? 1.8f : 1.5f);
+            if (reworked) {
+                // Les coups de feu portent loin (32 blocs) ; la balle a ses impacts, sur une creature et dans le decor.
+                com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1.4, 0), shotSound(g), 2f);
+                Bullets.hitSounds(a, "ability.valorant_balle_impact", "ability.valorant_balle_sol");
+            } else {
+                com.kiokouwhite.crossfight.util.Sounds.sfx(p.getLocation(), "gun");
+                p.getWorld().playSound(p.getLocation(), g.power() >= 4 ? Sound.ENTITY_GENERIC_EXPLODE : Sound.ENTITY_FIREWORK_ROCKET_BLAST, 0.6f, g.power() >= 4 ? 1.8f : 1.5f);
+            }
             return a;
         }
 
@@ -209,11 +233,14 @@ public final class Guns implements Listener {
             Vector base = p.getEyeLocation().getDirection();
             for (int i = 0; i < 5; i++) {
                 Vector dir = base.clone().add(new Vector(Math.random() * 0.5 - 0.25, Math.random() * 0.3 - 0.15, Math.random() * 0.5 - 0.25)).normalize();
-                Arrow a = Bullets.shoot(p, dir, 1.0, 3.0, Material.ORANGE_CONCRETE, g.color());
+                Arrow a = Bullets.shoot(p, dir, 1.0, 3.0, Material.ORANGE_CONCRETE, g.color(), !reworked());
                 a.setGravity(false);
+                // Deux des cinq balles ont leurs impacts : cinq a la fois s'empileraient.
+                if (reworked() && (i == 0 || i == 3)) Bullets.hitSounds(a, "ability.valorant_balle_impact", "ability.valorant_balle_sol");
                 Bukkit.getScheduler().runTaskLater(plugin(), () -> { if (a.isValid()) a.remove(); }, 6L);
             }
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.6f);
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1.4, 0), "ability.valorant_tir_pompe", 2f);
+            else p.getWorld().playSound(p.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.6f);
         }
 
         /** 3 balles a la suite, une toute les 3 ticks. */
@@ -263,7 +290,8 @@ public final class Guns implements Listener {
         if (!(e.getEntity() instanceof LivingEntity victim)) return;
         if (a.getLocation().getY() >= victim.getEyeLocation().getY() - 0.3) {
             e.setDamage(e.getDamage() * 2);
-            victim.getWorld().playSound(victim.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1.8f);
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(victim.getEyeLocation(), "ability.valorant_tete");
+            else victim.getWorld().playSound(victim.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1.8f);
             if (a.getShooter() instanceof Player shooter) Msg.actionBar(shooter, "<red><bold>Tir a la tete !");
         }
     }

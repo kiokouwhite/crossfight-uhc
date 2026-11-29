@@ -689,41 +689,6 @@
    "crossfight:sfx/big_explosion/3"
   ]
  },
- "ability.jett_courant": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.jett_flottement": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.jett_ult": {
-  "sounds": [
-   "crossfight:sfx/slash/1",
-   "crossfight:sfx/slash/2",
-   "crossfight:sfx/slash/3"
-  ]
- },
- "ability.jett_ult_lance": {
-  "sounds": [
-   "crossfight:sfx/slash/1",
-   "crossfight:sfx/slash/2",
-   "crossfight:sfx/slash/3"
-  ]
- },
- "ability.jett_vent": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
  "ability.john_absorption": {
   "sounds": [
    "crossfight:sfx/dark/1",
@@ -945,41 +910,6 @@
    "crossfight:sfx/whoosh/3"
   ]
  },
- "ability.neon_relais": {
-  "sounds": [
-   "crossfight:sfx/electric/1",
-   "crossfight:sfx/electric/2",
-   "crossfight:sfx/electric/3",
-   "crossfight:sfx/electric/4",
-   "crossfight:sfx/electric/5"
-  ]
- },
- "ability.neon_ult": {
-  "sounds": [
-   "crossfight:sfx/electric/1",
-   "crossfight:sfx/electric/2",
-   "crossfight:sfx/electric/3",
-   "crossfight:sfx/electric/4",
-   "crossfight:sfx/electric/5"
-  ]
- },
- "ability.neon_vitesse": {
-  "sounds": [
-   "crossfight:sfx/electric_dash/1",
-   "crossfight:sfx/electric_dash/2",
-   "crossfight:sfx/electric_dash/3",
-   "crossfight:sfx/electric_dash/4"
-  ]
- },
- "ability.neon_voie": {
-  "sounds": [
-   "crossfight:sfx/electric/1",
-   "crossfight:sfx/electric/2",
-   "crossfight:sfx/electric/3",
-   "crossfight:sfx/electric/4",
-   "crossfight:sfx/electric/5"
-  ]
- },
  "ability.netsu_ailes": {
   "sounds": [
    "crossfight:sfx/whoosh/1",
@@ -1097,34 +1027,6 @@
    "crossfight:sfx/electric/3",
    "crossfight:sfx/electric/4",
    "crossfight:sfx/electric/5"
-  ]
- },
- "ability.sage_barriere": {
-  "sounds": [
-   "crossfight:sfx/crystal/1",
-   "crossfight:sfx/crystal/2",
-   "crossfight:sfx/crystal/3",
-   "crossfight:sfx/crystal/4"
-  ]
- },
- "ability.sage_lenteur": {
-  "sounds": [
-   "crossfight:sfx/crystal/1",
-   "crossfight:sfx/crystal/2",
-   "crossfight:sfx/crystal/3",
-   "crossfight:sfx/crystal/4"
-  ]
- },
- "ability.sage_soin": {
-  "sounds": [
-   "crossfight:sfx/heal/1",
-   "crossfight:sfx/heal/2"
-  ]
- },
- "ability.sage_ult": {
-  "sounds": [
-   "crossfight:sfx/heal/1",
-   "crossfight:sfx/heal/2"
   ]
  },
  "ability.seraphina_arret": {
@@ -1536,20 +1438,6 @@
    "crossfight:sfx/whoosh/1",
    "crossfight:sfx/whoosh/2",
    "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.sova_drone": {
-  "sounds": [
-   "crossfight:sfx/weird/1",
-   "crossfight:sfx/weird/2",
-   "crossfight:sfx/weird/3"
-  ]
- },
- "ability.sova_ult": {
-  "sounds": [
-   "crossfight:sfx/laser/1",
-   "crossfight:sfx/laser/2",
-   "crossfight:sfx/laser/3"
   ]
  },
  "ability.taka_axe": {

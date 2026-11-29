@@ -60,6 +60,9 @@ public final class Neon extends Character implements Listener {
     @Override
     public ItemStack createWeapon() { return Valorant.meleeWeapon(0); }
 
+    /** Les bruitages de Neon refaits selon la bible sont dans le pack : ils remplacent les sons de Minecraft. */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.neon_relais_cercle"); }
+
     @Override
     public List<String> summary() {
         return List.of(
@@ -90,7 +93,7 @@ public final class Neon extends Character implements Listener {
         static void sprintLook(Player p, AbilityState st) {
             Puppet pu = Puppet.show(p, "neon", null, "neon_depart");
             if (pu != null) pu.endAfter(5, 3);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BEE_STING, 0.8f, 1.6f);
+            if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BEE_STING, 0.8f, 1.6f);
             new org.bukkit.scheduler.BukkitRunnable() {
                 int t = 0;
                 Location last = p.getLocation();
@@ -114,7 +117,9 @@ public final class Neon extends Character implements Listener {
                 }
             }.runTaskTimer(plugin(), 1L, 1L);
         }
-        @Override public void onDisable(Player p, CfPlayer cf, AbilityState st) { }
+        @Override public void onDisable(Player p, CfPlayer cf, AbilityState st) {
+            if (reworked() && p.isOnline()) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1, 0), "ability.neon_vitesse_fin");
+        }
 
         /** Vrai tant que dure la Surmultipliee (l'Ultime a active Vitesse Superieure). */
         static boolean overdrive(AbilityState st) { return System.currentTimeMillis() < (long) st.get("overdriveUntil", 0L); }
@@ -160,7 +165,7 @@ public final class Neon extends Character implements Listener {
         static void release(Player p) {
             Location eye = p.getEyeLocation();
             throwBolt(p, eye.clone().add(eye.getDirection()), eye.getDirection(), 2.0, 1);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BEE_STING, 1f, 1.8f);
+            if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BEE_STING, 1f, 1.8f);
             Puppet pu = Puppet.of(p);
             Location hand = pu != null && "neon_eclair".equals(pu.currentPose()) ? pu.hand() : eye.clone().add(eye.getDirection().multiply(0.8)).add(0, -0.3, 0);
             p.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, hand, 14, 0.12, 0.12, 0.12, 0.12);
@@ -176,6 +181,7 @@ public final class Neon extends Character implements Listener {
         a.setPickupStatus(org.bukkit.entity.AbstractArrow.PickupStatus.DISALLOWED);
         a.setInvisible(true);
         a.getPersistentDataContainer().set(RELAY_ARROW, PersistentDataType.INTEGER, bounces);
+        if (reworked()) a.setHitSound(Sound.INTENTIONALLY_EMPTY);
         new org.bukkit.scheduler.BukkitRunnable() {
             int t = 0;
             @Override public void run() {
@@ -203,7 +209,8 @@ public final class Neon extends Character implements Listener {
             Vector reflected = velocity.clone().subtract(normal.clone().multiply(2 * velocity.dot(normal)));
             if (reflected.lengthSquared() > 0.01) {
                 Location from = impact.clone().add(normal.clone().multiply(0.3));
-                w.playSound(impact, Sound.ENTITY_BEE_STING, 1f, 2f);
+                if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(impact, "ability.neon_relais_rebond");
+                else w.playSound(impact, Sound.ENTITY_BEE_STING, 1f, 2f);
                 throwBolt(p, from, reflected.normalize(), Math.max(0.8, velocity.length() * 0.6), bounces - 1);
             }
         }
@@ -211,7 +218,10 @@ public final class Neon extends Character implements Listener {
         Location ground = impact.clone();
         while (ground.getY() > w.getMinHeight() && ground.clone().subtract(0, 0.5, 0).getBlock().isPassable() && impact.getY() - ground.getY() < 3) ground.subtract(0, 0.5, 0);
         final Location c = ground;
-        w.playSound(c, Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 2f);
+        final boolean reworked = reworked();
+        // Le cercle et son explosion d'un seul son, entendu loin (l'explosion fait 15 blocs de large).
+        if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(c, "ability.neon_relais_cercle", 2f);
+        else w.playSound(c, Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 2f);
         new org.bukkit.scheduler.BukkitRunnable() {
             int t = 0;
             boolean exploded = false;
@@ -223,7 +233,7 @@ public final class Neon extends Character implements Listener {
                     double inner = 1.0 + (RELAY_RADIUS - 1.0) * t / RELAY_DELAY_TICKS;
                     ring(w, c, inner, 0.3, CYAN, 0.12);
                     w.spawnParticle(Particle.ELECTRIC_SPARK, c.clone().add(0, 0.3, 0), 10 + t, RELAY_RADIUS * 0.5, 0.3, RELAY_RADIUS * 0.5, 0.06);
-                    if (t % 5 == 0) w.playSound(c, Sound.BLOCK_BEACON_AMBIENT, 0.8f, 1.4f + t / 20f);
+                    if (t % 5 == 0 && !reworked) w.playSound(c, Sound.BLOCK_BEACON_AMBIENT, 0.8f, 1.4f + t / 20f);
                     return;
                 }
                 if (!exploded) {
@@ -240,9 +250,11 @@ public final class Neon extends Character implements Listener {
                         double ang = Math.random() * Math.PI * 2, rr = RELAY_RADIUS * Math.sqrt(Math.random());
                         for (double y = 0; y < 5; y += 0.3) w.spawnParticle(Particle.DUST, c.clone().add(Math.cos(ang) * rr, y, Math.sin(ang) * rr), 1, 0.05, 0.05, 0.05, 0, CYAN);
                     }
-                    w.playSound(c, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1f, 1.4f);
-                    w.playSound(c, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1f, 1.2f);
-                    w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.5f);
+                    if (!reworked) {
+                        w.playSound(c, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1f, 1.4f);
+                        w.playSound(c, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1f, 1.2f);
+                        w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.5f);
+                    }
                     for (LivingEntity enemy : Effects.enemiesWithin(p, c, RELAY_RADIUS)) {
                         Effects.root(enemy, 60);
                         // La carte a droite de son ecran : ce qui vient de le toucher, et les secondes d'immobilisation.
@@ -294,8 +306,11 @@ public final class Neon extends Character implements Listener {
             TempBlocks walls = new TempBlocks().unbreakable();
             Location base = p.getLocation();
             World w = p.getWorld();
-            w.playSound(base, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.6f, 2f);
-            w.playSound(base, Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.8f);
+            final boolean reworked = reworked();
+            if (!reworked) {
+                w.playSound(base, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.6f, 2f);
+                w.playSound(base, Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.8f);
+            }
             // Comme dans Valorant : les deux bras tendus devant elle, l'energie part de ses mains vers le pied des deux murs.
             final Puppet cast = Puppet.show(p, "neon", null, "debout");
             if (cast != null) { cast.pose("neon_voie", 3); cast.endAfter(14, 4); }
@@ -303,7 +318,13 @@ public final class Neon extends Character implements Listener {
                 int tick = 0;
                 @Override public void run() {
                     tick++;
-                    if (tick > DURATION_TICKS || !p.isOnline()) { walls.restore(); w.playSound(base, Sound.BLOCK_BEACON_DEACTIVATE, 1f, 1.6f); cancel(); return; }
+                    if (tick > DURATION_TICKS || !p.isOnline()) {
+                        walls.restore();
+                        if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(base, "ability.neon_voie_fin");
+                        else w.playSound(base, Sound.BLOCK_BEACON_DEACTIVATE, 1f, 1.6f);
+                        cancel();
+                        return;
+                    }
                     if (tick >= 3 && tick <= 9) {
                         boolean posed = cast != null && Puppet.of(p) == cast;
                         for (int sgn : new int[]{-2, 2}) {
@@ -323,7 +344,7 @@ public final class Neon extends Character implements Listener {
                             w.spawnParticle(Particle.ELECTRIC_SPARK, col.clone().add(0.5, 1, 0.5), 6, 0.3, 2.5, 0.3, 0.1);
                         }
                     }
-                    if (to > from) w.playSound(base.clone().add(fwd.clone().multiply(to)), Sound.BLOCK_BEACON_POWER_SELECT, 0.8f, 1.9f);
+                    if (to > from && !reworked) w.playSound(base.clone().add(fwd.clone().multiply(to)), Sound.BLOCK_BEACON_POWER_SELECT, 0.8f, 1.9f);
                     // Arcs electriques le long des parois pendant toute la duree.
                     for (int n = 0; n < 12; n++) {
                         int sgn = Math.random() < 0.5 ? -2 : 2;
@@ -335,7 +356,7 @@ public final class Neon extends Character implements Listener {
                         w.spawnParticle(Particle.ELECTRIC_SPARK, a, 2, 0.2, 0.3, 0.2, 0.08);
                         w.spawnParticle(Particle.DUST, a, 1, 0.3, 0.6, 0.3, 0, GLOW);
                     }
-                    if (tick % 10 == 0) w.playSound(base.clone().add(fwd.clone().multiply(Math.random() * Math.min(LENGTH, to))), Sound.BLOCK_BEACON_AMBIENT, 0.7f, 1.9f);
+                    if (tick % 10 == 0 && !reworked) w.playSound(base.clone().add(fwd.clone().multiply(Math.random() * Math.min(LENGTH, to))), Sound.BLOCK_BEACON_AMBIENT, 0.7f, 1.9f);
                 }
             }.runTaskTimer(plugin(), 0L, 1L);
             Msg.actionBar(p, "<aqua>Voie Rapide deployee pendant 5 s");
@@ -374,7 +395,7 @@ public final class Neon extends Character implements Listener {
                 var left = inv.addItem(sword);
                 if (!left.isEmpty()) inv.setItem(0, sword);
             }
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.8f, 1.5f);
+            if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.8f, 1.5f);
             overdriveLook(p);
             Bukkit.getScheduler().runTaskLater(plugin(), () -> removeSword(p), seconds * 20L + 5);
             Msg.send(p, "<aqua>Surmultipliee : " + seconds + " s de puissance.");
@@ -405,7 +426,7 @@ public final class Neon extends Character implements Listener {
                         ring(w, feet, 0.6 + t * 0.45, 0.12, YELLOW, 0.18);
                         ring(w, feet, 0.3 + t * 0.3, 0.2, CYAN, 0.28);
                     }
-                    if (t % 4 == 1) w.playSound(feet, Sound.ENTITY_BEE_STING, 0.8f, 0.8f + t * 0.08f);
+                    if (t % 4 == 1 && !reworked()) w.playSound(feet, Sound.ENTITY_BEE_STING, 0.8f, 0.8f + t * 0.08f);
                 }
             }.runTaskTimer(plugin(), 1L, 1L);
         }

@@ -215,7 +215,8 @@ public final class Valorant {
             for (int i = 1; i < 8; i++) if (inv.getItem(i) == null) { slot = i; break; }
             if (slot >= 0) inv.setItem(slot, gun); else inv.addItem(gun);
             Msg.send(p, "<gold>Achat : <white>" + g.name() + " <gray>(" + g.price() + " cr, reste " + (CrossfightPlugin.get().game().isTest() ? "infini" : String.valueOf(economy().credits(p))) + ")");
-            p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 0.8f);
+            if (com.kiokouwhite.crossfight.util.Sounds.has("ability.valorant_achat")) p.playSound(p.getLocation(), com.kiokouwhite.crossfight.util.Sounds.NS + ":ability.valorant_achat", org.bukkit.SoundCategory.PLAYERS, 1f, 1f);
+            else p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 0.8f);
         }
     }
 
