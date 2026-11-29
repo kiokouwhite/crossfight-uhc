@@ -191,7 +191,7 @@ public final class Eren extends Character implements Listener {
             owned.add(id); n++;
             Msg.send(p, "<gold>Pouvoir obtenu : <white>" + TITAN_NAMES[index(id)]);
         }
-        if (n > 0) p.playSound(p.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.5f, 1.6f);
+        if (n > 0) SNK.hear(p, "ability.eren_titan_vole", Sound.ENTITY_WITHER_SPAWN, 0.5f, 1.6f);
         if (isTitan(p)) { TitanAssaillant.giveTitanItems(p); if (owned.contains("cuirasse")) TitanAssaillant.applyCuirasse(p, titansState(p)); }
         TitansPrimordiaux.refreshItem(p);
         return n;
@@ -221,8 +221,12 @@ public final class Eren extends Character implements Listener {
         gearSt.setEnabled(true);
         Effects.softFallUntil(p, 5000);
         World w = p.getWorld();
-        w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 1.2f);
-        w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.7f);
+        final boolean reworked = SNK.reworked();
+        if (reworked) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.eren_haine");
+        else {
+            w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 1.2f);
+            w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.7f);
+        }
         Puppet fly = SNK.flight(p);
         new BukkitRunnable() {
             int t = 0;
@@ -235,7 +239,8 @@ public final class Eren extends Character implements Listener {
                         Effects.damage(target, 4.0, p);
                         w.spawnParticle(Particle.EXPLOSION, target.getLocation().add(0, 1, 0), 1);
                         w.spawnParticle(Particle.CRIT, target.getLocation().add(0, 1, 0), 25, 0.4, 0.5, 0.4, 0.3);
-                        w.playSound(target.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.6f);
+                        if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(target.getLocation().add(0, 1, 0), "ability.eren_haine_impact");
+                        else w.playSound(target.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.6f);
                         p.setVelocity(p.getVelocity().multiply(0.2));
                         stop();
                         return;
@@ -269,7 +274,7 @@ public final class Eren extends Character implements Listener {
             chargePose(p, to, ticks);
             SNK.rush(p, to, ticks, Particle.CLOUD);
             p.getWorld().spawnParticle(Particle.DUST, p.getLocation().add(0, 0.9, 0), 14, 0.3, 0.25, 0.3, 0, SNK.GAS);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 1.3f);
+            if (!SNK.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 1.3f);
             return true;
         }
 
@@ -365,7 +370,7 @@ public final class Eren extends Character implements Listener {
             String id = left.get((int) (Math.random() * left.size()));
             owned.add(id);
             Msg.send(killer, "<gold>Tu as devore " + victim.getName() + " et vole le pouvoir du <white>" + TITAN_NAMES[index(id)] + "</white> !");
-            killer.playSound(killer.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.5f, 1.6f);
+            SNK.hear(killer, "ability.eren_titan_vole", Sound.ENTITY_WITHER_SPAWN, 0.5f, 1.6f);
             if (isTitan(killer)) { TitanAssaillant.giveTitanItems(killer); if (id.equals("cuirasse")) TitanAssaillant.applyCuirasse(killer, st); }
             refreshItem(killer);
         }
@@ -380,7 +385,7 @@ public final class Eren extends Character implements Listener {
             Puppet pu = titanPuppet(p);
             if (pu == null) { steam(p); return true; }
             pu.pose("eren_titan_poings_leves", 4);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 0.6f, 0.7f);
+            if (!SNK.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 0.6f, 0.7f);
             Bukkit.getScheduler().runTaskLater(SNK.plugin(), () -> { if (Puppet.of(p) == pu) pu.pose("eren_titan_frappe_sol", 2); }, 5L);
             Bukkit.getScheduler().runTaskLater(SNK.plugin(), () -> { if (p.isOnline() && !p.isDead()) steam(p); }, 7L);
             pu.endAfter(20, 4);
@@ -393,8 +398,11 @@ public final class Eren extends Character implements Listener {
             Location c = p.getLocation();
             w.spawnParticle(Particle.BLOCK, c.clone().add(0, 0.2, 0), 60, 1.2, 0.2, 1.2, c.clone().add(0, -1, 0).getBlock().getBlockData());
             w.spawnParticle(Particle.EXPLOSION, c.clone().add(0, 0.5, 0), 2, 0.6, 0.1, 0.6, 0);
-            w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 0.8f);
-            w.playSound(c, Sound.BLOCK_FIRE_EXTINGUISH, 1f, 0.6f);
+            final boolean reworked = SNK.reworked();
+            if (!reworked) {
+                w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 0.8f);
+                w.playSound(c, Sound.BLOCK_FIRE_EXTINGUISH, 1f, 0.6f);
+            }
             for (LivingEntity enemy : Effects.enemiesWithin(p, 5)) { Effects.damage(enemy, 2.0, p); enemy.setFireTicks(100); }
             new BukkitRunnable() {
                 int t = 0;
@@ -414,7 +422,7 @@ public final class Eren extends Character implements Listener {
                         w.spawnParticle(Particle.CLOUD, c.clone().add(0, 0.6, 0), 22, 2.6, 0.4, 2.6, 0.03);
                         w.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, c.clone().add(0, 0.4, 0), 6, 2.6, 0.2, 2.6, 0.03);
                     }
-                    if (t % 10 == 0) w.playSound(c, Sound.BLOCK_FIRE_EXTINGUISH, 0.5f, 0.7f);
+                    if (t % 10 == 0 && !reworked) w.playSound(c, Sound.BLOCK_FIRE_EXTINGUISH, 0.5f, 0.7f);
                 }
             }.runTaskTimer(SNK.plugin(), 0L, 1L);
         }
@@ -460,7 +468,8 @@ static boolean feminin(Player p) {
                             w.spawnParticle(Particle.BLOCK, d.getLocation().add(0, 0.5 * size, 0), 14, 0.3 * size, 0.3 * size, 0.3 * size, Material.LIGHT_BLUE_STAINED_GLASS.createBlockData());
                             d.remove();
                         }
-                        if (!shards.isEmpty()) w.playSound(p.getLocation(), Sound.BLOCK_GLASS_BREAK, 1f, 0.8f);
+                        if (!shards.isEmpty() && SNK.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1, 0), "ability.eren_t_feminin_fin");
+                        else if (!shards.isEmpty()) w.playSound(p.getLocation(), Sound.BLOCK_GLASS_BREAK, 1f, 0.8f);
                         cancel();
                         return;
                     }
@@ -486,8 +495,10 @@ static boolean feminin(Player p) {
                                 d.setTransformation(new Transformation(new Vector3f(-wd / 2, 0, -wd / 2), new Quaternionf(), new Vector3f(wd, ht, wd), new Quaternionf()));
                             }, 2L);
                         }
-                        w.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.6f + stage * 0.15f);
-                        w.playSound(p.getLocation(), Sound.BLOCK_GLASS_PLACE, 0.8f, 0.7f + stage * 0.1f);
+                        if (!SNK.reworked()) {
+                            w.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.6f + stage * 0.15f);
+                            w.playSound(p.getLocation(), Sound.BLOCK_GLASS_PLACE, 0.8f, 0.7f + stage * 0.1f);
+                        }
                     }
                     for (int k = 0; k < shards.size(); k++) if (shards.get(k).isValid()) shards.get(k).teleport(at(p, shapes.get(k), size));
                     if (t % 5 == 0) w.spawnParticle(Particle.DUST, p.getLocation().add(0, 0.9 * size, 0), 6, 0.3 * size, 0.5 * size, 0.3 * size, 0, dust);
@@ -507,7 +518,7 @@ static boolean feminin(Player p) {
 
         /** Il leve un enorme rocher au-dessus de sa tete, puis le jette devant lui. */
         static boolean bestial(Player p) {
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 0.6f, 1.4f);
+            if (!SNK.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 0.6f, 1.4f);
             Puppet pu = titanPuppet(p);
             if (pu == null) { throwRock(p); return true; }
             pu.pose("eren_titan_poings_leves", 4);
@@ -515,7 +526,7 @@ static boolean feminin(Player p) {
             // Le rocher grossit entre ses mains, au-dessus de sa tete.
             List<BlockDisplay> held = rock(p.getLocation().add(0, 2.05 * size + ROCK_SIZE / 2, 0), 0.2f);
             for (BlockDisplay d : held) grow(d, 6);
-            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_STONE_BREAK, 1f, 0.5f);
+            if (!SNK.reworked()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_STONE_BREAK, 1f, 0.5f);
             Bukkit.getScheduler().runTaskLater(SNK.plugin(), () -> {
                 for (BlockDisplay d : held) d.remove();
                 if (!p.isOnline() || p.isDead()) return;
@@ -575,12 +586,14 @@ static boolean feminin(Player p) {
         /** Le rocher part : une fleche invisible le porte ; a l'impact, 2 coeurs et une ejection de 10 blocs. */
         static void throwRock(Player p) {
             Vector dir = p.getEyeLocation().getDirection();
-            Arrow a = Effects.shootInstantArrow(p, dir, 1.7, 0.0);
+            boolean reworked = SNK.reworked();
+            Arrow a = Effects.shootInstantArrow(p, p.getEyeLocation().add(dir.clone().multiply(0.5)), dir, 1.7, 0.0, !reworked);
             a.setInvisible(true);
+            if (reworked) a.setHitSound(Sound.INTENTIONALLY_EMPTY);
             a.getPersistentDataContainer().set(ROCK, PersistentDataType.BYTE, (byte) 1);
             List<BlockDisplay> parts = rock(a.getLocation(), 1f);
             for (BlockDisplay d : parts) a.addPassenger(d);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WIND_CHARGE_THROW, 1f, 0.6f);
+            if (!reworked) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WIND_CHARGE_THROW, 1f, 0.6f);
             Bukkit.getScheduler().runTaskLater(SNK.plugin(), () -> { for (BlockDisplay d : parts) d.remove(); if (a.isValid()) a.remove(); }, 80L);
         }
 
@@ -615,7 +628,7 @@ static boolean feminin(Player p) {
                 w.spawnParticle(Particle.SWEEP_ATTACK, c.clone().add(side.clone().multiply(k * 0.5)).add(0, k * 0.3, 0), 1);
             }
             w.spawnParticle(Particle.CRIT, c, 25, 0.6, 0.6, 0.6, 0.3);
-            w.playSound(c, Sound.ENTITY_RAVAGER_ATTACK, 1f, 1.3f);
+            if (!SNK.reworked()) w.playSound(c, Sound.ENTITY_RAVAGER_ATTACK, 1f, 1.3f);
             int n = 0;
             for (LivingEntity enemy : Effects.enemiesWithin(p, c, 1.6)) { Effects.damage(enemy, 8.0, p); n++; }
             if (n == 0) Msg.actionBar(p, "<gray>Titan Machoire : dans le vide.");
@@ -628,7 +641,7 @@ static boolean feminin(Player p) {
             Location to = p.getLocation().add(dir.normalize().multiply(10));
             SNK.rush(p, to, 4, Particle.CLOUD);
             Bukkit.getScheduler().runTaskLater(SNK.plugin(), () -> Effects.give(p, PotionEffectType.SPEED, 1, 100), 5L);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_HORSE_GALLOP, 1f, 0.8f);
+            if (!SNK.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_HORSE_GALLOP, 1f, 0.8f);
             Puppet pu = titanPuppet(p);
             if (pu == null) return true;
             pu.pose("eren_titan_galop_a", 2);
@@ -640,7 +653,7 @@ static boolean feminin(Player p) {
                     // Deux temps qui alternent tous les trois ticks : un galop tres rapide.
                     if (t % 3 == 0) pu.pose((t / 3) % 2 == 0 ? "eren_titan_galop_a" : "eren_titan_galop_b", 3);
                     if (t % 6 == 0) {
-                        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_HORSE_GALLOP, 0.8f, 1.3f);
+                        if (!SNK.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_HORSE_GALLOP, 0.8f, 1.3f);
                         p.getWorld().spawnParticle(Particle.CLOUD, p.getLocation().add(0, 0.2, 0), 4, 0.4, 0.1, 0.4, 0.02);
                     }
                 }
@@ -688,8 +701,10 @@ static boolean feminin(Player p) {
                 d.setPersistent(false);
             });
             pu.pose("eren_titan_saisit", 3);
-            w.playSound(ground, Sound.BLOCK_STONE_BREAK, 1f, 0.5f);
-            w.playSound(ground, Sound.ENTITY_ZOMBIE_BREAK_WOODEN_DOOR, 0.5f, 1.4f);
+            if (!SNK.reworked()) {
+                w.playSound(ground, Sound.BLOCK_STONE_BREAK, 1f, 0.5f);
+                w.playSound(ground, Sound.ENTITY_ZOMBIE_BREAK_WOODEN_DOOR, 0.5f, 1.4f);
+            }
             w.spawnParticle(Particle.BLOCK, ground.clone().add(0, 0.2, 0), 50, 0.5, 0.2, 0.5, ground.clone().add(0, -1, 0).getBlock().getBlockData());
             Bukkit.getScheduler().runTaskLater(SNK.plugin(), () -> { if (rising.isValid()) rising.teleport(high); }, 1L);
             Bukkit.getScheduler().runTaskLater(SNK.plugin(), () -> {
@@ -706,7 +721,7 @@ static boolean feminin(Player p) {
         static void forge(Player p, ItemStack it, String name) {
             var left = p.getInventory().addItem(it);
             for (ItemStack rest : left.values()) p.getWorld().dropItem(p.getLocation(), rest);
-            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_ANVIL_USE, 1f, 1.2f);
+            if (!SNK.reworked()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_ANVIL_USE, 1f, 1.2f);
             p.getWorld().spawnParticle(Particle.CRIT, p.getLocation().add(0, 1, 0), 30, 0.5, 0.5, 0.5, 0.2);
             Msg.actionBar(p, "<gold>Marteau d'Armes : " + name + " forgee !");
         }
@@ -777,7 +792,8 @@ static boolean feminin(Player p) {
         if (uses <= 0) {
             p.getInventory().remove(it);
             p.getInventory().setItemInMainHand(null);
-            p.getWorld().playSound(p.getLocation(), Sound.ITEM_SHIELD_BREAK, 1f, 0.8f);
+            if (SNK.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1, 0), "ability.eren_marteau_brise");
+            else p.getWorld().playSound(p.getLocation(), Sound.ITEM_SHIELD_BREAK, 1f, 0.8f);
             p.getWorld().spawnParticle(Particle.ITEM, p.getLocation().add(0, 1, 0), 15, 0.3, 0.3, 0.3, 0.1, it.clone());
             Msg.actionBar(p, "<red>L'arme du Marteau d'Armes se brise.");
             return;
@@ -797,10 +813,19 @@ static boolean feminin(Player p) {
         /** La regeneration du Titan garde son rugissement, sans redire la replique de la transformation. */
         @Override public String useSoundKey() { return "eren_ult_regen"; }
 
+        /** Le bruitage de la regeneration seulement si elle a lieu (pas pendant son temps de recharge). */
+        @Override public String useSoundKey(Player p, AbilityState st) {
+            if (!SNK.reworked()) return null;
+            boolean done = st.get("regenFired", false);
+            st.set("regenFired", false);
+            return done ? null : "";
+        }
+
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             if (!st.get("titan", false)) return false;
             if (!cdReady(st, "regenAt")) { Msg.actionBar(p, "<red>Regeneration : encore " + cdLeft(st, "regenAt") + "s"); return true; }
             startCd(p, st, "regenAt", 50);
+            st.set("regenFired", true);
             Effects.root(p, 60);
             Msg.actionBar(p, "<green>Le Titan se regenere...");
             new BukkitRunnable() {
@@ -813,7 +838,7 @@ static boolean feminin(Player p) {
                     p.getWorld().spawnParticle(Particle.HEART, p.getLocation().add(0, 2.5, 0), 2, 0.5, 0.3, 0.5);
                 }
             }.runTaskTimer(SNK.plugin(), 10L, 10L);
-            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 1f, 0.5f);
+            if (!SNK.reworked()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 1f, 0.5f);
             return true;
         }
 
@@ -827,7 +852,7 @@ static boolean feminin(Player p) {
         static void transform(Player p, CfPlayer cf, AbilityState st) {
             becomeTitan(p, cf, st);
             lightning(p);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 1f, 0.6f);
+            if (!SNK.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 1f, 0.6f);
             Msg.send(p, TITAN_MESSAGE);
         }
 
@@ -838,7 +863,7 @@ static boolean feminin(Player p) {
             World w = p.getWorld();
             Location at = p.getLocation();
             w.strikeLightningEffect(at);
-            w.playSound(at, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1f, 0.8f);
+            if (!SNK.reworked()) w.playSound(at, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1f, 0.8f);
             w.spawnParticle(Particle.CLOUD, at.clone().add(0, 1.5, 0), 120, 1.5, 1.5, 1.5, 0.1);
             w.spawnParticle(Particle.FLASH, at.clone().add(0, 1.5, 0), 1, 0, 0, 0, 0, Color.fromRGB(255, 240, 200));
         }
@@ -868,6 +893,7 @@ static boolean feminin(Player p) {
             Effects.invincible(p, DONE * 50L + 300);
             bite.pose("eren_morsure", 5);
             World w = p.getWorld();
+            final boolean reworked = SNK.reworked();
             new BukkitRunnable() {
                 int t = 0;
                 Puppet titan;
@@ -880,8 +906,10 @@ static boolean feminin(Player p) {
                         Location hand = Puppet.of(p) == bite ? bite.hand() : at.clone().add(0, 1.5, 0);
                         w.spawnParticle(Particle.BLOCK, hand, 14, 0.08, 0.08, 0.08, 0.05, Material.REDSTONE_BLOCK.createBlockData());
                         w.spawnParticle(Particle.DUST, hand, 8, 0.1, 0.1, 0.1, 0, new Particle.DustOptions(Color.fromRGB(150, 10, 10), 1.0f));
-                        w.playSound(at, Sound.ENTITY_GENERIC_EAT, 1f, 0.6f);
-                        w.playSound(at, Sound.ENTITY_PLAYER_HURT, 0.8f, 0.8f);
+                        if (!reworked) {
+                            w.playSound(at, Sound.ENTITY_GENERIC_EAT, 1f, 0.6f);
+                            w.playSound(at, Sound.ENTITY_PLAYER_HURT, 0.8f, 0.8f);
+                        }
                     }
                     if (t > BITE && t < BOLT) {
                         // L'etincelle doree qui annonce l'eclair, autour de sa main.
@@ -900,7 +928,7 @@ static boolean feminin(Player p) {
                         w.spawnParticle(Particle.ELECTRIC_SPARK, at.clone().add(0, 1.8, 0), 90, 1.6, 2.0, 1.6, 0.4);
                         w.spawnParticle(Particle.EXPLOSION, at.clone().add(0, 1.5, 0), 3, 0.8, 0.8, 0.8, 0);
                         w.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, at.clone().add(0, 1.0, 0), 18, 1.6, 1.0, 1.6, 0.04);
-                        w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.6f);
+                        if (!reworked) w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.6f);
                         // Le Titan qui se forme : deux fois la taille d'Eren, aucune partie visible pour l'instant.
                         titan = Puppet.show(p, "eren_squelette", null, "eren_titan_naissance", 2f);
                         if (titan != null) { titan.look(null, null); titan.endAfter(DONE - BOLT, 5); }
@@ -908,7 +936,7 @@ static boolean feminin(Player p) {
                     if (t > BOLT && t < DONE && t % 2 == 0) {
                         // La vapeur qui l'entoure pendant qu'il se forme.
                         w.spawnParticle(Particle.CLOUD, at.clone().add(0, 2.0, 0), 5, 1.3, 1.9, 1.3, 0.02);
-                        if (t % 6 == 0) w.playSound(at, Sound.BLOCK_FIRE_EXTINGUISH, 0.5f, 0.6f);
+                        if (t % 6 == 0 && !reworked) w.playSound(at, Sound.BLOCK_FIRE_EXTINGUISH, 0.5f, 0.6f);
                     }
                     boolean shown = titan != null && Puppet.of(p) == titan;
                     for (int i = 0; i < GROWTH.length; i++) {
@@ -920,8 +948,10 @@ static boolean feminin(Player p) {
                                 w.spawnParticle(Particle.DUST, c, 12, 0.35, 0.5, 0.35, 0, BONE_DUST);
                                 w.spawnParticle(Particle.CLOUD, c, 6, 0.3, 0.4, 0.3, 0.03);
                             }
-                            w.playSound(at, Sound.BLOCK_BONE_BLOCK_PLACE, 1f, 0.55f + i * 0.08f);
-                            w.playSound(at, Sound.ENTITY_SKELETON_HURT, 0.6f, 0.5f);
+                            if (!reworked) {
+                                w.playSound(at, Sound.BLOCK_BONE_BLOCK_PLACE, 1f, 0.55f + i * 0.08f);
+                                w.playSound(at, Sound.ENTITY_SKELETON_HURT, 0.6f, 0.5f);
+                            }
                         }
                         if (t == FLESH + i * 4) {
                             // Les muscles poussent sur les os.
@@ -931,8 +961,10 @@ static boolean feminin(Player p) {
                                 w.spawnParticle(Particle.DUST, c, 14, 0.35, 0.5, 0.35, 0, FLESH_DUST);
                                 w.spawnParticle(Particle.BLOCK, c, 8, 0.3, 0.45, 0.3, 0.02, Material.NETHER_WART_BLOCK.createBlockData());
                             }
-                            w.playSound(at, Sound.BLOCK_HONEY_BLOCK_BREAK, 1f, 0.5f);
-                            w.playSound(at, Sound.ENTITY_SLIME_SQUISH, 0.7f, 0.5f);
+                            if (!reworked) {
+                                w.playSound(at, Sound.BLOCK_HONEY_BLOCK_BREAK, 1f, 0.5f);
+                                w.playSound(at, Sound.ENTITY_SLIME_SQUISH, 0.7f, 0.5f);
+                            }
                         }
                     }
                     if (t == SKIN) {
@@ -942,8 +974,10 @@ static boolean feminin(Player p) {
                             titan.pose("eren_titan_rugit", 5);
                         }
                         w.spawnParticle(Particle.CLOUD, at.clone().add(0, 2.0, 0), 90, 1.4, 1.9, 1.4, 0.12);
-                        w.playSound(at, Sound.ENTITY_ENDER_DRAGON_GROWL, 1f, 0.6f);
-                        w.playSound(at, Sound.ENTITY_RAVAGER_ROAR, 1f, 0.6f);
+                        if (!reworked) {
+                            w.playSound(at, Sound.ENTITY_ENDER_DRAGON_GROWL, 1f, 0.6f);
+                            w.playSound(at, Sound.ENTITY_RAVAGER_ROAR, 1f, 0.6f);
+                        }
                     }
                     if (t > SKIN + 3 && t < DONE - 4 && t % 3 == 0) {
                         // Le rugissement : des ondes qui partent de sa bouche.
@@ -979,7 +1013,10 @@ static boolean feminin(Player p) {
                     if (!p.isOnline() || !st.get("titan", false)) { cancel(); return; }
                     w.spawnParticle(Particle.CLOUD, p.getLocation().add(0, 2.0, 0), 2, 0.5, 0.8, 0.5, 0.01);
                     w.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, p.getLocation().add(0, 2.5, 0), 1, 0.3, 0.3, 0.3, 0.005);
-                    if (t % 12 == 0) w.playSound(p.getLocation(), Sound.ENTITY_RAVAGER_AMBIENT, 0.4f, 0.7f);
+                    if (t % 12 == 0) {
+                        if (SNK.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 3, 0), "ability.eren_titan_souffle");
+                        else w.playSound(p.getLocation(), Sound.ENTITY_RAVAGER_AMBIENT, 0.4f, 0.7f);
+                    }
                 }
             }.runTaskTimer(SNK.plugin(), 10L, 10L);
         }
@@ -1066,12 +1103,14 @@ static boolean feminin(Player p) {
                     d.setInterpolationDuration(PLATES_MOVE);
                     d.setTransformation(plateShape(layout[k], size, 1f));
                 }
-                w.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_NETHERITE, 1f, 0.7f);
-                w.playSound(p.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 0.6f, 1.3f);
+                if (!SNK.reworked()) {
+                    w.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_NETHERITE, 1f, 0.7f);
+                    w.playSound(p.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 0.6f, 1.3f);
+                }
                 new BukkitRunnable() {
                     int t = 0;
                     @Override public void run() {
-                        if (++t > PLATES_MOVE || !p.isOnline()) { cancel(); if (p.isOnline()) w.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 0.8f); return; }
+                        if (++t > PLATES_MOVE || !p.isOnline()) { cancel(); if (p.isOnline() && !SNK.reworked()) w.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 0.8f); return; }
                         // Des eclats le long du corps, qui suivent les plaques : ils montent ou descendent avec elles.
                         double f = t / (double) PLATES_MOVE, y = (speed ? 1.1 - 0.8 * f : 0.3 + 0.8 * f) * size;
                         w.spawnParticle(Particle.ENCHANTED_HIT, p.getLocation().add(0, y, 0), 6, 0.25 * size, 0.05, 0.25 * size, 0.02);
@@ -1100,7 +1139,7 @@ static boolean feminin(Player p) {
                 }, 2L);
             }
             PLATES.put(p.getUniqueId(), made);
-            w.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 0.7f);
+            if (!SNK.reworked()) w.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 0.7f);
             new BukkitRunnable() {
                 @Override public void run() {
                     if (PLATES.get(p.getUniqueId()) != made) { cancel(); return; }
@@ -1158,7 +1197,8 @@ static boolean feminin(Player p) {
             revert(p, cf, st);
             World w = at.getWorld();
             w.spawnParticle(Particle.CLOUD, at.clone().add(0, 1.5, 0), 150, 1.5, 1.5, 1.5, 0.1);
-            w.playSound(at, Sound.ENTITY_ENDER_DRAGON_DEATH, 0.5f, 1.6f);
+            if (SNK.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(at.clone().add(0, 1, 0), "ability.eren_titan_mort", 2f);
+            else w.playSound(at, Sound.ENTITY_ENDER_DRAGON_DEATH, 0.5f, 1.6f);
             SNK.plugin().game().broadcastNear(p, "<dark_red>Le Titan d'Eren s'effondre : <gray>Eren en sort, sans perdre de vie.");
             if (colossal) heatZone(p, at);
             // Deux ticks plus tard : apres la reapparition vanilla declenchee par DeathListener.
@@ -1180,7 +1220,9 @@ static boolean feminin(Player p) {
         /** Zone de chaleur de 7 blocs pendant 5 s : 0.5 coeur par seconde et feu. */
         static void heatZone(Player eren, Location c) {
             World w = c.getWorld();
-            w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.6f);
+            final boolean reworked = SNK.reworked();
+            if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(c, "ability.eren_chaleur", 1.5f);
+            else w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.6f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -1188,7 +1230,7 @@ static boolean feminin(Player p) {
                     if (t > 5) { cancel(); return; }
                     w.spawnParticle(Particle.CLOUD, c.clone().add(0, 1, 0), 120, 3.5, 1.5, 3.5, 0.03);
                     w.spawnParticle(Particle.FLAME, c.clone().add(0, 0.5, 0), 40, 3.5, 0.5, 3.5, 0.01);
-                    w.playSound(c, Sound.BLOCK_FIRE_EXTINGUISH, 1f, 0.5f);
+                    if (!reworked) w.playSound(c, Sound.BLOCK_FIRE_EXTINGUISH, 1f, 0.5f);
                     for (LivingEntity enemy : Effects.within(c, 7, le -> Effects.isEnemy(eren, le))) {
                         Effects.damage(enemy, 1.0, eren);
                         enemy.setFireTicks(40);
@@ -1222,9 +1264,11 @@ static boolean feminin(Player p) {
         if (kind.equals("crossbow")) {
             e.setCancelled(true);
             if (!SNK.plugin().game().isRunning()) return;
-            Arrow a = Bullets.shoot(p, p.getEyeLocation().getDirection(), 3.0, 0.5, Material.RED_CONCRETE, Color.fromRGB(200, 40, 40));
+            boolean reworked = SNK.reworked();
+            Arrow a = Bullets.shoot(p, p.getEyeLocation().getDirection(), 3.0, 0.5, Material.RED_CONCRETE, Color.fromRGB(200, 40, 40), !reworked);
             a.getPersistentDataContainer().set(BOLT, PersistentDataType.BYTE, (byte) 1);
-            p.getWorld().playSound(p.getLocation(), Sound.ITEM_CROSSBOW_SHOOT, 1f, 1f);
+            if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1.4, 0), "ability.eren_marteau_arbalete");
+            else p.getWorld().playSound(p.getLocation(), Sound.ITEM_CROSSBOW_SHOOT, 1f, 1f);
             useWeapon(p, it);
         } else if (kind.equals("spear")) {
             e.setCancelled(true);
@@ -1241,7 +1285,8 @@ static boolean feminin(Player p) {
                 if (!l.getBlock().isPassable()) break;
                 for (LivingEntity enemy : Effects.enemiesWithin(p, l, 1.0)) { hit = enemy; break; }
             }
-            w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.3f);
+            if (SNK.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1.4, 0), "ability.eren_marteau_lance");
+            else w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.3f);
             if (hit != null) {
                 Effects.damage(hit, 8.0, p);
                 w.spawnParticle(Particle.SWEEP_ATTACK, hit.getLocation().add(0, 1, 0), 1);
@@ -1269,8 +1314,11 @@ static boolean feminin(Player p) {
             Location c = a.getLocation();
             c.getWorld().spawnParticle(Particle.BLOCK, c, 120, 1.2, 1.2, 1.2, 0.1, Material.COBBLESTONE.createBlockData());
             c.getWorld().spawnParticle(Particle.EXPLOSION, c, 2, 0.6, 0.6, 0.6, 0);
-            c.getWorld().playSound(c, Sound.BLOCK_STONE_BREAK, 1f, 0.6f);
-            c.getWorld().playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.2f);
+            if (SNK.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(c, "ability.eren_t_bestial_impact", 2f);
+            else {
+                c.getWorld().playSound(c, Sound.BLOCK_STONE_BREAK, 1f, 0.6f);
+                c.getWorld().playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.2f);
+            }
             if (e.getHitEntity() instanceof LivingEntity target && Effects.isEnemy(p, target)) {
                 Effects.damage(target, 4.0, p);
                 Bukkit.getScheduler().runTask(SNK.plugin(), () -> Effects.knockbackFrom(target, p.getLocation(), 10));

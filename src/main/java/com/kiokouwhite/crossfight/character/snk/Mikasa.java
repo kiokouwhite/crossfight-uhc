@@ -96,7 +96,7 @@ public final class Mikasa extends Character {
             st.set("armed", true);
             // Sa carte reste en haut a gauche tant que le coup n'est pas porte.
             showWhile(p, () -> st.get("armed", false));
-            p.getWorld().playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 0.8f);
+            if (!SNK.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 0.8f);
             // Elle porte un coup d'epee droit devant elle : la garde, puis la fente.
             com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "mikasa", cf.character().createWeapon(), "debout");
             if (pu != null) {
@@ -104,7 +104,7 @@ public final class Mikasa extends Character {
                 org.bukkit.Bukkit.getScheduler().runTaskLater(SNK.plugin(), () -> {
                     if (com.kiokouwhite.crossfight.util.Puppet.of(p) != pu) return;
                     pu.pose("weiss_estoc", 2);
-                    p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.1f);
+                    if (!SNK.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.1f);
                 }, 3L);
                 pu.endAfter(10, 3);
             }
@@ -149,8 +149,11 @@ public final class Mikasa extends Character {
             World w = victim.getWorld();
             w.spawnParticle(Particle.CRIT, victim.getLocation().add(0, 1.8, 0), 20, 0.3, 0.2, 0.3, 0.2);
             w.spawnParticle(Particle.ENCHANTED_HIT, victim.getLocation().add(0, 2.0, 0), 10, 0.3, 0.1, 0.3, 0.1);
-            w.playSound(victim.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.6f);
-            w.playSound(victim.getLocation(), Sound.BLOCK_ANVIL_LAND, 0.6f, 1.8f);
+            if (SNK.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(victim.getLocation().add(0, 1.4, 0), "ability.mikasa_assommage_coup");
+            else {
+                w.playSound(victim.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.6f);
+                w.playSound(victim.getLocation(), Sound.BLOCK_ANVIL_LAND, 0.6f, 1.8f);
+            }
             Effects.say(victim, "<red>Assomme par " + attacker.getName() + " !");
         }
     }
@@ -184,7 +187,7 @@ public final class Mikasa extends Character {
             if (erenLow(p)) { st.set("focus", t.getUniqueId().toString()); st.set("focusUntil", System.currentTimeMillis() + 30000L); }
             String name = t instanceof Player tp ? tp.getName() : "le mannequin";
             Msg.send(p, "<red>Sus a la Cible : <white>" + name + "</white> est traque" + (erenLow(p) ? " <gray>(Force contre lui)" : "") + ".");
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WOLF_GROWL, 1f, 0.8f);
+            if (!SNK.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WOLF_GROWL, 1f, 0.8f);
             point(p, cf, t);
             p.getWorld().spawnParticle(Particle.DUST, p.getLocation().add(0, 1, 0), 20, 0.4, 0.5, 0.4, 0, SCARF);
         }
@@ -201,9 +204,9 @@ public final class Mikasa extends Character {
                 pu.pose("mikasa_pointe", 3);
                 pu.endAfter(STARE + 6, 3);
             }
-            p.getWorld().playSound(p.getLocation(), Sound.ITEM_TRIDENT_RETURN, 1f, 1.4f);
+            if (!SNK.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ITEM_TRIDENT_RETURN, 1f, 1.4f);
             if (t instanceof Player tp) {
-                tp.playSound(tp.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, 0.5f, 1.6f);
+                SNK.hear(tp, "ability.mikasa_cible_traque", Sound.ENTITY_ELDER_GUARDIAN_CURSE, 0.5f, 1.6f);
                 Effects.say(tp, "<red>" + p.getName() + " te prend pour cible !");
             }
             new org.bukkit.scheduler.BukkitRunnable() {
@@ -276,8 +279,11 @@ public final class Mikasa extends Character {
                     w.spawnParticle(Particle.DUST, c.clone().add(right.clone().multiply(f)).add(0, -f, 0), 1, 0, 0, 0, 0, tint);
                 }
                 w.spawnParticle(Particle.SWEEP_ATTACK, c, 2, 0.3, 0.3, 0.3, 0);
-                w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.8f);
-                w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.3f);
+                // Le coup en croix est dans le bruitage de l'ultime (Mikasa, Livai).
+                if (!SNK.reworked()) {
+                    w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.8f);
+                    w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.3f);
+                }
             }, 4L);
         }
 
@@ -290,13 +296,13 @@ public final class Mikasa extends Character {
                 to.add(back).setDirection(eren.getLocation().toVector().subtract(to.toVector()));
                 w.spawnParticle(Particle.DUST, p.getLocation().add(0, 1, 0), 30, 0.4, 0.6, 0.4, 0, SCARF);
                 p.teleport(to);
-                w.playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.4f);
+                if (!SNK.reworked()) w.playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.4f);
                 Msg.send(eren, "<red>Mikasa te protege : tu es invincible tant qu'elle est a moins de 10 blocs.");
             } else {
                 Msg.send(p, "<gray>Pas d'Eren en vie dans l'equipe : Mikasa garde les bonus pour elle.");
             }
             Boosts.set(p, "mikasa_ult", new Boosts.Boost(1, 1, 1, 0));
-            w.playSound(p.getLocation(), Sound.ENTITY_WOLF_GROWL, 1f, 0.5f);
+            if (!SNK.reworked()) w.playSound(p.getLocation(), Sound.ENTITY_WOLF_GROWL, 1f, 0.5f);
             crossSlash(p, cf);
             // Des particules rouges la suivent pendant tout l'ultime : autour d'elle, et une trainee derriere ses pas.
             new BukkitRunnable() {

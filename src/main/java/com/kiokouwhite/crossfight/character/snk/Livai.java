@@ -69,7 +69,8 @@ public final class Livai extends Character {
         Effects.damage(target, 4.0, p);
         target.setVelocity(new Vector(0, 0.5, 0));
         w.spawnParticle(Particle.SWEEP_ATTACK, target.getLocation().add(0, 1, 0), 2, 0.3, 0.3, 0.3, 0);
-        w.playSound(target.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1.2f);
+        if (SNK.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(target.getLocation().add(0, 1, 0), "ability.livai_ult_frappe");
+        else w.playSound(target.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1.2f);
     }
 
     static boolean ultActive(Player p) {
@@ -92,7 +93,8 @@ public final class Livai extends Character {
             Effects.give(p, PotionEffectType.SLOW_FALLING, 0, 110);
             Effects.noFallUntil(p, 7000);
             World w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.5f);
+            final boolean reworked = SNK.reworked();
+            if (!reworked) w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.5f);
             // Les deux bras tendus, une lame au bout de chacun, il tourne sur lui-meme a toute vitesse (trois tours par seconde).
             com.kiokouwhite.crossfight.util.Puppet pu = lunge(p, cf, "livai_toupie");
             if (pu != null) pu.endAfter(104, 4);
@@ -110,7 +112,7 @@ public final class Livai extends Character {
                     }
                     w.spawnParticle(Particle.DUST, c.clone().add(0, 0.3, 0), 2, 0.3, 0.2, 0.3, 0, SNK.GAS);
                     if (t % 10 == 0) {
-                        w.playSound(c, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.8f, 1.2f + (float) Math.random() * 0.4f);
+                        if (!reworked) w.playSound(c, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.8f, 1.2f + (float) Math.random() * 0.4f);
                         var enemies = Effects.enemiesWithin(p, 2.5);
                         for (LivingEntity enemy : enemies) { enemy.setNoDamageTicks(0); Effects.damage(enemy, 2.0, p); }
                     }
@@ -142,7 +144,8 @@ public final class Livai extends Character {
             Location from = p.getLocation();
             World w = p.getWorld();
             SNK.selfDamage(p, 6.0);
-            w.playSound(from, Sound.ENTITY_BREEZE_SHOOT, 1f, 1.1f);
+            final boolean reworked = SNK.reworked();
+            if (!reworked) w.playSound(from, Sound.ENTITY_BREEZE_SHOOT, 1f, 1.1f);
             java.util.Set<UUID> hit = new java.util.HashSet<>();
             final Vector d = dir;
             // Il file au ras du sol sans le toucher, le bras tendu, la lame en avant.
@@ -162,7 +165,11 @@ public final class Livai extends Character {
                         w.spawnParticle(Particle.SWEEP_ATTACK, l, 1);
                         w.spawnParticle(Particle.DUST, l, 2, 0.2, 0.3, 0.2, 0, SNK.GAS);
                         for (LivingEntity enemy : Effects.enemiesWithin(p, l, 1.5)) {
-                            if (hit.add(enemy.getUniqueId())) { Effects.damage(enemy, 10.0, p); w.playSound(l, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.8f); }
+                            if (hit.add(enemy.getUniqueId())) {
+                                Effects.damage(enemy, 10.0, p);
+                                if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(enemy.getLocation().add(0, 1, 0), "ability.livai_charge_impact");
+                                else w.playSound(l, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.8f);
+                            }
                         }
                     }
                     p.teleport(next);
@@ -181,11 +188,12 @@ public final class Livai extends Character {
             Effects.launchUp(p, 5);
             Effects.noFallUntil(p, 6000);
             World w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1f, 1.2f);
+            final boolean reworked = SNK.reworked();
+            if (!reworked) w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1f, 1.2f);
             // La detente souleve une petite explosion sous ses pieds : un souffle, et un anneau de poussiere qui s'ecarte.
             Location feet = p.getLocation();
             w.spawnParticle(Particle.EXPLOSION, feet.clone().add(0, 0.2, 0), 1);
-            w.playSound(feet, Sound.ENTITY_GENERIC_EXPLODE, 0.45f, 1.7f);
+            if (!reworked) w.playSound(feet, Sound.ENTITY_GENERIC_EXPLODE, 0.45f, 1.7f);
             for (int k = 0; k < 20; k++) {
                 double a = k * Math.PI / 10;
                 w.spawnParticle(Particle.CLOUD, feet.clone().add(Math.cos(a) * 0.4, 0.1, Math.sin(a) * 0.4), 0, Math.cos(a), 0.08, Math.sin(a), 0.22);
@@ -210,7 +218,8 @@ public final class Livai extends Character {
                         Location c = p.getLocation();
                         w.spawnParticle(Particle.EXPLOSION, c, 1);
                         w.spawnParticle(Particle.SWEEP_ATTACK, c.clone().add(0, 0.5, 0), 4, 0.8, 0.2, 0.8, 0);
-                        w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.5f);
+                        if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(c, "ability.livai_assaut_impact");
+                        else w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.5f);
                         int n = 0;
                         for (LivingEntity enemy : Effects.enemiesWithin(p, c, 2.0)) { Effects.damage(enemy, 6.0, p); n++; }
                         if (n == 0) { SNK.selfDamage(p, 6.0); Msg.actionBar(p, "<red>Assaut rate : -3 coeurs."); }
@@ -259,7 +268,7 @@ public final class Livai extends Character {
             st.set("proUntil", System.currentTimeMillis() + 30000L);
             showFor(p, 600);
             World w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_CHARGE, 1f, 1.2f);
+            if (!SNK.reworked()) w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_CHARGE, 1f, 1.2f);
             w.spawnParticle(Particle.CLOUD, p.getLocation().add(0, 1, 0), 40, 0.6, 0.8, 0.6, 0.05);
             // Il ouvre l'ultime par un coup en croix : les deux lames croisees au-dessus de lui, puis rabattues devant.
             Mikasa.JeLeSauverais.crossSlash(p, cf, "livai", CROSS);

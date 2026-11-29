@@ -74,7 +74,8 @@ public final class Armin extends Character {
         gearSt.setEnabled(true);
         Effects.softFallUntil(p, 5000);
         World w = p.getWorld();
-        w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 1.4f);
+        if (SNK.reworked()) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.armin_soutien_ruee");
+        else w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 1.4f);
         com.kiokouwhite.crossfight.util.Puppet fly = SNK.flight(p);
         new BukkitRunnable() {
             int t = 0;
@@ -162,7 +163,7 @@ public final class Armin extends Character {
                 w.spawnParticle(Particle.DUST, to.clone().add(0, 1, 0), 20, 0.4, 0.6, 0.4, 0, BLUE);
                 Msg.send(a, "<blue>Armin te regroupe a ses cotes.");
             }
-            w.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.2f);
+            if (!SNK.reworked()) w.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.2f);
             Msg.actionBar(p, "<blue>Regroupement : " + i + " allie(s) teleporte(s).");
         }
     }
@@ -262,7 +263,7 @@ public final class Armin extends Character {
             send(p, ally.getLocation().add(0, 1.1, 0), mode, () -> {
                 if (!ally.isOnline() || ally.isDead()) return;
                 ally.getWorld().spawnParticle(Particle.DUST, ally.getLocation().add(0, 1, 0), 24, 0.4, 0.6, 0.4, 0, TINT[mode]);
-                ally.playSound(ally.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f);
+                SNK.hear(ally, "ability.armin_strategie_recu", Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f);
             });
             aura(p, st, ally, mode);
             Msg.send(ally, "<blue>Strategie d'Armin : tu gagnes <white>" + EFFECTS[mode] + "</white>.");
@@ -290,7 +291,7 @@ public final class Armin extends Character {
                     if (t == 3) {
                         if (pu != null && com.kiokouwhite.crossfight.util.Puppet.of(p) == pu) pu.pose("arlo_bras_jete", 2);
                         from = pu != null && com.kiokouwhite.crossfight.util.Puppet.of(p) == pu ? pu.hand() : p.getEyeLocation().add(0, -0.3, 0);
-                        w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 0.7f, 1.7f);
+                        if (!SNK.reworked()) w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 0.7f, 1.7f);
                         icon = icon(from, mode, 0.55f);
                     }
                     if (t < 3) return;
@@ -365,7 +366,8 @@ public final class Armin extends Character {
             World w = victim.getWorld();
             w.spawnParticle(Particle.DUST, victim.getLocation().add(0, 1.2, 0), 30, 0.4, 0.6, 0.4, 0, BLUE);
             w.spawnParticle(Particle.ENCHANTED_HIT, victim.getLocation().add(0, 1.2, 0), 15, 0.3, 0.5, 0.3, 0.1);
-            w.playSound(victim.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 1f, 1.8f);
+            if (SNK.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(victim.getLocation().add(0, 1.2, 0), "ability.armin_annulation");
+            else w.playSound(victim.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 1f, 1.8f);
             if (victim instanceof Player v) {
                 SNK.plugin().players().get(v).silence(5000L);
                 Msg.actionBar(v, "<red>Annulation Tactique : capacites annulees 5 s !");
@@ -406,7 +408,9 @@ public final class Armin extends Character {
             World w = p.getWorld();
             com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "armin", null, "debout");
             if (pu != null) { pu.pose("armin_genou", 4); pu.endAfter(BEAM + 12, 4); }
-            w.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.5f);
+            final boolean reworked = SNK.reworked();
+            if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1, 0), "ability.armin_ult_lumiere", 2f);
+            else w.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.5f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -417,7 +421,7 @@ public final class Armin extends Character {
                         // Le rayon : une colonne de lumiere dont le bas descend de 14 blocs jusqu'a lui.
                         double bottom = 14.0 * (1 - t / (double) BEAM);
                         for (double y = bottom; y <= 14; y += 0.45) w.spawnParticle(Particle.END_ROD, c.clone().add(0, y + 0.4, 0), 1, 0.12, 0, 0.12, 0);
-                        if (t % 4 == 0) w.playSound(c, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f, 0.8f + t * 0.06f);
+                        if (t % 4 == 0 && !reworked) w.playSound(c, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f, 0.8f + t * 0.06f);
                         return;
                     }
                     // L'explosion lumineuse : il releve la tete, la lumiere eclate dans toutes les directions.
@@ -426,15 +430,17 @@ public final class Armin extends Character {
                     w.spawnParticle(Particle.END_ROD, c.clone().add(0, 1, 0), 120, 0.2, 0.3, 0.2, 0.35);
                     w.spawnParticle(Particle.FIREWORK, c.clone().add(0, 1, 0), 60, 0.3, 0.4, 0.3, 0.25);
                     w.spawnParticle(Particle.EXPLOSION, c.clone().add(0, 1, 0), 1);
-                    w.playSound(c, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1f, 1.3f);
-                    w.playSound(c, Sound.ITEM_TOTEM_USE, 0.7f, 1.4f);
+                    if (!reworked) {
+                        w.playSound(c, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1f, 1.3f);
+                        w.playSound(c, Sound.ITEM_TOTEM_USE, 0.7f, 1.4f);
+                    }
                     Location from = c.clone().add(0, 1.1, 0);
                     for (Player m : team) {
                         if (!m.isOnline() || m.isDead()) continue;
                         Boosts.set(m, source, boost);
                         Msg.send(m, "<gold>Abnegation d'Armin : <white>" + label + "</white> pendant 1 minute !");
                         if (m == p) { surround(m, mode, source); continue; }
-                        fly(from, m, mode, () -> { m.playSound(m.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f); surround(m, mode, source); });
+                        fly(from, m, mode, () -> { SNK.hear(m, "ability.armin_strategie_recu", Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f); surround(m, mode, source); });
                     }
                 }
             }.runTaskTimer(SNK.plugin(), 0L, 1L);

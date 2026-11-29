@@ -111,29 +111,6 @@
    "crossfight:sfx/crystal/4"
   ]
  },
- "ability.armin_regroupement": {
-  "sounds": [
-   "crossfight:sfx/teleport/1",
-   "crossfight:sfx/teleport/2"
-  ]
- },
- "ability.armin_strategie": {
-  "sounds": [
-   "crossfight:sfx/magic/1",
-   "crossfight:sfx/magic/2",
-   "crossfight:sfx/magic/3",
-   "crossfight:sfx/magic/4",
-   "crossfight:sfx/magic/5"
-  ]
- },
- "ability.armin_ult": {
-  "sounds": [
-   "crossfight:sfx/shield/1",
-   "crossfight:sfx/shield/2",
-   "crossfight:sfx/shield/3",
-   "crossfight:sfx/shield/4"
-  ]
- },
  "ability.asimov_dash": {
   "sounds": [
    "crossfight:sfx/electric_dash/1",
@@ -286,81 +263,6 @@
    "crossfight:sfx/dark/1",
    "crossfight:sfx/dark/2",
    "crossfight:sfx/dark/3"
-  ]
- },
- "ability.eren_charge": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.eren_t_bestial": {
-  "sounds": [
-   "crossfight:sfx/roar/1",
-   "crossfight:sfx/roar/2",
-   "crossfight:sfx/roar/3"
-  ]
- },
- "ability.eren_t_charrette": {
-  "sounds": [
-   "crossfight:sfx/gun/1",
-   "crossfight:sfx/gun/2",
-   "crossfight:sfx/gun/3"
-  ]
- },
- "ability.eren_t_colossal": {
-  "sounds": [
-   "crossfight:sfx/fire/1",
-   "crossfight:sfx/fire/2",
-   "crossfight:sfx/fire/3",
-   "crossfight:sfx/fire/4"
-  ]
- },
- "ability.eren_t_cuirasse": {
-  "sounds": [
-   "crossfight:sfx/shield/1",
-   "crossfight:sfx/shield/2",
-   "crossfight:sfx/shield/3",
-   "crossfight:sfx/shield/4"
-  ]
- },
- "ability.eren_t_feminin": {
-  "sounds": [
-   "crossfight:sfx/crystal/1",
-   "crossfight:sfx/crystal/2",
-   "crossfight:sfx/crystal/3",
-   "crossfight:sfx/crystal/4"
-  ]
- },
- "ability.eren_t_machoire": {
-  "sounds": [
-   "crossfight:sfx/slash/1",
-   "crossfight:sfx/slash/2",
-   "crossfight:sfx/slash/3"
-  ]
- },
- "ability.eren_t_marteau": {
-  "sounds": [
-   "crossfight:sfx/weapon/1",
-   "crossfight:sfx/weapon/2",
-   "crossfight:sfx/weapon/3",
-   "crossfight:sfx/weapon/4",
-   "crossfight:sfx/weapon/5"
-  ]
- },
- "ability.eren_ult": {
-  "sounds": [
-   "crossfight:sfx/roar/1",
-   "crossfight:sfx/roar/2",
-   "crossfight:sfx/roar/3"
-  ]
- },
- "ability.eren_ult_regen": {
-  "sounds": [
-   "crossfight:sfx/roar/1",
-   "crossfight:sfx/roar/2",
-   "crossfight:sfx/roar/3"
   ]
  },
  "ability.gv_cerbere": {
@@ -847,67 +749,11 @@
    "crossfight:sfx/slash/3"
   ]
  },
- "ability.livai_assaut": {
-  "sounds": [
-   "crossfight:sfx/slash/1",
-   "crossfight:sfx/slash/2",
-   "crossfight:sfx/slash/3"
-  ]
- },
- "ability.livai_charge": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.livai_toupie": {
-  "sounds": [
-   "crossfight:sfx/slash/1",
-   "crossfight:sfx/slash/2",
-   "crossfight:sfx/slash/3"
-  ]
- },
- "ability.livai_ult": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.livai_ult_fonce": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
  "ability.marth_ult": {
   "sounds": [
    "crossfight:sfx/slash/1",
    "crossfight:sfx/slash/2",
    "crossfight:sfx/slash/3"
-  ]
- },
- "ability.mikasa_assommage": {
-  "sounds": [
-   "crossfight:sfx/slash/1",
-   "crossfight:sfx/slash/2",
-   "crossfight:sfx/slash/3"
-  ]
- },
- "ability.mikasa_cible": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.mikasa_ult": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
   ]
  },
  "ability.netsu_ailes": {
@@ -1431,13 +1277,6 @@
   "sounds": [
    "crossfight:sfx/teleport/1",
    "crossfight:sfx/teleport/2"
-  ]
- },
- "ability.snk_odm": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
   ]
  },
  "ability.taka_axe": {

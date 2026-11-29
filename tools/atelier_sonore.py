@@ -2972,12 +2972,695 @@ def valorant():
     return sons
 
 
+# --------------------------------------------------------------------------- Shingeki no Kyojin
+
+SNK_S = {
+    "rugissement": f"{S17}/MatiasMacSD - CREATURES ZONE/Creature_Dragon_Roar_01.flac",                  # 0,1 a 1,4 s
+    "grognement": f"{S18}/Olivier Girardot - Monsters/Monster Growls 4.flac",                           # 0,2 a 1,0 s
+    "morsure": f"{S18}/Olivier Girardot - Monsters/Monster Bite 3.flac",                                # crete 0,2 s
+    "hurlement": f"{S26}/Epic Stock Media - Humanoid Creatures Vol 4 - Monstrous and Undead Creature Vocalization Sound Sets/CREAMnstr_Designed Sea Beast Creature Pain Intense Yell Long 04_ESM_HC4.flac",
+    "souffle_titan": f"{S26}/SoundBits - Vox Bestiae - Source Elements/CREAHmn_Violent Humanoid Creature Exhale Short 4_SNDBTS_VB-SE.flac",
+    "gorge": f"{S17}/Eiravaein Sound - Mouthy/Mouthy,growl,sustained,low,steady.flac",
+    "os": f"{S18}/Articulated Sounds - Bones & Blood - Gore Elements/GORE Crack bones crush and break with tension.flac",    # craque a 0,85 s
+    "chair_pression": f"{S18}/Articulated Sounds - Bones & Blood - Gore Elements/GORE Squeeze flesh with squealing air pressure.flac",  # 1,45 s
+    "chair_dechire": f"{S19}/Sound Spark LLC – Gore/Attack_Gore_Flesh_Rip_01.flac",
+    "chair_ecrase": f"{S19}/Sound Spark LLC – Gore/Smash_Gore_Juicy_Smash_07.flac",
+    "sourd": f"{S20}/Shapeforms - Hit & Punch/IMPACT_LOW_THUD_10.flac",
+    "corde": f"{S19}/Rock The Speakerbox - Melee/MELEE - CK - ROPE WHOOSH Fast Light 01.flac",            # 0,1-0,3 s
+    "mousqueton": f"{S26}/344 Audio - Climbing Gear Foley Vol. 1/EQUISprt_Climbing Gear, Flicking Carabiner On Rope_344 Audio_Climbing Gear Foley Vol 1.flac",  # 0,1, 1,0 s
+}
+
+
+def gaz(d, coupure=1800, chute=0.35):
+    """Le gaz de l'equipement tridimensionnel qui part d'un coup : un souffle sous pression, sec, qui s'eteint vite."""
+    n = n_(d)
+    t = np.arange(n) / SR
+    b = filtre(filtre(_bruit.standard_normal(n), "highpass", coupure), "lowpass", 11000)
+    b = b / (np.abs(b).max() + 1e-9)
+    return b * np.minimum(1, t / 0.004) * np.exp(-t / (d * chute))
+
+
+def jet_gaz(d, coupure=2200):
+    """Le gaz qui pousse en continu (la traction, la vapeur) : un souffle tenu qui flotte un peu."""
+    n = n_(d)
+    t = np.arange(n) / SR
+    b = filtre(filtre(_bruit.standard_normal(n), "highpass", coupure), "lowpass", 9000)
+    b = b / (np.abs(b).max() + 1e-9) * (0.8 + 0.2 * np.sin(2 * np.pi * 13 * t))
+    env = np.minimum(1, t / 0.03)
+    env[-n_(min(0.2, d / 3)):] *= np.linspace(1, 0, n_(min(0.2, d / 3)))
+    return b * env
+
+
+def deux_lames(p, t, g, variante):
+    """Les deux lames de l'equipement qui fendent l'air ensemble, et leur acier qui chante."""
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (1.1, 1.0)[variante]), 0.15), t, 0.55 * g)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (1.25, 1.15)[variante]), 0.15), t + 0.04, 0.45 * g)
+    poser(p, fondu(filtre(piece(EPEE["degaine"], 4.45, 4.85), "highpass", 1500), 0.3), t, 0.3 * g)
+
+
+# L'equipement tridimensionnel (commun aux quatre) ----------------------------
+
+ODM_VOL = 3.0    # la traction du grappin dure au plus 3 s (60 ticks)
+
+
+def odm_tir(variante):
+    """L'equipement tridimensionnel, le tir du grappin : le gaz qui part d'un coup, le lanceur qui claque, le cable
+    qui se deroule en sifflant."""
+    p = piste(0.9)
+    poser(p, gaz(0.35), 0.0, 0.5)
+    poser_crete(p, coupe(vitesse(piece(VALO["loquet"]), (1.2, 1.1)[variante]), 0.05), 0.01, 0.6)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"], 0.0, 0.5), 0.3), 0.02, 0.3)
+    poser(p, fondu(montee(vitesse(piece(VALO["ressort"], 1.35 + 0.2 * variante, 1.8 + 0.2 * variante), 1.3), 0.01), 0.4), 0.03, 0.4)
+    poser_crete(p, coupe(piece(SNK_S["corde"], 0.05, 0.4), 0.15), 0.06, 0.35)
+    return p
+
+
+def odm_accroche(variante):
+    """Le grappin mord (joue la ou il s'accroche) : le crochet qui se plante, le mousqueton qui claque, le cable qui
+    se tend."""
+    p = piste(0.8)
+    poser(p, fondu(piece(BLAKE["bois"], 0.0 + 0.6 * variante, 0.25 + 0.6 * variante), 0.2), 0.0, 0.5)
+    poser_crete(p, coupe(piece(SNK_S["mousqueton"], (0.0, 0.85)[variante], (0.45, 1.3)[variante]), 0.12), 0.02, 0.6)
+    poser_crete(p, coupe(filtre(piece(TAKUMI["corde"], 2.4, 2.8), "highpass", 800), 0.2), 0.05, 0.3)
+    return p
+
+
+def odm_vol(variante):
+    """La traction du grappin (attachee au joueur ; coupee quand il arrive) : le gaz qui pousse en continu, le vent de
+    la vitesse, le cable qui s'enroule."""
+    p = piste(ODM_VOL)
+    poser(p, jet_gaz(ODM_VOL), 0.0, 0.3)
+    poser(p, gaz(0.3), 0.0, 0.45)
+    poser(p, fondu(montee(vent_long(ODM_VOL, 10.0 + 3.0 * variante), 0.15), ODM_VOL), 0.0, 0.55)
+    enroule = boucle(vitesse(piece(VALO["ressort"], 1.35, 1.9), 1.2), ODM_VOL)
+    poser(p, montee(tourne(enroule, f=9.0, fond=0.6), 0.1), 0.0, 0.22)
+    p[-n_(0.3):] *= np.linspace(1, 0, n_(0.3))
+    return p
+
+
+def odm_vide(variante):
+    """Plus de gaz : la detente qui claque a vide, un dernier souffle qui crachote."""
+    p = piste(0.7)
+    poser_crete(p, coupe(vitesse(piece(VALO["mecanisme"]), (1.0, 0.9)[variante]), 0.05), 0.01, 0.6)
+    g = gaz(0.35, 2500, 0.5)
+    t = np.arange(len(g)) / SR
+    poser(p, g * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 17 * t))), 0.06, 0.35)
+    return p
+
+
+# Eren (Destruction) ------------------------------------------------------------
+
+def eren_charge(variante):
+    """La Charge tridimensionnelle (actif, Destruction) : le gaz qui part a fond, Eren qui file tete la premiere sur
+    l'adversaire, les deux lames qui fendent l'air en arrivant."""
+    p = piste(1.3)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, gaz(0.5), 0.0, 0.6)
+    poser(p, jet_gaz(0.45), 0.02, 0.3)
+    poser(p, fondu(montee(piece(VALO["rafale"], 1.1 + 0.2 * variante, 1.8 + 0.2 * variante), 0.02), 0.6), 0.0, 0.6)
+    deux_lames(p, 0.3, 1.0, variante)
+    return p
+
+
+def eren_haine(variante):
+    """Le Style Haine : le grappin a attrape un adversaire, Eren lui fonce dessus de toute sa rage (le gaz, la ruee,
+    le vent)."""
+    p = piste(1.3)
+    poser(p, gaz(0.5), 0.0, 0.6)
+    poser(p, jet_gaz(1.0), 0.0, 0.3)
+    poser(p, fondu(montee(vent_long(1.0, 14.0 + variante), 0.05), 1.0), 0.0, 0.5)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux_longue"]), 0.9), 0.3), 0.15, 0.4)
+    return p
+
+
+def eren_haine_impact(variante):
+    """Le Style Haine, l'impact (joue sur l'adversaire) : la lame qui frappe de toute la vitesse, le souffle de
+    l'impact, la chair, le poids."""
+    p = piste(1.0)
+    poser_crete(p, fondu(piece(RUBY["lame"], 0.1, 0.6), 0.45), 0.02, 0.8)
+    poser_crete(p, fondu(piece(EPINE["souffle"]), 0.6), 0.02, 0.5)
+    poser_crete(p, fondu(piece(SNK_S["chair_ecrase"], 0.0, 0.6), 0.5), 0.03, 0.5)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.5), 0.02, 0.5)
+    return p
+
+
+EREN_MORSURE, EREN_ECLAIR, EREN_PEAU = 0.45, 0.7, 2.85                 # Eren.java : BITE = 9, BOLT = 14, SKIN = 57 ticks
+EREN_OS, EREN_CHAIR = (1.05, 1.25, 1.45, 1.65), (1.95, 2.15, 2.35, 2.55)   # BONES = 21, FLESH = 39, puis tous les 4 ticks
+
+
+def eren_ult(variante):
+    """Le Titan Assaillant (ultime, Destruction ; la transformation de 3,7 s) : Eren se mord la main a 0,45 s (la
+    morsure, la chair), l'etincelle doree monte, l'eclair dore a 0,7 s (le grave, l'explosion, l'eclat ; le tonnerre
+    est celui de l'eclair de Minecraft), la vapeur qui siffle, les os qui sortent un a un en craquant (1,05 a 1,65 s),
+    les muscles qui poussent a vif (1,95 a 2,55 s), puis la peau se referme dans un jet de vapeur et le Titan rugit
+    (2,85 s)."""
+    p = piste(4.8)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
+    t = EREN_MORSURE
+    poser_crete(p, fondu(piece(SNK_S["morsure"]), 0.5), t, 0.7)
+    poser_crete(p, fondu(piece(SNK_S["chair_dechire"], 0.3, 0.6), 0.25), t + 0.02, 0.45)
+    poser_fin(p, montee(piece(VALO["charge"], 0.8, 1.1), 0.05), EREN_ECLAIR, 0.4)
+    poser_crete(p, vitesse(eclair_sec(variante, 0.1), 0.8), 0.55, 0.25)
+    t = EREN_ECLAIR
+    poser_crete(p, fondu(piece(EPINE["boom"], 0.0, 2.4), 2.0), t, 0.8)
+    poser_crete(p, fondu(piece(EPINE["explosion"]), 1.0), t, 0.6)
+    poser_crete(p, fondu(piece(TAKUMI["eclat_puissance"]), 1.4), t, 0.4)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 1.0), t, 0.6)
+    poser(p, montee(filtre(jet_gaz(3.0, 1500), "lowpass", 6000), 0.3), t + 0.05, 0.22)      # la vapeur
+    poser(p, fondu(montee(piece(YANG["eteint"], 2.4, 5.2), 0.1), 2.7), t + 0.05, 0.28)
+    for k, t0 in enumerate(EREN_OS):                                                        # les os
+        poser_crete(p, coupe(vitesse(piece(SNK_S["os"], 0.7, 1.0), 1.0 - 0.05 * k), 0.2), t0, 0.5)
+        poser_crete(p, coupe(piece(TAKUMI["craque"], 0.0, 0.6), 0.2), t0 + 0.01, 0.35)
+    for k, t0 in enumerate(EREN_CHAIR):                                                     # les muscles
+        poser_crete(p, fondu(vitesse(piece(SNK_S["chair_pression"], 1.25, 1.75), 1.0 - 0.04 * k), 0.4), t0, 0.6)
+        poser_crete(p, fondu(piece(SNK_S["chair_dechire"], 0.7, 1.0), 0.3), t0 + 0.01, 0.45)
+    t = EREN_PEAU                                                                           # il rugit
+    poser(p, gaz(0.8, 1200, 0.5), t, 0.45)
+    poser(p, fondu(montee(piece(SNK_S["rugissement"], 0.05, 1.8), 0.02), 1.7), t, 0.9)
+    poser(p, fondu(montee(vitesse(piece(SNK_S["hurlement"], 0.2, 2.0), 0.85), 0.05), 1.6), t + 0.02, 0.4)
+    return p
+
+
+def eren_titan_souffle(variante):
+    """Le Titan respire (toutes les 6 s tant qu'il l'est) : un souffle lourd et de la vapeur."""
+    p = piste(1.2)
+    poser(p, fondu(filtre(vitesse(piece(SNK_S["souffle_titan"]), (0.7, 0.65)[variante]), "lowpass", 3000), 0.6), 0.0, 0.6)
+    poser(p, filtre(jet_gaz(1.0, 1500), "lowpass", 5000), 0.05, 0.2)
+    return p
+
+
+def eren_ult_regen(variante):
+    """La regeneration du Titan (clic droit, 3 s immobile) : la vapeur qui siffle fort, la chair qui se reforme, une
+    gorge qui gronde."""
+    p = piste(3.2)
+    poser(p, fondu(montee(piece(YANG["eteint"], 10.0 + 3.0 * variante, 13.0 + 3.0 * variante), 0.2), 2.9), 0.0, 0.45)
+    poser(p, montee(filtre(jet_gaz(3.0, 1500), "lowpass", 6000), 0.3), 0.0, 0.25)
+    poser(p, fondu(montee(piece(SNK_S["chair_pression"], 0.1, 1.3), 0.1), 1.2), 0.3, 0.35)
+    poser(p, fondu(montee(filtre(vitesse(piece(SNK_S["gorge"], 0.2, 2.6), 0.8), "lowpass", 2500), 0.3), 2.8), 0.1, 0.4)
+    return p
+
+
+def eren_titan_mort(variante):
+    """Le Titan s'effondre (Eren sort de sa nuque) : un grand corps qui tombe, un dernier rugissement qui s'eteint, la
+    vapeur qui jaillit."""
+    p = piste(3.0)
+    poser(p, fondu(montee(vitesse(piece(SNK_S["hurlement"], 0.3, 2.0), 0.7), 0.05), 1.6), 0.0, 0.45)
+    poser_crete(p, fondu(piece(EPINE["boom"], 0.0, 2.0), 1.8), 0.5, 0.7)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 1.0), 0.5, 0.7)
+    poser(p, gaz(1.5, 1200, 0.5), 0.5, 0.5)
+    poser(p, fondu(montee(piece(YANG["eteint"], 2.4, 4.6), 0.1), 2.2), 0.55, 0.3)
+    return p
+
+
+CHALEUR = 5      # la chaleur du Colossal a la mort du Titan : 5 s, un coup par seconde
+
+
+def eren_chaleur(variante):
+    """La zone de chaleur du Colossal (7 blocs, 5 s) : la vapeur qui explose, puis la chaleur qui gronde et brule une
+    fois par seconde."""
+    p = piste(CHALEUR + 0.6)
+    poser_crete(p, fondu(piece(EPINE["boom"], 0.0, 2.0), 1.6), 0.02, 0.6)
+    poser(p, gaz(1.2, 1200, 0.5), 0.0, 0.5)
+    poser(p, fondu(montee(filtre(piece(TAKUMI["feu_sourd"], 1.0, 1.0 + CHALEUR), "lowpass", 2500), 0.3), CHALEUR), 0.0, 0.35)
+    for k in range(CHALEUR):
+        poser(p, fondu(piece(YANG["gresille"], 0.2, 1.2), 0.8), float(k), 0.3)
+    return p
+
+
+def eren_colossal(variante):
+    """Le Titan Colossal (pouvoir vole) : il leve les deux poings en grondant et les abat sur le sol a 0,35 s (le
+    coup, le grave), la vapeur brulante jaillit et s'etend sur 5 blocs, puis monte."""
+    p = piste(2.6)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.6)
+    poser(p, fondu(montee(filtre(piece(SNK_S["grognement"], 0.15, 0.9), "lowpass", 4000), 0.05), 0.6), 0.0, 0.5)
+    t = 0.35
+    poser_crete(p, fondu(piece(EPINE["boom"], 0.0, 2.0), 1.6), t, 0.7)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), t, 0.7)
+    poser_crete(p, fondu(piece(RUBY["roche"], 0.1, 0.9), 0.6), t + 0.02, 0.4)
+    poser(p, gaz(1.0, 1200, 0.45), t, 0.6)
+    poser(p, fondu(montee(piece(YANG["eteint"], 2.4, 4.4), 0.05), 1.9), t + 0.05, 0.35)
+    return p
+
+
+FEMININ = (0.0, 0.45, 0.9, 1.35)   # le cristal gagne le corps en quatre etages (CRYSTAL_EVERY = 9 ticks)
+
+
+def eren_feminin(variante):
+    """Le Titan Feminin (pouvoir vole) : le cristal gagne son corps en quatre etages, des pieds a la tete (le cristal
+    qui pousse, la majeur qui monte)."""
+    p = piste(2.4)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    eclat = piece(WEISS["glace_eclats"], 0.3, 0.7)
+    for k, t0 in enumerate(FEMININ):
+        poser_crete(p, fondu(piece(TAKUMI["cristal"]), 0.6), t0 + 0.05, 0.35)
+        poser_crete(p, coupe(vitesse(eclat, 0.9 + 0.1 * k), 0.1), t0 + 0.02, 0.35)
+        poser(p, note_la(SAGE_ACCORD[k], d=0.7), t0, 0.18)
+    poser(p, fondu(montee(piece(WEISS["givre"], 0.3, 2.0), 0.2), 1.8), 0.05, 0.25)
+    return p
+
+
+def eren_feminin_fin(variante):
+    """Le cristal du Titan Feminin vole en eclats (fin des 10 s)."""
+    p = piste(1.4)
+    poser_crete(p, fondu(piece(TAKUMI["verre_brise"]), 0.8), 0.02, 0.7)
+    poser(p, fondu(piece(TAKUMI["eclats_verre"], 0.0 + 0.6 * variante, 1.2 + 0.6 * variante), 1.0), 0.02, 0.4)
+    return p
+
+
+def eren_cuirasse(variante):
+    """Le Titan Cuirasse (pouvoir vole, intervertir) : les plaques glissent du torse aux jambes (ou l'inverse) en 0,5 s
+    dans un raclement d'os et de metal, et se fixent d'un coup."""
+    p = piste(1.2)
+    poser(p, fondu(montee(piece(EPEE["raclement"], 0.0 + 0.4 * variante, 0.6 + 0.4 * variante), 0.05), 0.5), 0.0, 0.5)
+    poser(p, fondu(piece(WEISS["cotte"]), 0.5), 0.02, 0.35)
+    poser_crete(p, coupe(vitesse(piece(EPEE["verrou"]), 0.7), 0.08), 0.5, 0.6)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.4), 0.5, 0.4)
+    return p
+
+
+def eren_bestial(variante):
+    """Le Titan Bestial (pouvoir vole) : il gronde, le rocher grossit entre ses mains au-dessus de sa tete (la pierre
+    qui craque, de 0,1 a 0,4 s), et il le jette a 0,4 s (un grand souffle, son effort)."""
+    p = piste(1.6)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, fondu(montee(vitesse(piece(SNK_S["grognement"], 0.2, 0.8), 1.1), 0.05), 0.5), 0.0, 0.3)
+    poser(p, fondu(montee(piece(RUBY["roche"], 0.2 + 0.4 * variante, 0.6 + 0.4 * variante), 0.05), 0.35), 0.1, 0.45)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux_longue"]), 0.6), 0.35), 0.42, 0.8)
+    poser(p, fondu(filtre(piece(SNK_S["souffle_titan"]), "lowpass", 3500), 0.4), 0.38, 0.5)
+    return p
+
+
+def eren_bestial_impact(variante):
+    """Le rocher du Titan Bestial s'ecrase (joue la ou il tombe) : la pierre qui eclate, le grave, les gravats."""
+    p = piste(1.8)
+    poser_crete(p, fondu(piece(EPINE["boom"], 0.0, 1.6), 1.4), 0.02, 0.6)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), 0.02, 0.7)
+    poser_crete(p, fondu(filtre(piece(MARTH[("roche_a", "roche_b")[variante]], depuis_crete=True), "lowpass", 5000), 0.6), 0.03, 0.5)
+    poser(p, fondu(piece(RUBY["roche"], 0.1, 1.4), 1.2), 0.03, 0.5)
+    poser(p, fondu(filtre(piece(EPEE["graviers"], 0.18, 0.9), "lowpass", 8000), 0.7), 0.08, 0.3)
+    return p
+
+
+def eren_machoire(variante):
+    """Le Titan Machoire (pouvoir vole) : il arme sa griffe en grondant, la rabat a 0,2 s (trois griffes qui fendent
+    l'air), et la machoire claque."""
+    p = piste(1.2)
+    poser(p, fondu(montee(filtre(piece(SNK_S["grognement"], 0.25, 0.6), "lowpass", 4000), 0.03), 0.3), 0.0, 0.35)
+    for k in range(3):
+        poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), 0.85 + 0.08 * k), 0.12), 0.2 + 0.03 * k, 0.45)
+    poser_crete(p, fondu(piece(SNK_S["morsure"]), 0.5), 0.26, 0.6)
+    poser_crete(p, fondu(piece(SNK_S["chair_dechire"], 0.3, 0.6), 0.25), 0.24, 0.35)
+    return p
+
+
+GALOP = 5.25     # le Titan Charrette : le dash, puis le galop pendant les 5 s de vitesse (GALLOP = 105 ticks)
+
+
+def eren_charrette(variante):
+    """Le Titan Charrette (pouvoir vole ; attache a lui) : il se jette a quatre pattes et file (le dash, la vapeur),
+    puis galope 5 s (des pas lourds deux par deux toutes les 0,3 s, la terre, un souffle par seconde)."""
+    p = piste(GALOP + 0.4)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, fondu(montee(piece(VALO["rafale"], 1.1, 1.9), 0.02), 0.7), 0.0, 0.5)
+    poser(p, gaz(0.6, 1200, 0.5), 0.0, 0.35)
+    pas = filtre(piece(SNK_S["sourd"]), "lowpass", 2500)
+    t, k = 0.25, 0
+    while t < GALOP - 0.1:
+        poser_crete(p, pas, t, 0.55)
+        poser_crete(p, vitesse(pas, 1.1), t + 0.09, 0.4)
+        if k % 2 == 0:
+            terre = piece(EPEE["pierres"], 0.29 * (k % 3), 0.07 + 0.29 * (k % 3))
+            poser_crete(p, coupe(filtre(terre, "lowpass", 4000), 0.05), t + 0.01, 0.25)
+        if k % 4 == 0:
+            poser(p, fondu(filtre(vitesse(piece(SNK_S["souffle_titan"]), 0.75), "lowpass", 3000), 0.5), t + 0.15, 0.3)
+        t += 0.3
+        k += 1
+    p[-n_(0.5):] *= np.linspace(1, 0, n_(0.5))
+    return p
+
+
+def eren_marteau(variante):
+    """Le Titan Marteau d'Armes (pouvoir vole) : l'arme jaillit du sol devant lui (la pierre qui eclate, le cristal qui
+    pousse et monte) et il l'empoigne a 0,3 s : elle est forgee (le metal qui sonne en la)."""
+    p = piste(1.6)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, fondu(piece(RUBY["roche"], 0.1 + 0.4 * variante, 0.7 + 0.4 * variante), 0.5), 0.0, 0.5)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.5), 0.02, 0.45)
+    poser(p, fondu(montee(glisse(filtre(piece(WEISS["glace_glisse"], 0.0, 0.5), "highpass", 800), 0.9, 1.3), 0.02), 0.3), 0.03, 0.35)
+    poser_crete(p, fondu(piece(TAKUMI["cristal"]), 0.6), 0.2, 0.35)
+    t = 0.3
+    poser_crete(p, fondu(vitesse(piece(YANG["enclume"], 0.75, 1.25), (0.75, 0.8)[variante]), 0.6), t, 0.6)
+    poser(p, note_la(-12, d=1.0, coupure=200), t, 0.25)
+    return p
+
+
+def eren_marteau_arbalete(variante):
+    """L'arbalete du Marteau d'Armes tire son carreau : la corde lourde, le mecanisme."""
+    p = piste(0.8)
+    poser_crete(p, coupe(vitesse(piece(TAKUMI["tir_arc"]), 0.75), 0.3), 0.02, 0.7)
+    poser_crete(p, coupe(vitesse(piece(EPEE["verrou"]), 0.85), 0.06), 0.01, 0.5)
+    return p
+
+
+def eren_marteau_lance(variante):
+    """La lance du Marteau d'Armes frappe a 5 blocs : l'estoc qui fend l'air."""
+    p = piste(0.7)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (0.9, 0.85)[variante]), 0.15), 0.03, 0.7)
+    poser_crete(p, coupe(piece(RUBY["lame"], 0.1, 0.4), 0.1), 0.05, 0.4)
+    return p
+
+
+def eren_marteau_brise(variante):
+    """Une arme du Marteau d'Armes se brise : le cristal durci qui eclate."""
+    p = piste(1.0)
+    poser_crete(p, fondu(piece(TAKUMI["verre_brise"]), 0.7), 0.02, 0.7)
+    poser_crete(p, fondu(piece(MARTH[("roche_a", "roche_b")[variante]], depuis_crete=True), 0.4), 0.03, 0.4)
+    return p
+
+
+def eren_titan_vole(variante):
+    """Eren devore une cible et vole le pouvoir d'un titan (entendu par lui seul) : un grondement lointain qui monte,
+    un os qui craque, un eclat sombre."""
+    p = piste(1.8)
+    poser(p, fondu(montee(filtre(vitesse(piece(SNK_S["gorge"], 0.3, 1.8), 0.7), "lowpass", 2000), 0.3), 1.5), 0.0, 0.5)
+    poser_crete(p, coupe(piece(TAKUMI["craque"], 0.0, 0.6), 0.2), 0.5, 0.45)
+    poser_crete(p, fondu(piece(BLAKE["verre_sombre"]), 0.9), 0.55, 0.3)
+    return p
+
+
+# Mikasa (Destruction) ----------------------------------------------------------
+
+def mikasa_assommage(variante):
+    """L'Assommage (actif, Destruction) : Mikasa leve sa lame (l'acier qui glisse), porte un estoc droit devant elle a
+    0,15 s, et sa lame se met a scintiller (une note claire qui vibre)."""
+    p = piste(1.4)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, fondu(filtre(piece(EPEE["degaine"], 4.4, 4.9), "highpass", 1200), 0.4), 0.0, 0.4)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (1.2, 1.3)[variante]), 0.1), 0.15, 0.55)
+    poser(p, fondu(tourne(note_la(12, d=0.9, coupure=1200), f=11.0, fond=0.3), 0.9), 0.3, 0.2)
+    return p
+
+
+def mikasa_assommage_coup(variante):
+    """Le coup qui assomme (joue sur l'adversaire) : un choc lourd, l'acier qui sonne, et la tete qui tourne (une note
+    qui vacille)."""
+    p = piste(1.3)
+    poser_crete(p, coupe(piece(YANG["punch_lourd"]), 0.1), 0.02, 0.7)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.6), 0.02, 0.6)
+    poser_crete(p, fondu(vitesse(piece(YANG["enclume"], 0.75, 1.25), 1.1), 0.5), 0.03, 0.4)
+    poser(p, fondu(tourne(glisse(note_la(7, d=1.0), 1.0, 0.85), f=6.0, fond=0.3), 1.0), 0.1, 0.25)
+    return p
+
+
+def mikasa_cible(variante):
+    """Sus a la Cible (actif, Destruction ; au choix dans le menu) : Mikasa pointe sa lame sur sa cible (l'acier qui
+    chante en mi), son echarpe qui claque, et un tambour sourd : la traque commence."""
+    p = piste(1.6)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, fondu(filtre(piece(VALO["lame_glisse"], 0.3, 0.9), "highpass", 1200), 0.5), 0.0, 0.45)
+    poser(p, note_la(-5, d=1.0, coupure=400), 0.05, 0.2)
+    poser_crete(p, coupe(piece(AILES["toile"], depuis_crete=True), 0.15), 0.08, 0.35)
+    for k in range(2):
+        poser_crete(p, fondu(filtre(piece(TAKUMI["coeur"], 52.3, 53.0), "lowpass", 300), 0.4), 0.3 + 0.45 * k, 0.5)
+    return p
+
+
+def mikasa_traque(variante):
+    """La cible de Mikasa (entendu par elle seule) : un frisson, un coeur qui cogne."""
+    p = piste(1.4)
+    poser(p, fondu(montee(filtre(piece(TAKUMI["tension"], 20.0 + 3.0 * variante, 21.4 + 3.0 * variante), "lowpass", 5000), 0.2), 1.2), 0.0, 0.4)
+    poser_crete(p, fondu(filtre(piece(TAKUMI["coeur"], 52.3, 53.0), "lowpass", 350), 0.4), 0.2, 0.55)
+    return p
+
+
+def mikasa_ult(variante):
+    """Je le sauverai (ultime, Destruction) : Mikasa file aupres d'Eren (le gaz, le vent), et a 0,2 s ses deux lames se
+    croisent devant elle en un coup en croix (l'acier qui chante, la meme note en la), sur le sceau de la Destruction."""
+    p = piste(2.6)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
+    poser(p, gaz(0.5), 0.0, 0.55)
+    poser(p, fondu(montee(piece(VALO["rafale"], 1.2, 1.9), 0.01), 0.6), 0.0, 0.45)
+    t = 0.2
+    deux_lames(p, t, 1.0, variante)
+    poser_crete(p, fondu(piece(RUBY["lame"], 0.1, 0.6), 0.4), t + 0.03, 0.45)
+    poser(p, note_la(0, d=1.6, coupure=300), t + 0.02, 0.25)
+    poser(p, note_la(7, d=1.4, coupure=500), t + 0.06, 0.18)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.6), t, 0.4)
+    return p
+
+
+# Livai (Chasse) ----------------------------------------------------------------
+
+TOUPIE = 5.0     # la Toupie de Livai : 5 s, trois tours par seconde (54 degres par tick)
+
+
+def livai_toupie(variante):
+    """La Toupie (son arme, Chasse ; attachee a lui) : le gaz qui le lance, puis 5 s a tourner sur lui-meme a trois
+    tours par seconde, les deux lames qui fendent l'air a chaque tour."""
+    p = piste(TOUPIE + 0.3)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, gaz(0.4), 0.0, 0.5)
+    deux_lames(p, 0.05, 0.8, variante)
+    # Deux lames a bout de bras : chacune passe pres de l'oreille une fois par tour, six fois par seconde en tout.
+    passe = coupe(filtre(vitesse(piece(RUBY["faux"]), 1.3), "highpass", 400), 0.07)
+    periode = 1.0 / (2 * 54.0 * 20 / 360)
+    t, k = 0.15, 0
+    while t < TOUPIE:
+        poser_crete(p, vitesse(passe, (1.0, 1.06)[k % 2]), t, (0.42, 0.3)[k % 2] * min(1.0, (TOUPIE - t) / 0.4))
+        t += periode
+        k += 1
+    fond_ = tourne(filtre(vent_long(TOUPIE, 20.0 + 2.0 * variante), "highpass", 500), f=54.0 * 20 / 360, fond=0.4)
+    fond_[-n_(0.4):] *= np.linspace(1, 0, n_(0.4))
+    poser(p, montee(fond_, 0.1), 0.1, 0.35)
+    poser(p, filtre(jet_gaz(TOUPIE, 2500), "lowpass", 7000), 0.1, 0.15)
+    return p
+
+
+def livai_charge(variante):
+    """La Charge Destructrice (actif, Chasse) : le gaz qui part a fond, Livai file au ras du sol sur 10 blocs en un
+    quart de seconde, la lame en avant."""
+    p = piste(1.2)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, gaz(0.5), 0.0, 0.6)
+    poser(p, fondu(montee(piece(VALO["rafale"], 1.2 + 0.2 * variante, 1.8 + 0.2 * variante), 0.01), 0.5), 0.0, 0.6)
+    deux_lames(p, 0.08, 1.0, variante)
+    return p
+
+
+def lame_chair(variante):
+    """Une lame de l'equipement tranche un adversaire (joue sur lui) : la lame, la chair."""
+    p = piste(0.8)
+    poser_crete(p, coupe(piece(RUBY["lame"], 0.1, 0.5), 0.2), 0.02, 0.7)
+    poser_crete(p, fondu(vitesse(piece(RUBY["chair"], 0.0, 0.5), (1.0, 1.1)[variante]), 0.4), 0.03, 0.5)
+    return p
+
+
+def livai_assaut(variante):
+    """L'Assaut Impetueux (actif, Chasse) : le gaz explose sous ses pieds et le projette a 5 blocs (le souffle, la
+    poussiere, le vent qui monte)."""
+    p = piste(1.3)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, gaz(0.6, 1200, 0.45), 0.0, 0.6)
+    poser_crete(p, fondu(piece(EPINE["souffle"]), 0.6), 0.02, 0.45)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"]), 0.8), 0.02, 0.5)
+    poser(p, fondu(montee(glisse(piece(VALO["rafale"], 1.1, 1.9), 0.9, 1.2), 0.02), 0.7), 0.03, 0.4)
+    return p
+
+
+def livai_assaut_impact(variante):
+    """Livai retombe de l'Assaut (joue la ou il atterrit) : la lame qui frappe le sol, le souffle de l'impact, les
+    gravats."""
+    p = piste(1.2)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), 0.85), 0.12), 0.0, 0.5)
+    poser_crete(p, fondu(piece(EPINE["souffle"]), 0.6), 0.02, 0.6)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.6), 0.02, 0.6)
+    poser(p, fondu(filtre(piece(EPEE["graviers"], 0.18, 0.8), "lowpass", 8000), 0.6), 0.04, 0.3)
+    return p
+
+
+def livai_ult(variante):
+    """Pro de l'equipement tridimensionnel (ultime, Chasse) : le gaz rugit dans l'equipement, et a 0,2 s Livai ouvre
+    par un coup en croix (les deux lames, l'acier qui chante en la et mi), sur le sceau de la Chasse."""
+    p = piste(2.4)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF)
+    poser(p, gaz(0.9, 1500, 0.5), 0.0, 0.55)
+    poser(p, jet_gaz(1.2), 0.0, 0.3)
+    t = 0.2
+    deux_lames(p, t, 1.0, variante)
+    poser(p, note_la(0, d=1.5, coupure=400), t + 0.02, 0.22)
+    poser(p, note_la(7, d=1.3, coupure=600), t + 0.05, 0.18)
+    return p
+
+
+def livai_fonce(variante):
+    """Pendant l'ultime de Livai, la traction du grappin, bien plus rapide : le gaz a fond et le vent."""
+    p = piste(1.0)
+    poser(p, gaz(0.4), 0.0, 0.6)
+    poser(p, jet_gaz(0.7), 0.0, 0.35)
+    poser(p, fondu(montee(glisse(piece(VALO["rafale"], 1.1, 1.8), 1.0, 1.25), 0.01), 0.6), 0.0, 0.6)
+    return p
+
+
+def livai_frappe(variante):
+    """Pendant l'ultime, Livai frappe l'ennemi qu'il a attrape en arrivant sur lui (joue sur lui) : les deux lames, la
+    chair, et l'ennemi souleve."""
+    p = piste(1.0)
+    deux_lames(p, 0.02, 1.0, variante)
+    poser_crete(p, fondu(piece(RUBY["lame"], 0.1, 0.6), 0.4), 0.05, 0.6)
+    poser_crete(p, fondu(piece(RUBY["chair"], 0.0, 0.5), 0.4), 0.06, 0.45)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"], 0.0, 0.5), 0.4), 0.08, 0.3)
+    return p
+
+
+# Armin (Harmonie) --------------------------------------------------------------
+
+def sifflet(d, f0=900.0, f1=2400.0):
+    """Le sifflement d'une fusee de signal qui monte."""
+    t = np.arange(n_(d)) / SR
+    f = f0 * (f1 / f0) ** (t / d)
+    ton = np.sin(2 * np.pi * np.cumsum(f) / SR)
+    souffle = filtre(_bruit.standard_normal(len(t)), "highpass", 3000)
+    souffle /= np.abs(souffle).max() + 1e-9
+    return (0.6 * ton + 0.25 * souffle) * np.minimum(1, t / 0.05) * np.linspace(1, 0.3, len(t))
+
+
+def armin_regroupement(variante):
+    """Le Regroupement Militaire (actif, Harmonie ; au choix dans le menu) : Armin leve le poing et tire une fusee de
+    signal (le coup du pistolet, le sifflement qui monte, la fumee), et ses allies arrivent dans un souffle de gaz."""
+    p = piste(1.8)
+    poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, coupe(vitesse(piece(RUBY["tir"][variante]), 1.6), 0.15), 0.03, 0.85)
+    poser(p, fondu(sifflet(0.9, (900.0, 1000.0)[variante], (2400.0, 2600.0)[variante]), 0.9), 0.05, 0.3)
+    poser(p, filtre(jet_gaz(1.2, 1500), "lowpass", 5000), 0.05, 0.15)
+    poser(p, gaz(0.4), 0.3, 0.3)
+    poser(p, fondu(montee(piece(VALO["rafale"], 1.2, 1.8), 0.01), 0.5), 0.3, 0.25)
+    return p
+
+
+def armin_strategie_menu(variante):
+    """La carte de la Strategie se deplie (le menu s'ouvre)."""
+    p = piste(0.7)
+    poser(p, fondu(piece(RUBY["papier_vif"], 0.1 + 0.3 * variante, 0.6 + 0.3 * variante), 0.45), 0.0, 0.5)
+    poser(p, fondu(piece(BYLETH["feuillette"], 0.1, 0.5), 0.35), 0.03, 0.3)
+    return p
+
+
+def armin_strategie(variante):
+    """La Strategie (actif, Harmonie ; au choix de l'effet) : Armin jette le bras a 0,15 s, l'effet file jusqu'a son
+    allie (un souffle) et l'atteint a 0,55 s (deux notes claires en la majeur)."""
+    p = piste(1.4)
+    poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), 1.15), 0.12), 0.15, 0.45)
+    poser(p, fondu(montee(filtre(piece(VALO["rafale"], 1.2, 1.7), "highpass", 600), 0.02), 0.4), 0.15, 0.35)
+    poser(p, note_la((4, 7)[variante], d=0.8), 0.55, 0.25)
+    poser(p, note_la(12, d=0.8), 0.6, 0.2)
+    return p
+
+
+def armin_recu(variante):
+    """L'effet d'Armin arrive sur un allie (entendu par lui) : une harpe qui monte, une note claire."""
+    p = piste(1.2)
+    poser(p, fondu(accorde(piece(RUBY["harpe"], 0.05, 1.0), 372.0, 440.0), 0.9), 0.0, 0.4)
+    poser(p, note_la((12, 16)[variante], d=0.7), 0.05, 0.2)
+    return p
+
+
+def armin_ruee(variante):
+    """Le Style Soutien : le grappin a attrape un allie, Armin file jusqu'a lui (le gaz, le vent)."""
+    p = piste(1.0)
+    poser(p, gaz(0.4), 0.0, 0.55)
+    poser(p, fondu(montee(piece(VALO["rafale"], 1.2, 1.9), 0.01), 0.7), 0.0, 0.5)
+    return p
+
+
+def armin_annulation(variante):
+    """L'Annulation Tactique (passif, Harmonie ; joue sur l'adversaire) : ses capacites s'eteignent (un ton qui
+    retombe, un verrou qui se ferme)."""
+    p = piste(1.2)
+    poser(p, fondu(glisse(note_la(7, d=1.0, coupure=300), 1.0, 0.6), 0.9), 0.0, 0.35)
+    poser(p, fondu(montee(glisse(piece(VALO["arc_elec"], 1.6, 2.2), 0.9, 0.5), 0.01), 0.6), 0.02, 0.3)
+    poser_crete(p, coupe(vitesse(piece(VALO["loquet"]), 0.9), 0.05), 0.05, 0.5)
+    return p
+
+
+def armin_ult(variante):
+    """L'Abnegation, le lancer (ultime, Harmonie ; le choix du bonus s'ouvre) : le poing sur le coeur (un battement),
+    une lumiere qui monte en la, sur le sceau de l'Harmonie."""
+    p = piste(2.6)
+    poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF)
+    poser_crete(p, fondu(filtre(piece(TAKUMI["coeur"], 52.3, 53.0), "lowpass", 400), 0.5), 0.05, 0.6)
+    poser(p, fondu(montee(accorde(piece(VALO["lumiere"], 0.0, 2.2), 294.0, 440.0), 0.4), 2.0), 0.1, 0.45)
+    poser(p, fondu(montee(accorde(piece(TAKUMI["carillon"], 2.0 + variante, 3.4 + variante), 493.9, 440.0), 0.3), 1.2), 0.4, 0.25)
+    return p
+
+
+ABNEGATION = 0.7   # la lumiere descend sur Armin pendant 14 ticks, puis eclate
+
+
+def armin_ult_lumiere(variante):
+    """L'Abnegation (Armin un genou a terre) : la lumiere descend du ciel sur lui (une lumiere tenue en la, trois
+    tintements qui montent), et eclate a 0,7 s (un eclat de puissance, des cloches, une harpe) ; l'effet part vers
+    chaque allie."""
+    p = piste(3.0)
+    poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF * 0.6)
+    poser(p, fondu(montee(accorde(piece(VALO["lumiere"], 0.0, 1.0), 294.0, 440.0), 0.3), ABNEGATION + 0.1), 0.0, 0.45)
+    for k, st in enumerate((0, 4, 7)):
+        poser(p, note_la(st, d=0.6), 0.2 * (k + 1), 0.18)
+    t = ABNEGATION
+    poser_crete(p, fondu(piece(TAKUMI["eclat_puissance"]), 1.6), t, 0.7)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"]), 0.9), t, 0.45)
+    poser(p, fondu(accorde(piece(RUBY["cloches"], 0.8 + 0.8 * variante, 2.8 + 0.8 * variante), 527.0, 440.0), 1.8), t, 0.35)
+    poser(p, fondu(accorde(piece(RUBY["harpe"], 0.05, 1.8), 372.0, 440.0), 1.5), t + 0.02, 0.3)
+    return p
+
+
+def snk():
+    """Les sons de Shingeki no Kyojin, refaits selon la bible et cales sur les animations : l'equipement
+    tridimensionnel (commun), Eren (Destruction, et ses pouvoirs de Titan), Mikasa (Destruction), Livai (Chasse) et
+    Armin (Harmonie)."""
+    sons = {}
+    table = (
+        ("snk_odm", odm_tir, "passif", "chasse"), ("snk_odm_accroche", odm_accroche, "interface", "chasse"),
+        ("snk_odm_vol", odm_vol, "passif", "chasse"), ("snk_odm_vide", odm_vide, "interface", "chasse"),
+        ("eren_charge", eren_charge, "actif", "destruction"), ("eren_haine", eren_haine, "actif", "destruction"),
+        ("eren_haine_impact", eren_haine_impact, "actif", "destruction"), ("eren_ult", eren_ult, "ultime", "destruction"),
+        ("eren_titan_souffle", eren_titan_souffle, "interface", "destruction"),
+        ("eren_ult_regen", eren_ult_regen, "actif", "destruction"), ("eren_titan_mort", eren_titan_mort, "actif", "destruction"),
+        ("eren_chaleur", eren_chaleur, "actif", "destruction"), ("eren_t_colossal", eren_colossal, "actif", "destruction"),
+        ("eren_t_feminin", eren_feminin, "actif", "destruction"), ("eren_t_feminin_fin", eren_feminin_fin, "passif", "destruction"),
+        ("eren_t_cuirasse", eren_cuirasse, "actif", "destruction"), ("eren_t_bestial", eren_bestial, "actif", "destruction"),
+        ("eren_t_bestial_impact", eren_bestial_impact, "actif", "destruction"), ("eren_t_machoire", eren_machoire, "actif", "destruction"),
+        ("eren_t_charrette", eren_charrette, "actif", "destruction"), ("eren_t_marteau", eren_marteau, "actif", "destruction"),
+        ("eren_marteau_arbalete", eren_marteau_arbalete, "passif", "destruction"),
+        ("eren_marteau_lance", eren_marteau_lance, "passif", "destruction"),
+        ("eren_marteau_brise", eren_marteau_brise, "passif", "destruction"),
+        ("eren_titan_vole", eren_titan_vole, "interface", "destruction"),
+        ("mikasa_assommage", mikasa_assommage, "actif", "destruction"),
+        ("mikasa_assommage_coup", mikasa_assommage_coup, "actif", "destruction"),
+        ("mikasa_cible", mikasa_cible, "actif", "destruction"), ("mikasa_cible_traque", mikasa_traque, "interface", "destruction"),
+        ("mikasa_ult", mikasa_ult, "ultime", "destruction"),
+        ("livai_toupie", livai_toupie, "actif", "chasse"), ("livai_charge", livai_charge, "actif", "chasse"),
+        ("livai_charge_impact", lame_chair, "passif", "chasse"), ("livai_assaut", livai_assaut, "actif", "chasse"),
+        ("livai_assaut_impact", livai_assaut_impact, "actif", "chasse"), ("livai_ult", livai_ult, "ultime", "chasse"),
+        ("livai_ult_fonce", livai_fonce, "passif", "chasse"), ("livai_ult_frappe", livai_frappe, "actif", "chasse"),
+        ("armin_regroupement", armin_regroupement, "actif", "harmonie"),
+        ("armin_strategie_menu", armin_strategie_menu, "interface", "harmonie"),
+        ("armin_strategie", armin_strategie, "actif", "harmonie"), ("armin_strategie_recu", armin_recu, "interface", "harmonie"),
+        ("armin_soutien_ruee", armin_ruee, "passif", "harmonie"), ("armin_annulation", armin_annulation, "passif", "harmonie"),
+        ("armin_ult", armin_ult, "ultime", "harmonie"), ("armin_ult_lumiere", armin_ult_lumiere, "ultime", "harmonie"))
+    for v in range(2):
+        for cle, recette, rang, voie in table:
+            sons[f"{cle}_{v + 1}"] = bible.ogive(recette(v), rang, voie)
+    return sons
+
+
 EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN),
           "ultime": (lambda: signaux(), {}), "takumi": (lambda: takumi(), {}),
           "byleth": (lambda: byleth(), EXCEPTIONS_BYLETH), "ruby": (lambda: ruby(), {}),
           "weiss": (lambda: weiss(), {}), "blake": (lambda: blake(), {}), "yang": (lambda: yang(), {}),
-          "duos": (lambda: duos(), {}), "valorant": (lambda: valorant(), {})}
+          "duos": (lambda: duos(), {}), "valorant": (lambda: valorant(), {}),
+          "snk": (lambda: snk(), {})}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""

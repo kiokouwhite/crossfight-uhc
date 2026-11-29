@@ -71,6 +71,15 @@ public final class SNK {
 
     static CrossfightPlugin plugin() { return CrossfightPlugin.get(); }
 
+    /** Les bruitages de la licence refaits selon la bible sont dans le pack : ils remplacent les sons de Minecraft. */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.snk_odm_vol"); }
+
+    /** Un bruitage entendu par ce joueur seul : celui du pack s'il y est, sinon le son de Minecraft. */
+    static void hear(Player p, String key, Sound fallback, float volume, float pitch) {
+        if (com.kiokouwhite.crossfight.util.Sounds.has(key)) p.playSound(p.getLocation(), com.kiokouwhite.crossfight.util.Sounds.NS + ":" + key, org.bukkit.SoundCategory.PLAYERS, 1f, 1f);
+        else p.playSound(p.getLocation(), fallback, volume, pitch);
+    }
+
     // ------------------------------------------------------------------ equipe
 
     /** Allies en vie et en ligne du joueur (sans lui). */
@@ -177,10 +186,18 @@ public final class SNK {
 
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             if (Eren.isTitan(p)) { Msg.actionBar(p, "<red>Un Titan n'utilise pas d'equipement tridimensionnel."); return true; }
-            if (st.gauge() < 2) { Msg.actionBar(p, "<red>Plus de gaz !"); p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.6f); return true; }
+            if (st.gauge() < 2) { Msg.actionBar(p, "<red>Plus de gaz !"); hear(p, "ability.snk_odm_vide", Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.6f); return true; }
             if (st.get("hooking", false) || st.isEnabled()) return true;
             fire(p, st);
             return true;
+        }
+
+        /** Le grappin n'a son bruitage que s'il part vraiment : pas pour un Titan, sans gaz, ni deja en vol. */
+        @Override public String useSoundKey(Player p, AbilityState st) {
+            if (!reworked()) return null;
+            boolean fired = st.get("fired", false);
+            st.set("fired", false);
+            return fired ? null : "";
         }
 
         /** Le gaz que coute chaque utilisation (sur 100). */
@@ -191,7 +208,10 @@ public final class SNK {
             boolean pro = Livai.ultActive(p);
             if (!pro) st.setGauge(Math.max(0, st.gauge() - COST));
             Vector dir = p.getEyeLocation().getDirection();
-            Arrow a = Effects.shootInstantArrow(p, dir, pro ? 6.0 : 3.0, 0.0);
+            boolean reworked = reworked();
+            st.set("fired", true);
+            Arrow a = Effects.shootInstantArrow(p, p.getEyeLocation().add(dir.clone().multiply(0.5)), dir, pro ? 6.0 : 3.0, 0.0, !reworked);
+            if (reworked) a.setHitSound(Sound.INTENTIONALLY_EMPTY);
             a.setGravity(false);
             a.setInvisible(true);
             a.getPersistentDataContainer().set(HOOK, PersistentDataType.BYTE, (byte) 1);
@@ -203,8 +223,10 @@ public final class SNK {
             });
             a.addPassenger(hook);
             st.set("hooking", true);
-            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_DISPENSER_LAUNCH, 1f, 1.4f);
-            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_CHAIN_PLACE, 1f, 1.6f);
+            if (!reworked) {
+                p.getWorld().playSound(p.getLocation(), Sound.BLOCK_DISPENSER_LAUNCH, 1f, 1.4f);
+                p.getWorld().playSound(p.getLocation(), Sound.BLOCK_CHAIN_PLACE, 1f, 1.6f);
+            }
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -230,7 +252,8 @@ public final class SNK {
             e.setCancelled(true);
             a.remove();
             if (hitEntity instanceof LivingEntity target && !target.isDead()) {
-                p.getWorld().playSound(where, Sound.BLOCK_CHAIN_HIT, 1f, 1.2f);
+                if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(where, "ability.snk_odm_accroche");
+                else p.getWorld().playSound(where, Sound.BLOCK_CHAIN_HIT, 1f, 1.2f);
                 if (style == Style.HAINE && Effects.isEnemy(p, target) && Eren.haineReady(p, st)) { Eren.haineDash(p, st, target); return; }
                 if (style == Style.SOUTIEN && Effects.isAlly(p, target) && Armin.soutienReady(p, st)
                         && target.getLocation().distance(p.getLocation()) <= 20) { Armin.soutienDash(p, st, target); return; }
@@ -240,7 +263,8 @@ public final class SNK {
                 return;
             }
             if (e.getHitBlock() == null) { st.set("stop", true); return; }
-            p.getWorld().playSound(where, Sound.BLOCK_CHAIN_HIT, 1f, 1.0f);
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(where, "ability.snk_odm_accroche");
+            else p.getWorld().playSound(where, Sound.BLOCK_CHAIN_HIT, 1f, 1.0f);
             Location anchor = where.clone();
             pull(p, st, () -> anchor);
         }
@@ -257,7 +281,10 @@ public final class SNK {
             st.setEnabled(true);
             Effects.softFallUntil(p, 5000);
             World w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 0.8f, 1.6f);
+            final boolean reworked = reworked();
+            // La traction a son son, qui suit le joueur ; pendant l'ultime de Livai, c'est le sien (livai_ult_fonce).
+            if (reworked && !pro) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.snk_odm_vol");
+            else if (!reworked) w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 0.8f, 1.6f);
             com.kiokouwhite.crossfight.util.Puppet fly = flight(p);
             new BukkitRunnable() {
                 int t = 0;
@@ -275,12 +302,13 @@ public final class SNK {
                         aim(fly, p, vel);
                         cable(p, target);
                         if (t % 3 == 0) w.spawnParticle(Particle.DUST, p.getLocation().add(0, 0.8, 0), 3, 0.3, 0.2, 0.3, 0, GAS);
-                        if (t % 5 == 0) w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_IDLE_AIR, 0.5f, 1.8f);
+                        if (t % 5 == 0 && !reworked) w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_IDLE_AIR, 0.5f, 1.8f);
                     } catch (Exception ex) { stop(); }
                 }
                 void stop() {
                     st.setEnabled(false);
                     st.set("stop", false);
+                    if (reworked && p.isOnline()) com.kiokouwhite.crossfight.util.Sounds.stop(p.getLocation(), 8, "ability.snk_odm_vol");
                     land(p, fly);
                     if (p.isOnline()) {
                         Vector v = p.getVelocity();
