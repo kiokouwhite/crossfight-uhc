@@ -134,11 +134,156 @@ public final class Takumi extends Character implements Listener {
         }
     }
 
+    /** Les fleches du Yumi Fujin sont des fleches de lumiere (sans le pack aussi : rien que des affichages de blocs). */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onShootLight(EntityShootBowEvent e) {
+        if (!(e.getEntity() instanceof Player p) || !(e.getProjectile() instanceof AbstractArrow a)) return;
+        if (!"takumi".equals(Items.tag(e.getBow(), AbilityEngine.WEAPON_KEY))) return;
+        CfPlayer cf = plugin().players().get(p);
+        if (cf.character() == null || !"takumi".equals(cf.character().id())) return;
+        a.getPersistentDataContainer().set(YUMI_ARROW, PersistentDataType.BYTE, (byte) 1);
+        LightArrow.launch(a);
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onArrowHit(ProjectileHitEvent e) {
         if (!(e.getEntity() instanceof AbstractArrow a) || !a.getPersistentDataContainer().has(YUMI_ARROW)) return;
-        if (e.getHitEntity() != null) com.kiokouwhite.crossfight.util.Sounds.at(a.getLocation(), "ability.takumi_yumi_impact");
-        else if (e.getHitBlock() != null) com.kiokouwhite.crossfight.util.Sounds.at(a.getLocation(), "ability.takumi_yumi_sol");
+        if (arrowsReworked()) {
+            if (e.getHitEntity() != null) com.kiokouwhite.crossfight.util.Sounds.at(a.getLocation(), "ability.takumi_yumi_impact");
+            else if (e.getHitBlock() != null) com.kiokouwhite.crossfight.util.Sounds.at(a.getLocation(), "ability.takumi_yumi_sol");
+        }
+        LightArrow.hit(a, e.getHitEntity(), e.getHitBlock() != null);
+    }
+
+    /**
+     * Une fleche de lumiere : la fleche de Minecraft est cachee a tous les joueurs (le serveur la fait toujours voler et
+     * toucher), et un trait de lumiere la suit, un coeur blanc dans un halo cyan au contour lumineux (les couleurs de la
+     * corde du Yumi Fujin), d'autant plus long qu'elle va vite, avec une trainee de lueurs. A l'impact, la lumiere eclate
+     * en etincelles ; dans un bloc, le trait reste plante un instant puis se dissipe, et la fleche disparait. Une
+     * creature touchee ne garde pas de fleche plantee dans le corps.
+     */
+    static final class LightArrow {
+        static final org.bukkit.Color CYAN = org.bukkit.Color.fromRGB(0, 241, 255);
+        /** Les lueurs (particules) : plus claires, les poussieres de Minecraft assombrissent leur couleur. */
+        static final org.bukkit.Color LUEUR = org.bukkit.Color.fromRGB(170, 250, 255);
+        static final Map<UUID, LightArrow> FLYING = new java.util.HashMap<>();
+        final AbstractArrow arrow;
+        final org.bukkit.entity.BlockDisplay core, halo;
+        Vector dir;
+        double length = 0.8;
+        boolean landed;
+
+        private LightArrow(AbstractArrow arrow) {
+            this.arrow = arrow;
+            Vector v = arrow.getVelocity();
+            dir = v.lengthSquared() > 1e-4 ? v.clone().normalize() : arrow.getLocation().getDirection();
+            core = spawn(arrow.getLocation(), Material.WHITE_CONCRETE, false);
+            halo = spawn(arrow.getLocation(), Material.LIGHT_BLUE_STAINED_GLASS, true);
+        }
+
+        static void launch(AbstractArrow a) {
+            a.setVisibleByDefault(false);
+            LightArrow l = new LightArrow(a);
+            FLYING.put(a.getUniqueId(), l);
+            l.place();
+            new BukkitRunnable() {
+                int age;
+                @Override public void run() {
+                    if (l.landed) { cancel(); return; }
+                    if (!a.isValid() || ++age > 200) { l.remove(); cancel(); return; }
+                    l.follow();
+                }
+            }.runTaskTimer(plugin(), 1L, 1L);
+        }
+
+        private static org.bukkit.entity.BlockDisplay spawn(Location at, Material m, boolean glow) {
+            return at.getWorld().spawn(at, org.bukkit.entity.BlockDisplay.class, d -> {
+                d.setBlock(m.createBlockData());
+                d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
+                d.setTeleportDuration(1);
+                d.setInterpolationDuration(1);
+                d.setPersistent(false);
+                if (glow) { d.setGlowing(true); d.setGlowColorOverride(CYAN); }
+            });
+        }
+
+        /** Le trait suit la fleche, oriente sur sa course, etire par sa vitesse ; une trainee de lueurs derriere. */
+        void follow() {
+            Vector v = arrow.getVelocity();
+            double speed = v.length();
+            if (speed > 0.05) dir = v.clone().multiply(1 / speed);
+            length = Math.max(0.6, Math.min(2.4, speed * 0.9));
+            place();
+            World w = arrow.getWorld();
+            Location tail = arrow.getLocation().subtract(dir.clone().multiply(length * 0.6));
+            w.spawnParticle(Particle.END_ROD, tail, 1, 0.02, 0.02, 0.02, 0.0);
+            w.spawnParticle(Particle.DUST, tail, 2, 0.05, 0.05, 0.05, 0.0, new Particle.DustOptions(LUEUR, 0.8f));
+        }
+
+        /** Les deux barres, de la pointe (la fleche) vers l'arriere. */
+        void place() { place(1.0); }
+
+        void place(double thickness) {
+            Location at = arrow.getLocation();
+            org.joml.Quaternionf rot = new org.joml.Quaternionf()
+                    .rotationY((float) Math.atan2(dir.getX(), dir.getZ()))
+                    .rotateX((float) -Math.asin(Math.max(-1, Math.min(1, dir.getY()))));
+            bar(core, at, rot, 0.05 * thickness, length);
+            bar(halo, at, rot, 0.15 * thickness, length * 1.04);
+        }
+
+        private static void bar(org.bukkit.entity.BlockDisplay d, Location at, org.joml.Quaternionf rot, double t, double len) {
+            if (!d.isValid()) return;
+            org.joml.Vector3f scale = new org.joml.Vector3f((float) t, (float) t, (float) len);
+            org.joml.Vector3f offset = new org.joml.Vector3f(-scale.x / 2, -scale.y / 2, -scale.z);
+            rot.transform(offset);
+            d.teleport(at);
+            d.setInterpolationDelay(0);
+            d.setTransformation(new org.bukkit.util.Transformation(offset, new org.joml.Quaternionf(rot), scale, new org.joml.Quaternionf()));
+        }
+
+        void remove() {
+            FLYING.remove(arrow.getUniqueId());
+            core.remove();
+            halo.remove();
+        }
+
+        /** L'impact : la lumiere eclate ; plantee dans un bloc, elle s'eteint en 8 ticks et la fleche disparait. */
+        static void hit(AbstractArrow a, org.bukkit.entity.Entity victim, boolean block) {
+            LightArrow l = FLYING.get(a.getUniqueId());
+            Location at = a.getLocation();
+            World w = at.getWorld();
+            w.spawnParticle(Particle.END_ROD, at, 10, 0.1, 0.1, 0.1, 0.08);
+            w.spawnParticle(Particle.ELECTRIC_SPARK, at, 12, 0.15, 0.15, 0.15, 0.3);
+            w.spawnParticle(Particle.DUST, at, 10, 0.2, 0.2, 0.2, 0.0, new Particle.DustOptions(LUEUR, 1.2f));
+            if (victim instanceof org.bukkit.entity.LivingEntity le) {
+                int before = le.getArrowsInBody();
+                Bukkit.getScheduler().runTaskLater(plugin(), () -> {
+                    if (le.isValid() && le.getArrowsInBody() > before) le.setArrowsInBody(before, false);
+                }, 1L);
+            }
+            if (l == null) return;
+            if (!block) {
+                // Sur une creature, la fleche disparait (ou rebondit, et le trait la suit encore).
+                Bukkit.getScheduler().runTaskLater(plugin(), () -> { if (!a.isValid()) l.remove(); }, 1L);
+                return;
+            }
+            l.landed = true;
+            new BukkitRunnable() {
+                int t;
+                @Override public void run() {
+                    t++;
+                    if (t == 1 && a.isValid()) a.remove();
+                    if (t >= 8) {
+                        w.spawnParticle(Particle.END_ROD, at, 4, 0.05, 0.05, 0.05, 0.03);
+                        l.remove(); cancel(); return;
+                    }
+                    l.length = Math.max(0.2, l.length * 0.8);
+                    l.place(1.0 - t / 9.0);
+                    if (t % 2 == 0) w.spawnParticle(Particle.DUST, at, 2, 0.08, 0.08, 0.08, 0.0, new Particle.DustOptions(LUEUR, 0.7f));
+                }
+            }.runTaskTimer(plugin(), 1L, 1L);
+        }
     }
 
     private static com.kiokouwhite.crossfight.CrossfightPlugin plugin() {
