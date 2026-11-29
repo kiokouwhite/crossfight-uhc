@@ -777,29 +777,55 @@ EPINE = {
     "souffle": f"{S26}/Epic Stock Media - Anime Game/EXPLDsgn_Explosion Small Blast Enemy Death Crunchy Boom Cartoon Noisy Crash Impact Delay 03_ESM_AG.flac",
     "boom_metal": f"{S24}/Jake Fielding - Haunted Metal Vol.1 - Cinematic Hits & Impacts/DSGNBoom_Cinematic Metallic Hit, Boom, Trailer, Sub_JF_Haunted Metal Vol 1_02.flac",
     "decharge": f"{S18}/Gamemaster Audio - Magic and Spell Sounds/electric_surge_blast_04.flac",
+    "craquement": f"{S19}/Rock The Speakerbox - Melee/MELEE - DESIGNED - HEADBUTT Crack.flac",
+    "boom_sature": f"{S23}/344 Audio - Intense Trailer Elements/DSGNBoom_Distorted Hit 07_344 Audio_Intense Trailer Elements.flac",
+    "sub": f"{S19}/344 Audio - Low Frequency Elements/Explosive Hit 10 Filtered, Low End.flac",
+    "boom": f"{S24}/BluezoneCorp - Modern Cinematic Impact/Bluezone_BC0294_modern_cinematic_impact_boom_003.flac",
+    "metal_broye": f"{S23}/BluezoneCorp - Demolisher - Robot/Bluezone_BC0290_demolisher_metal_impact_002.flac",
+    "eclats_metal": f"{S17}/SoundBits - Just Impacts - Extension II/Metal_Hit_Crash_199.flac",
+    "eclats_verre": EAU["eclats"],
+    "arc": f"{S24}/BluezoneCorp - High Voltage/Bluezone_BC0299_electricity_surge_discharge_electrical_arc_crackling_002_01.flac",
+    "chaine_queue": f"{S18}/Olivier Girardot - Monsters/Monster Tail Hit on Chainmail.flac",
 }
 
 
 def epine(variante):
     """Le Dechainement d'Epine (actif, Harmonie), cale sur l'animation (Byleth.java : preparation 0 a 7 ticks, ruee a 7,
     balayage 8 a 16, explosion a 17) : les segments de l'Epee du Createur qui se deploient et crepitent a la pointe, la
-    ruee (une lame qui racle l'air), le grand fouette au ras du sol et le claquement du fouet au bout de l'arc (0,8 s),
-    puis l'explosion rose-rouge (0,85 s), sur le sceau de l'Harmonie."""
-    p = piste(2.4)
-    poser(p, sceau("harmonie"), 0.05, SCEAU_ACTIF)
-    poser(p, fondu(montee(piece(EPINE["chaines"], 0.05 + 0.6 * variante, 0.6 + 0.6 * variante), 0.05), 0.5), 0.0, 0.45)   # les segments
-    poser(p, fondu(montee(filtre(piece(EPINE["etincelles"], 0.2, 0.75), "highpass", 2000), 0.1), 0.5), 0.0, 0.3)          # les etincelles
-    poser_crete(p, coupe(filtre(piece(EPINE["cliquetis"]), "lowpass", 7000), 0.1), 0.32, 0.3)
-    poser_crete(p, fondu(piece(EPINE["ruee"]), 0.6), 0.36, 0.6)                                                            # la ruee
-    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.3), 0.36, 0.25)
-    poser_crete(p, fondu(piece(EPINE["fouette"], 3.4, 4.9), 0.9), 0.62, 0.75)                                              # le grand fouette
-    poser_crete(p, fondu(piece(EPINE["cliquetis"]), 0.8), 0.6, 0.45)
-    poser_crete(p, fondu(piece(EPINE["claque"], 0.35, 1.47), 0.6), 0.8, 0.8)                                               # le claquement
-    poser_crete(p, fondu(vitesse(piece(EPINE["explosion"]), (1.0, 0.94)[variante]), 1.1), 0.86, 0.9)                      # l'explosion
-    poser_crete(p, fondu(piece(EPINE["souffle"]), 1.2), 0.87, 0.45)
-    poser_crete(p, fondu(piece(EPINE["boom_metal"], 0.5, 3.0), 1.6), 0.87, 0.6)
-    poser_crete(p, fondu(piece(EPINE["decharge"]), 1.2), 0.9, 0.35)
-    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), 0.86, 0.5)
+    ruee, le grand fouette au ras du sol ; puis le fouet claque en rafale (des epines qui cinglent) et son claquement fait
+    exploser la zone a 0,86 s : un gros coup sature et son grave, des eclats de metal et de verre qui fusent, une decharge,
+    et les epines qui retombent en cliquetant. Tout ce qui precede reste retenu, pour que l'explosion frappe."""
+    p = piste(2.8)
+    poser(p, sceau("harmonie"), 0.05, SCEAU_ACTIF * 0.8)
+    poser(p, fondu(montee(piece(EPINE["chaines"], 0.05 + 0.6 * variante, 0.6 + 0.6 * variante), 0.05), 0.5), 0.0, 0.3)    # les segments
+    poser(p, fondu(montee(filtre(piece(EPINE["etincelles"], 0.2, 0.75), "highpass", 2000), 0.1), 0.5), 0.0, 0.2)          # les etincelles
+    poser_crete(p, coupe(filtre(piece(EPINE["cliquetis"]), "lowpass", 7000), 0.1), 0.32, 0.2)
+    poser_crete(p, fondu(piece(EPINE["ruee"]), 0.6), 0.36, 0.42)                                                           # la ruee
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.3), 0.36, 0.18)
+    poser_crete(p, fondu(piece(EPINE["fouette"], 3.4, 4.9), 0.8), 0.62, 0.5)                                               # le grand fouette
+    poser_crete(p, coupe(piece(EPINE["cliquetis"]), 0.2), 0.6, 0.3)
+    # Le fouet claque en rafale : des epines qui cinglent, la derniere fait exploser la zone.
+    claque = piece(EPINE["claque"])
+    for t0, a, b, g in ((0.76, 0.15, 0.27, 0.55), (0.8, 0.25, 0.42, 0.65), (0.83, 0.15, 0.27, 0.7)):
+        poser_crete(p, coupe(vitesse(claque[n_(a):n_(b)], (1.0, 1.06)[variante]), 0.06), t0, g)
+    poser_crete(p, fondu(piece(EPINE["craquement"], 1.55 + 1.9 * variante, 2.4 + 1.9 * variante), 0.5), 0.855, 0.95)
+    poser_crete(p, fondu(claque[n_(0.4):], 0.7), 0.86, 1.0)
+    # L'explosion, saturee pour etre violente.
+    e = piste(2.4)
+    poser_crete(e, fondu(piece(EPINE["explosion"]), 1.1), 0.02, 1.0)
+    poser_crete(e, fondu(piece(EPINE["boom_sature"], 0.0, 2.4), 1.8), 0.02, 0.9)
+    poser_crete(e, fondu(piece(EPINE["metal_broye"]), 1.0), 0.03, 0.7)
+    poser_crete(e, fondu(piece(EPINE["boom"], 0.0, 2.4), 2.0), 0.02, 0.6)
+    e = norm(e)
+    e = np.tanh(2.6 * e) / np.tanh(2.6)
+    poser(p, e, 0.84, 0.85)
+    poser_crete(p, fondu(piece(EPINE["sub"]), 1.4), 0.86, 0.8)                                                             # le grave
+    # Les epines qui fusent, puis retombent.
+    poser_crete(p, fondu(filtre(piece(EPINE["eclats_metal"]), "highpass", 1500), 1.4), 0.88, 0.55)
+    poser_crete(p, fondu(filtre(piece(EPINE["eclats_verre"], 0.0, 1.5), "highpass", 2500), 1.2), 0.87, 0.45)
+    poser(p, fondu(filtre(piece(EPINE["arc"], 0.0, 0.9), "highpass", 1500), 0.8), 0.86, 0.35)
+    poser_crete(p, fondu(piece(EPINE["chaine_queue"], 0.0, 1.6), 1.2), 1.12, 0.35)
+    poser(p, fondu(filtre(piece(EPINE["eclats_verre"], 3.2, 4.4), "highpass", 2500), 1.0), 1.35, 0.25)
     return p
 
 
