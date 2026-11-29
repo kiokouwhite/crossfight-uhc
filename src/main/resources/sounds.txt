@@ -33,6 +33,8 @@ ability.byleth_tutorat
 ability.byleth_ult
 ability.byleth_ult_cri
 ability.corrin_sang
+ability.corrin_sang_brise
+ability.corrin_sang_chute
 ability.corrin_sang_eau
 ability.corrin_ult
 ability.corrin_ult_dragon

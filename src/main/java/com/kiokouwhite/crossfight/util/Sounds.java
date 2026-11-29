@@ -99,6 +99,17 @@ public final class Sounds {
     /** Un son du pack, a un endroit fixe (ex. "ability.corrin_sang_eau"). */
     public static void at(Location at, String event) { playAt(at, event, SoundCategory.PLAYERS, 1f); }
 
+    /** Un son du pack attache a une entite : il la suit (ex. l'eau qui tombe avec Corrin). */
+    public static void on(org.bukkit.entity.Entity e, String event) { if (e != null) playOn(e, event, SoundCategory.PLAYERS, 1f); }
+
+    /** Arrete un son du pack chez les joueurs proches (ex. une chute qui finit avant la fin de son son). */
+    public static void stop(Location at, double radius, String event) {
+        if (at == null || at.getWorld() == null) return;
+        for (Player pl : at.getWorld().getPlayers()) {
+            if (pl.getLocation().distanceSquared(at) <= radius * radius) pl.stopSound(NS + ":" + event, SoundCategory.PLAYERS);
+        }
+    }
+
     /** Un bruitage de la bibliotheque, a un endroit. */
     public static void sfx(Location at, String category) { playAt(at, "sfx." + category, SoundCategory.PLAYERS, 1f); }
 

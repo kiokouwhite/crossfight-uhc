@@ -18,8 +18,10 @@ Usage : python3 -I tools/atelier_sonore.py <dossier> --sceaux
         Corrin : l'evolution de la Yato (passif, sans sceau), selon la voie choisie, Lumiere ou Tenebres (deux variantes
         chacune : ability/corrin_yato_<voie>_<n>.ogg), et l'envol de Sang Draconique (les ailes de dragon qui poussent,
         la bourrasque, les embruns, sur le sceau de la Destruction : ability/corrin_sang_<n>.ogg, qui remplace le
-        bruitage de Smash). L'atterrissage de Sang Draconique et les Vagues Bleues sont des exceptions : leur volume
-        seulement.
+        bruitage de Smash), puis la fin du vol : les ailes qui se brisent en eau (ability/corrin_sang_brise_<n>.ogg),
+        l'eau qui tombe avec Corrin (ability/corrin_sang_chute_<n>.ogg, joue tant qu'elle tombe) et l'atterrissage
+        (ability/corrin_sang_eau_<n>.ogg, qui remplace celui de Smash). Les Vagues Bleues sont des exceptions : leur
+        volume seulement.
 
 Ecrit dans <dossier> un .wav et un .mp3 par son, et les ajoute a sons.json (le meme format que bible_sonore.py, pour la
 page de la bible).
@@ -379,13 +381,85 @@ def envol(variante):
     return p
 
 
+EAU = {
+    "jet": f"{S18}/Gamemaster Audio - Magic and Spell Sounds/water_blast_projectile_spell_03.flac",
+    "impact": f"{S20}/David Dumais Audio - Water Magic 1/Magic_Spells_Impact_Water_Low23.flac",
+    "plongeon": f"{S26}/Epic Stock Media - Elemental Mutation Whooshes and Impacts/"
+                "WATRImpt_Impact Water Deep Submerge Bubble Drown Ship Hit 05_ESM_EMWI.flac",
+    "liquide": f"{S26}/344 Audio - Elemental Palette Designed Vol. 1/"
+               "WATRMisc_Water, Liquid Impact, Bubble, Sci Fi, Hit 04_344 Audio_Elemental Palette Designed Vol 1.flac",
+    "glace_eau": f"{S23}/BluezoneCorp - Ice Cracking/Bluezone_BC0278_ice_crack_break_water_032.flac",
+    "lac": f"{S23}/Pole Position Production - The Frozen Lake/"
+           "Ice - HIT - Frozen Lake Surface - Impact - Break Through to Water - Wide AB - MKH8060.flac",
+    "versee": f"{S26}/Ivo Vicic - Campfire - Bonfire FX/42 Campfire, Putting Out Fire, Water from Bottle, Variation, Close.flac",
+    "eclats": f"{S17}/Double Trouble Audio - Shards/SHARDS [LD Mono] 02 - Impact, Glass, Shatter, Small.flac",
+    "flot": AILES["eau"],
+}
+
+
+def glisse(x, de, a):
+    """x dont la hauteur glisse de de a a (rapports de vitesse de lecture) : une masse qui tombe s'assombrit."""
+    n = len(x)
+    pas = np.linspace(de, a, int(n / ((de + a) / 2)))
+    pos = np.cumsum(pas) - pas[0]
+    pos = pos[pos < n - 1]
+    return np.interp(pos, np.arange(n), x)
+
+
+def brise(variante):
+    """La fin du vol : les ailes se brisent en eau (actif, Destruction, sans sceau). Elles se gorgent d'eau et se
+    tendent (un craquement de glace), puis eclatent a 0,15 s (les eclats de la membrane, un jet d'eau, la masse
+    liquide), et l'eau ruisselle."""
+    p = piste(1.8)
+    k = (1.0, 0.92)[variante]
+    poser_crete(p, coupe(filtre(piece(EAU["glace_eau"], 1.2 + 0.05 * variante, 2.6), "lowpass", 9000), 0.5), 0.15, 0.55)
+    poser_crete(p, fondu(filtre(piece(EAU["eclats"], 0.0, 1.2), "highpass", 1800), 0.9), 0.15, 0.3)
+    poser_crete(p, fondu(vitesse(piece(EAU["jet"]), k), 1.1), 0.16, 0.8)
+    poser_crete(p, fondu(vitesse(piece(EAU["impact"]), k), 1.4), 0.17, 0.6)
+    poser_crete(p, fondu(piece(EAU["liquide"]), 1.0), 0.2, 0.35)
+    poser(p, fondu(montee(filtre(piece(EAU["versee"], 2.0 + 3.0 * variante, 3.4 + 3.0 * variante), "highpass", 300),
+                         0.2), 1.3), 0.35, 0.3)                                            # l'eau qui ruisselle
+    return p
+
+
+def chute(variante):
+    """L'eau tombe avec Corrin vers le sol (passif : un fond, joue tant qu'elle tombe, arrete a l'atterrissage) : la
+    masse d'eau qui file en s'assombrissant, l'eau qui coule et l'air qui siffle vers le bas."""
+    p = piste(3.4)
+    flot = glisse(piece(EAU["flot"], 0.5 + 0.4 * variante, 4.3 + 0.4 * variante), 1.0, 0.82)
+    poser(p, fondu(montee(flot, 0.15), 3.3), 0.0, 0.6)
+    versee = filtre(piece(EAU["versee"], 5.0 + 4.0 * variante, 8.6 + 4.0 * variante), "highpass", 300)
+    poser(p, fondu(montee(versee, 0.2), 3.3), 0.0, 0.4)
+    air = glisse(piece(AILES["bourrasque"], 1.0, 4.6), 1.05, 0.8)
+    poser(p, fondu(montee(filtre(air, "lowpass", 3000), 0.4), 3.3), 0.05, 0.35)
+    return p
+
+
+def atterrissage(variante):
+    """L'eau s'ecrase au sol avec Corrin (actif, Destruction, sans sceau) : la masse d'eau qui frappe et s'enfonce,
+    la nappe qui eclate, le poids de Corrin, puis l'eau qui s'etale (le carre d'eau)."""
+    p = piste(2.2)
+    k = (1.0, 0.9)[variante]
+    poser_crete(p, fondu(vitesse(piece(EAU["plongeon"]), k), 1.8), 0.05, 0.9)
+    poser_crete(p, fondu(filtre(piece(EAU["lac"], 0.0, 2.2), "lowpass", 8000), 1.6), 0.06, 0.6)
+    poser_crete(p, fondu(vitesse(piece(EAU["impact"]), 0.85 * k), 1.6), 0.05, 0.5)
+    poser_crete(p, fondu(piece(AILES["coup_sourd"], depuis_crete=True), 0.5), 0.05, 0.5)
+    poser(p, fondu(montee(piece(EAU["flot"], 2.2 + 0.5 * variante, 4.2 + 0.5 * variante), 0.2), 1.8), 0.2, 0.3)
+    return p
+
+
 def corrin():
-    """Les sons de Corrin : l'evolution de la Yato, selon la voie choisie (deux variantes chacune), et l'envol de Sang
-    Draconique (deux variantes). L'atterrissage de Sang Draconique et les Vagues Bleues sont des exceptions (leurs
+    """Les sons de Corrin : l'evolution de la Yato, selon la voie choisie (deux variantes chacune), et Sang Draconique
+    en entier (deux variantes de chaque moment) : la pousse des ailes et l'envol, les ailes qui se brisent en eau a
+    la fin du vol, l'eau qui tombe avec Corrin, l'atterrissage. Les Vagues Bleues sont une exception (leurs
     bruitages d'origine)."""
     sons = {f"corrin_yato_{voie}_{v + 1}": bible.ogive(yato(voie, v), "passif", "destruction")
             for voie in ("lumiere", "tenebres") for v in range(2)}
-    sons.update({f"corrin_sang_{v + 1}": bible.ogive(envol(v), "actif", "destruction") for v in range(2)})
+    for v in range(2):
+        sons[f"corrin_sang_{v + 1}"] = bible.ogive(envol(v), "actif", "destruction")
+        sons[f"corrin_sang_brise_{v + 1}"] = bible.ogive(brise(v), "actif", "destruction")
+        sons[f"corrin_sang_chute_{v + 1}"] = bible.ogive(chute(v), "passif", "destruction")
+        sons[f"corrin_sang_eau_{v + 1}"] = bible.ogive(atterrissage(v), "actif", "destruction")
     return sons
 
 
@@ -395,7 +469,7 @@ ORIGINAUX = ROOT / "prive" / "sons" / "originaux"
 EXCEPTIONS_MARTH = {"marth_contre": "actif", "marth_contre_hit_1": "actif", "marth_contre_hit_2": "actif",
                     "marth_ult_eclat": "ultime", "marth_ult_charge": "ultime", "marth_ult_hit": "ultime"}
 
-EXCEPTIONS_CORRIN = {"corrin_sang_eau": "actif", "corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
+EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN)}
 
 def exporter(sons):

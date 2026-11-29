@@ -248,9 +248,22 @@ public final class Corrin extends Character {
         /** Les ailes de dragon de chaque joueur en vol. */
         static final Map<UUID, com.kiokouwhite.crossfight.util.DragonWings> WINGS = new java.util.HashMap<>();
 
+        /** L'eau des ailes brisees, qui tombe avec chaque joueur jusqu'a son atterrissage. */
+        static final Map<UUID, com.kiokouwhite.crossfight.util.DragonWings.Fall> FALLS = new java.util.HashMap<>();
+
         static void shedWings(Player p) {
             var w = WINGS.remove(p.getUniqueId());
             if (w != null) w.remove();
+            var f = FALLS.remove(p.getUniqueId());
+            if (f != null) f.remove();
+        }
+
+        /** La fin du vol : les ailes se brisent en eau (son et image calés : l'eclat a 0,15 s), et l'eau tombe avec Corrin. */
+        private static void breakWings(Player p) {
+            var w = WINGS.remove(p.getUniqueId());
+            if (w == null) return;
+            FALLS.put(p.getUniqueId(), w.shatter());
+            com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.corrin_sang_brise");
         }
 
         @Override
@@ -260,7 +273,8 @@ public final class Corrin extends Character {
             showFor(p, 100);
             st.set("noFallUntil", System.currentTimeMillis() + 15000L);
             shedWings(p);
-            WINGS.put(p.getUniqueId(), com.kiokouwhite.crossfight.util.DragonWings.grow(p));
+            // Les ailes poussent sous les yeux pendant 25 ticks (1,25 s), comme la pousse du son, puis battent.
+            WINGS.put(p.getUniqueId(), com.kiokouwhite.crossfight.util.DragonWings.sprout(p, 25));
             World w = p.getWorld();
             // Le son de l'envol (ability.corrin_sang : les ailes qui poussent) ; sans le pack, ceux de Minecraft.
             if (!com.kiokouwhite.crossfight.util.Sounds.has("ability.corrin_sang")) {
@@ -273,6 +287,7 @@ public final class Corrin extends Character {
                 if (!p.isOnline()) { shedWings(p); return; }
                 p.setFlying(false);
                 p.setAllowFlight(false);
+                breakWings(p);
                 waitLanding(p, st);
             }, 100L);
             return true;
@@ -283,17 +298,27 @@ public final class Corrin extends Character {
                 int ticks = 0;
                 @Override public void run() {
                     ticks++;
-                    if (!p.isOnline() || p.isDead() || ticks > 200) { shedWings(p); cancel(); return; }
+                    if (!p.isOnline() || p.isDead() || ticks > 200) { stopFall(p); shedWings(p); cancel(); return; }
                     Location feet = p.getLocation();
                     boolean grounded = feet.clone().subtract(0, 0.1, 0).getBlock().getType().isSolid() || p.isInWater();
-                    if (grounded) {
+                    // L'eau tombe avec Corrin : son bruit commence apres l'eclat des ailes et repart s'il dure.
+                    if (!grounded && ticks >= 4 && (ticks - 4) % 56 == 0) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.corrin_sang_chute");
+                    // Au sol (pas avant que l'eau ait eclate et commence a tomber) : l'eau s'ecrase avec elle.
+                    if (grounded && ticks >= 6) {
                         cancel();
                         st.set("noFallUntil", 0L);
+                        var fall = FALLS.remove(p.getUniqueId());
+                        if (fall != null) fall.land();
+                        stopFall(p);
                         shedWings(p);
                         spawnWater(p.getLocation());
                     }
                 }
             }.runTaskTimer(plugin(), 1L, 1L);
+        }
+
+        private static void stopFall(Player p) {
+            com.kiokouwhite.crossfight.util.Sounds.stop(p.getLocation(), 48, "ability.corrin_sang_chute");
         }
 
         @Override public void onUnequip(Player p, CfPlayer cf) { shedWings(p); }
@@ -311,7 +336,7 @@ public final class Corrin extends Character {
                     }
                 }
             }
-            loc.getWorld().playSound(loc, Sound.ENTITY_GENERIC_SPLASH, 1f, 1f);
+            if (!com.kiokouwhite.crossfight.util.Sounds.has("ability.corrin_sang_eau")) loc.getWorld().playSound(loc, Sound.ENTITY_GENERIC_SPLASH, 1f, 1f);
             com.kiokouwhite.crossfight.util.Sounds.at(loc.clone().add(0.5, 0.5, 0.5), "ability.corrin_sang_eau");
             loc.getWorld().spawnParticle(Particle.SPLASH, loc.clone().add(0.5, 0.5, 0.5), 60, 1.5, 0.3, 1.5);
             Bukkit.getScheduler().runTaskLater(plugin(), () -> {
