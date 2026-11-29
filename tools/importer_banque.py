@@ -91,7 +91,7 @@ def extraire(zip_path, dest):
 def sonde(chemin):
     out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
                           "stream=sample_rate,channels,bits_per_raw_sample,bits_per_sample:format=duration", "-of", "json",
-                          str(chemin)], capture_output=True, text=True)
+                          str(chemin)], capture_output=True, text=True, errors="replace")      # metadonnees parfois en latin-1
     try:
         d = json.loads(out.stdout)
         s = d["streams"][0]
@@ -105,7 +105,7 @@ def segments(chemin):
     """Le nombre de passages sonores et la crete (dBFS) : silencedetect a -50 dB, 0,3 s."""
     out = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(chemin), "-af",
                           "silencedetect=n=-50dB:d=0.3,astats=metadata=0", "-f", "null", "-"],
-                         capture_output=True, text=True).stderr
+                         capture_output=True, text=True, errors="replace").stderr
     debuts = out.count("silence_end")
     commence_par_silence = bool(re.search(r"silence_start: 0(\.0+)?\b", out))
     n = max(1, debuts + (0 if commence_par_silence else 1) - (1 if out.rstrip().count("silence_start") > debuts else 0))
