@@ -222,6 +222,7 @@ public final class Byleth extends Character implements Listener {
                             clear(); cancel(); return;
                         }
                         whip.layout(start(), lockedDir, length);
+                        stone();
                         return;
                     }
                     double from = length;
@@ -263,7 +264,12 @@ public final class Byleth extends Character implements Listener {
                 void retract() {
                     if (retracting) return;
                     retracting = true;
-                    if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(start(), "ability.byleth_sword_rappel");
+                    stone();
+                }
+
+                /** Une pierre du fouet qui revient, a son bout : a chaque tick du rappel, de plus en plus pres de Byleth. */
+                void stone() {
+                    if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(BoneWhip.pointAt(start(), lockedDir, 0.6 + length), "ability.byleth_sword_rappel");
                 }
 
                 /** Le fouet sort de la main tendue (des yeux, sans modele articule). */

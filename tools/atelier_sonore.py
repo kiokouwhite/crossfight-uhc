@@ -701,47 +701,65 @@ def rayon_impact(variante):
 
 
 YUMI = {
-    "tir": TAKUMI["tir_arc"],
     "corde": f"{S18}/Alexander Kopeikin - Prepared Piano/piano string pick resonant muted 02.flac",           # vers 84,5 Hz
-    "vent": TAKUMI["vent"],
-    "fleche": f"{S20}/SmartSoundFX \u2013 Medieval/BOW Arrow Hit 05.flac",
     "chair": f"{S19}/PMSFX - BLOODBATH/PM_BB_CLEAN_STABS_20.flac",
-    "bois": TAKUMI["bois"],
+    "pew": f"{S26}/Cinematic Sound Design - System & UI Feedback Elements/Interface Sci-Fi Ping Down.flac",     # vers 370 Hz
+    "arpege": f"{S26}/Cinematic Sound Design - System & UI Feedback Elements/Interface Arp Reveal Down Long.flac",  # sol# m7
+    "energie": f"{S24}/Rogue Waves - Anime Studio/WEAPSwrd_Mecha Energy Sword Cut_RogueWaves_AnimeStudio.flac",
+    "zap": f"{S24}/Rescopic Sound - Parallax/SCIMisc_Zap Short 14_RSCPC_PX.flac",
+    "brule": f"{S17}/SoundMorph - ENERGY/Energy - electric_fuse-08.flac",
+    "trait": f"{S24}/Rescopic Sound - Distinct Whooshes/WHSH_Pure SciFi-Whoosh Fast 03_RSCPC_DW.flac",
+    "lueur": f"{S26}/Epic Stock Media - Fantasy Game 2 - Sound Kit for Enchanted Realms/MAGAngl_Magic Light Spell Enchantment Potion Effect Tonal Bright 03_ESM_FG2.flac",
 }
 
 
+def laser(d, f0, f1):
+    """Un trait de laser : une note qui plonge de f0 a f1 (Hz) en d secondes (quelques harmoniques, une modulation
+    legere), attaque franche et chute rapide."""
+    n = n_(d)
+    t = np.arange(n) / SR
+    f = f1 + (f0 - f1) * np.exp(-t / (d / 4))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = np.sin(ph) + 0.35 * np.sin(2 * ph + 0.8 * np.sin(0.5 * ph)) + 0.2 * np.sin(3 * ph)
+    return x * np.minimum(1, t / 0.003) * np.exp(-t / (d / 2.5)) / 1.5
+
+
 def yumi_tir(variante):
-    """Une fleche du Yumi Fujin (son arme, Chasse ; a la place du tir de l'arc de Minecraft) : la corde lachee et la
-    fleche qui part, la corde qui vibre en la, le souffle de Fujin qui la porte, et la corde qui brille un instant."""
-    p = piste(1.4)
-    poser_crete(p, fondu(vitesse(piece(YUMI["tir"], 0.5, 1.45), (1.0, 1.05)[variante]), 0.9), 0.03, 0.8)
-    corde = accorde(piece(YUMI["corde"], 0.3 + 0.1 * variante, 1.5), 84.5, 110.0)
-    poser_crete(p, fondu(filtre(corde, "highpass", 90), 0.8), 0.03, 0.45)
-    vent = filtre(vitesse(piece(YUMI["vent"], 0.35, 1.3), 1.25 + 0.1 * variante), "highpass", 400)
-    poser(p, fondu(montee(vent, 0.03), 0.7), 0.02, 0.35)
-    scint = accorde(piece(TAKUMI["scintillement"], 6.0 + 0.5 * variante, 7.0 + 0.5 * variante), 246.9, 440.0)
-    poser(p, fondu(montee(scint, 0.05), 0.6), 0.03, 0.12)
+    """Une fleche du Yumi Fujin (son arme, Chasse ; a la place du tir de l'arc de Minecraft) : une fleche de lumiere,
+    comme un laser. La corde lachee, discrete, puis le trait de laser qui plonge en la, l'energie qui part, la fleche
+    de lumiere qui file et la lumiere qui scintille un instant."""
+    p = piste(1.2)
+    corde = accorde(piece(YUMI["corde"], 0.3, 1.2), 84.5, 110.0)
+    poser_crete(p, fondu(filtre(corde, "highpass", 90), 0.5), 0.02, 0.25)                                 # la corde
+    poser(p, laser(0.22, (1760.0, 2637.0)[variante], 440.0), 0.0, 0.35)                                  # le trait
+    poser(p, fondu(accorde(piece(YUMI["pew"], 0.09, 0.6), 370.0, 440.0), 0.4), 0.0, 0.6)
+    poser_crete(p, fondu(piece(YUMI["energie"], 0.0, 0.6), 0.45), 0.03, 0.5)                             # l'energie
+    trait = vitesse(piece(YUMI["trait"], 0.3, 1.0), 1.5 + 0.1 * variante)
+    poser_crete(p, fondu(filtre(trait, "highpass", 800), 0.4), 0.08, 0.35)                                # elle file
+    lueur = filtre(piece(YUMI["lueur"], 0.6 + 0.4 * variante, 1.6 + 0.4 * variante), "highpass", 1500)
+    poser(p, fondu(montee(lueur, 0.02), 0.6), 0.0, 0.2)                                                   # elle scintille
     return p
 
 
 def yumi_impact(variante):
-    """Une fleche du Yumi Fujin qui touche une creature (joue la ou elle frappe) : la fleche qui se plante, la chair,
-    puis le vent de Fujin qui se referme sur elle (la Lenteur), un souffle a l'envers."""
+    """Une fleche de lumiere du Yumi Fujin qui touche une creature (joue la ou elle frappe) : un zap, la lumiere qui
+    brule et eclate, la fleche qui la transperce, puis un arpege de lumiere qui descend (la Lenteur), en la mineur."""
     p = piste(1.2)
-    poser_crete(p, fondu(piece(YUMI["fleche"]), 0.6), 0.02, 0.8)
-    poser_crete(p, fondu(vitesse(piece(YUMI["chair"], 0.0, 0.6), (1.0, 1.08)[variante]), 0.4), 0.025, 0.55)
-    vent = filtre(piece(YUMI["vent"], 0.3 + 0.1 * variante, 1.1)[::-1], "highpass", 500)
-    poser(p, coupe(vent, 0.05), 0.04, 0.3)
+    poser(p, fondu(piece(YUMI["zap"], 0.0 + 0.4 * variante, 0.3 + 0.4 * variante), 0.3), 0.0, 0.55)       # le zap
+    poser(p, fondu(piece(YUMI["brule"], 0.01, 0.5), 0.45), 0.0, 0.5)                                      # elle brule
+    poser_crete(p, fondu(piece(TAKUMI["eclat_puissance"]), 0.5), 0.02, 0.35)                              # elle eclate
+    poser_crete(p, fondu(piece(YUMI["chair"], 0.0, 0.4), 0.3), 0.02, 0.3)                                 # elle transperce
+    arpege = accorde(piece(YUMI["arpege"]), 838.0, 880.0)                                                 # sol# m7 -> la m7
+    poser(p, fondu(filtre(arpege, "highpass", 600), 0.8), 0.05, 0.25)                                     # la Lenteur
     return p
 
 
 def yumi_sol(variante):
-    """Une fleche du Yumi Fujin plantee dans un bloc : la fleche dans le bois et sa hampe qui vibre."""
+    """Une fleche de lumiere du Yumi Fujin qui frappe un bloc : un zap, le bloc qui gresille, un petit trait qui plonge."""
     p = piste(0.8)
-    poser_crete(p, fondu(vitesse(piece(YUMI["fleche"]), (1.0, 1.06)[variante]), 0.5), 0.02, 0.7)
-    poser_crete(p, fondu(piece(YUMI["bois"]), 0.4), 0.02, 0.4)
-    hampe = accorde(piece(YUMI["corde"], 0.3, 0.9), 84.5, 220.0)
-    poser_crete(p, fondu(filtre(hampe, "highpass", 150), 0.35), 0.04, 0.2)
+    poser(p, fondu(piece(YUMI["zap"], 0.05 + 0.3 * variante, 0.3 + 0.3 * variante), 0.25), 0.0, 0.6)
+    poser(p, fondu(piece(YUMI["brule"], 0.01, 0.6), 0.55), 0.0, 0.45)
+    poser(p, laser(0.12, 880.0, 220.0), 0.0, 0.2)
     return p
 
 
@@ -889,17 +907,28 @@ EPEE = {
     "cotte": f"{S17}/Double Trouble Audio - Medieval Armor and Impacts/Chainmail_Impact_Hard_03.flac",
     "chaine_coup": f"{S17}/SoundBits - The Blacksmith/Metal_Chain_Hit_10.flac",
     "frappe_metal": f"{S26}/David Dumais Audio - Melee Weapons Sound Effects Pack 2/METLImpt_METAL SWING HIT Weapon Swing To Metallic Body Impact And Resonant Tail 01_DDUMAIS_MWP2.flac",
+    "pierres": f"{S24}/BluezoneCorp - Stone Impact/Bluezone_BC0297_stone_impact_041.flac",                     # coups de 0 a 0,5 s
+    "raclement": f"{S20}/Wav Junction Sound Effects - Rocks/0093_Rock_Quick_Drag_On_Rock_003.flac",           # 0,56 a 0,8 s
+    "pierre_a": f"{S20}/Tatak Audio - Rocks and Debris/Tatak_ROCKS_Single Rock Impact on Stones.flac",       # coup a 0,04 s
+    "pierre_b": f"{S17}/Mechanical Wave - Rock,Brick and Dirt - Part 02/Rock Hit and Bounce Dirt_RBDII 06.flac",  # 0,06 s
+    "pierre_c": f"{S24}/BluezoneCorp - Stone Impact/Bluezone_BC0297_stone_impact_015.flac",
+    "graviers": f"{S19}/Soundholder - Props Box/props stones small multiple dropped on the concrete floor mono 8040.flac",
 }
 
 
 def epee(variante):
     """L'Epee du Createur (actif, Harmonie), calee sur le coup (Byleth.java : la lame-fouet file sur 10 blocs en 4 ticks) :
-    les segments qui se deverrouillent d'un declic, la lame qui sort dans un shing, puis le fouet qui file droit devant,
+    les segments qui se deverrouillent d'un declic rocailleux (des pierres qui s'entrechoquent et raclent), la lame qui
+    sort dans un shing, puis le fouet qui file droit devant,
     un jet de metal qui glisse, la corde qui fend l'air et les maillons qui se deroulent, sur le sceau de l'Harmonie.
     La prise, le rappel et la lame qui se referme ont chacun leur son (epee_prise, epee_rappel, epee_verrou)."""
     p = piste(1.4)
     poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF * 0.7)
-    poser_crete(p, coupe(vitesse(piece(EPEE["declic"]), (1.0, 1.08)[variante]), 0.08), 0.015, 0.55)     # le declic
+    # Le declic, rocailleux : les segments de pierre qui se deverrouillent en s'entrechoquant et en raclant.
+    poser_crete(p, coupe(vitesse(piece(EPEE["pierres"], 0.0, 0.07), (1.0, 0.92)[variante]), 0.05), 0.012, 0.6)
+    poser_crete(p, coupe(piece(EPEE["pierres"], 0.29 + 0.07 * variante, 0.33 + 0.07 * variante), 0.03), 0.035, 0.35)
+    poser(p, fondu(montee(piece(EPEE["raclement"], 0.56, 0.8), 0.005), 0.22), 0.0, 0.4)
+    poser_crete(p, coupe(piece(EPEE["declic"]), 0.05), 0.015, 0.15)
     poser_crete(p, fondu(piece(EPEE["degaine"], 4.25, 5.6), 0.9), 0.07, 0.6)                              # la lame qui sort
     jet = vitesse(piece(EPEE["jet"], 0.22 + 0.4 * variante, 1.2 + 0.4 * variante), 1.6)                   # le fouet qui file
     poser(p, fondu(montee(jet, 0.03), 0.4), 0.0, 0.65)
@@ -924,12 +953,15 @@ def epee_prise(variante):
 
 
 def epee_rappel(variante):
-    """La lame-fouet qui revient (le rappel commence : prise, mur ou bout des 10 blocs) : les segments qui
-    s'enroulent a toute vitesse, comme un ruban qui se rembobine, et les maillons qui cliquettent."""
-    p = piste(0.6)
-    ruban = vitesse(piece(EPEE["ruban"], 1.38, 1.8), 1.6 + 0.1 * variante)
-    poser(p, fondu(montee(ruban, 0.02), 0.3), 0.0, 0.8)
-    poser(p, fondu(montee(filtre(piece(EPINE["chaines"], 0.1 + 0.5 * variante, 0.6 + 0.5 * variante), "highpass", 1200), 0.03), 0.3), 0.0, 0.4)
+    """La lame-fouet qui revient, segment par segment : une pierre qui revient et claque en reprenant sa place, avec
+    quelques graviers. Joue a chaque tick du rappel, au bout du fouet (Byleth.java) : les pierres reviennent petit a
+    petit, de plus en plus pres de Byleth, jusqu'au verrou. Trois variantes, tirees au sort a chaque pierre."""
+    p = piste(0.5)
+    pierre, debut_p, fin_p = (("pierre_a", 0.02, 0.12), ("pierre_b", 0.04, 0.14), ("pierre_c", 0.0, 0.08))[variante]
+    poser_crete(p, coupe(vitesse(piece(EPEE[pierre], debut_p, fin_p), (1.0, 1.05, 0.95)[variante]), 0.05), 0.01, 0.9)
+    poser_crete(p, coupe(piece(EPEE["pierres"], 0.36 + 0.06 * variante, 0.41 + 0.06 * variante), 0.03), 0.02, 0.3)
+    graviers = filtre(piece(EPEE["graviers"], 0.18 + 0.08 * variante, 0.32 + 0.08 * variante), "lowpass", 9000)
+    poser(p, fondu(graviers, 0.14), 0.012, 0.25)
     return p
 
 
@@ -956,8 +988,11 @@ def byleth():
         sons[f"byleth_epine_{n}"] = bible.ogive(epine(v), "actif", "harmonie")
         sons[f"byleth_sword_{n}"] = bible.ogive(epee(v), "actif", "harmonie")
         sons[f"byleth_sword_prise_{n}"] = bible.ogive(epee_prise(v), "actif", "harmonie")
-        sons[f"byleth_sword_rappel_{n}"] = bible.ogive(epee_rappel(v), "passif", "harmonie")
         sons[f"byleth_sword_verrou_{n}"] = bible.ogive(epee_verrou(v), "interface", "harmonie")
+    for v in range(3):
+        # Des pierres breves : le volume de l'interface n'est atteint qu'en ecretant ; un peu en dessous (elles se
+        # suivent a chaque tick, leur somme porte assez).
+        sons[f"byleth_sword_rappel_{v + 1}"] = 0.85 * bible.ogive(epee_rappel(v), "interface", "harmonie")
     return sons
 
 
