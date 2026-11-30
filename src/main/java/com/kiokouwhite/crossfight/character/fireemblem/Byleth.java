@@ -348,35 +348,48 @@ public final class Byleth extends Character implements Listener {
                     if (Effects.isAlly(p, e)) allies.add(e);
                 }
             }
-            // Etape 1 : choisir l'allie a former.
+            // Etape 1 : choisir l'allie a former. Fire Emblem joue en trio : les deux allies, chacun montre par la carte
+            // illustree de son personnage (ChoiceMenu, menu a cartes).
             List<ChoiceMenu.Option> options = new ArrayList<>();
+            boolean test = plugin().game().isTest();
+            // En mode test, un allie sans personnage (un mannequin) prend la carte d'un autre personnage de la licence.
+            List<String> spare = new ArrayList<>();
+            Character me = plugin().characters().character("byleth");
+            if (test && me != null) for (Character c : me.licence().characters()) if (c != me) spare.add(c.id());
             if (allies.isEmpty()) {
-                if (!plugin().game().isTest()) {
+                if (!test) {
                     Msg.actionBar(p, "<red>Tutorat : aucun allie en vie.");
                     return false;
                 }
-                // Mode test, seul : trois eleves fictifs, pour voir les menus et la lecture. Rien n'est applique.
-                for (int k = 0; k < 3; k++) {
-                    String name = "Eleve fictif " + (k + 1);
+                // Mode test, seul : deux eleves fictifs, pour voir les menus et la lecture. Rien n'est applique.
+                for (int k = 0; k < 2; k++) {
+                    String card = k < spare.size() ? spare.get(k) : null;
+                    var c = card == null ? null : plugin().characters().character(card);
+                    String name = c != null ? c.name() + " (fictif)" : "Eleve fictif " + (k + 1);
                     Progress pr = placeholders.computeIfAbsent(p.getUniqueId() + ":" + k, u -> new Progress());
                     List<String> lore = new ArrayList<>();
                     for (int i = 0; i < 3; i++) lore.add("<gray>" + CATEGORIES[i] + " : <white>" + pr.level[i] + "/4 <dark_gray>(" + (int) pr.xp[i] + " XP)");
                     lore.add("<dark_gray>Mode test : aucun effet reel");
-                    options.add(new ChoiceMenu.Option(Material.PLAYER_HEAD, name, lore, () -> chooseCategory(p, null, name, pr, st)));
+                    options.add(new ChoiceMenu.Option(Material.PLAYER_HEAD, name, lore, () -> chooseCategory(p, null, name, pr, st)).withCard(card));
                 }
             }
             for (org.bukkit.entity.LivingEntity ally : allies) {
                 Progress pr = progress.computeIfAbsent(ally.getUniqueId(), u -> new Progress());
+                String card = com.kiokouwhite.crossfight.character.duo.Synergy.characterOf(ally);
+                if (card == null && !spare.isEmpty()) card = spare.remove(0);
+                else spare.remove(card);
+                var c = card == null ? null : plugin().characters().character(card);
                 List<String> lore = new ArrayList<>();
+                if (c != null) lore.add("<gray>Personnage : <white>" + c.name());
                 for (int i = 0; i < 3; i++) lore.add("<gray>" + CATEGORIES[i] + " : <white>" + pr.level[i] + "/4 <dark_gray>(" + (int) pr.xp[i] + " XP)");
                 lore.add(ally.getWorld().equals(p.getWorld())
                         ? "<gray>Distance : " + (int) ally.getLocation().distance(p.getLocation()) + " blocs"
                         : "<gray>Dans une autre dimension");
                 options.add(new ChoiceMenu.Option(ally instanceof Player ? Material.PLAYER_HEAD : Material.ZOMBIE_HEAD,
-                        allyName(ally), lore, () -> chooseCategory(p, ally, allyName(ally), pr, st)));
+                        allyName(ally), lore, () -> chooseCategory(p, ally, allyName(ally), pr, st)).withCard(card));
             }
             startReading(p);
-            ChoiceMenu.open(p, "<dark_gray>Tutorat : quel allie former ?", options,
+            ChoiceMenu.open(p, "<dark_gray>Quel allié former ?", options,
                     pl -> { st.clearCooldown(); Msg.actionBar(pl, "<gray>Tutorat annule."); stopReading(pl, 0); });
             // Le temps de chargement ne part que si une categorie est choisie.
             return true;

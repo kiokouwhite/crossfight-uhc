@@ -429,7 +429,53 @@ def hud_fonts():
         (folder / f"{name}.json").write_text(json.dumps({"providers": [
             {"type": "ttf", "file": f"crossfight:{name}.ttf", "size": size, "oversample": 4.0, "shift": [0.0, 0.0]}]}, indent=1), encoding="utf-8")
         out.append(folder / f"{name}.json")
+    # La meme police de titre, plus petite, pour un titre de menu trop long pour son cadre (ChoiceMenu) : un peu plus
+    # bas, pour rester centree sur la place du titre.
+    for name, size in (("hud_titre_petit", 14.0), ("hud_titre_mini", 11.5)):
+        (folder / f"{name}.json").write_text(json.dumps({"providers": [
+            {"type": "ttf", "file": "crossfight:hud_titre.ttf", "size": size, "oversample": 4.0,
+             "shift": [0.0, round((17.0 - size) / 2, 1)]}]}, indent=1), encoding="utf-8")
+        out.append(folder / f"{name}.json")
     return out
+
+
+# La carte d'un personnage dans un menu (ChoiceMenu, le Tutorat de Byleth : choisir un allie) : la police
+# "crossfight:carte_<id>", posee par le titre du menu. MENU_CARD_W x MENU_CARD_H pixels d'interface, le haut a
+# MENU_CARD_TOP pixels sous le haut du coffre ; l'image fait le quadruple, pour rester fine jusqu'en interface x4.
+# Minecraft ne range pas un glyphe de plus de 256 pixels de cote : la carte est coupee en deux moities, U+E000 (le
+# haut) et U+E001 (le bas), et U+E002 recule d'une carte entre les deux ("\ue000\ue002\ue001" dessine la carte).
+# La carte est recadree sur son dessin (sans les marges vides du cadre) : un glyphe avance de la largeur de ce qu'il
+# dessine, plus un pixel, et tools/build_menu_choix.py compte sur MENU_CARD_W + 1.
+MENU_CARD_W, MENU_CARD_H, MENU_CARD_TOP = 54, 100, 26
+
+
+def menu_card(cid, front, portal_still, color):
+    """La carte de l'ecran de selection, fixe (sans le zoom) et sur son portail teinte a la couleur du personnage."""
+    w, h = CARD_PX
+    back = portal_still.convert("RGBA")
+    r, g, b, a = back.split()
+    tint = [ch.point(lambda v, k=k: v * k // 255) for ch, k in zip((r, g, b), color)]
+    back = Image.merge("RGBA", tint + [a]).resize((w, h), Image.NEAREST)
+    back.alpha_composite(front)
+    back = back.crop(back.getchannel("A").getbbox())
+    sw, sh = MENU_CARD_W * 4, MENU_CARD_H * 4
+    small = back.resize((sw, sh), Image.LANCZOS)
+    tex = PRIVATE / "textures" / "font" / "carte"
+    tex.mkdir(parents=True, exist_ok=True)
+    for old in tex.glob(f"{cid}.png"):
+        old.unlink()
+    half = MENU_CARD_H // 2
+    providers = [{"type": "space", "advances": {"\ue002": -(MENU_CARD_W + 1)}}]
+    made = []
+    for k, (part, code) in enumerate((("haut", "\ue000"), ("bas", "\ue001"))):
+        small.crop((0, k * sh // 2, sw, (k + 1) * sh // 2)).save(tex / f"{cid}_{part}.png")
+        made.append(tex / f"{cid}_{part}.png")
+        providers.append({"type": "bitmap", "file": f"crossfight:font/carte/{cid}_{part}.png", "height": half,
+                          "ascent": 13 - MENU_CARD_TOP - k * half, "chars": [code]})
+    font = PRIVATE / "font"
+    font.mkdir(parents=True, exist_ok=True)
+    (font / f"carte_{cid}.json").write_text(json.dumps({"providers": providers}, indent=1), encoding="utf-8")
+    return made + [font / f"carte_{cid}.json"]
 
 
 def framings():
@@ -536,6 +582,7 @@ def main() -> int:
     made.append(save(card_glow(), PUBLIC, "card_glow"))
     made.append(save(backdrop(), PUBLIC, "backdrop"))
     sheet, meta = portal()
+    portal_still = sheet.crop((0, 0, meta["animation"]["width"], meta["animation"]["height"]))
     made.append(save(sheet, PUBLIC, "portal"))
     Path(str(made[-1]) + ".mcmeta").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     made += hud_fonts()
@@ -570,6 +617,12 @@ def main() -> int:
                 "frametime": CARD_FRAMETIME, "interpolate": True, "width": CARD_PX[0], "height": CARD_PX[1]}}, indent=1), encoding="utf-8")
             continue
         made.append(save(card(art, name, color, voies.get(voie), framing or auto_framing(art)), PRIVATE, f"card/{cid}"))
+    for f in sources("art"):
+        cid = f.stem
+        name, color = names.get(cid, (cid.capitalize(), (200, 200, 200)))
+        voie, framing = frames.get(cid, (None, None))
+        art = load(f)
+        made += menu_card(cid, card(art, name, color, voies.get(voie), framing or auto_framing(art)), portal_still, color)
     for p in made:
         print(p.relative_to(ROOT))
     # Le plugin lit les memes noms et couleurs (lueur au survol, cartes sans illustration).

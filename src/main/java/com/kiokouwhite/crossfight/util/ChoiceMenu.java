@@ -21,9 +21,15 @@ import java.util.function.Consumer;
  */
 public final class ChoiceMenu implements Listener {
 
-    /** model : une icone du pack complet ("icone/<model>") a la place de l'objet, quand le pack l'a (null : l'objet). */
-    public record Option(Material icon, String name, List<String> lore, Runnable action, String model) {
-        public Option(Material icon, String name, List<String> lore, Runnable action) { this(icon, name, lore, action, null); }
+    /**
+     * model : une icone du pack complet ("icone/<model>") a la place de l'objet, quand le pack l'a (null : l'objet).
+     * card : le personnage dont la carte illustree represente ce choix (un menu d'un ou deux choix qui ont tous leur
+     * carte devient un menu a cartes, voir openCards ; null : pas de carte).
+     */
+    public record Option(Material icon, String name, List<String> lore, Runnable action, String model, String card) {
+        public Option(Material icon, String name, List<String> lore, Runnable action) { this(icon, name, lore, action, null, null); }
+        public Option(Material icon, String name, List<String> lore, Runnable action, String model) { this(icon, name, lore, action, model, null); }
+        public Option withCard(String characterId) { return new Option(icon, name, lore, action, model, characterId); }
     }
 
     private static final class Holder implements InventoryHolder {
@@ -108,6 +114,7 @@ public final class ChoiceMenu implements Listener {
     public static void openUntitled(Player p, String title, List<Option> options) { open(p, title, options, null, false); }
 
     private static void open(Player p, String title, List<Option> options, Consumer<Player> onCancel, boolean written) {
+        if (written && openCards(p, title, options, onCancel)) return;
         Holder holder = new Holder();
         holder.options = options;
         holder.onCancel = onCancel;
@@ -147,6 +154,66 @@ public final class ChoiceMenu implements Listener {
         }
     }
 
+    /** Les rangees du coffre d'un menu a cartes. */
+    private static final int CARDS_ROWS = 6;
+
+    /**
+     * Un menu d'un ou deux choix qui ont chacun leur carte de personnage (Option.card) : les cartes illustrees de
+     * l'ecran de selection, cote a cote sous le titre (tools/build_menu_choix.py dessine la fenetre et ses places,
+     * tools/build_selection.py les cartes, dans la police "carte_<personnage>"). Chaque carte se clique sur toute sa
+     * moitie du coffre. Faux (rien n'est ouvert) sans le pack complet ou sans la carte d'un des personnages.
+     */
+    private static boolean openCards(Player p, String title, List<Option> options, Consumer<Player> onCancel) {
+        int n = options.size();
+        if (n < 1 || n > 2 || !Sounds.has("font.choix_cartes") || !Sounds.hasPackLoaded(p)) return false;
+        for (Option o : options) if (o.card() == null || !Sounds.has("font.carte_" + o.card())) return false;
+        Holder holder = new Holder();
+        holder.options = options;
+        holder.onCancel = onCancel;
+        holder.owner = p;
+        holder.wheel = new int[CARDS_ROWS * 9];
+        var choix = net.kyori.adventure.key.Key.key(Sounds.NS, "choix_cartes");
+        var white = net.kyori.adventure.text.format.NamedTextColor.WHITE;
+        // La fenetre, puis chaque carte a sa place (les espaces de la police choix_cartes y menent), puis le titre.
+        net.kyori.adventure.text.Component head = net.kyori.adventure.text.Component.text("\uE100" + (n == 2 ? "\uE031" : "\uE032") + "\uE101" + (n == 2 ? "\uE102" : "\uE105")).font(choix).color(white);
+        for (int i = 0; i < n; i++) {
+            // La carte en deux moities (le haut, un recul d'une carte, le bas : tools/build_selection.py, menu_card).
+            head = head.append(net.kyori.adventure.text.Component.text("\uE000\uE002\uE001").font(net.kyori.adventure.key.Key.key(Sounds.NS, "carte_" + options.get(i).card())).color(white));
+            String next = n == 1 ? "\uE106" : i == 0 ? "\uE103" : "\uE104";
+            head = head.append(net.kyori.adventure.text.Component.text(next).font(choix).color(white));
+        }
+        Inventory inv = Bukkit.createInventory(holder, CARDS_ROWS * 9, head.append(fittedTitle(title)));
+        holder.inv = inv;
+        for (int slot = 0; slot < holder.wheel.length; slot++) {
+            int col = slot % 9;
+            // Deux cartes : les quatre colonnes de gauche pour la premiere, les quatre de droite pour la seconde.
+            int k = holder.wheel[slot] = n == 1 ? 0 : col <= 3 ? 0 : col >= 5 ? 1 : -1;
+            if (k < 0) continue;
+            Option o = options.get(k);
+            List<String> lore = new ArrayList<>(o.lore());
+            lore.add("");
+            lore.add("<green>Clique pour choisir");
+            // Un objet invisible : la carte est dans l'image du menu, la case ne porte que le nom et le clic.
+            var item = Items.of(Material.PAPER, "<gold><bold>" + o.name(), lore);
+            var meta = item.getItemMeta();
+            meta.setItemModel(new org.bukkit.NamespacedKey(Sounds.NS, "hidden"));
+            item.setItemMeta(meta);
+            inv.setItem(slot, item);
+        }
+        p.openInventory(inv);
+        if (autoPick) {
+            Option first = options.get(0);
+            Bukkit.getScheduler().runTaskLater(CrossfightPlugin.get(), () -> {
+                if (holder.done) return;
+                holder.done = true;
+                for (Player viewer : new ArrayList<>(Bukkit.getOnlinePlayers()))
+                    if (viewer.getOpenInventory().getTopInventory().getHolder() == holder) viewer.closeInventory();
+                first.action().run();
+            }, 30L);
+        }
+        return true;
+    }
+
     /** La couleur du titre sur la fenetre du pack d'interface (le brun de ses textes). */
     private static final net.kyori.adventure.text.format.TextColor INK = net.kyori.adventure.text.format.TextColor.color(0x3E426E);
 
@@ -161,12 +228,55 @@ public final class ChoiceMenu implements Listener {
         char image = (char) (choices <= 5 ? 0xE010 + Math.max(1, choices) - 1 : 0xE020 + Math.max(1, Math.min(6, rows)) - 1);
         if (!written) return net.kyori.adventure.text.Component.text("\uE100" + image)
                 .font(net.kyori.adventure.key.Key.key(Sounds.NS, "choix")).color(net.kyori.adventure.text.format.NamedTextColor.WHITE);
-        String text = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(plain);
         return net.kyori.adventure.text.Component.text("\uE100" + image + "\uE101")
                 .font(net.kyori.adventure.key.Key.key(Sounds.NS, "choix")).color(net.kyori.adventure.text.format.NamedTextColor.WHITE)
-                .append(net.kyori.adventure.text.Component.text(text)
-                        // Le titre dans la police de titre du pack d'interface (tools/build_selection.py), sinon celle de Minecraft.
-                        .font(Sounds.has("font.hud_titre") ? net.kyori.adventure.key.Key.key(Sounds.NS, "hud_titre") : net.kyori.adventure.key.Key.key("minecraft", "default")).color(INK));
+                .append(fittedTitle(title));
+    }
+
+    /**
+     * Le titre ecrit sur la fenetre du pack d'interface, dans la police de titre du pack (tools/build_selection.py),
+     * sinon celle de Minecraft. Trop large pour le cadre, il passe dans la meme police en plus petit, puis il est coupe.
+     */
+    private static net.kyori.adventure.text.Component fittedTitle(String title) {
+        String text = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(Msg.mm(title));
+        String font = Sounds.has("font.hud_titre") ? "hud_titre" : null;
+        if (font != null) {
+            double scale = 1.0;
+            if (titleWidth(text) > TITLE_MAX && Sounds.has("font.hud_titre_petit")) { font = "hud_titre_petit"; scale = 14.0 / 17.0; }
+            if (titleWidth(text) * scale > TITLE_MAX && Sounds.has("font.hud_titre_mini")) { font = "hud_titre_mini"; scale = 11.5 / 17.0; }
+            if (titleWidth(text) * scale > TITLE_MAX) {
+                String cut = text;
+                while (cut.length() > 1 && (titleWidth(cut) + 3 * 6.9) * scale > TITLE_MAX) cut = cut.substring(0, cut.length() - 1);
+                text = cut.stripTrailing() + "...";
+            }
+        }
+        return net.kyori.adventure.text.Component.text(text)
+                .font(font != null ? net.kyori.adventure.key.Key.key(Sounds.NS, font) : net.kyori.adventure.key.Key.key("minecraft", "default")).color(INK);
+    }
+
+    /** La largeur que peut prendre un titre sur la fenetre du pack d'interface (en pixels d'interface) : du debut du titre
+     *  au bord interieur du cadre, avec une marge. */
+    static final double TITLE_MAX = 164;
+
+    /**
+     * La largeur d'un titre dans la police de titre du pack d'interface, a sa taille normale (17), en pixels
+     * d'interface : une police en capitales, mesuree une fois (tools/build_selection.py, hud_titre) ; une lettre fait
+     * de 7,8 a 11,8 pixels, l'espace 5,9.
+     */
+    static double titleWidth(String s) {
+        double w = 0;
+        for (char c : s.toUpperCase(java.util.Locale.ROOT).toCharArray()) {
+            w += switch (c) {
+                case ' ' -> 5.9;
+                case ':', '!', '.', ',', '\'' -> 6.9;
+                case 'I', '1', '(', ')' -> 7.8;
+                case 'S', '2', '3', '?' -> 8.8;
+                case 'M', 'W', 'X', 'Y' -> 11.8;
+                case 'B', 'E', 'F', 'O', 'P', 'Z', '0', '5', '6', '7', '8', '9', '-', '\u00C9', '\u00C8', '\u00CA', '\u00CB' -> 9.8;
+                default -> 10.8;
+            };
+        }
+        return w;
     }
 
     /**

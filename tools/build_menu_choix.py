@@ -12,7 +12,9 @@ l'inventaire du joueur.
 Une image par forme de menu, dans la police font/choix.json :
   - un menu d'une rangee de un a cinq choix (U+E010 a U+E014) : seules leurs cases sont dessinees, centrees,
     une case sur deux, la ou ChoiceMenu pose ses objets ;
-  - un menu de une a six rangees pleines (U+E020 a U+E025).
+  - un menu de une a six rangees pleines (U+E020 a U+E025) ;
+  - la roue de trois choix (U+E030) ;
+  - dans la police font/choix_cartes.json, un menu a une ou deux cartes de personnage (U+E032, U+E031).
 U+E100 recule de 18 pixels (l'image part du bord de la fenetre) ; U+E101 revient au debut du titre apres l'image.
 Sans les fichiers du pack d'interface, ce script ne fait rien : les menus gardent le coffre de Minecraft.
 """
@@ -103,6 +105,55 @@ def wheel(icons, tints):
     return out
 
 
+# Les menus a cartes (ChoiceMenu, le Tutorat de Byleth) : un coffre de six rangees, une ou deux cartes de personnage
+# (tools/build_selection.py, menu_card : 54 x 100 pixels, le haut a 26 pixels du haut du coffre) posees par le titre
+# du menu, chacune sur son ombre ; dessous, l'inventaire du joueur. Deux cartes : chacune au milieu de sa moitie du
+# coffre (les quatre colonnes que ChoiceMenu lui donne a cliquer) ; une carte : au milieu.
+CARDS_ROWS, CARD_W, CARD_H, CARD_TOP = 6, 54, 100, 26
+CARD_X = {1: [(W - CARD_W) // 2], 2: [8 + (72 - CARD_W) // 2, 98 + (72 - CARD_W) // 2]}
+
+
+def cards_menu(n):
+    from PIL import ImageDraw
+    mine = mf.sprite("Item slots", "Slot_02_Empty")
+    h = height(CARDS_ROWS)
+    im = Image.new("RGBA", (W, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for x in CARD_X[n]:
+        d.rounded_rectangle((x - 2, CARD_TOP - 2, x + CARD_W + 1, CARD_TOP + CARD_H + 1), radius=3, fill=NAVY)
+        d.rounded_rectangle((x - 1, CARD_TOP - 1, x + CARD_W, CARD_TOP + CARD_H), radius=2, outline=(108, 116, 172, 255))
+    top = 32 + 18 * CARDS_ROWS
+    for c in range(9):
+        for y in (top, top + 18, top + 36, top + 58):
+            im.alpha_composite(mine, (8 + 18 * c, y))
+    out = mf.nine(mf.sprite("Background boxes", "BGbox_01B"), W + 2 * M, h + 2 * M)
+    out.alpha_composite(im, (M, M))
+    return out
+
+
+def advance(im):
+    """L'avance d'une image de police dans Minecraft : jusqu'a sa derniere colonne non transparente, plus un pixel
+    (la fenetre a une marge vide a droite : compter sa largeur entiere decalerait le titre vers la gauche)."""
+    return im.getchannel("A").getbbox()[2] + 1
+
+
+def cards_font(tex):
+    """La police "choix_cartes" : les deux fenetres (U+E031 : deux cartes, U+E032 : une), et les espaces qui menent
+    le titre du menu d'une place de carte a l'autre (une carte avance de sa largeur et d'un pixel)."""
+    full = advance(cards_menu(2))
+    x2, x1 = CARD_X[2], CARD_X[1]
+    advances = {"\ue100": -18, "\ue101": -full + 18,
+                "\ue102": x2[0] - 8, "\ue103": x2[1] - (x2[0] + CARD_W + 1), "\ue104": 8 - (x2[1] + CARD_W + 1),
+                "\ue105": x1[0] - 8, "\ue106": 8 - (x1[0] + CARD_W + 1)}
+    providers = [{"type": "space", "advances": advances}]
+    for n, code in ((2, 0xE031), (1, 0xE032)):
+        im = cards_menu(n)
+        im.save(tex / f"menu_cartes_{n}.png")
+        providers.append({"type": "bitmap", "file": f"crossfight:font/menu_cartes_{n}.png", "height": im.height,
+                          "ascent": 13 + M, "chars": [chr(code)]})
+    return providers
+
+
 def main():
     if not mf.ONE.is_dir():
         print("pack de Franuka absent (resourcepack-prive/ui-franuka/) : rien a faire, les menus gardent le coffre de Minecraft")
@@ -119,13 +170,14 @@ def main():
                                                          [(160, 196, 236, 255), (196, 198, 214, 255), (238, 176, 170, 255)])))
     else:
         print("  icones bonus_* absentes (python3 tools/build_icones.py d'abord) : pas de roue")
-    providers = [{"type": "space", "advances": {"": -18, "": -(W + 2 * M + 1) + 18}}]
+    providers = [{"type": "space", "advances": {"": -18, "": -advance(shapes[0][2]) + 18}}]
     for name, code, im in shapes:
         im.save(tex / f"{name}.png")
         providers.append({"type": "bitmap", "file": f"crossfight:font/{name}.png", "height": im.height, "ascent": 13 + M, "chars": [chr(code)]})
     font = ASSETS / "font"
     font.mkdir(parents=True, exist_ok=True)
     (font / "choix.json").write_text(json.dumps({"providers": providers}, ensure_ascii=True, indent=1), encoding="utf-8")
+    (font / "choix_cartes.json").write_text(json.dumps({"providers": cards_font(tex)}, ensure_ascii=True, indent=1), encoding="utf-8")
     print(f"{len(shapes)} habillages de menus de choix dans resourcepack-prive/ (police choix)")
     if "--apercu" in sys.argv:
         shapes[-1][2].save(sys.argv[sys.argv.index("--apercu") + 1])
