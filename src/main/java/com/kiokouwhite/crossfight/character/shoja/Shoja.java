@@ -7,6 +7,7 @@ import com.kiokouwhite.crossfight.player.CfPlayer;
 import com.kiokouwhite.crossfight.team.Team;
 import com.kiokouwhite.crossfight.team.TeamSize;
 import com.kiokouwhite.crossfight.util.Effects;
+import com.kiokouwhite.crossfight.util.Sounds;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -42,6 +43,12 @@ public final class Shoja {
     }
 
     static CrossfightPlugin plugin() { return CrossfightPlugin.get(); }
+
+    /** Les bruitages de la licence sont dans le pack (prive) : les sons de Minecraft qu'ils remplacent se taisent. */
+    static boolean reworked() { return Sounds.has("ability.shoja_explosion"); }
+
+    /** La derniere petite explosion entendue, par lanceur : une rafale (la grenade a 100) n'en fait pas un mur de bruit. */
+    private static final java.util.Map<java.util.UUID, Object[]> LAST_BOOM = new java.util.HashMap<>();
 
     static String characterId(Player p) {
         CfPlayer cf = plugin().players().get(p);
@@ -81,7 +88,15 @@ public final class Shoja {
         w.spawnParticle(Particle.EXPLOSION_EMITTER, c, Math.max(1, (int) (radius / 3)), radius * 0.4, 0.5, radius * 0.4, 0);
         w.spawnParticle(Particle.FLAME, c, (int) (radius * 15), radius * 0.6, 0.6, radius * 0.6, 0.05);
         w.spawnParticle(Particle.LAVA, c, (int) radius, radius * 0.5, 0.3, radius * 0.5, 0);
-        w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1f, Math.max(0.5f, 1.4f - (float) radius * 0.05f));
+        if (!reworked()) w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1f, Math.max(0.5f, 1.4f - (float) radius * 0.05f));
+        else if (radius >= 8) Sounds.at(c, "ability.shoja_explosion_grande", 3f);
+        else {
+            // Une petite explosion a moins de 6 blocs de la precedente du meme lanceur, moins de 180 ms apres, se tait.
+            Object[] last = LAST_BOOM.get(owner.getUniqueId());
+            long now = System.currentTimeMillis();
+            boolean close = last != null && now - (long) last[0] < 180 && ((Location) last[1]).getWorld() == c.getWorld() && ((Location) last[1]).distanceSquared(c) < 36;
+            if (!close) { Sounds.at(c, "ability.shoja_explosion", 1.5f); LAST_BOOM.put(owner.getUniqueId(), new Object[]{now, c.clone()}); }
+        }
         for (LivingEntity e : Effects.within(c, radius, le -> Effects.isEnemy(owner, le))) {
             e.setNoDamageTicks(0);
             Effects.damage(e, damage, owner);

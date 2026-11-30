@@ -1,43 +1,4 @@
 {
- "ability.aida_bulle": {
-  "sounds": [
-   "crossfight:sfx/bubble/1",
-   "crossfight:sfx/bubble/2",
-   "crossfight:sfx/bubble/3"
-  ]
- },
- "ability.aida_clone": {
-  "sounds": [
-   "crossfight:sfx/water/1",
-   "crossfight:sfx/water/2",
-   "crossfight:sfx/water/3",
-   "crossfight:sfx/water/4"
-  ]
- },
- "ability.aida_eponge": {
-  "sounds": [
-   "crossfight:sfx/water/1",
-   "crossfight:sfx/water/2",
-   "crossfight:sfx/water/3",
-   "crossfight:sfx/water/4"
-  ]
- },
- "ability.aida_jet": {
-  "sounds": [
-   "crossfight:sfx/water/1",
-   "crossfight:sfx/water/2",
-   "crossfight:sfx/water/3",
-   "crossfight:sfx/water/4"
-  ]
- },
- "ability.aida_ult": {
-  "sounds": [
-   "crossfight:sfx/water/1",
-   "crossfight:sfx/water/2",
-   "crossfight:sfx/water/3",
-   "crossfight:sfx/water/4"
-  ]
- },
  "ability.blake_gambol": {
   "sounds": [
    "crossfight:sfx/weapon/1",
@@ -45,46 +6,6 @@
    "crossfight:sfx/weapon/3",
    "crossfight:sfx/weapon/4",
    "crossfight:sfx/weapon/5"
-  ]
- },
- "ability.crystal_cristal": {
-  "sounds": [
-   "crossfight:sfx/crystal/1",
-   "crossfight:sfx/crystal/2",
-   "crossfight:sfx/crystal/3",
-   "crossfight:sfx/crystal/4"
-  ]
- },
- "ability.crystal_lance": {
-  "sounds": [
-   "crossfight:sfx/crystal/1",
-   "crossfight:sfx/crystal/2",
-   "crossfight:sfx/crystal/3",
-   "crossfight:sfx/crystal/4"
-  ]
- },
- "ability.crystal_patin": {
-  "sounds": [
-   "crossfight:sfx/crystal/1",
-   "crossfight:sfx/crystal/2",
-   "crossfight:sfx/crystal/3",
-   "crossfight:sfx/crystal/4"
-  ]
- },
- "ability.crystal_surcharge": {
-  "sounds": [
-   "crossfight:sfx/crystal/1",
-   "crossfight:sfx/crystal/2",
-   "crossfight:sfx/crystal/3",
-   "crossfight:sfx/crystal/4"
-  ]
- },
- "ability.crystal_ult": {
-  "sounds": [
-   "crossfight:sfx/crystal/1",
-   "crossfight:sfx/crystal/2",
-   "crossfight:sfx/crystal/3",
-   "crossfight:sfx/crystal/4"
   ]
  },
  "ability.drifter_chain": {
@@ -148,45 +69,6 @@
    "crossfight:sfx/plant/3"
   ]
  },
- "ability.hiro_consumation": {
-  "sounds": [
-   "crossfight:sfx/fire/1",
-   "crossfight:sfx/fire/2",
-   "crossfight:sfx/fire/3",
-   "crossfight:sfx/fire/4"
-  ]
- },
- "ability.hiro_dash": {
-  "sounds": [
-   "crossfight:sfx/explosion/1",
-   "crossfight:sfx/explosion/2",
-   "crossfight:sfx/explosion/3",
-   "crossfight:sfx/explosion/4"
-  ]
- },
- "ability.hiro_grenade": {
-  "sounds": [
-   "crossfight:sfx/explosion/1",
-   "crossfight:sfx/explosion/2",
-   "crossfight:sfx/explosion/3",
-   "crossfight:sfx/explosion/4"
-  ]
- },
- "ability.hiro_pyra": {
-  "sounds": [
-   "crossfight:sfx/fire/1",
-   "crossfight:sfx/fire/2",
-   "crossfight:sfx/fire/3",
-   "crossfight:sfx/fire/4"
-  ]
- },
- "ability.hiro_ult": {
-  "sounds": [
-   "crossfight:sfx/big_explosion/1",
-   "crossfight:sfx/big_explosion/2",
-   "crossfight:sfx/big_explosion/3"
-  ]
- },
  "ability.kirin_slash": {
   "sounds": [
    "crossfight:sfx/slash/1",
@@ -199,34 +81,6 @@
    "crossfight:sfx/slash/1",
    "crossfight:sfx/slash/2",
    "crossfight:sfx/slash/3"
-  ]
- },
- "ability.pinkou_cocon": {
-  "sounds": [
-   "crossfight:sfx/plant/1",
-   "crossfight:sfx/plant/2",
-   "crossfight:sfx/plant/3"
-  ]
- },
- "ability.pinkou_ronces": {
-  "sounds": [
-   "crossfight:sfx/plant/1",
-   "crossfight:sfx/plant/2",
-   "crossfight:sfx/plant/3"
-  ]
- },
- "ability.pinkou_ult": {
-  "sounds": [
-   "crossfight:sfx/plant/1",
-   "crossfight:sfx/plant/2",
-   "crossfight:sfx/plant/3"
-  ]
- },
- "ability.pinkou_vigne": {
-  "sounds": [
-   "crossfight:sfx/plant/1",
-   "crossfight:sfx/plant/2",
-   "crossfight:sfx/plant/3"
   ]
  },
  "ability.shoja_absorption_ardente": {

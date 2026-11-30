@@ -10,6 +10,7 @@ import com.kiokouwhite.crossfight.character.duo.Synergy;
 import com.kiokouwhite.crossfight.listener.DamageListener;
 import com.kiokouwhite.crossfight.player.CfPlayer;
 import com.kiokouwhite.crossfight.util.Effects;
+import com.kiokouwhite.crossfight.util.Sounds;
 import com.kiokouwhite.crossfight.util.Items;
 import com.kiokouwhite.crossfight.util.Msg;
 import com.kiokouwhite.crossfight.util.TempBlocks;
@@ -77,7 +78,8 @@ public final class Crystal extends Character implements Listener {
         Long until = NO_LOSS.get(p.getUniqueId());
         if (until != null && System.currentTimeMillis() < until) { Msg.actionBar(p, "<light_purple>Souffrance Abregee : aucune vie perdue."); return; }
         Shoja.selfLoss(p, hearts * 2);
-        p.getWorld().playSound(p.getLocation(), Sound.BLOCK_GLASS_BREAK, 0.6f, 1.6f);
+        if (Shoja.reworked()) Sounds.on(p, "ability.crystal_prix");
+        else p.getWorld().playSound(p.getLocation(), Sound.BLOCK_GLASS_BREAK, 0.6f, 1.6f);
     }
 
     static LivingEntity nearest(Player p) {
@@ -97,7 +99,8 @@ public final class Crystal extends Character implements Listener {
             Effects.give(p, PotionEffectType.SLOWNESS, 0, 100);
             World w = p.getWorld();
             w.spawnParticle(Particle.DUST, t.getLocation().add(0, 1, 0), 30, 0.4, 0.6, 0.4, 0, new Particle.DustOptions(Color.fromRGB(40, 40, 50), 1.2f));
-            w.playSound(t.getLocation(), Sound.ENTITY_WITHER_HURT, 0.6f, 1.4f);
+            if (Shoja.reworked()) Sounds.at(t.getLocation().add(0, 1, 0), "ability.crystal_lance_impact");
+            else w.playSound(t.getLocation(), Sound.ENTITY_WITHER_HURT, 0.6f, 1.4f);
             // L'arme est remplacee 5 secondes par une lance brisee, sans degats.
             var inv = p.getInventory();
             for (int i = 0; i < inv.getSize(); i++) {
@@ -110,6 +113,7 @@ public final class Crystal extends Character implements Listener {
                 inv.setItem(slot, broken);
                 Bukkit.getScheduler().runTaskLater(Shoja.plugin(), () -> {
                     if (!p.isOnline()) return;
+                    if (Shoja.reworked()) Sounds.on(p, "ability.crystal_lance_retour");
                     for (int k = 0; k < inv.getSize(); k++) { ItemStack cur = inv.getItem(k); if (cur != null && cur.getType() == Material.STICK && "crystal".equals(Items.tag(cur, AbilityEngine.WEAPON_KEY))) { inv.setItem(k, saved); return; } }
                     inv.addItem(saved);
                 }, 100L);
@@ -129,7 +133,7 @@ public final class Crystal extends Character implements Listener {
             Effects.give(p, PotionEffectType.SPEED, 2, 100);
             World w = p.getWorld();
             TempBlocks trail = new TempBlocks().unbreakable();
-            w.playSound(p.getLocation(), Sound.BLOCK_GLASS_PLACE, 1f, 1.4f);
+            if (!Shoja.reworked()) w.playSound(p.getLocation(), Sound.BLOCK_GLASS_PLACE, 1f, 1.4f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -155,7 +159,8 @@ public final class Crystal extends Character implements Listener {
             pay(p, 3);
             Effects.root(t, 60);
             World w = t.getWorld();
-            w.playSound(t.getLocation(), Sound.BLOCK_AMETHYST_CLUSTER_PLACE, 1f, 0.8f);
+            if (Shoja.reworked()) Sounds.at(t.getLocation().add(0, 1, 0), "ability.crystal_cristal_impact");
+            else w.playSound(t.getLocation(), Sound.BLOCK_AMETHYST_CLUSTER_PLACE, 1f, 0.8f);
             new BukkitRunnable() { int k = 0; @Override public void run() { k++; if (k > 60 || t.isDead()) { cancel(); return; } Location c = t.getLocation().add(0, 1, 0); for (int i = 0; i < 6; i++) { double a = i * Math.PI / 3 + k * 0.05; w.spawnParticle(Particle.DUST, c.clone().add(Math.cos(a) * 0.7, Math.sin(k * 0.1 + i) * 0.8, Math.sin(a) * 0.7), 1, 0, 0, 0, 0, CRYSTAL); } } }.runTaskTimer(Shoja.plugin(), 0L, 1L);
             Effects.say(t, "<aqua>Cristallise par " + p.getName() + " : immobilise 3 s !");
             return true;
@@ -173,7 +178,8 @@ public final class Crystal extends Character implements Listener {
             World w = t.getWorld();
             w.spawnParticle(Particle.DUST, t.getLocation().add(0, 1, 0), 40, 0.5, 0.7, 0.5, 0, CRYSTAL);
             w.spawnParticle(Particle.WITCH, t.getLocation().add(0, 1, 0), 20, 0.4, 0.6, 0.4, 0.05);
-            w.playSound(t.getLocation(), Sound.BLOCK_END_PORTAL_FRAME_FILL, 1f, 0.6f);
+            if (Shoja.reworked()) Sounds.at(t.getLocation().add(0, 1, 0), "ability.crystal_surcharge_impact");
+            else w.playSound(t.getLocation(), Sound.BLOCK_END_PORTAL_FRAME_FILL, 1f, 0.6f);
             Effects.say(t, "<aqua>Surcharge de Flux !");
             return true;
         }
@@ -189,12 +195,16 @@ public final class Crystal extends Character implements Listener {
                 if (!Effects.isEnemy(p, o)) continue;
                 Effects.give(o, PotionEffectType.WITHER, 2, 200); Effects.give(o, PotionEffectType.SLOWNESS, 1, 200); Effects.give(o, PotionEffectType.WEAKNESS, 3, 200);
                 o.getWorld().spawnParticle(Particle.DUST, o.getLocation().add(0, 1, 0), 30, 0.4, 0.6, 0.4, 0, CRYSTAL);
+                if (Shoja.reworked()) Sounds.at(o.getLocation().add(0, 1, 0), "ability.crystal_ult_marque");
                 Msg.send(o, "<aqua>Oeil pour Oeil de " + p.getName() + " : Wither III, Lenteur II, Faiblesse IV !");
                 n++;
             }
-            for (LivingEntity e : Effects.enemiesWithin(p, 100)) if (!(e instanceof Player)) { Effects.give(e, PotionEffectType.WITHER, 2, 200); Effects.give(e, PotionEffectType.SLOWNESS, 1, 200); Effects.give(e, PotionEffectType.WEAKNESS, 3, 200); n++; }
+            for (LivingEntity e : Effects.enemiesWithin(p, 100)) if (!(e instanceof Player)) {
+                Effects.give(e, PotionEffectType.WITHER, 2, 200); Effects.give(e, PotionEffectType.SLOWNESS, 1, 200); Effects.give(e, PotionEffectType.WEAKNESS, 3, 200); n++;
+                if (Shoja.reworked()) Sounds.at(e.getLocation().add(0, 1, 0), "ability.crystal_ult_marque");
+            }
             World w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.8f, 1.2f);
+            if (!Shoja.reworked()) w.playSound(p.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.8f, 1.2f);
             w.spawnParticle(Particle.DUST, p.getLocation().add(0, 1, 0), 80, 1.5, 1.5, 1.5, 0, CRYSTAL);
             Msg.actionBar(p, "<aqua>Oeil pour Oeil : " + n + " adversaire(s) affaibli(s).");
             return true;

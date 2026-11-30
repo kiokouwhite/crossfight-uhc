@@ -36,6 +36,8 @@ Usage : python3 -I tools/atelier_sonore.py <dossier> --sceaux
         Earth Delta : la licence (mutation, Explosion), Kishi, Kura, Taka et Hano (un son par tome actif).
         python3 -I tools/atelier_sonore.py <dossier> --gunvolt [--pack]
         Armed Blue Gunvolt : la zone electrique commune, Gunvolt, Acura (ses Ex-Weapons), Kirin, Asimov, six Synergies.
+        python3 -I tools/atelier_sonore.py <dossier> --shojas_memories [--pack]
+        Shoja's Memories : Hiro (le feu), Pinkou (les plantes), Aida (l'eau), Crystal (le cristal), six Synergies.
         python3 -I tools/atelier_sonore.py --voix-ultimes
         Les repliques des ultimes (et des ultimes en duo, Synergies, Bursts) avec une reverberation legere, dans le pack
         prive ; les originaux restent dans prive/sons/originaux/voice.
@@ -6451,6 +6453,590 @@ def gunvolt():
     return sons
 
 
+# ============================================================ Shoja's Memories
+# Quatre elementalistes : Hiro (Destruction, le feu), Pinkou (Harmonie, les plantes), Aida (Nihilite, l'eau) et Crystal
+# (Nihilite, le cristal qu'elle paie de sa vie), et leurs six Synergies.
+
+SM = {
+    "allumette": f"{S20}/InspectorJ - Party Pack/Party-Pack_Match_Ignite_02-03.flac",                        # frotte, s'embrase
+    "explosion": f"{S24}/DavidDumais - Explosion SFX Pack/EXPLReal_Medium Realistic Explosion 15_DDUMAIS_NONE.flac",
+    "explosion_profonde": f"{S20}/Stefano Cremona - Explosions/DeepExplosion02.flac",                       # crete 0,4 s
+    "nucleaire": f"{S24}/DavidDumais - Explosion SFX Pack/EXPLDsgn_Nuclear Explosion 07_DDUMAIS_NONE.flac",  # crete 0,25 s, 10 s de queue
+    "explosion_souffle": f"{S17}/Bluezone Corporation - War Zone (Designed Explosions)/Bluezone-BC0214-explosion-whooshe-003.flac",  # crete 3,1 s
+    "feu_vents": f"{S18}/Gregor Quendel – Designed Fire/Designed Fire - Winds - Binaural, swoosh, waves 02.flac",
+    "braises": f"{S26}/Ivo Vicic - Campfire - Bonfire FX/24 Campfire, Dropping Fresh Pine Branches in Fire, Crackling, Sizzling Strong, Close 02.flac",
+    "metal_eau": f"{S17}/SoundBits - The Blacksmith/Smoldering_Metal_In_Water_Bucket_08.flac",              # l'eau qui bout, 0-4,8 s
+    "glace_melodique": f"{S18}/Gregor Quendel - Designed Ice/Designed Ice - EVO23 - Melodic cracking texture 2.flac",
+    "glace_coup": f"{S18}/Gregor Quendel - Designed Ice/Designed Ice - HIT26 - Rhythmic crack impact 6.flac",
+    "glace_texture": f"{S18}/Gregor Quendel - Designed Ice/Designed Ice - HIT27 - Texture, flap filtered movement.flac",
+    "glace_brute": f"{S18}/Gregor Quendel - Designed Ice/Designed Ice - RAW07.flac",                       # crete 1,65 s
+    "glace_ecrase": f"{S26}/Alexander Kopeikin - 100 kHz Designed Ice/ice, block of ice crushed, heavy-015.flac",
+    "glace_casse": f"{S26}/Alexander Kopeikin - 100 kHz Designed Ice/ice, crack, ice block snapping-001.flac",
+    "glace_fissure": f"{S26}/Alexander Kopeikin - 100 kHz Designed Ice/ice, surface cracking, fissure, fast, hard-003.flac",
+    "celeri": f"{S17}/Nikkö Barrera-Amaya - Vegetable Madness/BREAK_HIT_Celery_2.flac",                    # le claquement d'une tige
+    "chou": f"{S17}/Nikkö Barrera-Amaya - Vegetable Madness/BREAK_Spatula_Cabbage_3.flac",                 # des feuilles qui craquent
+    "tomate": f"{S17}/Nikkö Barrera-Amaya - Vegetable Madness/SQUEEZE_Tomato_8.flac",                      # mouille, presse
+    "magie": f"{S17}/Alexander Ahura - Groats Part1/Magic Effect-000.flac",
+    "charme": f"{S20}/David Dumais Audio - Air Magic 1/Magic_Spells_CastLong_Air_Charm02.flac",              # 1,9-7,7 s
+    "cloches_sombres": f"{S23}/344 Audio - Cymbals From Hell Vol. 3/BELLMisc_Chimes, Atmos, Dark Magic, Unsetting, Magical 01_344 Audio_Cymbals From Hell Vol 3.flac",
+    "sort_souffle": f"{S23}/CB Sound Design - Whoosh And Push/W_a_P_Spell_Whoosh_19.flac",                  # crete 0,5 s
+    "baton": f"{S23}/Justsoundeffects - Transition Whooshes Vol. 1/SWSH_Woodstick Swish 03_JSE_TW1.flac",
+    "bois": f"{S23}/David Dumais Audio - Melee Weapons Sound Effects Pack 1/WOODImpt_Impact Wood 23_DDUMAIS_NONE.flac",
+}
+NATURE = 15.0          # Nature Eternelle : 15 s
+COCON = 5.0            # Cocon Mortel : le cocon tombe a 5 s
+PATIN = 5.0            # Patin a glace : Speed III 5 s
+
+
+def braise(d, variante=0):
+    """Un feu qui crepite (des branches de pin dans un feu de camp), d secondes."""
+    a = 30.0 + 7.0 * (variante % 5)
+    return piece(SM["braises"], a, a + d)
+
+
+def bouillon(d, variante=0):
+    """De l'eau qui bout et siffle (du metal brulant plonge dans l'eau), d secondes."""
+    x = piece(SM["metal_eau"], 0.1 + 0.4 * (variante % 3), 4.6)
+    return boucle(x, d, 0.4) if len(x) < n_(d) else x[:n_(d)]
+
+
+def tinte(st, d=0.6, g=1.0):
+    """Une note de cristal, a st demi-tons du la 880 (la lame de la Falchion, plus courte et plus claire)."""
+    return note_la(st, g=g, d=d, coupure=1200)
+
+
+def feuilles(p, t, g, variante, d=0.9):
+    """Des feuilles et des tiges qui poussent et craquent, autour de t."""
+    a = (0.6, 1.75, 2.6)[variante % 3]
+    poser(p, fondu(filtre(piece(SM["chou"], a, a + d + 0.1), "highpass", 300), d), t, 0.6 * g)
+    poser(p, fondu(filtre(piece(AILES["membrane"]), "highpass", 800), d), t + 0.05, 0.35 * g)
+
+
+def explosion_feu(p, t, g, variante, grande=False):
+    """Une explosion de feu : le souffle, la boule de feu, les braises qui retombent."""
+    poser_crete(p, fondu(piece(SM["explosion"]), 1.4), t, 0.8 * g)
+    if grande:
+        poser_crete(p, fondu(piece(SM["explosion_profonde"]), 2.2), t, 0.7 * g)
+    poser(p, fondu(montee(braise(1.6, variante), 0.05), 1.5), t + 0.05, 0.3 * g)
+
+
+# Hiro (Destruction : le feu) ---------------------------------------------------------
+
+def hiro_pyra(variante):
+    """Pyra-Mira, la charge commence : l'allumette qui frotte et s'embrase, la flamme qui s'enroule autour de la lame."""
+    p = piste(1.4)
+    poser(p, fondu(piece(SM["allumette"], 0.0 + 0.02 * variante, 1.0), 0.9), 0.0, 0.7)
+    poser(p, fondu(montee(piece(SM["feu_vents"], 0.4 + 3.6 * variante, 1.8 + 3.6 * variante), 0.25), 1.3), 0.05, 0.5)
+    poser(p, fondu(montee(braise(1.2, variante), 0.2), 1.1), 0.1, 0.3)
+    return p
+
+
+def hiro_pyra_tenue(variante):
+    """La charge tient (une seconde, rejouee chaque seconde) : la lame qui flambe et crepite."""
+    p = piste(1.1)
+    poser(p, fondu(montee(piece(SM["feu_vents"], 4.0 + 1.1 * variante, 5.2 + 1.1 * variante), 0.1), 1.05), 0.0, 0.45)
+    poser(p, fondu(braise(1.05, variante + 2), 1.0), 0.0, 0.45)
+    return p
+
+
+def hiro_pyra_fin(variante):
+    """La charge s'arrete : la flamme qui s'eteint en sifflant."""
+    p = piste(1.0)
+    poser(p, fondu(montee(piece(SM["metal_eau"], 0.15 + 0.85 * variante, 1.0 + 0.85 * variante), 0.02), 0.7), 0.0, 0.4)
+    poser(p, fondu(piece(SM["feu_vents"], 2.0, 2.8), 0.5)[::-1].copy(), 0.0, 0.2)
+    return p
+
+
+def hiro_pyra_max(variante):
+    """La Puissance est pleine : une flambee, et une note claire."""
+    p = piste(1.4)
+    poser_crete(p, fondu(piece(TAKUMI["flamme_monte"]), 1.0), 0.2, 0.6)
+    poser(p, tinte((7, 12)[variante], d=1.0), 0.18, 0.2)
+    return p
+
+
+def hiro_dash(variante):
+    """Dash Explosif, le depart (Destruction) : Hiro s'arrache du sol dans un jet de flammes."""
+    p = piste(1.4)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, fondu(piece(SM["explosion_souffle"], 2.4, 3.6), 0.8), 0.15, 0.5)
+    poser_crete(p, coupe(piece(SM["explosion"]), 0.3), 0.05, 0.35)
+    poser(p, fondu(montee(piece(SM["feu_vents"], 0.4 + 4.0 * variante, 1.6 + 4.0 * variante), 0.05), 1.1), 0.0, 0.5)
+    return p
+
+
+def hiro_dash_vol(variante):
+    """Hiro vole (une seconde, rejouee chaque seconde) : le jet de flammes qui le pousse."""
+    p = piste(1.1)
+    jet = piece(SM["feu_vents"], 9.0 + 1.0 * variante, 10.2 + 1.0 * variante)
+    poser(p, fondu(montee(filtre(jet, "lowpass", 5000), 0.08), 1.05), 0.0, 0.6)
+    poser(p, fondu(braise(1.05, variante + 1), 1.0), 0.0, 0.3)
+    return p
+
+
+def hiro_dash_fin(variante):
+    """Le vol s'arrete avant 3 s (sans explosion) : le jet qui s'eteint."""
+    p = piste(0.9)
+    poser(p, fondu(glisse(piece(SM["feu_vents"], 9.5, 10.5), 1.0, 0.6), 0.7), 0.0, 0.45)
+    poser(p, fondu(piece(SM["metal_eau"], 0.2, 0.9), 0.5), 0.05, 0.25)
+    return p
+
+
+def shoja_explosion(variante):
+    """Une explosion de feu (le Dash Explosif, une petite grenade, les rafales de la grande, les Bulles Bouillantes)."""
+    p = piste(1.8)
+    explosion_feu(p, 0.02, 1.0, variante)
+    return p
+
+
+def shoja_explosion_grande(variante):
+    """Une grande explosion de feu (la Grenade Enflammee a 40 Puissance et plus : 10 a 20 blocs)."""
+    p = piste(2.6)
+    explosion_feu(p, 0.02, 1.0, variante, grande=True)
+    poser(p, fondu(filtre(piece(SM["nucleaire"], 1.0, 3.5), "lowpass", 1500), 2.2), 0.3, 0.35)
+    return p
+
+
+def hiro_grenade(variante):
+    """Grenade Enflammee, le jet (Destruction) : une boule de feu qui part en grondant (l'explosion a son propre son)."""
+    p = piste(1.3)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.4)
+    poser_crete(p, fondu(piece(SM["sort_souffle"]), 0.9), 0.12, 0.6)
+    poser(p, fondu(montee(piece(SM["feu_vents"], 1.2 + 2.5 * variante, 2.3 + 2.5 * variante), 0.05), 1.0), 0.0, 0.5)
+    poser(p, fondu(filtre(piece(ED["magma"], 2.0, 3.0), "lowpass", 3000), 0.8), 0.05, 0.25)
+    return p
+
+
+def hiro_consumation(variante):
+    """Consumation Ardente (Destruction) : Hiro brule de l'interieur (un battement, le feu qui monte et rugit)."""
+    p = piste(1.8)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, fondu(filtre(piece(TAKUMI["coeur"], 52.3, 53.0), "lowpass", 400), 0.5), 0.05, 0.5)
+    poser_fin(p, montee(piece(SM["feu_vents"], 0.3, 1.0), 0.4), 0.5, 0.4)
+    poser_crete(p, fondu(piece(TAKUMI["feu_grondant"]), 1.2), 0.5, 0.55)
+    poser(p, fondu(braise(1.2, variante + 3), 1.1), 0.5, 0.3)
+    return p
+
+
+DETONATION = 0.5       # Detonation Imminente : le cratere commence a 10 ticks, un anneau par tick (rayon 25 a 1,75 s)
+
+
+def hiro_ult(variante):
+    """Detonation Imminente (ultime, Destruction) : le feu se ramasse, puis tout eclate a 0,5 s ; Hiro est projete en
+    l'air (le cratere qui se creuse a son propre son)."""
+    p = piste(3.2)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
+    poser_fin(p, montee(piece(SM["explosion_souffle"], 1.6, 3.05), 0.4), DETONATION, 0.5)
+    poser_crete(p, fondu(piece(SM["nucleaire"], 0.0, 3.0), 2.6), DETONATION, 0.9)
+    poser_crete(p, fondu(piece(SM["explosion_profonde"]), 2.0), DETONATION, 0.6)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"], 0.0, 0.8), 0.7), DETONATION + 0.05, 0.4)
+    return p
+
+
+def hiro_ult_cratere(variante):
+    """Le cratere de 50 blocs se creuse (joue en son centre, entendu de loin) : six coups sourds qui s'eloignent, la
+    terre qui gronde, puis le magma qui grésille."""
+    p = piste(5.0)
+    for k in range(6):
+        t = DETONATION + 0.25 * k
+        poser_crete(p, fondu(piece(SM["explosion_profonde"]), 1.0), t, 0.55 - 0.05 * k)
+    poser(p, fondu(filtre(piece(SM["nucleaire"], 0.6, 4.6), "lowpass", 900), 3.8), DETONATION, 0.5)
+    poser(p, fondu(montee(filtre(piece(ED["magma"], 1.0, 4.0), "lowpass", 2500), 0.5), 2.8), 1.6, 0.3)
+    poser(p, fondu(montee(braise(3.0, variante + 4), 0.5), 2.8), 1.6, 0.25)
+    return p
+
+
+# Pinkou (Harmonie : les plantes) -----------------------------------------------------
+
+def pinkou_cocon(variante):
+    """Cocon Mortel (Harmonie) : la mousse et les feuilles se referment sur Pinkou et l'adversaire, l'interieur est
+    etouffe ; le cocon tombe a 5 s."""
+    d = COCON
+    p = piste(d + 1.0)
+    poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF * 0.5)
+    feuilles(p, 0.0, 1.0, variante, d=1.1)
+    poser_crete(p, fondu(piece(SM["bois"]), 0.6), 0.5, 0.5)
+    poser_crete(p, fondu(filtre(piece(MARTH["coup_sourd"], depuis_crete=True), "lowpass", 800), 0.6), 0.5, 0.4)
+    dedans = filtre(boucle(piece(SM["charme"], 2.0, 7.5), d - 0.6), "lowpass", 900)
+    dedans = montee(dedans, 0.4); dedans[-n_(0.4):] *= np.linspace(1, 0, n_(0.4))
+    poser(p, dedans, 0.6, 0.3)
+    feuilles(p, d, 0.8, variante + 1, d=0.9)
+    return p
+
+
+def pinkou_ronces(variante):
+    """Armure de Ronces (Harmonie) : des ronces s'enroulent autour d'un allie (les tiges qui craquent, une harpe)."""
+    p = piste(1.8)
+    poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF * 0.5)
+    for k in range(3):
+        poser_crete(p, coupe(vitesse(piece(SM["celeri"]), 1.0 + 0.12 * k), 0.12), 0.1 + 0.18 * k, 0.45)
+    feuilles(p, 0.05, 0.8, variante, d=0.8)
+    poser(p, fondu(piece(MARTH["harpe"], depuis_crete=True), 1.3), 0.15, 0.3)
+    return p
+
+
+def pinkou_ronces_coup(variante):
+    """Un adversaire frappe un allie sous l'Armure de Ronces (joue sur lui) : les epines le piquent."""
+    p = piste(0.7)
+    poser_crete(p, coupe(vitesse(piece(SM["celeri"]), (1.1, 0.95)[variante]), 0.1), 0.02, 0.7)
+    poser(p, fondu(filtre(piece(SM["chou"], 0.6, 1.0), "highpass", 600), 0.35), 0.02, 0.4)
+    return p
+
+
+def pinkou_vigne(variante):
+    """Vigne Incapacitante (Harmonie) : des vignes couvrent le sol sur 5x5 en rampant, et leur poison bouillonne."""
+    p = piste(1.8)
+    poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF * 0.5)
+    feuilles(p, 0.0, 1.0, variante + 1, d=1.3)
+    poser(p, fondu(montee(piece(BS["roule_bois"], 0.2 + 0.8 * variante, 1.6 + 0.8 * variante), 0.1), 1.3), 0.05, 0.4)
+    poser(p, fondu(piece(UNO["gelee"], 0.25, 1.05), 0.7), 0.5, 0.35)
+    return p
+
+
+def pinkou_ult(variante):
+    """Nature Eternelle (ultime, Harmonie) : un enorme cocon pousse autour de Pinkou et les ronces couvrent le sol sur
+    12 blocs (le bois qui craque, les feuilles en vague, un accord qui s'ouvre)."""
+    p = piste(3.2)
+    poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF)
+    feuilles(p, 0.0, 1.0, variante, d=1.6)
+    feuilles(p, 0.4, 0.8, variante + 1, d=1.6)
+    for k in range(3):
+        poser_crete(p, fondu(vitesse(piece(SM["bois"]), 0.85 + 0.1 * k), 0.6), 0.3 + 0.3 * k, 0.45)
+    poser(p, fondu(montee(piece(SM["charme"], 4.0, 7.6), 0.3), 2.8), 0.2, 0.45)
+    poser(p, fondu(piece(MARTH["harpe"], depuis_crete=True), 2.2), 0.3, 0.35)
+    for k, st in enumerate((0, 4, 7, 12)):
+        poser(p, tinte(st - 12, d=1.6), 0.6 + 0.15 * k, 0.12)
+    return p
+
+
+def pinkou_ult_nature(variante):
+    """La nature tient 15 s (jouee au centre) : un souffle de feuilles et le charme qui chatoie, puis tout retombe."""
+    d = NATURE
+    p = piste(d + 0.6)
+    charme = montee(boucle(piece(SM["charme"], 2.2, 7.6), d), 1.0)
+    charme[-n_(1.5):] *= np.linspace(1, 0, n_(1.5)) ** 1.5
+    poser(p, filtre(charme, "lowpass", 4000), 0.0, 0.35)
+    for k in range(int(d) // 3):
+        feuilles(p, 1.0 + 3.0 * k, 0.4, variante + k, d=1.0)
+    return p
+
+
+# Aida (Nihilite : l'eau) --------------------------------------------------------------
+
+def aida_jet(variante):
+    """Lacerateurs Aqueux (clic droit, Nihilite) : un jet d'eau sous pression sur 5 blocs."""
+    p = piste(1.4)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.4)
+    poser_crete(p, fondu(vitesse(piece(EAU["jet"]), (1.1, 1.0)[variante]), 0.9), 0.08, 0.7)
+    poser_crete(p, fondu(piece(ED["eclaboussure"], 0.0, 1.2), 0.9), 0.2, 0.4)
+    poser(p, fondu(montee(filtre(piece(EAU["versee"], 2.0 + 3.0 * variante, 3.0 + 3.0 * variante), "highpass", 600), 0.03), 0.6), 0.02, 0.35)
+    return p
+
+
+def aida_bulle(variante):
+    """Bulle d'eau (Nihilite) : une bulle se forme devant Aida et tremble (un blop, l'eau qui ondule)."""
+    p = piste(1.2)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.4)
+    poser_crete(p, fondu(piece(EAU["liquide"]), 0.8), 0.05, 0.6)
+    poser(p, fondu(glisse(tinte((-5, -3)[variante], d=0.4), 0.7, 1.2), 0.35), 0.05, 0.2)
+    return p
+
+
+def aida_bulle_piege(variante):
+    """Un adversaire touche une bulle (joue sur lui) : elle l'avale, tout est etouffe 3 s, puis elle eclate."""
+    p = piste(3.6)
+    poser_crete(p, fondu(piece(EAU["plongeon"]), 1.0), 0.05, 0.7)
+    sous = filtre(boucle(piece(EAU["flot"], 0.5 + 0.5 * variante, 3.5 + 0.5 * variante), 2.9), "lowpass", 700)
+    poser(p, fondu(montee(sous, 0.1), 2.9), 0.1, 0.4)
+    poser_crete(p, fondu(piece(EAU["liquide"]), 0.6), 3.0, 0.5)
+    return p
+
+
+def aida_clone(variante):
+    """Clone d'eau (Nihilite) : l'eau s'enroule autour d'Aida et la couvre pour 5 s."""
+    p = piste(1.8)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, fondu(montee(tourne(piece(EAU["flot"], 1.0 + 0.6 * variante, 2.6 + 0.6 * variante), f=2.5, fond=0.5), 0.15), 1.5), 0.0, 0.55)
+    poser_crete(p, fondu(piece(EAU["liquide"]), 0.8), 0.3, 0.35)
+    return p
+
+
+def aida_clone_esquive(variante):
+    """Le coup traverse le clone d'eau : Aida eclate en eau et reapparait derriere l'attaquant."""
+    p = piste(1.2)
+    poser_crete(p, fondu(piece(ED["eclaboussure"], 0.0, 1.0), 0.8), 0.03, 0.7)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), 1.2), 0.12), 0.12, 0.45)
+    poser_crete(p, fondu(piece(EAU["liquide"]), 0.6), 0.2, 0.4)
+    return p
+
+
+def aida_eponge(variante):
+    """Eponge Capacitive (passif) : l'eponge absorbe le mauvais effet et le renvoie (une eponge pressee, un blop)."""
+    p = piste(1.0)
+    a = (1.0, 3.0)[variante]
+    poser(p, fondu(piece(SM["tomate"], a, a + 0.4), 0.35), 0.0, 0.6)
+    poser_crete(p, fondu(vitesse(piece(EAU["liquide"]), 1.2), 0.5), 0.3, 0.45)
+    return p
+
+
+def aida_ult(variante):
+    """Pluie bouillante (ultime, Nihilite) : l'eau se met a bouillir et a siffler, et la pluie tombe sur toute la carte
+    pendant 10 s (la pluie elle-meme est celle de Minecraft)."""
+    p = piste(3.4)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF)
+    poser(p, fondu(montee(bouillon(3.0, variante), 0.4), 2.9), 0.0, 0.55)
+    poser_crete(p, fondu(piece(ED["eau_impact"], 0.0, 1.6), 1.4), 0.6, 0.6)
+    poser(p, fondu(montee(piece(ED["eau_sort"], 0.1, 2.8), 0.2), 2.6), 0.3, 0.45)
+    return p
+
+
+def aida_ult_brulure(variante):
+    """La pluie bouillante brule un adversaire (une fois par seconde, sur lui) : un grésillement."""
+    p = piste(1.0)
+    poser(p, fondu(montee(bouillon(0.8, variante + 1), 0.02), 0.7), 0.0, 0.6)
+    poser(p, fondu(piece(YANG["gresille"], 0.1, 0.8), 0.6), 0.0, 0.35)
+    return p
+
+
+# Crystal (Nihilite : le cristal qu'elle paie de sa vie) -------------------------------
+
+def crystal_prix(variante):
+    """Crystal paie un pouvoir de sa vie (sur elle) : le cristal qui se fend en elle, un battement sourd."""
+    p = piste(1.0)
+    poser_crete(p, coupe(piece(SM["glace_casse"], 0.9 + 0.65 * variante, 1.9 + 0.65 * variante), 0.25), 0.05, 0.6)
+    poser_crete(p, fondu(filtre(piece(TAKUMI["coeur"], 52.3, 53.0), "lowpass", 350), 0.5), 0.1, 0.55)
+    return p
+
+
+def crystal_lance(variante):
+    """Lance Adamante (clic droit, Nihilite) : la lance se brise en eclats et sa malediction part vers l'ennemi le plus
+    proche (elle revient a 5 s, avec son propre son)."""
+    p = piste(1.5)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.4)
+    poser_crete(p, fondu(piece(TAKUMI["verre_brise"]), 0.9), 0.05, 0.6)
+    poser_crete(p, fondu(piece(SM["glace_coup"], 0.0, 1.2), 0.9), 0.05, 0.45)
+    poser(p, fondu(vitesse(piece(SM["sort_souffle"]), 0.8), 0.9), 0.15, 0.35)
+    return p
+
+
+def crystal_lance_impact(variante):
+    """La malediction de la Lance Adamante touche (Wither II, joue sur l'ennemi) : un tintement sombre qui se fend."""
+    p = piste(1.6)
+    poser(p, fondu(piece(SM["cloches_sombres"], 7.0 + 2.0 * variante, 8.6 + 2.0 * variante), 1.4), 0.0, 0.5)
+    poser_crete(p, coupe(piece(SM["glace_fissure"], 0.3, 1.4), 0.4), 0.05, 0.45)
+    poser(p, tinte(-6, d=1.0), 0.05, 0.15)
+    return p
+
+
+def crystal_lance_retour(variante):
+    """La Lance Adamante se reforme (5 s plus tard) : les eclats qui se rassemblent, une note."""
+    p = piste(1.2)
+    poser_fin(p, montee(piece(TAKUMI["eclats_verre"], 1.0, 2.0)[::-1].copy(), 0.3), 0.5, 0.45)
+    poser(p, tinte((0, 7)[variante], d=0.7), 0.5, 0.2)
+    return p
+
+
+def crystal_patin(variante):
+    """Patin a glace (Nihilite ; Speed III 5 s) : la glace se forme sous Crystal et elle file en patinant, une traînee
+    de cristal qui chante derriere elle."""
+    d = PATIN
+    p = piste(d + 0.8)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, fondu(piece(SM["glace_coup"], 0.0, 1.2), 1.0), 0.05, 0.5)
+    trainee = montee(boucle(piece(SM["glace_melodique"], 0.1 + 2.0 * variante, 7.8), d), 0.3)
+    trainee[-n_(0.6):] *= np.linspace(1, 0, n_(0.6)) ** 1.5
+    poser(p, filtre(trainee, "highpass", 500), 0.1, 0.4)
+    for k in range(5):
+        poser_crete(p, coupe(filtre(piece(SM["glace_texture"], 0.0, 1.0), "highpass", 1500), 0.3), 0.6 + 0.9 * k, 0.3)
+    return p
+
+
+def crystal_cristal(variante):
+    """Crystallization (Nihilite) : Crystal tend la main, le cristal file vers l'ennemi le plus proche (il se forme
+    sur lui avec son propre son)."""
+    p = piste(1.3)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, fondu(piece(TAKUMI["cristal"]), 0.9), 0.12, 0.6)
+    poser(p, tinte((4, 7)[variante], d=0.6), 0.1, 0.15)
+    return p
+
+
+def crystal_cristal_impact(variante):
+    """Le cristal enferme l'ennemi 3 s (joue sur lui) : il pousse en craquant autour de lui et se fige."""
+    p = piste(1.8)
+    poser(p, fondu(montee(piece(SM["glace_brute"], 0.9, 1.8), 0.1), 0.9), 0.0, 0.55)
+    poser_crete(p, fondu(piece(SM["glace_ecrase"], 0.5, 1.8), 1.0), 0.75, 0.6)
+    poser(p, fondu(piece(SM["glace_melodique"], 3.0 + 2.0 * variante, 4.4 + 2.0 * variante), 1.1), 0.7, 0.3)
+    poser(p, tinte(0, d=1.0), 0.75, 0.15)
+    return p
+
+
+def crystal_surcharge(variante):
+    """Surcharge de Flux (Nihilite) : le cristal se charge d'un flux qui monte et vibre, puis le decharge (l'impact a
+    son propre son)."""
+    p = piste(1.6)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, fondu(montee(piece(TAKUMI["scintillement"], 0.5, 1.6), 0.3), 1.0), 0.0, 0.4)
+    poser_fin(p, montee(glisse(tinte(-12, d=0.6), 0.8, 1.2), 0.3), 0.55, 0.25)
+    poser_crete(p, fondu(piece(SM["magie"], 0.0, 1.2), 0.9), 0.55, 0.5)
+    return p
+
+
+def crystal_surcharge_impact(variante):
+    """La Surcharge touche (Lenteur, Faiblesse, Wither II ; joue sur l'ennemi) : le flux qui eclate en eclats sombres."""
+    p = piste(1.4)
+    poser_crete(p, fondu(piece(TAKUMI["eclats_verre"], 0.0, 1.0), 0.9), 0.05, 0.5)
+    poser(p, fondu(piece(SM["cloches_sombres"], 11.0 + 1.5 * variante, 12.4 + 1.5 * variante), 1.2), 0.0, 0.45)
+    poser(p, tinte(-11, d=0.9), 0.05, 0.15)
+    return p
+
+
+def crystal_ult(variante):
+    """Oeil pour Oeil (ultime, Nihilite) : Crystal paie 8 coeurs, un oeil de cristal s'ouvre sur toute la carte (des
+    cloches sombres, le cristal qui se brise de partout, un grave)."""
+    p = piste(3.4)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF)
+    poser(p, fondu(montee(piece(SM["cloches_sombres"], 6.0, 9.2), 0.2), 3.0), 0.0, 0.55)
+    poser_crete(p, fondu(piece(SM["glace_ecrase"], 0.5, 2.0), 1.3), 0.4, 0.6)
+    poser_crete(p, fondu(piece(TAKUMI["verre_brise"]), 1.0), 0.45, 0.45)
+    poser(p, fondu(piece(SM["glace_melodique"], 1.0, 3.6), 2.4), 0.5, 0.3)
+    poser(p, note_la(-24, d=2.4, coupure=150), 0.4, 0.25)
+    return p
+
+
+def crystal_ult_marque(variante):
+    """Oeil pour Oeil frappe un adversaire (sur lui) : l'oeil le regarde (un tintement sombre, le cristal qui se fend)."""
+    p = piste(1.6)
+    poser(p, fondu(piece(SM["cloches_sombres"], 9.0 + 1.5 * variante, 10.4 + 1.5 * variante), 1.3), 0.0, 0.5)
+    poser_crete(p, coupe(piece(SM["glace_fissure"], 0.3, 1.4), 0.3), 0.1, 0.4)
+    return p
+
+
+# Les Synergies -------------------------------------------------------------------
+
+def syn_hiro_pinkou(variante):
+    """Pardon Temporaire (Hiro et Pinkou) : une cage de bois tombe sur tous les ennemis a 50 blocs (les planches qui
+    claquent), et les coups du duo s'embrasent."""
+    p = piste(2.4)
+    sceau_duo(p, "destruction", "harmonie")
+    for k in range(4):
+        poser_crete(p, fondu(vitesse(piece(SM["bois"]), 0.8 + 0.08 * k), 0.6), 0.1 + 0.12 * k, 0.6)
+    poser_crete(p, fondu(piece(BS["baton"], 0.0, 0.8), 0.6), 0.5, 0.4)
+    poser(p, fondu(montee(piece(SM["feu_vents"], 0.4, 1.8), 0.2), 1.4), 0.5, 0.4)
+    return p
+
+
+def syn_hiro_pinkou_fin(variante):
+    """La cage du Pardon Temporaire se defait a 20 s : le bois qui craque et tombe."""
+    p = piste(1.4)
+    for k in range(3):
+        poser_crete(p, fondu(vitesse(piece(SM["bois"]), 0.9 - 0.08 * k), 0.5), 0.05 + 0.15 * k, 0.5)
+    poser(p, fondu(piece(SM["baton"], 0.3, 1.3), 0.9), 0.1, 0.3)
+    return p
+
+
+def syn_aida_hiro(variante):
+    """Bulles Bouillantes (Hiro et Aida) : dix bulles d'eau bouillante apparaissent a 50 blocs (des blops, l'eau qui
+    siffle)."""
+    p = piste(2.4)
+    sceau_duo(p, "destruction", "nihilite")
+    for k in range(4):
+        poser_crete(p, fondu(vitesse(piece(EAU["liquide"]), 0.9 + 0.1 * k), 0.5), 0.1 + 0.2 * k, 0.45)
+    poser(p, fondu(montee(bouillon(1.8, variante), 0.3), 1.7), 0.2, 0.5)
+    return p
+
+
+def syn_crystal_hiro(variante):
+    """Emprunt Douloureux (Hiro et Crystal) : Crystal paie, et le feu brule tous les ennemis a 50 blocs 10 s (un battement,
+    le cristal qui se fend, le feu qui gronde)."""
+    p = piste(2.4)
+    sceau_duo(p, "destruction", "nihilite")
+    poser_crete(p, fondu(filtre(piece(TAKUMI["coeur"], 52.3, 53.0), "lowpass", 350), 0.5), 0.1, 0.55)
+    poser_crete(p, coupe(piece(SM["glace_casse"], 0.9, 1.9), 0.3), 0.12, 0.45)
+    poser_crete(p, fondu(piece(TAKUMI["feu_grondant"]), 1.4), 0.5, 0.55)
+    poser(p, fondu(braise(1.6, variante), 1.5), 0.5, 0.3)
+    return p
+
+
+def syn_aida_pinkou(variante):
+    """Tir Curatif (Pinkou et Aida) : 20 s de tirs qui soignent (une harpe, l'eau claire)."""
+    p = piste(2.2)
+    sceau_duo(p, "harmonie", "nihilite")
+    poser(p, fondu(piece(MARTH["harpe"], depuis_crete=True), 1.8), 0.1, 0.45)
+    poser_crete(p, fondu(piece(EAU["liquide"]), 0.7), 0.2, 0.4)
+    poser(p, fondu(montee(piece(SM["charme"], 4.0, 6.0), 0.2), 1.6), 0.2, 0.3)
+    return p
+
+
+def syn_aida_pinkou_tir(variante):
+    """Un tir du Tir Curatif (toutes les 2 s) : un trait rose qui part en tintant."""
+    p = piste(0.8)
+    poser(p, gv_pew(variante, vit=3.2, d=0.25), 0.0, 0.3)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), 1.4), 0.08), 0.04, 0.45)
+    poser(p, tinte((12, 7)[variante], d=0.5), 0.02, 0.15)
+    return p
+
+
+def syn_crystal_pinkou(variante):
+    """Souffrance Abregee (Pinkou et Crystal) : 1 minute sans payer de vie (un soulagement : un accord doux, le cristal
+    qui chatoie)."""
+    p = piste(2.4)
+    sceau_duo(p, "harmonie", "nihilite")
+    poser(p, fondu(montee(piece(SM["charme"], 3.5, 6.5), 0.3), 2.2), 0.0, 0.45)
+    poser(p, fondu(piece(SM["glace_melodique"], 5.0, 7.0), 1.8), 0.2, 0.3)
+    for k, st in enumerate((0, 4, 7)):
+        poser(p, tinte(st, d=1.4), 0.3 + 0.12 * k, 0.12)
+    return p
+
+
+def syn_aida_crystal(variante):
+    """Amitie Eternelle (Aida et Crystal) : l'eau enveloppe Crystal, intouchable 30 s (l'eau qui s'enroule, le cristal
+    qui tinte)."""
+    p = piste(2.4)
+    sceau_duo(p, "nihilite", "nihilite")
+    poser(p, fondu(montee(tourne(piece(EAU["flot"], 1.0, 3.0), f=1.5, fond=0.5), 0.2), 1.9), 0.0, 0.5)
+    poser(p, fondu(piece(SM["glace_melodique"], 2.0, 4.0), 1.8), 0.3, 0.3)
+    poser(p, tinte(7, d=1.2), 0.4, 0.15)
+    return p
+
+
+def shojas_memories():
+    """Les sons de Shoja's Memories, refaits selon la bible et cales sur les animations : Hiro, Pinkou, Aida, Crystal,
+    les explosions de feu communes et leurs six Synergies."""
+    sons = {}
+    D, H, N = "destruction", "harmonie", "nihilite"
+    table = [
+        ("shoja_explosion", shoja_explosion, "passif", D), ("shoja_explosion_grande", shoja_explosion_grande, "actif", D),
+        ("hiro_pyra", hiro_pyra, "passif", D), ("hiro_pyra_tenue", hiro_pyra_tenue, "interface", D),
+        ("hiro_pyra_fin", hiro_pyra_fin, "interface", D), ("hiro_pyra_max", hiro_pyra_max, "passif", D),
+        ("hiro_dash", hiro_dash, "actif", D), ("hiro_dash_vol", hiro_dash_vol, "interface", D),
+        ("hiro_dash_fin", hiro_dash_fin, "interface", D), ("hiro_grenade", hiro_grenade, "actif", D),
+        ("hiro_consumation", hiro_consumation, "actif", D), ("hiro_ult", hiro_ult, "ultime", D),
+        ("hiro_ult_cratere", hiro_ult_cratere, "actif", D),
+        ("pinkou_cocon", pinkou_cocon, "actif", H), ("pinkou_ronces", pinkou_ronces, "actif", H),
+        ("pinkou_ronces_coup", pinkou_ronces_coup, "passif", H), ("pinkou_vigne", pinkou_vigne, "actif", H),
+        ("pinkou_ult", pinkou_ult, "ultime", H), ("pinkou_ult_nature", pinkou_ult_nature, "passif", H),
+        ("aida_jet", aida_jet, "actif", N), ("aida_bulle", aida_bulle, "actif", N),
+        ("aida_bulle_piege", aida_bulle_piege, "passif", N), ("aida_clone", aida_clone, "actif", N),
+        ("aida_clone_esquive", aida_clone_esquive, "passif", N), ("aida_eponge", aida_eponge, "passif", N),
+        ("aida_ult", aida_ult, "ultime", N), ("aida_ult_brulure", aida_ult_brulure, "passif", N),
+        ("crystal_prix", crystal_prix, "passif", N), ("crystal_lance", crystal_lance, "actif", N),
+        ("crystal_lance_impact", crystal_lance_impact, "passif", N), ("crystal_lance_retour", crystal_lance_retour, "interface", N),
+        ("crystal_patin", crystal_patin, "actif", N), ("crystal_cristal", crystal_cristal, "actif", N),
+        ("crystal_cristal_impact", crystal_cristal_impact, "passif", N), ("crystal_surcharge", crystal_surcharge, "actif", N),
+        ("crystal_surcharge_impact", crystal_surcharge_impact, "passif", N), ("crystal_ult", crystal_ult, "ultime", N),
+        ("crystal_ult_marque", crystal_ult_marque, "passif", N),
+        ("syn_hiro_pinkou", syn_hiro_pinkou, "ultime", D), ("syn_hiro_pinkou_fin", syn_hiro_pinkou_fin, "interface", D),
+        ("syn_aida_hiro", syn_aida_hiro, "ultime", N), ("syn_crystal_hiro", syn_crystal_hiro, "ultime", D),
+        ("syn_aida_pinkou", syn_aida_pinkou, "ultime", H), ("syn_aida_pinkou_tir", syn_aida_pinkou_tir, "passif", H),
+        ("syn_crystal_pinkou", syn_crystal_pinkou, "ultime", H), ("syn_aida_crystal", syn_aida_crystal, "ultime", N),
+    ]
+    for v in range(2):
+        for cle, recette, rang, voie in table:
+            sons[f"{cle}_{v + 1}"] = bible.ogive(recette(v), rang, voie)
+    return sons
+
+
 EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN),
           "ultime": (lambda: signaux(), {}), "takumi": (lambda: takumi(), {}),
@@ -6459,7 +7045,8 @@ PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corri
           "duos": (lambda: duos(), {}), "valorant": (lambda: valorant(), {}),
           "snk": (lambda: snk(), {}), "unordinary": (lambda: unordinary(), {}),
           "bloody_snow": (lambda: bloody_snow(), {}), "yuki": (lambda: yuki(), {}),
-          "earth_delta": (lambda: earth_delta(), {}), "gunvolt": (lambda: gunvolt(), {})}
+          "earth_delta": (lambda: earth_delta(), {}), "gunvolt": (lambda: gunvolt(), {}),
+          "shojas_memories": (lambda: shojas_memories(), {})}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""

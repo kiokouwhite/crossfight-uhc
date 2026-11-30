@@ -3,6 +3,7 @@ package com.kiokouwhite.crossfight.character.shoja;
 import com.kiokouwhite.crossfight.character.duo.Synergy;
 import com.kiokouwhite.crossfight.util.Bullets;
 import com.kiokouwhite.crossfight.util.Effects;
+import com.kiokouwhite.crossfight.util.Sounds;
 import com.kiokouwhite.crossfight.util.Msg;
 import com.kiokouwhite.crossfight.util.TempBlocks;
 import org.bukkit.Bukkit;
@@ -71,12 +72,17 @@ final class ShojaSynergies {
                     FIRE_HITS.put(p.getUniqueId(), System.currentTimeMillis() + 20000L);
                     Msg.send(p, "<light_purple>Pardon Temporaire : " + n + " ennemi(s) dans la cage, Regeneration et coups enflammes 20 s.");
                 }
-                w.playSound(c, Sound.BLOCK_WOOD_PLACE, 1f, 0.6f);
+                if (!Shoja.reworked()) w.playSound(c, Sound.BLOCK_WOOD_PLACE, 1f, 0.6f);
                 new BukkitRunnable() {
                     int t = 0;
                     @Override public void run() {
                         t++;
-                        if (t > 20) { cage.restore(); w.playSound(c, Sound.BLOCK_WOOD_BREAK, 1f, 0.8f); cancel(); return; }
+                        if (t > 20) {
+                            cage.restore();
+                            if (Shoja.reworked()) Sounds.at(c, "ability.syn_hiro_pinkou_fin", 1.5f);
+                            else w.playSound(c, Sound.BLOCK_WOOD_BREAK, 1f, 0.8f);
+                            cancel(); return;
+                        }
                         for (LivingEntity p : new LivingEntity[]{a, b}) if (p.isValid() && p.getWorld() == w && p.getLocation().distance(c) < 8) Effects.give(p, PotionEffectType.REGENERATION, 1, 30);
                     }
                 }.runTaskTimer(Shoja.plugin(), 0L, 20L);
@@ -114,7 +120,8 @@ final class ShojaSynergies {
                                 bubbles.remove(l);
                                 Effects.root(e, 100);
                                 Synergy.card(e, "aida", "hiro", 100);
-                                w.playSound(l, Sound.ENTITY_PLAYER_SPLASH, 1f, 0.8f);
+                                if (Shoja.reworked()) Sounds.at(l, "ability.aida_bulle_piege");
+                                else w.playSound(l, Sound.ENTITY_PLAYER_SPLASH, 1f, 0.8f);
                                 Effects.say(e, "<red>Bulle bouillante : enferme 5 s !");
                                 new BukkitRunnable() { int k = 0; @Override public void run() { k++; if (k > 100 || e.isDead()) { cancel(); return; } Aida.sphere(w, e.getLocation().add(0, 1, 0), 1.3, 30, k * 0.1); if (k % 20 == 0) { e.setNoDamageTicks(0); Effects.damage(e, 2.0, aida); } } }.runTaskTimer(Shoja.plugin(), 0L, 1L);
                                 break;
@@ -158,9 +165,11 @@ final class ShojaSynergies {
                         @Override public void run() {
                             t++;
                             if (!p.isValid() || p.isDead() || t > 10) { cancel(); return; }
-                            Arrow ar = Bullets.shoot(p, p.getEyeLocation().getDirection(), 2.5, 1.0, Material.PINK_CONCRETE, Color.fromRGB(255, 160, 210));
+                            boolean rw = Shoja.reworked();
+                            Arrow ar = Bullets.shoot(p, p.getEyeLocation().getDirection(), 2.5, 1.0, Material.PINK_CONCRETE, Color.fromRGB(255, 160, 210), !rw);
                             ar.getPersistentDataContainer().set(HEAL_SHOT, PersistentDataType.BYTE, (byte) 1);
-                            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.6f);
+                            if (rw) { ar.setHitSound(Sound.INTENTIONALLY_EMPTY); Sounds.on(p, "ability.syn_aida_pinkou_tir"); }
+                            else p.getWorld().playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.6f);
                         }
                     }.runTaskTimer(Shoja.plugin(), 0L, 40L);
                     Msg.send(p, "<light_purple>Tir Curatif : un tir toutes les 2 s pendant 20 s.");

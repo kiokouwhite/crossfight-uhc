@@ -10,6 +10,7 @@ import com.kiokouwhite.crossfight.character.duo.Synergy;
 import com.kiokouwhite.crossfight.listener.DamageListener;
 import com.kiokouwhite.crossfight.player.CfPlayer;
 import com.kiokouwhite.crossfight.util.Effects;
+import com.kiokouwhite.crossfight.util.Sounds;
 import com.kiokouwhite.crossfight.util.Msg;
 import com.kiokouwhite.crossfight.util.TempBlocks;
 import com.kiokouwhite.crossfight.util.Weapons;
@@ -113,7 +114,7 @@ public final class Pinkou extends Character implements Listener {
             var rap = cf.character().ability("pinkou_rapiere");
             if (rap != null) Shoja.plugin().abilities().state(p, rap).set("cocoonUntil", System.currentTimeMillis() + 5000L);
             cocoon.restoreAfter(100);
-            w.playSound(c, Sound.BLOCK_MOSS_PLACE, 1f, 0.7f);
+            if (!Shoja.reworked()) w.playSound(c, Sound.BLOCK_MOSS_PLACE, 1f, 0.7f);
             w.spawnParticle(Particle.DUST, c.clone().add(0, 1, 0), 40, 2, 1.5, 2, 0, PINK);
             Effects.say(target, "<light_purple>Enferme dans le cocon de " + p.getName() + " !");
             return true;
@@ -137,7 +138,7 @@ public final class Pinkou extends Character implements Listener {
                     for (int i = 0; i < 4; i++) { double ang = t * 0.15 + i * Math.PI / 2; a.getWorld().spawnParticle(Particle.DUST, a.getLocation().add(Math.cos(ang) * 0.8, 0.3 + (t % 40) / 40.0 * 1.6, Math.sin(ang) * 0.8), 1, 0, 0, 0, 0, new Particle.DustOptions(Color.fromRGB(60, 140, 40), 0.9f)); }
                 }
             }.runTaskTimer(Shoja.plugin(), 0L, 4L);
-            a.getWorld().playSound(a.getLocation(), Sound.BLOCK_SWEET_BERRY_BUSH_PLACE, 1f, 0.8f);
+            if (!Shoja.reworked()) a.getWorld().playSound(a.getLocation(), Sound.BLOCK_SWEET_BERRY_BUSH_PLACE, 1f, 0.8f);
             Msg.send(a, "<green>Armure de Ronces : Thorns IV pendant 10 s !");
             return true;
         }
@@ -165,7 +166,7 @@ public final class Pinkou extends Character implements Listener {
                     }
                 }
             }.runTaskTimer(Shoja.plugin(), 0L, 20L);
-            w.playSound(c, Sound.BLOCK_VINE_PLACE, 1f, 0.8f);
+            if (!Shoja.reworked()) w.playSound(c, Sound.BLOCK_VINE_PLACE, 1f, 0.8f);
             return true;
         }
     }
@@ -187,8 +188,11 @@ public final class Pinkou extends Character implements Listener {
                 int gy = Effects.groundAround(w, c.getBlockX() + dx, c.getBlockZ() + dz, c.getBlockY());
                 if (gy != Integer.MIN_VALUE) blocks.place(w.getBlockAt(c.getBlockX() + dx, gy + 1, c.getBlockZ() + dz), Math.random() < 0.3 ? Material.SWEET_BERRY_BUSH : Material.MOSS_CARPET);
             }
-            w.playSound(c, Sound.BLOCK_MOSS_PLACE, 1f, 0.5f);
-            w.playSound(c, Sound.ENTITY_ILLUSIONER_CAST_SPELL, 1f, 0.8f);
+            if (Shoja.reworked()) Sounds.at(c, "ability.pinkou_ult_nature", 2f);         // ses 15 s, au centre
+            else {
+                w.playSound(c, Sound.BLOCK_MOSS_PLACE, 1f, 0.5f);
+                w.playSound(c, Sound.ENTITY_ILLUSIONER_CAST_SPELL, 1f, 0.8f);
+            }
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -218,7 +222,8 @@ public final class Pinkou extends Character implements Listener {
         if (attacker == null || attacker == v || !Effects.isEnemy(v, attacker)) return;
         Bukkit.getScheduler().runTask(Shoja.plugin(), () -> { attacker.setNoDamageTicks(0); Effects.damage(attacker, 4.0, v); });
         attacker.getWorld().spawnParticle(Particle.DUST, attacker.getLocation().add(0, 1, 0), 12, 0.3, 0.5, 0.3, 0, new Particle.DustOptions(Color.fromRGB(60, 140, 40), 1.0f));
-        attacker.getWorld().playSound(attacker.getLocation(), Sound.BLOCK_SWEET_BERRY_BUSH_PICK_BERRIES, 1f, 0.8f);
+        if (Shoja.reworked()) Sounds.at(attacker.getLocation().add(0, 1, 0), "ability.pinkou_ronces_coup");
+        else attacker.getWorld().playSound(attacker.getLocation(), Sound.BLOCK_SWEET_BERRY_BUSH_PICK_BERRIES, 1f, 0.8f);
     }
 
     /** Tir Curatif : le tir touche un adversaire, la tireuse regagne 2 coeurs et l'adversaire a Lenteur. */

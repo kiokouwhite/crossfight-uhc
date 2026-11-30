@@ -13,6 +13,7 @@ import com.kiokouwhite.crossfight.player.CfPlayer;
 import com.kiokouwhite.crossfight.util.Boosts;
 import com.kiokouwhite.crossfight.util.Bullets;
 import com.kiokouwhite.crossfight.util.Effects;
+import com.kiokouwhite.crossfight.util.Sounds;
 import com.kiokouwhite.crossfight.util.Msg;
 import com.kiokouwhite.crossfight.util.TempBlocks;
 import com.kiokouwhite.crossfight.util.Weapons;
@@ -98,6 +99,8 @@ public final class Hiro extends Character implements Listener {
         PyraMira() { super("hiro_pyra", "Puissance", "Pyra-Mira donne Fire Aspect et Fire Resistance. Clic droit : Hiro charge sa Puissance (+3 par seconde, 100 max) ; re-clic pour arreter. Pendant la charge, l'epee n'enflamme plus. La Puissance alimente ses pouvoirs.", Material.GOLDEN_SWORD, 0, 0); }
         @Override public boolean hasGauge() { return true; }
         @Override public List<String> weaponLore() { return List.of("<gold>Clic droit : <gray>charger la Puissance (+3/s)"); }
+        /** La charge qui commence a son son (ability.hiro_pyra) ; son arret joue le sien (onDisable). */
+        @Override public String useSoundKey(Player p, AbilityState st) { return Shoja.reworked() && !st.isEnabled() ? "" : null; }
         @Override public void onEquip(Player p, CfPlayer cf) {
             AbilityState st = Shoja.plugin().abilities().state(p, this);
             // En mode test (le testeur ou son mannequin), la Puissance part pleine : il essaie tout de suite ses pouvoirs.
@@ -135,7 +138,7 @@ public final class Hiro extends Character implements Listener {
         }
 
         @Override public boolean onEnable(Player p, CfPlayer cf, AbilityState st) {
-            p.getWorld().playSound(p.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.8f, 0.8f);
+            if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.8f, 0.8f);
             st.set("resume", 0L);
             new BukkitRunnable() {
                 int t = 0;
@@ -149,7 +152,10 @@ public final class Hiro extends Character implements Listener {
                     }
                     double f = st.gauge() / 100.0;
                     p.getWorld().spawnParticle(Particle.FLAME, p.getLocation().add(0, 1, 0), 1 + (int) (f * 3), 0.4, 0.6, 0.4, 0.02);
-                    if (t % 20 == 0) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_FIRE_AMBIENT, 0.5f, 0.8f + (float) f * 0.8f);
+                    if (t % 20 == 0) {
+                        if (Shoja.reworked()) Sounds.on(p, "ability.hiro_pyra_tenue");
+                        else p.getWorld().playSound(p.getLocation(), Sound.BLOCK_FIRE_AMBIENT, 0.5f, 0.8f + (float) f * 0.8f);
+                    }
                     boolean posed = pu != null && com.kiokouwhite.crossfight.util.Puppet.of(p) == pu;
                     // Un coup porte interrompt la pose (onDealDamage) ; elle revient une fois le coup fini.
                     long resume = st.get("resume", 0L);
@@ -166,7 +172,10 @@ public final class Hiro extends Character implements Listener {
             }.runTaskTimer(Shoja.plugin(), 1L, 1L);
             return true;
         }
-        @Override public void onDisable(Player p, CfPlayer cf, AbilityState st) { p.getWorld().playSound(p.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 0.6f, 1.2f); }
+        @Override public void onDisable(Player p, CfPlayer cf, AbilityState st) {
+            if (Shoja.reworked()) Sounds.on(p, "ability.hiro_pyra_fin");
+            else p.getWorld().playSound(p.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 0.6f, 1.2f);
+        }
         /** Pendant la charge, Pyra-Mira n'enflamme plus : le feu que son coup vient d'allumer est aussitot ramene a ce qu'il etait. */
         @Override public void onDealDamage(Player attacker, org.bukkit.entity.LivingEntity victim, org.bukkit.event.entity.EntityDamageByEntityEvent e, AbilityState st) {
             if (!st.isEnabled() || e.getCause() != org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
@@ -177,7 +186,10 @@ public final class Hiro extends Character implements Listener {
         }
         @Override public void tickActive(Player p, CfPlayer cf, AbilityState st) {
             st.setGauge(Math.min(100, st.gauge() + 3));
-            if (st.gauge() >= 100) { st.setEnabled(false); onDisable(p, cf, st); Msg.actionBar(p, "<gold>Puissance maximale !"); }
+            if (st.gauge() >= 100) {
+                if (Shoja.reworked()) Sounds.on(p, "ability.hiro_pyra_max");
+                st.setEnabled(false); onDisable(p, cf, st); Msg.actionBar(p, "<gold>Puissance maximale !");
+            }
         }
     }
 
@@ -186,6 +198,8 @@ public final class Hiro extends Character implements Listener {
     /** Vol en avant a 6 blocs par seconde (3 Puissance/s) ; apres 3 s de vol, explosion a l'arret. */
     static final class DashExplosif extends ToggleAbility implements CustomUse {
         DashExplosif() { super("hiro_dash", "Dash Explosif", "Activable : Hiro vole en avant a 6 blocs par seconde en depensant 3 Puissance par seconde. S'il a vole plus de 3 secondes, une explosion eclate quand il s'arrete.", Material.FEATHER, 0, 0); }
+        /** Le depart a son son (ability.hiro_dash) ; l'arret joue le sien (onDisable : l'explosion, ou la flamme qui s'eteint). */
+        @Override public String useSoundKey(Player p, AbilityState st) { return Shoja.reworked() && !st.isEnabled() ? "" : null; }
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             if (st.isEnabled()) { st.setEnabled(false); onDisable(p, cf, st); return true; }
             if (puissance(p) < 3) { Msg.actionBar(p, "<red>Dash Explosif : pas assez de Puissance."); return true; }
@@ -195,7 +209,7 @@ public final class Hiro extends Character implements Listener {
         @Override public boolean onEnable(Player p, CfPlayer cf, AbilityState st) {
             st.set("start", System.currentTimeMillis());
             Effects.noFallUntil(p, 60000);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 1f, 0.8f);
+            if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 1f, 0.8f);
             new BukkitRunnable() {
                 @Override public void run() {
                     if (!p.isOnline() || !st.isEnabled()) { cancel(); return; }
@@ -210,6 +224,7 @@ public final class Hiro extends Character implements Listener {
         }
         @Override public void tickActive(Player p, CfPlayer cf, AbilityState st) {
             if (!spend(p, 3)) { st.setEnabled(false); onDisable(p, cf, st); Msg.actionBar(p, "<red>Dash Explosif : plus de Puissance."); }
+            else if (Shoja.reworked()) Sounds.on(p, "ability.hiro_dash_vol");                 // le jet de flammes, une seconde
         }
         @Override public void onDisable(Player p, CfPlayer cf, AbilityState st) {
             Effects.noFallUntil(p, 5000);
@@ -217,7 +232,8 @@ public final class Hiro extends Character implements Listener {
             if (flown > 3000) {
                 Shoja.explosion(p, p.getLocation(), 3.5, 6.0, true);
                 Msg.actionBar(p, "<gold>Dash Explosif : explosion !");
-            } else p.getWorld().playSound(p.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 0.8f, 1.2f);
+            } else if (Shoja.reworked()) Sounds.on(p, "ability.hiro_dash_fin");
+            else p.getWorld().playSound(p.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 0.8f, 1.2f);
         }
     }
 
@@ -234,7 +250,7 @@ public final class Hiro extends Character implements Listener {
             double range = t == 15 ? 5 : t == 100 ? 20 : 10;
             double radius = t == 15 ? 4 : t == 40 ? 10 : t == 70 ? 12 : 20;
             double dmg = t == 15 ? 4.0 : t == 40 ? 6.0 : t == 70 ? 8.0 : 10.0;
-            w.playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 1f, 0.6f);
+            if (!Shoja.reworked()) w.playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 1f, 0.6f);
             Location start = p.getEyeLocation();
             TempBlocks fire = new TempBlocks().unbreakable();
             new BukkitRunnable() {
@@ -284,7 +300,7 @@ public final class Hiro extends Character implements Listener {
             Boosts.set(p, source, b);
             Bukkit.getScheduler().runTaskLater(Shoja.plugin(), () -> Boosts.remove(p, source), 20L * seconds);
             p.getWorld().spawnParticle(Particle.FLAME, p.getLocation().add(0, 1, 0), 40 + t, 0.5, 0.8, 0.5, 0.08);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BLAZE_AMBIENT, 1f, 0.7f);
+            if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BLAZE_AMBIENT, 1f, 0.7f);
             Msg.actionBar(p, "<gold>Consumation Ardente [" + t + "] : " + seconds + " s");
             return true;
         }
@@ -297,8 +313,12 @@ public final class Hiro extends Character implements Listener {
             World w = p.getWorld();
             Location c = p.getLocation().clone();
             final int R = 25;
-            w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 2f, 0.4f);
-            w.playSound(c, Sound.ENTITY_WITHER_SPAWN, 0.6f, 0.6f);
+            boolean rw = Shoja.reworked();
+            if (rw) Sounds.at(c, "ability.hiro_ult_cratere", 3f);                    // les anneaux du cratere, entendus a 48 blocs
+            else {
+                w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 2f, 0.4f);
+                w.playSound(c, Sound.ENTITY_WITHER_SPAWN, 0.6f, 0.6f);
+            }
             Effects.noFallUntil(p, 8000);
             Effects.launchUp(p, 6);
             // Le cratere se creuse en anneaux successifs, un anneau par tick.
@@ -320,7 +340,7 @@ public final class Hiro extends Character implements Listener {
                         if (depth == 0 && Math.random() < 0.15) { var b = w.getBlockAt(c.getBlockX() + x, gy, c.getBlockZ() + z); if (b.getType() != Material.BEDROCK) b.setType(Material.MAGMA_BLOCK, false); }
                     }
                     for (int i = 0; i < 12; i++) { double a = i * Math.PI / 6; w.spawnParticle(Particle.EXPLOSION, c.clone().add(Math.cos(a) * ring, 1, Math.sin(a) * ring), 1); }
-                    if (ring % 5 == 0) w.playSound(c.clone().add(ring, 0, 0), Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.7f);
+                    if (ring % 5 == 0 && !rw) w.playSound(c.clone().add(ring, 0, 0), Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.7f);
                     for (org.bukkit.entity.LivingEntity e : Effects.within(c, ring, le -> Effects.isEnemy(p, le))) {
                         if (e.getLocation().distance(c) > ring - 1) { e.setNoDamageTicks(0); Effects.damage(e, 10.0, p); e.setFireTicks(140); }
                     }

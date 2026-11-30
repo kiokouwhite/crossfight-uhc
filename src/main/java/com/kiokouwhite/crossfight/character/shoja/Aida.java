@@ -11,6 +11,7 @@ import com.kiokouwhite.crossfight.character.duo.Synergy;
 import com.kiokouwhite.crossfight.listener.DamageListener;
 import com.kiokouwhite.crossfight.player.CfPlayer;
 import com.kiokouwhite.crossfight.util.Effects;
+import com.kiokouwhite.crossfight.util.Sounds;
 import com.kiokouwhite.crossfight.util.Msg;
 import com.kiokouwhite.crossfight.util.Weapons;
 import org.bukkit.Bukkit;
@@ -106,8 +107,10 @@ public final class Aida extends Character implements Listener {
                 w.spawnParticle(Particle.DUST, l, 2, 0.2, 0.2, 0.2, 0, WATER);
                 for (LivingEntity e : Effects.enemiesWithin(p, l, 1.2)) if (hit.add(e.getUniqueId())) { Effects.give(e, PotionEffectType.SLOWNESS, 0, 100); Effects.damage(e, 2.0, p); }
             }
-            w.playSound(eye, Sound.ENTITY_PLAYER_SPLASH, 1f, 1.4f);
-            w.playSound(eye, Sound.ITEM_BUCKET_EMPTY, 0.8f, 1.6f);
+            if (!Shoja.reworked()) {
+                w.playSound(eye, Sound.ENTITY_PLAYER_SPLASH, 1f, 1.4f);
+                w.playSound(eye, Sound.ITEM_BUCKET_EMPTY, 0.8f, 1.6f);
+            }
             return true;
         }
     }
@@ -135,7 +138,7 @@ public final class Aida extends Character implements Listener {
             Bubble bubble = new Bubble(at, p.getUniqueId());
             BUBBLES.add(bubble);
             World w = p.getWorld();
-            w.playSound(at, Sound.ENTITY_BOAT_PADDLE_WATER, 1f, 1.5f);
+            if (!Shoja.reworked()) w.playSound(at, Sound.ENTITY_BOAT_PADDLE_WATER, 1f, 1.5f);
             new BukkitRunnable() {
                 @Override public void run() {
                     bubble.age++;
@@ -145,7 +148,8 @@ public final class Aida extends Character implements Listener {
                         BUBBLES.remove(bubble);
                         Effects.root(e, 60);
                         w.spawnParticle(Particle.SPLASH, e.getLocation().add(0, 1, 0), 40, 0.5, 0.7, 0.5, 0);
-                        w.playSound(e.getLocation(), Sound.ENTITY_PLAYER_SPLASH, 1f, 1f);
+                        if (Shoja.reworked()) Sounds.at(e.getLocation().add(0, 1, 0), "ability.aida_bulle_piege");
+                        else w.playSound(e.getLocation(), Sound.ENTITY_PLAYER_SPLASH, 1f, 1f);
                         Effects.say(e, "<aqua>Pris dans une bulle d'eau : immobilise 3 s !");
                         new BukkitRunnable() { int t = 0; @Override public void run() { t++; if (t > 60 || e.isDead()) { cancel(); return; } sphere(w, e.getLocation().add(0, 1, 0), 1.3, 30, t * 0.1); } }.runTaskTimer(Shoja.plugin(), 0L, 1L);
                         cancel();
@@ -163,7 +167,7 @@ public final class Aida extends Character implements Listener {
             st.set("until", System.currentTimeMillis() + 5000L);
             showFor(p, 100);
             World w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.ITEM_BUCKET_FILL, 1f, 1.2f);
+            if (!Shoja.reworked()) w.playSound(p.getLocation(), Sound.ITEM_BUCKET_FILL, 1f, 1.2f);
             new BukkitRunnable() { int t = 0; @Override public void run() { t++; if (!p.isOnline() || t > 100 || System.currentTimeMillis() > st.get("until", 0L)) { cancel(); return; } sphere(w, p.getLocation().add(0, 1, 0), 1.4, 36, t * 0.08); } }.runTaskTimer(Shoja.plugin(), 0L, 2L);
             Msg.actionBar(p, "<aqua>Clone d'eau : 5 s");
             return true;
@@ -186,7 +190,8 @@ public final class Aida extends Character implements Listener {
             victim.teleport(behind);
             Effects.give(attacker, PotionEffectType.WEAKNESS, 0, 100);
             Effects.give(attacker, PotionEffectType.SLOWNESS, 0, 100);
-            w.playSound(behind, Sound.ENTITY_PLAYER_SPLASH, 1f, 1.2f);
+            if (Shoja.reworked()) Sounds.at(behind, "ability.aida_clone_esquive");
+            else w.playSound(behind, Sound.ENTITY_PLAYER_SPLASH, 1f, 1.2f);
             Msg.actionBar(victim, "<aqua>Clone d'eau : derriere l'attaquant !");
         }
     }
@@ -238,7 +243,7 @@ public final class Aida extends Character implements Listener {
             boolean wasStorm = w.hasStorm();
             w.setStorm(true);
             w.setWeatherDuration(20 * 12);
-            w.playSound(p.getLocation(), Sound.WEATHER_RAIN, 1f, 1f);
+            if (!Shoja.reworked()) w.playSound(p.getLocation(), Sound.WEATHER_RAIN, 1f, 1f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -251,9 +256,13 @@ public final class Aida extends Character implements Listener {
                         o.setNoDamageTicks(0);
                         Effects.damage(o, 2.0, p);
                         w.spawnParticle(Particle.FALLING_WATER, l.add(0, 2.5, 0), 20, 0.5, 0.3, 0.5, 0);
-                        w.playSound(l, Sound.BLOCK_LAVA_EXTINGUISH, 0.6f, 1.6f);
+                        if (Shoja.reworked()) Sounds.at(l, "ability.aida_ult_brulure");
+                        else w.playSound(l, Sound.BLOCK_LAVA_EXTINGUISH, 0.6f, 1.6f);
                     }
-                    for (LivingEntity e : Effects.enemiesWithin(p, 60)) if (!(e instanceof Player) && w.getHighestBlockYAt(e.getLocation()) <= e.getLocation().getBlockY()) { e.setNoDamageTicks(0); Effects.damage(e, 2.0, p); }
+                    for (LivingEntity e : Effects.enemiesWithin(p, 60)) if (!(e instanceof Player) && w.getHighestBlockYAt(e.getLocation()) <= e.getLocation().getBlockY()) {
+                e.setNoDamageTicks(0); Effects.damage(e, 2.0, p);
+                if (Shoja.reworked()) Sounds.at(e.getLocation().add(0, 1, 0), "ability.aida_ult_brulure");
+            }
                 }
             }.runTaskTimer(Shoja.plugin(), 0L, 20L);
             Msg.actionBar(p, "<aqua>Pluie bouillante : 10 s");
