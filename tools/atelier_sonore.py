@@ -34,6 +34,8 @@ Usage : python3 -I tools/atelier_sonore.py <dossier> --sceaux
         Yuki (la solitaire de l'univers de Bloody Snow) ; son Bleeding Snow remplace celui de tools/son_bleeding_snow.py.
         python3 -I tools/atelier_sonore.py <dossier> --earth_delta [--pack]
         Earth Delta : la licence (mutation, Explosion), Kishi, Kura, Taka et Hano (un son par tome actif).
+        python3 -I tools/atelier_sonore.py <dossier> --gunvolt [--pack]
+        Armed Blue Gunvolt : la zone electrique commune, Gunvolt, Acura (ses Ex-Weapons), Kirin, Asimov, six Synergies.
         python3 -I tools/atelier_sonore.py --voix-ultimes
         Les repliques des ultimes (et des ultimes en duo, Synergies, Bursts) avec une reverberation legere, dans le pack
         prive ; les originaux restent dans prive/sons/originaux/voice.
@@ -5648,6 +5650,807 @@ def earth_delta():
     return sons
 
 
+# ============================================================ Armed Blue Gunvolt
+# Gunvolt, Acura et Kirin (Destruction), Asimov (Chasse) : l'electricite bleue de la licence (un bourdon en la, des
+# arcs qui crepitent et mordent chaque seconde), les scies d'Acura, les talismans et le sabre de Kirin, les chaines
+# d'Asimov, et leurs six Synergies.
+
+GV = {
+    "buzz": f"{S26}/InMotionAudio - Arc/ELECBuzz_Buzz27_InMotionAudio_Arc.flac",                             # 192 Hz tenu
+    "arc_court": f"{S26}/InMotionAudio - Arc/ELECArc_ArcDesign15_InMotionAudio_Arc.flac",                     # 0,9 s
+    "arc_montee": f"{S26}/InMotionAudio - Arc/ELECArc_ArcPowerUpDesign04_InMotionAudio_Arc.flac",             # monte 2,5-5,2 s
+    "choc_humide": f"{S18}/Hear and Now Sound - High Voltage Electricity - The Essential Collection/Damp Electric Shock 8.flac",
+    "generateur": f"{S17}/SoundMorph - ENERGY/Energy - handheld generators 6.flac",                           # 2208 Hz
+    "puissance": f"{S23}/SanojSounds - Essentials Vol.1/ELECArc_ElectricPower_SanojSounds_2496-Designed-Stereo.flac",
+    "zappeur": f"{S23}/Rogue Waves - Druid Magic/ELECZap_Bug zapper zapping, electricity, crackle,_RogueWaves_DruidMagic_37.flac",
+    "sort_elec": f"{S23}/David Dumais Audio - Magic Sound FX Pack 2/MagicPack2_ElectricitySpells_Spell2-002.flac",  # crete 1,0-1,2 s
+    "impact_tonal": f"{S26}/Epic Stock Media - Elemental Mutation Whooshes and Impacts/ELECMisc_Impact Electric Tonal Deep Movement Motion Hiss Glitch 01_ESM_EMWI.flac",
+    "descente": f"{S24}/Rogue Waves - Anime Studio/DSGNMisc_Charge Down Classic 1_RogueWaves_AnimeStudio.flac",  # 5 -> 1 kHz en 1 s
+    "combo": f"{S24}/Rogue Waves - Anime Studio/FGHTImpt_Fight Combo x4_RogueWaves_AnimeStudio.flac",        # coups 0 ; 0,2 ; 0,4 ; 0,6 s
+    "vortex": f"{S24}/Chupapsound - Essential Scifi/DSGN VORTEX IN.flac",
+    "sf_coup": f"{S23}/CB Sound Design - Whoosh And Push/W_a_P_Sci_Fi_Hit_3.flac",
+    "neon_up": f"{S19}/PMSFX - Forgotten Neons/PM_FN_Events_LvlUps_PowerUps_25.flac",
+    "souffle_crepitant": f"{S19}/Airborne Sound - Power Accents/Whoosh,Sound Design,Blast,Energy,Crispy,Very Slow,Crackling Approach.flac",  # crete 2,2 s
+    "souffle_tonal": f"{S19}/Airborne Sound - Power Accents/Whoosh,Sound Design,Blast,Tonal,Dissonant,Medium.flac",  # crete 2,0 s
+    "vaisseau": f"{S16}/Soundbankster - The Sci-Fi Book/SF_sdb_WHOOSH_15_space_vehicle.flac",                # crete 1,2 s
+    "meule": f"{S18}/Bluezone Corporation - Metal Sound Effects/Bluezone_BC0231_metal_grinding_013.flac",      # tenu 0-2,6 s
+    "meule_seche": f"{S17}/Alexander Kopeikin - Black Metal/dry hard metal grind 09.flac",
+    "metal_vole": f"{S18}/Bluezone Corporation - Metal Debris/Bluezone_BC0236_metal_whoosh_037.flac",
+    "metal_vole2": f"{S18}/Bluezone Corporation - Metal Debris/Bluezone_BC0236_metal_whoosh_021.flac",
+    "coup_metal": f"{S19}/BlueZone - Spectral Density Cinematic Samples/Bluezone_BC0245_103_whoosh_hit_metal.flac",  # coup a 1,2 s
+    "chaine_lourde": f"{S20}/Conor Bradley - Metal Chains/Heavy_Chain-Foley_On_Wood.flac",                  # 0,25-1,5 ; 2,4-4,2 s...
+    "chaine_hache": f"{S17}/Soundopolis - Heavy Metal!/Metal Bang_Collins Axe + Chains_MK4_Fienup_002.flac",  # 0 ; 2,5 ; 5,0 ; 7,0 s
+    "chaine_chute": f"{S20}/SmartSoundFX – Medieval/ARMOR Body Drop Chain Leather Short 02.flac",          # crete 0,65 s
+    "sabre": f"{S23}/David Dumais Audio - Melee Weapons Sound Effects Pack 1/SWSH_Sword Slash Impact V2 Assorted 18_DDUMAIS_NONE.flac",
+    "sabre_lourd": f"{S19}/Sound Spark LLC – Gore/Melee_Sword_Attack_04.flac",                             # crete 0,3 s
+    "sabre_metal": f"{S20}/SmartSoundFX – Medieval/SWORD Hit Metal 02.flac",
+    "fourreau": f"{S23}/David Dumais Audio - Melee Weapons Sound Effects Pack 1/METLFric_Designed Metal Sword Sheath 04_DDUMAIS_NONE.flac",
+    "sabre_raclements": f"{S20}/344 Audio - Medieval Battle/Sword Scrapes Multiple, Battle, Metal, Slash, Draw.flac",  # 0,1 ; 1,6 ; 3,2 ; 4,5 s
+    "sabre_fendu": f"{S17}/Soundopolis - Halloween 101/SH101_Sword Attack_Hollywood_Fienup_004.flac",
+    "fouet_air": f"{S20}/Sound Spark LLC - Whooshes Impacts and Transitions/Whoosh_Fast_02.flac",
+    "cartes": f"{S26}/Epic Stock Media - Fantasy Game 2 - Sound Kit for Enchanted Realms/GAMEMisc_Source Card Tarot Deck Generic Neutral Dry Heavy Shuffle 01_ESM_FG2.flac",  # la carte claque a 2,9 s
+    "glitch": f"{S26}/The Noisery - Rich Glitch/UIGlitch_User interface_Glitch_High_Electronic_The Noisery_Rich Glitch_05.flac",
+    "jet": f"{S26}/344 Audio - Air Designed/AEROJet_Blast Off Clean_344 Audio_Air Designed.flac",
+}
+ASTRA = 5.0            # Astrasphere : 100 ticks
+ORBITAL = 8.0          # Orbital Edge : 160 ticks ; les deux scies font un tour en 1,57 s (0,2 rad par tick)
+SHREDDER = 3.0         # Twin Shredder : 60 ticks, un coup par seconde
+CHAINES = 8.0          # Voltaic Chain : 160 ticks, un coup par seconde
+TOURELLE = 10.0        # Kunai Tourelle : 200 ticks, une salve a 5 et 10 s
+
+
+def gv_bourdon(d, variante=0):
+    """Le bourdon d'un champ electrique, en la (220 Hz), d secondes."""
+    a = min(0.3 + 2.0 * (variante % 4), 9.4 - d * 1.2 - 0.2)
+    return accorde(piece(GV["buzz"], a, a + d * 1.2 + 0.2), 192.0, 220.0)[:n_(d)]
+
+
+def gv_crepite(d, variante=0):
+    """L'electricite qui crepite (une decharge humide qui grésille), d secondes."""
+    a = min(0.4 + 2.6 * (variante % 4), 11.5 - d)
+    return piece(GV["choc_humide"], a, a + d)
+
+
+def gv_morsure(variante=0, g=1.0):
+    """La morsure d'un arc (le zap sec, sans sa queue)."""
+    return coupe(piece(GV["zappeur"], 0.0, 0.45), (0.12, 0.1)[variante % 2]) * g
+
+
+def gv_pew(variante=0, vit=2.4, d=0.4):
+    """Le pew d'un tir d'energie : une note qui tombe tres vite."""
+    return fondu(vitesse(piece(GV["descente"], 0.06, 1.2), vit * (1.0, 0.94)[variante % 2]), d)
+
+
+def gv_zone(variante):
+    """Une zone electrique (une seconde, rejouee tant qu'elle tient) : le bourdon en la qui enfle et crepite, et la
+    morsure a 0,9 s, quand elle blesse ceux qui sont dedans."""
+    p = piste(1.2)
+    poser(p, fondu(montee(gv_bourdon(1.1, variante + 2), 0.5), 1.1), 0.0, 0.45)
+    poser(p, fondu(montee(gv_crepite(1.0, variante + 2), 0.3), 1.0), 0.0, 0.35)
+    poser_crete(p, gv_morsure(variante), 0.9, 0.55)
+    poser_crete(p, coupe(filtre(piece(GV["arc_court"], 0.0, 0.5), "highpass", 600), 0.1), 0.9, 0.35)
+    return p
+
+
+def gv_balle_decor(variante):
+    """Une balle d'energie touche le decor : une etincelle qui ricoche."""
+    p = piste(0.5)
+    poser_crete(p, gv_morsure(variante, 0.8), 0.01, 0.7)
+    poser_crete(p, coupe(filtre(piece(GV["sabre_metal"]), "highpass", 2500), 0.05), 0.01, 0.35)
+    return p
+
+
+# Gunvolt (Destruction) ---------------------------------------------------------------
+
+def gv_cerbere(variante):
+    """Cerbere (le pistolet, une balle toutes les 1,5 s) : un tir d'energie bleue, sec : le claquement du tir, le pew
+    qui tombe, l'etincelle qui part avec la balle."""
+    p = piste(0.8)
+    poser(p, fondu(filtre(piece(GV["sf_coup"], 0.0, 0.3), "highpass", 250), 0.18), 0.0, 0.7)
+    poser(p, gv_pew(variante), 0.0, 0.45)
+    poser_crete(p, gv_morsure(variante), 0.02, 0.4)
+    poser(p, fondu(filtre(piece(GV["arc_court"], 0.1 + 0.3 * variante, 0.6 + 0.3 * variante), "highpass", 2000), 0.25), 0.03, 0.2)
+    return p
+
+
+def gv_septimale(variante, n):
+    """Une balle pose l'Electricite Septimale (joue sur la cible) : l'arc qui la mord, et une note claire qui monte avec
+    le nombre de stacks (la, do diese, mi)."""
+    p = piste(0.9)
+    poser_crete(p, gv_morsure(variante), 0.01, 0.6)
+    poser(p, fondu(filtre(piece(GV["arc_court"], 0.05 + 0.3 * variante, 0.5 + 0.3 * variante), "highpass", 1200), 0.35), 0.0, 0.3 + 0.08 * n)
+    poser(p, note_la((0, 4, 7)[n - 1], d=0.6, coupure=800), 0.02, 0.22)
+    return p
+
+
+def gv_champ(variante):
+    """Champ Electrique, active (Destruction) : le champ s'allume autour de Gunvolt (une montee d'energie, l'arc qui
+    gonfle, le bourdon en la qui s'installe)."""
+    p = piste(1.6)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, fondu(piece(GV["neon_up"], 0.0, 1.6), 1.3), 0.0, 0.5)
+    poser(p, fondu(montee(piece(GV["arc_montee"], 4.4, 6.0), 0.15), 1.2), 0.0, 0.45)
+    poser(p, fondu(montee(gv_bourdon(1.5, variante), 0.3), 1.4), 0.05, 0.4)
+    poser_crete(p, gv_morsure(variante), 0.03, 0.4)
+    return p
+
+
+def gv_champ_tenue(variante):
+    """Le champ tient (une seconde, rejouee a chaque seconde, quand il blesse) : la morsure, puis le bourdon qui
+    crepite autour de Gunvolt. Le Stellar Spark d'Acura sonne de meme."""
+    p = piste(1.1)
+    poser_crete(p, gv_morsure(variante), 0.02, 0.5)
+    poser(p, fondu(gv_bourdon(1.1, variante), 1.05), 0.0, 0.45)
+    poser(p, fondu(gv_crepite(1.05, variante), 1.0), 0.0, 0.35)
+    return p
+
+
+def gv_champ_fin(variante):
+    """Le champ s'eteint : le bourdon qui tombe, l'energie qui se defait."""
+    p = piste(1.2)
+    poser(p, fondu(glisse(gv_bourdon(1.0, variante), 1.0, 0.5), 0.9), 0.0, 0.5)
+    poser(p, fondu(filtre(vitesse(piece(GV["descente"], 0.05, 1.2), 1.2), "lowpass", 4000), 0.8), 0.0, 0.3)
+    poser_crete(p, coupe(vitesse(piece(GV["zappeur"], 0.0, 0.3), 0.8), 0.08), 0.02, 0.3)
+    return p
+
+
+def gv_telesquive(variante):
+    """Chaine de Telesquive (passif) : l'attaque passe a travers Gunvolt, qui glisse de cote dans un eclair (un
+    clignotement numerique, l'arc, le souffle du pas de cote)."""
+    p = piste(0.8)
+    poser(p, fondu(piece(GV["glitch"], 1.5 + 4.0 * variante, 1.75 + 4.0 * variante), 0.22), 0.0, 0.3)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), 1.4), 0.1), 0.06, 0.5)
+    poser_crete(p, gv_morsure(variante), 0.01, 0.55)
+    poser(p, fondu(vitesse(piece(GV["descente"], 0.05, 0.6), 3.0), 0.15)[::-1].copy(), 0.0, 0.3)
+    return p
+
+
+def gv_telesquive_vide(variante):
+    """La derniere Telesquive est partie (30 s pour les ravoir) : l'energie qui retombe."""
+    p = piste(1.2)
+    poser(p, fondu(vitesse(piece(GV["descente"], 0.05, 1.5), 0.7), 1.1), 0.0, 0.4)
+    poser(p, fondu(glisse(accorde(piece(GV["generateur"], 0.3, 1.6), 2208.0, 1760.0), 1.0, 0.45), 1.0), 0.0, 0.25)
+    return p
+
+
+def gv_dash(variante):
+    """Dash Azur (actif, Destruction ; 5 blocs en arriere en 3 ticks) : le bond en arriere dans un eclair (l'air
+    fendu, la decharge seche, une trainee qui grésille)."""
+    p = piste(1.1)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, fondu(vitesse(piece(GV["vaisseau"], 0.6, 2.2), 1.6), 0.6), 0.1, 0.55)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), (1.2, 1.1)[variante]), 0.15), 0.08, 0.6)
+    poser_crete(p, gv_morsure(variante), 0.02, 0.5)
+    poser(p, fondu(filtre(gv_crepite(0.6, variante + 1), "highpass", 1500), 0.5), 0.02, 0.3)
+    return p
+
+
+def gv_ult(variante):
+    """Astrasphere (ultime, Destruction ; 5 s) : la foudre tombe (son tonnerre reste celui de Minecraft), une sphere
+    d'electricite s'ouvre sur 10 blocs et tourne autour de Gunvolt en bourdonnant ; elle mord a chaque seconde, puis
+    retombe a 5 s."""
+    d = ASTRA
+    p = piste(d + 1.2)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
+    poser_crete(p, fondu(piece(GV["impact_tonal"]), 2.4), 0.03, 0.8)
+    poser_crete(p, fondu(piece(GV["souffle_crepitant"], 1.5, 3.4), 1.6), 0.12, 0.5)
+    a = 2.0 + 6.0 * variante
+    corps = montee(piece(GV["puissance"], a, a + d), 0.3)
+    corps[-n_(0.5):] *= np.linspace(1, 0.3, n_(0.5))
+    poser(p, tourne(corps, f=0.8, fond=0.6), 0.1, 0.5)
+    poser(p, tourne(montee(gv_bourdon(d, variante), 0.4), f=0.8, fond=0.5), 0.1, 0.35)
+    for k in range(5):
+        poser_crete(p, gv_morsure(k + variante), 0.95 + k, 0.45)
+        poser_crete(p, coupe(filtre(piece(GV["impact_tonal"]), "highpass", 300), 0.25), 0.95 + k, 0.3)
+    poser(p, fondu(glisse(gv_bourdon(1.2, variante + 1), 1.0, 0.5), 1.1), d, 0.4)
+    poser(p, fondu(vitesse(piece(GV["descente"], 0.05, 1.5), 0.8), 1.2), d, 0.3)
+    return p
+
+
+# Acura (Destruction) -------------------------------------------------------------------
+
+def bips_cible(p, t, g=1.0):
+    """Deux bips de verrouillage, en la."""
+    for k in range(2):
+        poser(p, note_la(12, d=0.1, coupure=1500), t + 0.1 * k, 0.3 * g)
+
+
+def acura_pod(variante):
+    """Lola Combat Pod (une balle toutes les 2 s, guidee sur la cible) : le petit pod tire, plus leger et plus aigu
+    que Cerbere."""
+    p = piste(0.6)
+    poser(p, gv_pew(variante, vit=3.4, d=0.3), 0.0, 0.5)
+    poser(p, fondu(filtre(piece(GV["sf_coup"], 0.0, 0.2), "highpass", 1200), 0.1), 0.0, 0.5)
+    poser_crete(p, gv_morsure(variante, 0.7), 0.015, 0.3)
+    return p
+
+
+def acura_dash(variante):
+    """Avenger Dash (actif, Destruction ; 10 blocs en 5 ticks) : Acura file dans une trainee de lumiere jaune."""
+    p = piste(1.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, fondu(vitesse(piece(GV["vaisseau"], 0.6, 2.2), 1.4), 0.6), 0.12, 0.55)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), (1.0, 0.92)[variante]), 0.15), 0.1, 0.6)
+    poser(p, fondu(filtre(piece(GV["neon_up"], 0.0, 0.8), "highpass", 2500), 0.5), 0.02, 0.3)
+    return p
+
+
+def acura_percute(variante):
+    """L'Avenger Dash percute un adversaire (joue sur lui) : le choc, Acura rebondit, et le pod verrouille la cible
+    (deux bips)."""
+    p = piste(0.9)
+    poser_crete(p, coupe(piece(GV["combo"], 0.5, 1.0), 0.2), 0.02, 0.8)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), 1.3), 0.1), 0.12, 0.35)
+    bips_cible(p, 0.25)
+    return p
+
+
+def acura_ancre(variante):
+    """Anchor Nexus (l'Ex-Weapon frappe pendant le dash, joue sur l'adversaire) : l'ancre et sa chaine qui s'abattent."""
+    p = piste(1.2)
+    a = (2.4, 4.85)[variante]
+    poser_crete(p, fondu(piece(GV["chaine_hache"], a, a + 1.0), 0.9), 0.02, 0.8)
+    poser_crete(p, fondu(piece(GV["coup_metal"], 1.1, 2.2), 0.8), 0.02, 0.5)
+    poser_crete(p, gv_morsure(variante), 0.03, 0.35)
+    return p
+
+
+def acura_envolee(variante):
+    """Envolee Lumineuse (actif, Destruction) : Acura s'envole de 10 blocs dans une lumiere blanche (une note qui
+    monte, l'air qui file, un scintillement en la)."""
+    p = piste(1.5)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    monte = vitesse(piece(GV["descente"], 0.05, 1.2), (1.0, 1.08)[variante])[::-1].copy()
+    poser(p, fondu(montee(monte, 0.1), 1.1), 0.0, 0.3)
+    poser_crete(p, fondu(piece(GV["vaisseau"], 0.5, 2.4), 1.2), 0.35, 0.55)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"], 0.0, 0.7), 0.6), 0.03, 0.5)
+    for k, st in enumerate((0, 7, 12)):
+        poser(p, note_la(st, d=0.6, coupure=1000), 0.15 + 0.12 * k, 0.12)
+    return p
+
+
+def acura_ex(variante):
+    """Ex Weapon s'active (Destruction) : l'arme se deploie (un claquement mecanique, l'energie mecanique qui monte)."""
+    p = piste(1.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.4)
+    poser(p, fondu(filtre(piece(GV["sf_coup"], 0.2, 0.8), "lowpass", 2500), 0.45), 0.0, 0.6)
+    poser_crete(p, coupe(filtre(piece(GV["sabre_metal"]), "highpass", 1500), 0.06), 0.04, 0.35)
+    poser(p, fondu(montee(glisse(accorde(piece(GV["generateur"], 0.3, 1.4), 2208.0, 1760.0), 0.7, 1.0), 0.2), 0.8), 0.05, 0.25)
+    return p
+
+
+def acura_ex_fin(variante):
+    """L'Ex-Weapon activable se coupe : l'energie qui tombe, un declic."""
+    p = piste(0.9)
+    poser(p, fondu(glisse(accorde(piece(GV["generateur"], 0.3, 1.4), 2208.0, 1760.0), 1.0, 0.5), 0.7), 0.0, 0.3)
+    poser_crete(p, coupe(filtre(piece(GV["sabre_metal"]), "highpass", 1500), 0.05), 0.02, 0.35)
+    return p
+
+
+def acura_ex_photon(variante):
+    """Photon Detonator (Ex-Weapon, Destruction) : le projectile part en sifflant (il explose a 10 blocs ou sur un
+    adversaire : son explosion a son propre son)."""
+    p = piste(1.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.4)
+    poser_crete(p, fondu(piece(GV["souffle_tonal"], 1.6, 2.8), 0.8), 0.15, 0.6)
+    poser(p, gv_pew(variante, vit=1.3, d=0.5), 0.0, 0.4)
+    poser(p, fondu(filtre(piece(GV["sf_coup"], 0.0, 0.3), "highpass", 400), 0.2), 0.0, 0.5)
+    return p
+
+
+def acura_photon_explosion(variante):
+    """Le Photon Detonator explose (5x5) : une explosion d'energie, l'arc qui crepite apres."""
+    p = piste(1.6)
+    poser_crete(p, fondu(piece(EPINE["boom"]), 1.2), 0.02, 0.7)
+    poser_crete(p, fondu(piece(GV["impact_tonal"]), 1.3), 0.02, 0.6)
+    poser(p, fondu(filtre(gv_crepite(1.0, variante), "highpass", 800), 0.9), 0.05, 0.3)
+    return p
+
+
+def acura_ex_orbital(variante):
+    """Orbital Edge (Ex-Weapon, Destruction ; 8 s) : deux scies circulaires sortent et tournent a 5 blocs d'Acura (le
+    sifflement de la meule, le metal qui fend l'air, a chaque demi-tour), puis se taisent."""
+    d = ORBITAL
+    p = piste(d + 0.8)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.4)
+    poser_crete(p, coupe(filtre(piece(GV["sabre_metal"]), "lowpass", 5000), 0.1), 0.03, 0.4)
+    meule = boucle(piece(GV["meule"], 0.1 + 0.2 * variante, 2.5), d)
+    meule = montee(filtre(meule, "highpass", 300), 0.4)
+    meule[-n_(0.6):] *= np.linspace(1, 0, n_(0.6)) ** 1.5
+    poser(p, tourne(meule, f=1.27, fond=0.4), 0.05, 0.4)
+    vole = boucle(piece(GV["metal_vole"], 0.3, 2.3), d)
+    vole[-n_(0.6):] *= np.linspace(1, 0, n_(0.6)) ** 1.5
+    poser(p, tourne(montee(vole, 0.3), f=1.27, fond=0.2), 0.05, 0.3)
+    return p
+
+
+def acura_scie_coup(variante):
+    """Une scie touche (joue la ou elle frappe) : le metal qui mord, une etincelle."""
+    p = piste(0.7)
+    poser(p, fondu(piece(GV["meule_seche"], 0.6 + 0.6 * variante, 1.2 + 0.6 * variante), 0.4), 0.0, 0.6)
+    poser_crete(p, coupe(filtre(piece(GV["sabre_metal"]), "highpass", 800), 0.08), 0.02, 0.45)
+    return p
+
+
+def acura_ex_shroud(variante):
+    """Shroud Spear (Ex-Weapon, Destruction) : la lance d'ombre part, sombre et lourde."""
+    p = piste(1.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.4)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), 0.8), 0.2), 0.12, 0.6)
+    poser(p, fondu(filtre(piece(GV["vortex"], 0.4, 1.4), "lowpass", 2500), 0.8), 0.0, 0.45)
+    poser(p, fondu(filtre(piece(GV["souffle_tonal"], 1.2, 2.4), "lowpass", 1200), 0.8), 0.0, 0.35)
+    return p
+
+
+def acura_shroud_impact(variante):
+    """La Shroud Spear touche (joue sur l'adversaire) : l'ombre l'enveloppe, aveugle et immobilise 5 s."""
+    p = piste(1.2)
+    poser_crete(p, fondu(piece(GV["coup_metal"], 1.15, 2.4), 0.8), 0.02, 0.5)
+    poser(p, fondu(glisse(piece(GV["vortex"], 0.5, 1.6), 1.0, 0.75), 1.0), 0.0, 0.5)
+    return p
+
+
+def acura_muse(variante):
+    """Muse's Kiss (Ex-Weapon activable, une fleche par seconde sur l'adversaire le plus proche) : un tir leger, et
+    un baiser de lumiere (une note claire)."""
+    p = piste(0.7)
+    poser(p, gv_pew(variante, vit=3.0, d=0.25), 0.0, 0.35)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), 1.5), 0.08), 0.04, 0.45)
+    poser(p, note_la((7, 12)[variante], d=0.45, coupure=1200), 0.02, 0.15)
+    return p
+
+
+def acura_cyclone(variante):
+    """Rising Cyclone (Ex-Weapon activable, une seconde, rejouee tant qu'elle tient) : la tornade qui tourne et aspire,
+    traversee d'arcs."""
+    p = piste(1.1)
+    vent = filtre(piece(RUBY["tempete"], 8.0 + 3.0 * variante, 9.15 + 3.0 * variante), "highpass", 200)
+    poser(p, tourne(montee(vent, 0.15), f=3.0, fond=0.5), 0.0, 0.6)
+    poser(p, fondu(filtre(piece(GV["jet"], 4.0, 5.1), "highpass", 400), 1.05), 0.0, 0.3)
+    poser_crete(p, gv_morsure(variante, 0.7), 0.5, 0.25)
+    return p
+
+
+def acura_ult(variante):
+    """Twin Shredder (ultime, Destruction ; 3 s) : deux broyeuses tournent autour d'Acura sur 10 blocs (la meule qui
+    hurle, le metal qui tourne vite) et frappent a chaque seconde, puis s'arretent."""
+    d = SHREDDER
+    p = piste(d + 1.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
+    poser_crete(p, fondu(piece(GV["coup_metal"], 0.6, 2.2), 1.4), 0.6, 0.45)
+    meule = montee(boucle(piece(GV["meule"], 0.1, 2.5), d), 0.2)
+    poser(p, tourne(filtre(meule, "highpass", 250), f=2.0, fond=0.45), 0.0, 0.5)
+    vole = montee(boucle(piece(GV["metal_vole2"], 0.5, 2.3), d), 0.2)
+    poser(p, tourne(vole, f=2.0, fond=0.2), 0.0, 0.35)
+    for k in range(3):
+        t = 0.95 + k
+        poser_crete(p, coupe(vitesse(piece(GV["sabre"]), (1.0, 0.92)[(k + variante) % 2]), 0.15), t, 0.6)
+        poser(p, fondu(piece(GV["meule_seche"], 0.6 + 0.4 * k, 1.1 + 0.4 * k), 0.4), t - 0.02, 0.4)
+    poser(p, fondu(glisse(piece(GV["meule"], 1.0, 2.5), 1.0, 0.4), 1.0), d, 0.4)
+    return p
+
+
+# Kirin (Destruction) -------------------------------------------------------------------
+
+def kirin_yakumo(variante):
+    """Shadow Yakumo (clic droit du sabre) : Kirin disparait dans un eclair rouge et reapparait dans le dos de la cible
+    (le sabre qui glisse du fourreau, un clignotement, l'arrivee)."""
+    p = piste(0.9)
+    poser_fin(p, montee(piece(RUBY["souffle_air"], 0.0, 0.5)[::-1].copy(), 0.1), 0.12, 0.35)
+    poser(p, fondu(piece(GV["glitch"], 6.0 + 3.0 * variante, 6.2 + 3.0 * variante), 0.18), 0.1, 0.25)
+    poser_crete(p, coupe(piece(GV["fourreau"]), 0.15), 0.14, 0.55)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), 1.3), 0.1), 0.13, 0.4)
+    poser(p, note_la((-5, -2)[variante], d=0.5, coupure=600), 0.14, 0.12)
+    return p
+
+
+def kirin_talisman(variante):
+    """Jet de Talisman : Kirin lance un talisman de papier (le papier qui claque en partant, il file)."""
+    p = piste(0.7)
+    poser_crete(p, coupe(piece(BYLETH["page_papier"]), 0.12), 0.03, 0.5)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), 1.6), 0.08), 0.05, 0.5)
+    poser(p, note_la((7, 5)[variante], d=0.35, coupure=1500), 0.04, 0.1)
+    return p
+
+
+def kirin_talisman_elec(variante):
+    """Talisman Electrifiant (Synergie avec Asimov) : le talisman part, charge d'electricite."""
+    p = kirin_talisman(variante)
+    poser_crete(p, gv_morsure(variante), 0.04, 0.45)
+    poser(p, fondu(filtre(gv_crepite(0.5, variante), "highpass", 1500), 0.4), 0.04, 0.25)
+    return p
+
+
+def kirin_marque(variante):
+    """Le talisman se colle sur l'adversaire (joue sur lui) : la carte qui claque, un sceau rouge (une note grave et
+    sombre) : il est cible 10 s."""
+    p = piste(0.9)
+    poser_crete(p, coupe(piece(GV["cartes"], 2.7, 3.3), 0.12), 0.02, 0.7)
+    poser(p, note_la((-12, -9)[variante], d=0.7, coupure=300), 0.03, 0.2)
+    poser(p, note_la(-6, d=0.6, coupure=300), 0.05, 0.1)
+    return p
+
+
+def kirin_arc(variante):
+    """Arc Chain (actif, Destruction) : un arc part de Kirin et enchaine toutes les cibles marquees (la decharge,
+    l'eclair qui serpente, les maillons)."""
+    p = piste(1.4)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, fondu(piece(GV["sort_elec"], 0.6, 2.2), 1.2), 0.1, 0.6)
+    poser_crete(p, gv_morsure(variante), 0.03, 0.5)
+    poser_crete(p, coupe(piece(GV["chaine_chute"], 0.4, 1.2), 0.2), 0.12, 0.35)
+    return p
+
+
+def kirin_arc_impact(variante):
+    """L'Arc Chain frappe une cible (joue sur elle) : la decharge qui la traverse."""
+    p = piste(0.8)
+    poser_crete(p, gv_morsure(variante), 0.02, 0.6)
+    poser_crete(p, fondu(piece(GV["impact_tonal"]), 0.6), 0.02, 0.45)
+    return p
+
+
+def kirin_tensho(variante):
+    """Tensho Slash (Slash en l'air, Destruction) : un coup de sabre vers le haut, qui ejecte l'adversaire de 10 blocs."""
+    p = piste(1.2)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, coupe(piece(GV["sabre"]), 0.25), 0.05, 0.75)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), 0.9), 0.25), 0.06, 0.45)
+    poser(p, fondu(glisse(filtre(piece(RUBY["sifflement"], 0.1, 0.9), "highpass", 1200), 0.85, 1.3), 0.7), 0.08, 0.25)
+    return p
+
+
+def kirin_ressen(variante):
+    """Ressen Slash, le saut (Slash accroupi, Destruction) : Kirin bondit de 6 blocs, le sabre en main."""
+    p = piste(1.1)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"], 0.0, 0.7), 0.6), 0.03, 0.55)
+    poser_crete(p, coupe(piece(GV["fourreau"]), 0.15), 0.12, 0.4)
+    return p
+
+
+def kirin_ressen_chute(variante):
+    """Ressen Slash, la chute (au clic suivant) : Kirin plonge vers le sol, lame en avant."""
+    p = piste(0.8)
+    chute = glisse(filtre(piece(RUBY["sifflement"], 0.1, 0.8), "highpass", 1000), 1.2, 0.8)
+    poser(p, fondu(montee(chute, 0.03), 0.6), 0.0, 0.4)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), 0.85), 0.2), 0.1, 0.5)
+    return p
+
+
+def kirin_ressen_impact(variante):
+    """La chute du Ressen touche le sol (4 coeurs autour) : le sabre s'abat, le sol encaisse."""
+    p = piste(1.3)
+    poser_crete(p, coupe(piece(GV["sabre_lourd"]), 0.35), 0.03, 0.8)
+    poser_crete(p, fondu(piece(EPINE["boom"]), 1.0), 0.03, 0.55)
+    poser_crete(p, fondu(piece(TAKUMI["coup_sol"]), 0.9), 0.03, 0.4)
+    return p
+
+
+def kirin_issen(variante):
+    """Issen Slash (Slash immobile, Destruction) : un dash de 5 blocs en tirant le sabre, une seule coupe."""
+    p = piste(1.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, coupe(piece(GV["fourreau"]), 0.12), 0.03, 0.5)
+    poser_crete(p, coupe(vitesse(piece(GV["sabre_fendu"], 0.15, 0.6), (1.0, 1.08)[variante]), 0.15), 0.1, 0.7)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), 1.2), 0.12), 0.1, 0.45)
+    return p
+
+
+def kirin_ult(variante):
+    """92nd Hit Rite - Divine Ruin Arc (ultime, Destruction) : une pluie de coups de sabre (0,55 s, de plus en plus
+    vite et aigu), puis le coup final qui frappe toutes les cibles marquees, ou qu'elles soient (la lame, l'arc, le
+    sabre qui revient au fourreau)."""
+    p = piste(2.6)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
+    for k in range(6):
+        t = 0.05 + 0.1 * k - 0.004 * k * k
+        poser_crete(p, coupe(vitesse(piece(GV["sabre"]), 1.0 + 0.06 * k), 0.07), t, 0.4 + 0.03 * k)
+    poser(p, fondu(vitesse(piece(GV["combo"], 0.0, 0.9), 1.6), 0.5), 0.02, 0.4)
+    poser_crete(p, coupe(piece(GV["sabre_lourd"]), 0.35), 0.55, 0.9)
+    poser_crete(p, fondu(piece(GV["impact_tonal"]), 1.4), 0.56, 0.6)
+    poser_crete(p, gv_morsure(variante), 0.57, 0.5)
+    poser(p, fondu(filtre(gv_crepite(1.0, variante), "highpass", 1000), 0.9), 0.6, 0.25)
+    poser_crete(p, coupe(piece(GV["fourreau"]), 0.2), 1.5, 0.4)
+    poser(p, note_la(-12, d=1.0, coupure=300), 1.5, 0.15)
+    return p
+
+
+# Asimov (Chasse) -----------------------------------------------------------------------
+
+def asimov_rifle(variante):
+    """Electromagnetic Anti-Tank Rifle, la charge (3 s) : le fusil se charge en sifflant de plus en plus haut, un bip
+    par demi-seconde (le tir a son propre son, a 3 s)."""
+    p = piste(3.1)
+    poser(p, fondu(montee(piece(GV["arc_montee"], 2.4, 5.4), 0.2), 3.0), 0.0, 0.4)
+    gen = glisse(accorde(piece(GV["generateur"], 0.3, 4.3), 2208.0, 880.0), 0.7, 1.4)
+    poser(p, montee(gen[:n_(3.0)], 0.4), 0.0, 0.3)
+    for k, st in enumerate((0, 3, 5, 7, 10, 12)):
+        poser(p, note_la(st - 12, d=0.12, coupure=800), 0.5 * k, 0.15 + 0.02 * k)
+    return p
+
+
+def asimov_rifle_tir(variante):
+    """Le tir du fusil a 3 s (Puissance III ; entendu de loin) : une decharge electromagnetique qui claque, la balle
+    qui part en sifflant grave."""
+    p = piste(1.8)
+    poser_crete(p, fondu(piece(GV["impact_tonal"]), 1.5), 0.02, 0.8)
+    poser_crete(p, coupe(piece(SIGNAL["tonnerre"], 0.0, 1.5), 0.3), 0.02, 0.5)
+    poser_crete(p, fondu(piece(EPINE["boom"]), 1.0), 0.02, 0.45)
+    poser(p, gv_pew(variante, vit=0.9, d=0.9), 0.0, 0.35)
+    poser(p, fondu(filtre(gv_crepite(1.0, variante), "highpass", 1000), 0.9), 0.05, 0.25)
+    return p
+
+
+def asimov_rifle_impact(variante):
+    """La balle du fusil touche : un impact lourd qui grésille."""
+    p = piste(0.8)
+    poser_crete(p, fondu(piece(GV["sf_coup"], 0.2, 1.0), 0.6), 0.02, 0.6)
+    poser_crete(p, gv_morsure(variante), 0.02, 0.45)
+    return p
+
+
+def asimov_rifle_double(variante):
+    """Le tir a bout portant (moins de 5 blocs, degats doubles ; joue sur l'adversaire) : une explosion electrique."""
+    p = piste(1.3)
+    poser_crete(p, fondu(piece(EPINE["souffle"]), 1.1), 0.02, 0.7)
+    poser_crete(p, fondu(piece(GV["impact_tonal"]), 1.0), 0.02, 0.5)
+    poser_crete(p, gv_morsure(variante), 0.03, 0.4)
+    return p
+
+
+def asimov_dash(variante):
+    """Septimal Dash (actif, Chasse ; 10 blocs en 8 ticks) : Asimov file en laissant une trainee electrique (la zone,
+    5 s, a son propre son)."""
+    p = piste(1.2)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, fondu(piece(GV["vaisseau"], 0.5, 2.3), 1.0), 0.25, 0.6)
+    poser_crete(p, gv_morsure(variante), 0.02, 0.5)
+    trainee = montee(filtre(gv_crepite(0.5, variante + 2), "highpass", 1200), 0.05)
+    poser(p, fondu(trainee, 0.5), 0.02, 0.35)
+    return p
+
+
+def asimov_shotgun(variante):
+    """Electric Shotgun (actif, Chasse) : Asimov s'envole de 5 blocs, fonce 12 blocs a 0,6 s et tire trois fois au sol
+    (0,75 ; 0,9 ; 1,05 s : chaque impact a son propre son)."""
+    p = piste(1.8)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"], 0.0, 0.7), 0.6), 0.03, 0.5)
+    poser_crete(p, fondu(piece(GV["vaisseau"], 0.5, 2.3), 0.9), 0.7, 0.45)
+    for k in range(3):
+        t = 0.75 + 0.15 * k
+        poser(p, fondu(filtre(piece(GV["sf_coup"], 0.0, 0.3), "highpass", 200), 0.2), t, 0.55)
+        poser(p, gv_pew(k + variante, vit=1.8, d=0.3), t, 0.3)
+    return p
+
+
+def asimov_shotgun_sol(variante):
+    """Un tir de l'Electric Shotgun touche le sol (2 coeurs, une zone de 2x2) : la decharge qui eclate au sol."""
+    p = piste(0.9)
+    poser_crete(p, fondu(piece(GV["impact_tonal"]), 0.7), 0.02, 0.6)
+    poser_crete(p, gv_morsure(variante), 0.02, 0.45)
+    poser_crete(p, fondu(filtre(piece(TAKUMI["coup_sol"]), "lowpass", 3000), 0.5), 0.02, 0.3)
+    return p
+
+
+def asimov_turret(variante):
+    """Kunai Tourelle (actif, Chasse) : Asimov jette un kunai qui se plante 5 blocs devant lui (la tourelle a son
+    propre son)."""
+    p = piste(0.9)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), 1.4), 0.1), 0.05, 0.5)
+    poser_crete(p, coupe(piece(GV["sabre_metal"]), 0.12), 0.15, 0.55)
+    return p
+
+
+def asimov_tourelle(variante):
+    """La tourelle (10 s, jouee au kunai) : elle s'allume et bourdonne, tire ses huit boules electriques a 5 et 10 s
+    (une salve de pews), puis s'eteint dans la fumee."""
+    d = TOURELLE
+    p = piste(d + 1.2)
+    poser(p, fondu(filtre(piece(GV["neon_up"], 0.0, 1.0), "highpass", 1500), 0.6), 0.0, 0.35)
+    ton = montee(gv_bourdon(d, variante), 0.5)
+    poser(p, filtre(ton, "highpass", 400), 0.0, 0.25)
+    gen = montee(boucle(accorde(piece(GV["generateur"], 0.5, 3.0), 2208.0, 1760.0), d), 0.5)
+    poser(p, gen, 0.0, 0.08)
+    for t0 in (5.0, d):
+        poser_crete(p, gv_morsure(variante), t0, 0.5)
+        for k in range(8):
+            poser(p, gv_pew(k, vit=2.0 + 0.1 * k, d=0.3), t0 + 0.012 * k, 0.12)
+    poser(p, fondu(vitesse(piece(GV["descente"], 0.05, 1.5), 0.6), 1.2), d + 0.1, 0.3)
+    poser(p, fondu(filtre(gv_crepite(0.8, variante + 1), "highpass", 1500), 0.8), d + 0.1, 0.2)
+    return p
+
+
+def asimov_boule_impact(variante):
+    """Une boule electrique de la tourelle touche (Lenteur II) : la decharge, et l'energie qui ralentit."""
+    p = piste(0.8)
+    poser_crete(p, gv_morsure(variante), 0.02, 0.6)
+    poser(p, fondu(filtre(vitesse(piece(GV["descente"], 0.05, 1.0), 1.5), "lowpass", 3500), 0.5), 0.02, 0.3)
+    return p
+
+
+def asimov_ult(variante):
+    """Voltaic Chain (ultime, Chasse) : Asimov jette des chaines electriques qui se deroulent au hasard sur 30 blocs
+    (le metal qui file et retombe, l'arc qui les charge) ; elles tiennent 8 s (leur son, au centre)."""
+    p = piste(2.2)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF)
+    poser(p, fondu(piece(GV["chaine_lourde"], 0.25 + 2.15 * variante, 1.8 + 2.15 * variante), 1.4), 0.05, 0.7)
+    poser_crete(p, fondu(piece(GV["chaine_hache"], 0.0, 1.2), 1.0), 0.15, 0.6)
+    poser_crete(p, fondu(piece(GV["impact_tonal"]), 1.4), 0.1, 0.55)
+    poser_crete(p, fondu(piece(GV["souffle_crepitant"], 1.5, 3.4), 1.4), 0.2, 0.4)
+    return p
+
+
+def asimov_ult_chaines(variante):
+    """Les chaines tiennent 8 s (jouees au centre, entendues sur 30 blocs) : elles grésillent et cliquettent, et mordent
+    chaque seconde ceux qui sont dessus ; puis elles s'eteignent."""
+    d = CHAINES
+    p = piste(d + 1.0)
+    cliquetis = montee(boucle(piece(GV["chaine_lourde"], 2.4, 7.9), d), 0.3)
+    cliquetis[-n_(0.8):] *= np.linspace(1, 0, n_(0.8)) ** 1.5
+    poser(p, cliquetis, 0.0, 0.35)
+    crep = montee(gv_crepite(d, variante), 0.3)
+    crep[-n_(0.8):] *= np.linspace(1, 0, n_(0.8)) ** 1.5
+    poser(p, filtre(crep, "highpass", 600), 0.0, 0.35)
+    ton = montee(gv_bourdon(d, variante), 0.5)
+    ton[-n_(0.8):] *= np.linspace(1, 0, n_(0.8)) ** 1.5
+    poser(p, ton, 0.0, 0.3)
+    for k in range(8):
+        poser_crete(p, gv_morsure(k + variante), 0.95 + k, 0.45)
+    return p
+
+
+def asimov_chaine_coup(variante):
+    """Une chaine frappe un adversaire (joue sur lui ; aussi la Prison de Chaine) : le maillon qui claque, l'arc."""
+    p = piste(0.9)
+    a = (5.0, 7.0)[variante]
+    poser_crete(p, fondu(piece(GV["chaine_hache"], a - 0.1, a + 0.6), 0.6), 0.02, 0.7)
+    poser_crete(p, gv_morsure(variante), 0.03, 0.45)
+    return p
+
+
+# Les Synergies (ultime de la paire ; le signal commun des ultimes passe en meme temps) --------------------------
+
+def syn_acura_gunvolt(variante):
+    """Vol Electrique (Gunvolt et Acura) : les deux s'envolent, une barriere electrique autour de chacune (la zone a son
+    propre son)."""
+    p = piste(2.2)
+    sceau_duo(p, "destruction", "destruction")
+    monte = vitesse(piece(GV["descente"], 0.05, 1.2), 0.9)[::-1].copy()
+    poser(p, fondu(montee(monte, 0.1), 1.3), 0.0, 0.3)
+    poser_crete(p, fondu(piece(GV["vaisseau"], 0.5, 2.4), 1.4), 0.5, 0.5)
+    poser(p, fondu(montee(piece(GV["arc_montee"], 4.4, 6.2), 0.15), 1.6), 0.1, 0.45)
+    poser_crete(p, gv_morsure(variante), 0.05, 0.45)
+    return p
+
+
+def syn_gunvolt_kirin(variante):
+    """Lame Electrisante (Gunvolt et Kirin) : le sabre se charge d'electricite (il sort du fourreau, l'arc qui le
+    remonte) ; 10 s de coups qui immobilisent."""
+    p = piste(2.0)
+    sceau_duo(p, "destruction", "destruction")
+    poser_crete(p, coupe(piece(GV["fourreau"]), 0.2), 0.08, 0.6)
+    poser(p, fondu(montee(piece(GV["arc_montee"], 4.5, 6.0), 0.1), 1.4), 0.08, 0.45)
+    poser_crete(p, fondu(piece(GV["sort_elec"], 0.6, 2.2), 1.2), 0.3, 0.45)
+    poser(p, note_la(0, d=1.2, coupure=600), 0.1, 0.15)
+    return p
+
+
+def syn_gunvolt_kirin_coup(variante):
+    """Un coup sous Lame Electrisante (joue sur l'adversaire) : l'arc le cloue sur place 10 s."""
+    p = piste(0.8)
+    poser_crete(p, gv_morsure(variante), 0.02, 0.6)
+    poser_crete(p, coupe(filtre(piece(GV["sabre_metal"]), "highpass", 800), 0.1), 0.02, 0.4)
+    poser(p, fondu(filtre(vitesse(piece(GV["descente"], 0.05, 1.0), 1.6), "lowpass", 3000), 0.4), 0.02, 0.3)
+    return p
+
+
+def syn_asimov_gunvolt(variante):
+    """Double Electrocution (Gunvolt et Asimov) : la foudre tombe (son tonnerre reste celui de Minecraft) et une zone
+    electrique de 20 blocs s'ouvre d'un coup (la zone a son propre son)."""
+    p = piste(2.4)
+    sceau_duo(p, "destruction", "chasse")
+    poser_crete(p, fondu(piece(GV["impact_tonal"]), 2.0), 0.03, 0.7)
+    poser_crete(p, fondu(piece(GV["souffle_crepitant"], 1.5, 3.4), 1.6), 0.15, 0.55)
+    poser(p, fondu(montee(gv_bourdon(2.0, variante), 0.2), 1.9), 0.1, 0.35)
+    return p
+
+
+def syn_acura_kirin(variante):
+    """Dash Double Lame (Acura et Kirin) : les deux lames sortent ensemble, dans la lumiere (trois dashs chacune)."""
+    p = piste(2.0)
+    sceau_duo(p, "destruction", "destruction")
+    poser_crete(p, coupe(piece(GV["fourreau"]), 0.2), 0.08, 0.6)
+    poser_crete(p, coupe(vitesse(piece(GV["fourreau"]), 0.9), 0.2), 0.2, 0.45)
+    poser(p, fondu(piece(GV["neon_up"], 0.0, 1.6), 1.3), 0.1, 0.4)
+    return p
+
+
+def syn_acura_kirin_dash(variante):
+    """Un des trois dashs de la Dash Double Lame (10 blocs, 3 coeurs) : la ruee et la coupe."""
+    p = piste(0.9)
+    poser_crete(p, coupe(vitesse(piece(GV["sabre_fendu"], 0.15, 0.6), (1.0, 1.08)[variante]), 0.15), 0.08, 0.7)
+    poser_crete(p, fondu(vitesse(piece(GV["vaisseau"], 0.6, 2.2), 1.5), 0.6), 0.12, 0.45)
+    return p
+
+
+def syn_acura_asimov(variante):
+    """Prison de Chaine (Acura et Asimov) : les chaines s'abattent sur tous les ennemis a 30 blocs et les enferment
+    10 s (les coups ont le son des chaines d'Asimov)."""
+    p = piste(2.4)
+    sceau_duo(p, "destruction", "chasse")
+    poser(p, fondu(piece(GV["chaine_lourde"], 0.25, 1.8), 1.4), 0.05, 0.6)
+    for k, a in enumerate((2.45, 4.95)):
+        poser_crete(p, fondu(piece(GV["chaine_hache"], a - 0.1, a + 0.8), 0.8), 0.3 + 0.25 * k, 0.55)
+    poser(p, fondu(filtre(gv_crepite(1.4, variante), "highpass", 1000), 1.3), 0.3, 0.3)
+    return p
+
+
+def syn_asimov_kirin(variante):
+    """Talisman Electrifiant (Kirin et Asimov) : les talismans se chargent d'electricite (10 s de jets ; un talisman
+    qui touche teleporte et immobilise)."""
+    p = piste(2.0)
+    sceau_duo(p, "destruction", "chasse")
+    poser(p, fondu(piece(GV["cartes"], 2.2, 3.8), 1.4), 0.0, 0.5)
+    poser(p, fondu(montee(piece(GV["arc_montee"], 4.5, 6.0), 0.1), 1.4), 0.1, 0.4)
+    poser_crete(p, gv_morsure(variante), 0.4, 0.4)
+    poser(p, note_la(-5, d=1.0, coupure=400), 0.4, 0.15)
+    return p
+
+
+def gunvolt():
+    """Les sons d'Armed Blue Gunvolt, refaits selon la bible et cales sur les animations : la zone electrique commune,
+    Gunvolt, Acura (ses sept Ex-Weapons), Kirin, Asimov et leurs six Synergies."""
+    sons = {}
+    D, C = "destruction", "chasse"
+    table = [
+        ("gv_zone", gv_zone, "interface", D), ("gv_balle_decor", gv_balle_decor, "interface", D),
+        ("gv_cerbere", gv_cerbere, "passif", D),
+        ("gv_septimale_un", lambda v: gv_septimale(v, 1), "passif", D),
+        ("gv_septimale_deux", lambda v: gv_septimale(v, 2), "passif", D),
+        ("gv_septimale_trois", lambda v: gv_septimale(v, 3), "passif", D),
+        ("gv_champ", gv_champ, "actif", D), ("gv_champ_tenue", gv_champ_tenue, "interface", D),
+        ("gv_champ_fin", gv_champ_fin, "interface", D), ("gv_telesquive", gv_telesquive, "passif", D),
+        ("gv_telesquive_vide", gv_telesquive_vide, "interface", D), ("gv_dash", gv_dash, "actif", D),
+        ("gv_ult", gv_ult, "ultime", D),
+        ("acura_pod", acura_pod, "passif", D), ("acura_dash", acura_dash, "actif", D),
+        ("acura_percute", acura_percute, "passif", D), ("acura_ancre", acura_ancre, "passif", D),
+        ("acura_envolee", acura_envolee, "actif", D), ("acura_ex", acura_ex, "actif", D),
+        ("acura_ex_fin", acura_ex_fin, "interface", D), ("acura_ex_photon", acura_ex_photon, "actif", D),
+        ("acura_photon_explosion", acura_photon_explosion, "actif", D),
+        ("acura_ex_orbital", acura_ex_orbital, "actif", D), ("acura_scie_coup", acura_scie_coup, "passif", D),
+        ("acura_ex_shroud", acura_ex_shroud, "actif", D), ("acura_shroud_impact", acura_shroud_impact, "passif", D),
+        ("acura_muse", acura_muse, "passif", D), ("acura_cyclone", acura_cyclone, "interface", D),
+        ("acura_ult", acura_ult, "ultime", D),
+        ("kirin_yakumo", kirin_yakumo, "passif", D), ("kirin_talisman", kirin_talisman, "passif", D),
+        ("kirin_talisman_elec", kirin_talisman_elec, "passif", D), ("kirin_marque", kirin_marque, "passif", D),
+        ("kirin_arc", kirin_arc, "actif", D), ("kirin_arc_impact", kirin_arc_impact, "passif", D),
+        ("kirin_tensho", kirin_tensho, "actif", D), ("kirin_ressen", kirin_ressen, "actif", D),
+        ("kirin_ressen_chute", kirin_ressen_chute, "passif", D),
+        ("kirin_ressen_impact", kirin_ressen_impact, "actif", D), ("kirin_issen", kirin_issen, "actif", D),
+        ("kirin_ult", kirin_ult, "ultime", D),
+        ("asimov_rifle", asimov_rifle, "passif", C), ("asimov_rifle_tir", asimov_rifle_tir, "actif", C),
+        ("asimov_rifle_impact", asimov_rifle_impact, "passif", C),
+        ("asimov_rifle_double", asimov_rifle_double, "passif", C),
+        ("asimov_dash", asimov_dash, "actif", C), ("asimov_shotgun", asimov_shotgun, "actif", C),
+        ("asimov_shotgun_sol", asimov_shotgun_sol, "passif", C), ("asimov_turret", asimov_turret, "actif", C),
+        ("asimov_tourelle", asimov_tourelle, "passif", C), ("asimov_boule_impact", asimov_boule_impact, "passif", C),
+        ("asimov_ult", asimov_ult, "ultime", C), ("asimov_ult_chaines", asimov_ult_chaines, "passif", C),
+        ("asimov_chaine_coup", asimov_chaine_coup, "passif", C),
+        ("syn_acura_gunvolt", syn_acura_gunvolt, "ultime", D), ("syn_gunvolt_kirin", syn_gunvolt_kirin, "ultime", D),
+        ("syn_gunvolt_kirin_coup", syn_gunvolt_kirin_coup, "passif", D),
+        ("syn_asimov_gunvolt", syn_asimov_gunvolt, "ultime", C), ("syn_acura_kirin", syn_acura_kirin, "ultime", D),
+        ("syn_acura_kirin_dash", syn_acura_kirin_dash, "actif", D),
+        ("syn_acura_asimov", syn_acura_asimov, "ultime", C), ("syn_asimov_kirin", syn_asimov_kirin, "ultime", C),
+    ]
+    for v in range(2):
+        for cle, recette, rang, voie in table:
+            sons[f"{cle}_{v + 1}"] = bible.ogive(recette(v), rang, voie)
+    return sons
+
+
 EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN),
           "ultime": (lambda: signaux(), {}), "takumi": (lambda: takumi(), {}),
@@ -5656,7 +6459,7 @@ PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corri
           "duos": (lambda: duos(), {}), "valorant": (lambda: valorant(), {}),
           "snk": (lambda: snk(), {}), "unordinary": (lambda: unordinary(), {}),
           "bloody_snow": (lambda: bloody_snow(), {}), "yuki": (lambda: yuki(), {}),
-          "earth_delta": (lambda: earth_delta(), {})}
+          "earth_delta": (lambda: earth_delta(), {}), "gunvolt": (lambda: gunvolt(), {})}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""

@@ -3,6 +3,7 @@ package com.kiokouwhite.crossfight.character.gunvolt;
 import com.kiokouwhite.crossfight.ability.AbilityState;
 import com.kiokouwhite.crossfight.character.duo.Synergy;
 import com.kiokouwhite.crossfight.util.Effects;
+import com.kiokouwhite.crossfight.util.Sounds;
 import com.kiokouwhite.crossfight.util.Msg;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -107,6 +108,7 @@ final class Synergies {
                 Location from = p.getLocation();
                 Set<UUID> hit = new HashSet<>();
                 final Vector d = dir;
+                boolean rw = ABG.reworked();
                 new BukkitRunnable() {
                     int i = 0; Location cur = from.clone();
                     @Override public void run() {
@@ -123,7 +125,8 @@ final class Synergies {
                         p.teleport(next); cur = next;
                     }
                 }.runTaskTimer(ABG.plugin(), 0L, 1L);
-                w.playSound(from, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.2f);
+                if (rw) Sounds.on(p, "ability.syn_acura_kirin_dash");
+                else w.playSound(from, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.2f);
                 Msg.actionBar(p, "<aqua>Dash Double Lame : " + (left - 1) + " restant(s)");
                 return true;
             }
@@ -142,7 +145,8 @@ final class Synergies {
                     Msg.send(p, "<aqua>Prison de Chaine : " + prisoners.size() + " ennemi(s) enchaine(s), tu voles 10 s.");
                 }
                 for (LivingEntity e : prisoners) Synergy.card(e, "acura", "asimov", 200);
-                w.playSound(a.getLocation(), Sound.BLOCK_CHAIN_PLACE, 1f, 0.5f);
+                boolean rw = ABG.reworked();
+                if (!rw) w.playSound(a.getLocation(), Sound.BLOCK_CHAIN_PLACE, 1f, 0.5f);
                 new BukkitRunnable() {
                     int t = 0;
                     @Override public void run() {
@@ -157,7 +161,11 @@ final class Synergies {
                             if (t % 10 == 0) Effects.root(e, 15);
                             Location c = e.getLocation().add(0, 1, 0);
                             for (int i = 0; i < 4; i++) { double ang = t * 0.2 + i * Math.PI / 2; w.spawnParticle(Particle.DUST, c.clone().add(Math.cos(ang) * 0.8, Math.sin(t * 0.15 + i) * 0.6, Math.sin(ang) * 0.8), 1, 0, 0, 0, 0, chain); }
-                            if (t % 40 == 0) { e.setNoDamageTicks(0); Effects.damage(e, 2.0, a); w.playSound(c, Sound.BLOCK_CHAIN_HIT, 0.8f, 1.2f); }
+                            if (t % 40 == 0) {
+                                e.setNoDamageTicks(0); Effects.damage(e, 2.0, a);
+                                if (rw) Sounds.at(c, "ability.asimov_chaine_coup");
+                                else w.playSound(c, Sound.BLOCK_CHAIN_HIT, 0.8f, 1.2f);
+                            }
                         }
                     }
                 }.runTaskTimer(ABG.plugin(), 0L, 1L);

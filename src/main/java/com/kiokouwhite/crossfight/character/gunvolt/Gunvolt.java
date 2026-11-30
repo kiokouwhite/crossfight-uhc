@@ -13,6 +13,7 @@ import com.kiokouwhite.crossfight.listener.DamageListener;
 import com.kiokouwhite.crossfight.player.CfPlayer;
 import com.kiokouwhite.crossfight.util.Bullets;
 import com.kiokouwhite.crossfight.util.Effects;
+import com.kiokouwhite.crossfight.util.Sounds;
 import com.kiokouwhite.crossfight.util.Msg;
 import com.kiokouwhite.crossfight.util.Weapons;
 import org.bukkit.Color;
@@ -87,6 +88,7 @@ public final class Gunvolt extends Character implements Listener {
         if (l.size() >= 3) l.remove(0);
         l.add(System.currentTimeMillis() + 3000L);
         e.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, e.getLocation().add(0, 1, 0), 10 * l.size(), 0.3, 0.5, 0.3, 0.1);
+        if (ABG.reworked()) Sounds.at(e.getLocation().add(0, 1, 0), "ability.gv_septimale_" + new String[]{"un", "deux", "trois"}[l.size() - 1]);
         Effects.say(e, "<aqua>Electricite Septimale x" + l.size());
     }
 
@@ -106,13 +108,19 @@ public final class Gunvolt extends Character implements Listener {
         @Override public List<String> weaponLore() { return List.of("<aqua>Clic droit : <gray>tirer (1.5 s), pose l'Electricite Septimale"); }
         @Override public boolean activate(Player p, CfPlayer cf, AbilityState st) { return false; }
         @Override public String barText(Player p, CfPlayer cf, AbilityState st) { return null; }
+        /** Le tir a son son (ability.gv_cerbere) ; un clic entre deux balles n'en fait aucun. */
+        @Override public String useSoundKey(Player p, AbilityState st) { return st.get("fired", false) ? null : ""; }
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             long now = System.currentTimeMillis();
+            st.set("fired", false);
             if (now < st.get("nextShot", 0L)) return true;
             st.set("nextShot", now + 1500L);
-            Arrow a = Bullets.shoot(p, p.getEyeLocation().getDirection(), 3.0, 7.0, Material.LIGHT_BLUE_CONCRETE, Color.fromRGB(100, 200, 255));
+            st.set("fired", true);
+            boolean rw = ABG.reworked();
+            Arrow a = Bullets.shoot(p, p.getEyeLocation().getDirection(), 3.0, 7.0, Material.LIGHT_BLUE_CONCRETE, Color.fromRGB(100, 200, 255), !rw);
             a.getPersistentDataContainer().set(CERBERE, PersistentDataType.BYTE, (byte) 1);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 0.8f, 1.8f);
+            Bullets.hitSounds(a, "", "ability.gv_balle_decor");
+            if (!rw) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 0.8f, 1.8f);
             return true;
         }
     }
@@ -125,6 +133,7 @@ public final class Gunvolt extends Character implements Listener {
         Long until = Synergies.ELECTRIC_BLADE.get(a.getUniqueId());
         if (until == null || System.currentTimeMillis() > until || !Effects.isEnemy(a, t)) return;
         Effects.root(t, 200);
+        if (ABG.reworked()) Sounds.at(t.getLocation().add(0, 1, 0), "ability.syn_gunvolt_kirin_coup");
         com.kiokouwhite.crossfight.character.duo.Synergy.card(t, "gunvolt", "kirin", 200);
         t.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, t.getLocation().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0.1);
         Effects.say(t, "<aqua>Lame Electrisante : immobilise 10 s !");
@@ -144,7 +153,7 @@ public final class Gunvolt extends Character implements Listener {
             super("gv_champ", "Champ Electrique", "Champ d'electricite de 3x3 autour de Gunvolt : 0.5 coeur par seconde aux adversaires dedans. Les adversaires avec un stack d'Electricite Septimale prennent les degats meme hors du champ. 5 Puissance par seconde (100 max, +1 par seconde).", Material.LIGHTNING_ROD, 5, 1);
         }
         @Override public boolean onEnable(Player p, CfPlayer cf, AbilityState st) {
-            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.8f);
+            if (!ABG.reworked()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.8f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -159,8 +168,12 @@ public final class Gunvolt extends Character implements Listener {
             }.runTaskTimer(ABG.plugin(), 1L, 1L);
             return true;
         }
-        @Override public void onDisable(Player p, CfPlayer cf, AbilityState st) { p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.8f); }
+        @Override public void onDisable(Player p, CfPlayer cf, AbilityState st) {
+            if (ABG.reworked()) Sounds.on(p, "ability.gv_champ_fin");
+            else p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.8f);
+        }
         @Override public void tickActive(Player p, CfPlayer cf, AbilityState st) {
+            if (ABG.reworked()) Sounds.on(p, "ability.gv_champ_tenue");          // le champ mord : une seconde de bourdon
             java.util.Set<UUID> done = new java.util.HashSet<>();
             for (LivingEntity e : Effects.enemiesWithin(p, 1.5)) { done.add(e.getUniqueId()); e.setNoDamageTicks(0); Effects.damage(e, 1.0, p); }
             for (LivingEntity e : marked(p, 40)) if (done.add(e.getUniqueId())) { e.setNoDamageTicks(0); Effects.damage(e, 1.0, p); e.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, e.getLocation().add(0, 1, 0), 10, 0.3, 0.5, 0.3, 0.1); }
@@ -201,7 +214,10 @@ public final class Gunvolt extends Character implements Listener {
             Location to = from.clone().add(side);
             if (to.getBlock().isPassable() && to.clone().add(0, 1, 0).getBlock().isPassable()) victim.teleport(to);
             w.spawnParticle(Particle.ELECTRIC_SPARK, from.add(0, 1, 0), 30, 0.3, 0.6, 0.3, 0.2);
-            w.playSound(from, Sound.ENTITY_ENDERMAN_TELEPORT, 0.6f, 2f);
+            if (ABG.reworked()) {
+                Sounds.on(victim, "ability.gv_telesquive");
+                if (d <= 0) Sounds.on(victim, "ability.gv_telesquive_vide");
+            } else w.playSound(from, Sound.ENTITY_ENDERMAN_TELEPORT, 0.6f, 2f);
             Msg.actionBar(victim, d > 0 ? "<aqua>Telesquive ! <white>" + d + " restante(s)" : "<red>Plus de Telesquive : 30 s");
         }
     }
@@ -213,7 +229,7 @@ public final class Gunvolt extends Character implements Listener {
             if (back.lengthSquared() < 0.01) back = new Vector(1, 0, 0);
             back.normalize().multiply(-5);
             Effects.rush(p, p.getLocation().add(back), 3, Particle.ELECTRIC_SPARK);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 1.6f);
+            if (!ABG.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 1.6f);
             return true;
         }
     }
@@ -226,7 +242,7 @@ public final class Gunvolt extends Character implements Listener {
             showFor(p, 100);
             World w = p.getWorld();
             w.strikeLightningEffect(p.getLocation());
-            w.playSound(p.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1f, 1.5f);
+            if (!ABG.reworked()) w.playSound(p.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1f, 1.5f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -236,7 +252,7 @@ public final class Gunvolt extends Character implements Listener {
                     for (int i = 0; i < 24; i++) { double a = i * Math.PI / 12 + t * 0.08; w.spawnParticle(Particle.DUST, c.clone().add(Math.cos(a) * 5, 0.2 + Math.random() * 1.5, Math.sin(a) * 5), 1, 0, 0, 0, 0, ABG.BLUE); }
                     if (t % 2 == 0) ABG.sparks(w, c, 5, 3);
                     if (t % 20 == 0) {
-                        w.playSound(c, Sound.BLOCK_BEACON_AMBIENT, 1f, 1.6f);
+                        if (!ABG.reworked()) w.playSound(c, Sound.BLOCK_BEACON_AMBIENT, 1f, 1.6f);
                         for (LivingEntity e : Effects.enemiesWithin(p, 5)) { e.setNoDamageTicks(0); Effects.damage(e, 2.0 + stackCount(e), p); }
                     }
                 }

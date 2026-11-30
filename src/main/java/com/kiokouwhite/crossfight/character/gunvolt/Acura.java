@@ -12,6 +12,7 @@ import com.kiokouwhite.crossfight.player.CfPlayer;
 import com.kiokouwhite.crossfight.util.Bullets;
 import com.kiokouwhite.crossfight.util.ChoiceMenu;
 import com.kiokouwhite.crossfight.util.Effects;
+import com.kiokouwhite.crossfight.util.Sounds;
 import com.kiokouwhite.crossfight.util.Msg;
 import com.kiokouwhite.crossfight.util.Weapons;
 import org.bukkit.Bukkit;
@@ -122,6 +123,8 @@ public final class Acura extends Character implements Listener {
         }
         @Override public List<String> weaponLore() { return List.of("<yellow>Pod : <gray>tir automatique sur la cible, clic droit pour tirer droit devant"); }
         @Override public boolean activate(Player p, CfPlayer cf, AbilityState st) { return false; }
+        /** Le tir joue son son lui-meme (aussi le tir automatique) : le clic n'en ajoute pas. */
+        @Override public String useSoundKey(Player p, AbilityState st) { return ABG.reworked() ? "" : null; }
         @Override public String barText(Player p, CfPlayer cf, AbilityState st) {
             LivingEntity t = target(p);
             return t == null ? "<gray>Pod <dark_gray>[pas de cible]" : "<yellow>Pod <white>[" + (t instanceof Player tp ? tp.getName() : "mannequin") + "]";
@@ -134,9 +137,12 @@ public final class Acura extends Character implements Listener {
             return true;
         }
         static void fire(Player p, Vector dir) {
-            Arrow a = Bullets.shoot(p, dir, 3.0, 5.0, Material.YELLOW_CONCRETE, Color.fromRGB(255, 220, 80));
+            boolean rw = ABG.reworked();
+            Arrow a = Bullets.shoot(p, dir, 3.0, 5.0, Material.YELLOW_CONCRETE, Color.fromRGB(255, 220, 80), !rw);
             a.getPersistentDataContainer().set(POD, PersistentDataType.BYTE, (byte) 1);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 0.6f, 2f);
+            Bullets.hitSounds(a, "ability.gv_balle_decor", "ability.gv_balle_decor");
+            if (rw) Sounds.on(p, "ability.acura_pod");
+            else p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 0.6f, 2f);
         }
         /** Tir automatique sur la cible, toutes les 2 secondes (hook tick : une fois par seconde). */
         @Override public void tick(Player p, CfPlayer cf, AbilityState st) {
@@ -163,7 +169,7 @@ public final class Acura extends Character implements Listener {
             World w = p.getWorld();
             Location from = p.getLocation();
             final Vector d = dir;
-            w.playSound(from, Sound.ENTITY_BREEZE_SHOOT, 1f, 1.4f);
+            if (!ABG.reworked()) w.playSound(from, Sound.ENTITY_BREEZE_SHOOT, 1f, 1.4f);
             new BukkitRunnable() {
                 int i = 0; Location cur = from.clone();
                 @Override public void run() {
@@ -177,10 +183,12 @@ public final class Acura extends Character implements Listener {
                         for (LivingEntity e : Effects.enemiesWithin(p, l, 1.5)) {
                             // Percute : on cible, Anchor Nexus frappe, et Acura recule de 4 blocs.
                             setTarget(p, e);
+                            if (ABG.reworked()) Sounds.at(e.getLocation().add(0, 1, 0), "ability.acura_percute");
                             if (ExWeapon.selected(p) == Ex.ANCHOR && ExWeapon.spend(p, Ex.ANCHOR.cost)) {
                                 e.setNoDamageTicks(0); Effects.damage(e, 6.0, p);
                                 w.spawnParticle(Particle.CRIT, e.getLocation().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0.2);
-                                w.playSound(e.getLocation(), Sound.BLOCK_CHAIN_BREAK, 1f, 0.8f);
+                                if (ABG.reworked()) Sounds.at(e.getLocation().add(0, 1, 0), "ability.acura_ancre");
+                                else w.playSound(e.getLocation(), Sound.BLOCK_CHAIN_BREAK, 1f, 0.8f);
                             }
                             Location back = p.getLocation().add(d.clone().multiply(-4));
                             Effects.rush(p, back, 2, Particle.CRIT);
@@ -202,7 +210,7 @@ public final class Acura extends Character implements Listener {
             Effects.launchUp(p, 10);
             Effects.noFallUntil(p, 15000);
             p.getWorld().spawnParticle(Particle.END_ROD, p.getLocation(), 30, 0.4, 0.2, 0.4, 0.05);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1f, 1.3f);
+            if (!ABG.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1f, 1.3f);
             return true;
         }
     }
@@ -211,6 +219,8 @@ public final class Acura extends Character implements Listener {
     static final class ExWeapon extends ToggleAbility implements CustomUse {
         ExWeapon() { super("acura_ex", "Ex Weapon", "100 Energie Mecanique (+1 par seconde) pour sept Ex-Weapons. Accroupi + clic droit : choisir l'arme. Clic droit : l'utiliser, ou l'activer et la couper.", Material.REDSTONE, 0, 1); }
         @Override protected List<String> extraLore() { return List.of("", "<yellow>Accroupi + clic : choisir  <gray>|  <yellow>Clic : utiliser"); }
+        /** Le son de l'Ex-Weapon utilisee (ability.acura_ex_photon...) ; aucun pour le menu ou un clic sans effet. */
+        @Override public String useSoundKey(Player p, AbilityState st) { return ABG.reworked() ? st.get("exSound", "") : null; }
 
         static AbilityState state(Player p) {
             CfPlayer cf = ABG.plugin().players().get(p);
@@ -226,6 +236,7 @@ public final class Acura extends Character implements Listener {
         }
 
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
+            st.set("exSound", "");
             if (sneaking) {
                 List<ChoiceMenu.Option> options = new ArrayList<>();
                 for (Ex ex : Ex.values()) {
@@ -251,7 +262,10 @@ public final class Acura extends Character implements Listener {
                 case SHROUD_SPEAR -> shroud(p);
                 default -> false;
             };
-            if (ok) st.setGauge(st.gauge() - ex.cost);
+            if (ok) {
+                st.setGauge(st.gauge() - ex.cost);
+                st.set("exSound", switch (ex) { case PHOTON_DET -> "acura_ex_photon"; case ORBITAL -> "acura_ex_orbital"; default -> "acura_ex_shroud"; });
+            }
             return true;
         }
 
@@ -260,11 +274,14 @@ public final class Acura extends Character implements Listener {
             if (!ex.toggle) return false;
             if (st.gauge() < ex.cost) { Msg.actionBar(p, "<red>" + ex.label + " : pas assez d'Energie."); return false; }
             if (ex == Ex.CYCLONE) st.set("cyclone", p.getLocation().clone());
-            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.6f);
+            if (!ABG.reworked()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.6f);
             startVisual(p, st, ex);
             return true;
         }
-        @Override public void onDisable(Player p, CfPlayer cf, AbilityState st) { p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.6f); }
+        @Override public void onDisable(Player p, CfPlayer cf, AbilityState st) {
+            if (ABG.reworked()) Sounds.on(p, "ability.acura_ex_fin");
+            else p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.6f);
+        }
 
         @Override public void tickActive(Player p, CfPlayer cf, AbilityState st) {
             Ex ex = selected(p);
@@ -272,17 +289,20 @@ public final class Acura extends Character implements Listener {
             st.setGauge(st.gauge() - ex.cost);
             World w = p.getWorld();
             switch (ex) {
-                case STELLAR -> { for (LivingEntity e : Effects.enemiesWithin(p, 2.5)) { e.setNoDamageTicks(0); Effects.damage(e, 2.0, p); Effects.give(e, PotionEffectType.SLOWNESS, 0, 30); } }
+                case STELLAR -> { if (ABG.reworked()) Sounds.on(p, "ability.gv_champ_tenue"); for (LivingEntity e : Effects.enemiesWithin(p, 2.5)) { e.setNoDamageTicks(0); Effects.damage(e, 2.0, p); Effects.give(e, PotionEffectType.SLOWNESS, 0, 30); } }
                 case MUSE -> {
                     LivingEntity t = Effects.nearestEnemy(p, 20);
                     if (t != null) {
                         Vector dir = t.getLocation().add(0, 1, 0).toVector().subtract(p.getEyeLocation().toVector()).normalize();
-                        Arrow a = Effects.shootInstantArrow(p, dir, 3.0, 4.0);
+                        boolean rw = ABG.reworked();
+                        Arrow a = Effects.shootInstantArrow(p, p.getEyeLocation().add(dir.clone().multiply(0.5)), dir, 3.0, 4.0, !rw);
                         a.setCritical(false);
+                        if (rw) Sounds.on(p, "ability.acura_muse");
                     }
                 }
                 case CYCLONE -> {
                     Location c = st.get("cyclone", p.getLocation());
+                    if (ABG.reworked()) Sounds.at(c, "ability.acura_cyclone");
                     for (LivingEntity e : Effects.within(c, 2.5, le -> Effects.isEnemy(p, le))) { e.setNoDamageTicks(0); Effects.damage(e, 2.0, p); }
                     for (LivingEntity e : Effects.within(c, 10, le -> Effects.isEnemy(p, le))) {
                         Vector pull = c.toVector().subtract(e.getLocation().toVector()).setY(0);
@@ -306,7 +326,7 @@ public final class Acura extends Character implements Listener {
                         case CYCLONE -> {
                             Location c = st.get("cyclone", p.getLocation());
                             for (int i = 0; i < 6; i++) { double h = i * 0.9 + (t % 10) * 0.09, r = 0.6 + h * 0.45, a = t * 0.35 + i * 1.1; w.spawnParticle(Particle.CLOUD, c.clone().add(Math.cos(a) * r, h, Math.sin(a) * r), 1, 0, 0, 0, 0.01); w.spawnParticle(Particle.DUST, c.clone().add(Math.cos(a + 3.14) * r, h, Math.sin(a + 3.14) * r), 1, 0, 0, 0, 0, ABG.CYAN); }
-                            if (t % 10 == 0) w.playSound(c, Sound.ITEM_ELYTRA_FLYING, 0.4f, 1.6f);
+                            if (t % 10 == 0 && !ABG.reworked()) w.playSound(c, Sound.ITEM_ELYTRA_FLYING, 0.4f, 1.6f);
                         }
                         default -> { }
                     }
@@ -315,10 +335,12 @@ public final class Acura extends Character implements Listener {
         }
 
         static boolean photon(Player p) {
-            Arrow a = Bullets.shoot(p, p.getEyeLocation().getDirection(), 1.2, 0.0, Material.ORANGE_CONCRETE, Color.fromRGB(255, 160, 40));
+            boolean rw = ABG.reworked();
+            Arrow a = Bullets.shoot(p, p.getEyeLocation().getDirection(), 1.2, 0.0, Material.ORANGE_CONCRETE, Color.fromRGB(255, 160, 40), !rw);
             a.setGravity(false);
             a.getPersistentDataContainer().set(PHOTON, PersistentDataType.BYTE, (byte) 1);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1f, 1.2f);
+            if (rw) a.setHitSound(Sound.INTENTIONALLY_EMPTY);
+            else p.getWorld().playSound(p.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1f, 1.2f);
             Location start = p.getEyeLocation();
             Bukkit.getScheduler().runTaskLater(ABG.plugin(), () -> { if (a.isValid()) { explode(p, a.getLocation()); a.remove(); } }, (long) (10 / 1.2) + 1);
             return true;
@@ -327,7 +349,8 @@ public final class Acura extends Character implements Listener {
             World w = c.getWorld();
             w.spawnParticle(Particle.EXPLOSION_EMITTER, c, 1);
             w.spawnParticle(Particle.FLAME, c, 40, 1.5, 0.8, 1.5, 0.05);
-            w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1.1f);
+            if (ABG.reworked()) Sounds.at(c, "ability.acura_photon_explosion", 1.5f);
+            else w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1.1f);
             for (LivingEntity e : Effects.within(c, 2.5, le -> Effects.isEnemy(p, le))) { e.setNoDamageTicks(0); Effects.damage(e, 4.0, p); }
         }
         static boolean orbital(Player p) {
@@ -340,7 +363,8 @@ public final class Acura extends Character implements Listener {
                 d.setPersistent(false);
             }));
             Map<UUID, Long> last = new HashMap<>();
-            w.playSound(p.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 1f, 1.5f);
+            boolean rw = ABG.reworked();
+            if (!rw) w.playSound(p.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 1f, 1.5f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -357,18 +381,21 @@ public final class Acura extends Character implements Listener {
                             if (now - last.getOrDefault(e.getUniqueId(), 0L) < 1000) continue;
                             last.put(e.getUniqueId(), now);
                             e.setNoDamageTicks(0); Effects.damage(e, 2.0, p);
-                            w.playSound(l, Sound.BLOCK_GRINDSTONE_USE, 0.8f, 2f);
+                            if (rw) Sounds.at(l, "ability.acura_scie_coup");
+                            else w.playSound(l, Sound.BLOCK_GRINDSTONE_USE, 0.8f, 2f);
                         }
                     }
-                    if (t % 20 == 0) w.playSound(p.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 0.3f, 1.8f);
+                    if (t % 20 == 0 && !rw) w.playSound(p.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 0.3f, 1.8f);
                 }
             }.runTaskTimer(ABG.plugin(), 0L, 1L);
             return true;
         }
         static boolean shroud(Player p) {
-            Arrow a = Bullets.shoot(p, p.getEyeLocation().getDirection(), 2.5, 1.0, Material.BLACK_CONCRETE, Color.fromRGB(60, 20, 90));
+            boolean rw = ABG.reworked();
+            Arrow a = Bullets.shoot(p, p.getEyeLocation().getDirection(), 2.5, 1.0, Material.BLACK_CONCRETE, Color.fromRGB(60, 20, 90), !rw);
             a.getPersistentDataContainer().set(SHROUD, PersistentDataType.BYTE, (byte) 1);
-            p.getWorld().playSound(p.getLocation(), Sound.ITEM_TRIDENT_THROW, 1f, 0.8f);
+            if (rw) a.setHitSound(Sound.INTENTIONALLY_EMPTY);
+            else p.getWorld().playSound(p.getLocation(), Sound.ITEM_TRIDENT_THROW, 1f, 0.8f);
             Bukkit.getScheduler().runTaskLater(ABG.plugin(), () -> { if (a.isValid()) a.remove(); }, 6L);
             return true;
         }
@@ -381,6 +408,7 @@ public final class Acura extends Character implements Listener {
         if (pdc.has(PHOTON)) { ExWeapon.explode(p, a.getLocation()); Bukkit.getScheduler().runTask(ABG.plugin(), () -> { if (a.isValid()) a.remove(); }); }
         else if (pdc.has(SHROUD) && e.getHitEntity() instanceof LivingEntity t && Effects.isEnemy(p, t)) {
             Effects.root(t, 100);
+            if (ABG.reworked()) Sounds.at(t.getLocation().add(0, 1, 0), "ability.acura_shroud_impact");
             Effects.give(t, PotionEffectType.BLINDNESS, 0, 100);
             t.getWorld().spawnParticle(Particle.SQUID_INK, t.getLocation().add(0, 1, 0), 30, 0.4, 0.6, 0.4, 0.05);
             Effects.say(t, "<dark_purple>Shroud Spear : aveugle et immobilise 5 s !");
@@ -394,7 +422,8 @@ public final class Acura extends Character implements Listener {
         @Override public boolean cast(Player p, CfPlayer cf, AbilityState st) {
             showFor(p, 60);
             World w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 1f, 0.6f);
+            boolean rw = ABG.reworked();
+            if (!rw) w.playSound(p.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 1f, 0.6f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -405,7 +434,7 @@ public final class Acura extends Character implements Listener {
                     if (t % 20 == 0) {
                         LivingEntity target = target(p);
                         for (LivingEntity e : Effects.enemiesWithin(p, 5)) { e.setNoDamageTicks(0); Effects.damage(e, e == target ? 4.0 : 2.0, p); }
-                        w.playSound(c, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.8f);
+                        if (!rw) w.playSound(c, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.8f);
                     }
                 }
             }.runTaskTimer(ABG.plugin(), 0L, 1L);

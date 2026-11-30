@@ -6,6 +6,7 @@ import com.kiokouwhite.crossfight.character.duo.Synergy;
 import com.kiokouwhite.crossfight.player.CfPlayer;
 import com.kiokouwhite.crossfight.team.TeamSize;
 import com.kiokouwhite.crossfight.util.Effects;
+import com.kiokouwhite.crossfight.util.Sounds;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -48,6 +49,9 @@ public final class ABG {
 
     static CrossfightPlugin plugin() { return CrossfightPlugin.get(); }
 
+    /** Les bruitages de la licence sont dans le pack (prive) : les sons de Minecraft qu'ils remplacent se taisent. */
+    static boolean reworked() { return Sounds.has("ability.gv_zone"); }
+
     static String characterId(Player p) {
         CfPlayer cf = plugin().players().get(p);
         return cf.character() == null ? "" : cf.character().id();
@@ -86,6 +90,15 @@ public final class ABG {
 
     /** La meme zone ; {@code card} : la carte montree a droite de l'ecran de ceux qu'elle touche (une Synergie : "syn_acura_gunvolt"), ou null. */
     static void zone(Player owner, Supplier<Location> center, double radius, int seconds, double damagePerSec, int slowAmp, String card) {
+        zone(owner, center, radius, seconds, damagePerSec, slowAmp, card, true);
+    }
+
+    /**
+     * La meme zone ; {@code sound} faux : sans son propre bourdon (une trainee faite de plusieurs zones n'en fait
+     * entendre qu'une). Le bourdon (ability.gv_zone, une seconde) mord a 0,9 s : il part 2 ticks apres chaque seconde
+     * pour mordre avec les degats.
+     */
+    static void zone(Player owner, Supplier<Location> center, double radius, int seconds, double damagePerSec, int slowAmp, String card, boolean sound) {
         new BukkitRunnable() {
             int t = 0;
             @Override public void run() {
@@ -99,8 +112,9 @@ public final class ABG {
                     w.spawnParticle(Particle.DUST, c.clone().add(Math.cos(a) * radius, 0.2 + Math.random() * 0.4, Math.sin(a) * radius), 1, 0, 0, 0, 0, CYAN);
                 }
                 if (t % 3 == 0) sparks(w, c, radius, Math.max(1, (int) (radius / 2)));
+                if (sound && t % 20 == 2 && reworked()) Sounds.at(c, "ability.gv_zone", radius >= 5 ? 2f : 1f);
                 if (t % 20 == 0) {
-                    w.playSound(c, Sound.BLOCK_BEACON_AMBIENT, 0.6f, 2f);
+                    if (!reworked()) w.playSound(c, Sound.BLOCK_BEACON_AMBIENT, 0.6f, 2f);
                     for (LivingEntity e : Effects.within(c, radius, le -> Effects.isEnemy(owner, le))) {
                         e.setNoDamageTicks(0);
                         Effects.damage(e, damagePerSec, owner);

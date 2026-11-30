@@ -1,39 +1,4 @@
 {
- "ability.acura_dash": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.acura_envolee": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.acura_ex": {
-  "sounds": [
-   "crossfight:sfx/laser/1",
-   "crossfight:sfx/laser/2",
-   "crossfight:sfx/laser/3"
-  ]
- },
- "ability.acura_pod": {
-  "sounds": [
-   "crossfight:sfx/laser/1",
-   "crossfight:sfx/laser/2",
-   "crossfight:sfx/laser/3"
-  ]
- },
- "ability.acura_ult": {
-  "sounds": [
-   "crossfight:sfx/slash/1",
-   "crossfight:sfx/slash/2",
-   "crossfight:sfx/slash/3"
-  ]
- },
  "ability.aida_bulle": {
   "sounds": [
    "crossfight:sfx/bubble/1",
@@ -71,46 +36,6 @@
    "crossfight:sfx/water/2",
    "crossfight:sfx/water/3",
    "crossfight:sfx/water/4"
-  ]
- },
- "ability.asimov_dash": {
-  "sounds": [
-   "crossfight:sfx/electric_dash/1",
-   "crossfight:sfx/electric_dash/2",
-   "crossfight:sfx/electric_dash/3",
-   "crossfight:sfx/electric_dash/4"
-  ]
- },
- "ability.asimov_rifle": {
-  "sounds": [
-   "crossfight:sfx/gun/1",
-   "crossfight:sfx/gun/2",
-   "crossfight:sfx/gun/3"
-  ]
- },
- "ability.asimov_shotgun": {
-  "sounds": [
-   "crossfight:sfx/gun/1",
-   "crossfight:sfx/gun/2",
-   "crossfight:sfx/gun/3"
-  ]
- },
- "ability.asimov_turret": {
-  "sounds": [
-   "crossfight:sfx/electric/1",
-   "crossfight:sfx/electric/2",
-   "crossfight:sfx/electric/3",
-   "crossfight:sfx/electric/4",
-   "crossfight:sfx/electric/5"
-  ]
- },
- "ability.asimov_ult": {
-  "sounds": [
-   "crossfight:sfx/electric/1",
-   "crossfight:sfx/electric/2",
-   "crossfight:sfx/electric/3",
-   "crossfight:sfx/electric/4",
-   "crossfight:sfx/electric/5"
   ]
  },
  "ability.blake_gambol": {
@@ -192,39 +117,6 @@
    "crossfight:sfx/explosion/4"
   ]
  },
- "ability.gv_cerbere": {
-  "sounds": [
-   "crossfight:sfx/gun/1",
-   "crossfight:sfx/gun/2",
-   "crossfight:sfx/gun/3"
-  ]
- },
- "ability.gv_champ": {
-  "sounds": [
-   "crossfight:sfx/electric/1",
-   "crossfight:sfx/electric/2",
-   "crossfight:sfx/electric/3",
-   "crossfight:sfx/electric/4",
-   "crossfight:sfx/electric/5"
-  ]
- },
- "ability.gv_dash": {
-  "sounds": [
-   "crossfight:sfx/electric_dash/1",
-   "crossfight:sfx/electric_dash/2",
-   "crossfight:sfx/electric_dash/3",
-   "crossfight:sfx/electric_dash/4"
-  ]
- },
- "ability.gv_ult": {
-  "sounds": [
-   "crossfight:sfx/electric/1",
-   "crossfight:sfx/electric/2",
-   "crossfight:sfx/electric/3",
-   "crossfight:sfx/electric/4",
-   "crossfight:sfx/electric/5"
-  ]
- },
  "ability.hano_tome_fortune": {
   "sounds": [
    "crossfight:sfx/magic/1",
@@ -295,40 +187,11 @@
    "crossfight:sfx/big_explosion/3"
   ]
  },
- "ability.kirin_arc": {
-  "sounds": [
-   "crossfight:sfx/electric/1",
-   "crossfight:sfx/electric/2",
-   "crossfight:sfx/electric/3",
-   "crossfight:sfx/electric/4",
-   "crossfight:sfx/electric/5"
-  ]
- },
  "ability.kirin_slash": {
   "sounds": [
    "crossfight:sfx/slash/1",
    "crossfight:sfx/slash/2",
    "crossfight:sfx/slash/3"
-  ]
- },
- "ability.kirin_talisman": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.kirin_ult": {
-  "sounds": [
-   "crossfight:sfx/slash/1",
-   "crossfight:sfx/slash/2",
-   "crossfight:sfx/slash/3"
-  ]
- },
- "ability.kirin_yakumo": {
-  "sounds": [
-   "crossfight:sfx/teleport/1",
-   "crossfight:sfx/teleport/2"
   ]
  },
  "ability.marth_ult": {

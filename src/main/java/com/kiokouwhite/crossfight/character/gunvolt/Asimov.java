@@ -10,6 +10,7 @@ import com.kiokouwhite.crossfight.character.duo.Synergy;
 import com.kiokouwhite.crossfight.player.CfPlayer;
 import com.kiokouwhite.crossfight.util.Bullets;
 import com.kiokouwhite.crossfight.util.Effects;
+import com.kiokouwhite.crossfight.util.Sounds;
 import com.kiokouwhite.crossfight.util.Msg;
 import com.kiokouwhite.crossfight.util.Weapons;
 import org.bukkit.Color;
@@ -82,33 +83,42 @@ public final class Asimov extends Character implements Listener {
         @Override public List<String> weaponLore() { return List.of("<aqua>Clic droit : <gray>charger 3 s puis tirer, x2 a moins de 5 blocs"); }
         @Override public boolean activate(Player p, CfPlayer cf, AbilityState st) { return false; }
         @Override public String barText(Player p, CfPlayer cf, AbilityState st) { return st.get("charging", false) ? "<aqua>Fusil <white>en charge..." : null; }
+        /** La charge a son son (ability.asimov_rifle, 3 s) ; un clic pendant la charge n'en fait aucun. */
+        @Override public String useSoundKey(Player p, AbilityState st) { return st.get("rifleSound", false) ? null : ""; }
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
+            st.set("rifleSound", false);
             if (st.get("charging", false)) return true;
             st.set("charging", true);
+            st.set("rifleSound", true);
             World w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 1.2f);
+            boolean rw = ABG.reworked();
+            if (!rw) w.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 1.2f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
                     t++;
                     try {
-                        if (!p.isOnline() || p.isDead()) { st.set("charging", false); cancel(); return; }
+                        if (!p.isOnline() || p.isDead()) { st.set("charging", false); Sounds.stop(p.getLocation(), 24, "ability.asimov_rifle"); cancel(); return; }
                         Location eye = p.getEyeLocation();
                         Vector dir = eye.getDirection();
                         Location muzzle = eye.clone().add(dir.clone().multiply(1.0)).add(0, -0.3, 0);
                         double f = t / 60.0;
                         w.spawnParticle(Particle.ELECTRIC_SPARK, muzzle, 1 + (int) (f * 5), 0.15 * f + 0.05, 0.15 * f + 0.05, 0.15 * f + 0.05, 0.02);
-                        if (t % 10 == 0) w.playSound(muzzle, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.4f, 0.6f + (float) f);
+                        if (t % 10 == 0 && !rw) w.playSound(muzzle, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.4f, 0.6f + (float) f);
                         if (t >= 60) {
                             st.set("charging", false);
-                            Arrow a = Bullets.shoot(p, dir, 4.0, 9.0, Material.LIGHT_BLUE_CONCRETE, Color.fromRGB(120, 220, 255));
+                            Arrow a = Bullets.shoot(p, dir, 4.0, 9.0, Material.LIGHT_BLUE_CONCRETE, Color.fromRGB(120, 220, 255), !rw);
                             a.getPersistentDataContainer().set(RIFLE, PersistentDataType.BYTE, (byte) 1);
-                            w.playSound(eye, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.8f, 2f);
-                            w.playSound(eye, Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.8f);
+                            Bullets.hitSounds(a, "ability.asimov_rifle_impact", "ability.asimov_rifle_impact");
+                            if (rw) Sounds.at(eye, "ability.asimov_rifle_tir", 2f);
+                            else {
+                                w.playSound(eye, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.8f, 2f);
+                                w.playSound(eye, Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.8f);
+                            }
                             w.spawnParticle(Particle.FLASH, muzzle, 1, 0, 0, 0, 0, Color.fromRGB(180, 230, 255));
                             cancel();
                         }
-                    } catch (Exception ex) { st.set("charging", false); cancel(); }
+                    } catch (Exception ex) { st.set("charging", false); Sounds.stop(p.getLocation(), 24, "ability.asimov_rifle"); cancel(); }
                 }
             }.runTaskTimer(ABG.plugin(), 1L, 1L);
             return true;
@@ -125,10 +135,12 @@ public final class Asimov extends Character implements Listener {
                 t.setNoDamageTicks(0);
                 Effects.damage(t, 9.0, p);
                 t.getWorld().spawnParticle(Particle.EXPLOSION, t.getLocation().add(0, 1, 0), 1);
+                if (ABG.reworked()) Sounds.at(t.getLocation().add(0, 1, 0), "ability.asimov_rifle_double");
                 Msg.actionBar(p, "<aqua>Tir a bout portant : degats doubles !");
             }
         } else if (pdc.has(BALL) && e.getHitEntity() instanceof LivingEntity t && Effects.isEnemy(p, t)) {
             Effects.give(t, PotionEffectType.SLOWNESS, 1, 60);
+            if (ABG.reworked()) Sounds.at(t.getLocation().add(0, 1, 0), "ability.asimov_boule_impact");
             t.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, t.getLocation().add(0, 1, 0), 15, 0.3, 0.5, 0.3, 0.1);
         }
     }
@@ -145,8 +157,8 @@ public final class Asimov extends Character implements Listener {
             List<Location> points = new ArrayList<>();
             for (double d = 0; d <= 10; d += 1.5) { Location l = from.clone().add(dir.clone().multiply(d)); if (!l.getBlock().isPassable()) break; points.add(l); }
             Effects.rush(p, from.clone().add(dir.multiply(10)), 8, Particle.ELECTRIC_SPARK);
-            p.getWorld().playSound(from, Sound.ENTITY_BREEZE_SHOOT, 1f, 1f);
-            for (Location l : points) ABG.zone(p, () -> l, 1.5, 5, 2.0, 0);
+            if (!ABG.reworked()) p.getWorld().playSound(from, Sound.ENTITY_BREEZE_SHOOT, 1f, 1f);
+            for (int k = 0; k < points.size(); k++) { Location l = points.get(k); ABG.zone(p, () -> l, 1.5, 5, 2.0, 0, null, k == points.size() / 2); }
             return true;
         }
     }
@@ -160,7 +172,7 @@ public final class Asimov extends Character implements Listener {
             World w = p.getWorld();
             Effects.launchUp(p, 5);
             Effects.noFallUntil(p, 8000);
-            w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1f, 1.2f);
+            if (!ABG.reworked()) w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1f, 1.2f);
             final Vector d = dir;
             new BukkitRunnable() {
                 @Override public void run() {
@@ -175,9 +187,10 @@ public final class Asimov extends Character implements Listener {
                                 Location target = new Location(w, ground.getX(), gy == Integer.MIN_VALUE ? ground.getY() : gy + 1, ground.getZ());
                                 ABG.arc(w, p.getEyeLocation(), target);
                                 w.spawnParticle(Particle.EXPLOSION, target, 1);
-                                w.playSound(target, Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.6f);
+                                if (ABG.reworked()) Sounds.at(target, "ability.asimov_shotgun_sol");
+                                else w.playSound(target, Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.6f);
                                 for (LivingEntity e : Effects.within(target, 1.5, le -> Effects.isEnemy(p, le))) { e.setNoDamageTicks(0); Effects.damage(e, 4.0, p); }
-                                ABG.zone(p, () -> target, 1.0, 5, 2.0, 0);
+                                ABG.zone(p, () -> target, 1.0, 5, 2.0, 0, null, kk == 2);   // un seul bourdon pour les trois zones
                             }
                         }.runTaskLater(ABG.plugin(), kk * 3L);
                     }
@@ -202,19 +215,25 @@ public final class Asimov extends Character implements Listener {
                 d.setBrightness(new Display.Brightness(15, 15));
                 d.setPersistent(false);
             });
-            w.playSound(at, Sound.ITEM_TRIDENT_HIT_GROUND, 1f, 1.5f);
+            boolean rw = ABG.reworked();
+            if (rw) Sounds.at(at, "ability.asimov_tourelle", 1.5f);                 // ses 10 s : bourdon, salves a 5 et 10 s, fumee
+            else w.playSound(at, Sound.ITEM_TRIDENT_HIT_GROUND, 1f, 1.5f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
                     t++;
-                    if (!p.isOnline() || t > 200) { kunai.remove(); w.spawnParticle(Particle.SMOKE, at, 10, 0.2, 0.2, 0.2, 0.02); cancel(); return; }
+                    if (!p.isOnline() || t > 200) {
+                        if (t <= 200) Sounds.stop(at, 32, "ability.asimov_tourelle");
+                        kunai.remove(); w.spawnParticle(Particle.SMOKE, at, 10, 0.2, 0.2, 0.2, 0.02); cancel(); return;
+                    }
                     w.spawnParticle(Particle.ELECTRIC_SPARK, at.clone().add(0, 0.5, 0), 1, 0.2, 0.2, 0.2, 0.02);
                     if (t % 100 == 0) {
-                        w.playSound(at, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.8f, 1.8f);
+                        if (!rw) w.playSound(at, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.8f, 1.8f);
                         for (int i = 0; i < 8; i++) {
                             double a = i * Math.PI / 4;
                             Vector d = new Vector(Math.cos(a), 0.05, Math.sin(a));
-                            Arrow ball = Bullets.shoot(p, d, 2.0, 6.0, Material.LIGHT_BLUE_CONCRETE, Color.fromRGB(120, 220, 255));
+                            Arrow ball = Bullets.shoot(p, d, 2.0, 6.0, Material.LIGHT_BLUE_CONCRETE, Color.fromRGB(120, 220, 255), !rw);
+                            if (rw) ball.setHitSound(Sound.INTENTIONALLY_EMPTY);
                             ball.teleport(at.clone().add(0, 1, 0).add(d.clone().multiply(0.5)).setDirection(d));
                             ball.setVelocity(d.clone().multiply(2.0));
                             ball.setGravity(false);
@@ -251,8 +270,12 @@ public final class Asimov extends Character implements Listener {
                     cur = next;
                 }
             }
-            w.playSound(c, Sound.BLOCK_CHAIN_PLACE, 1f, 0.6f);
-            w.playSound(c, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.7f, 1.6f);
+            boolean rw = ABG.reworked();
+            if (rw) Sounds.at(c, "ability.asimov_ult_chaines", 2f);               // 8 s, entendues sur 30 blocs
+            else {
+                w.playSound(c, Sound.BLOCK_CHAIN_PLACE, 1f, 0.6f);
+                w.playSound(c, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.7f, 1.6f);
+            }
             Particle.DustOptions chain = new Particle.DustOptions(Color.fromRGB(190, 190, 200), 0.9f);
             new BukkitRunnable() {
                 int t = 0;
@@ -283,11 +306,12 @@ public final class Asimov extends Character implements Listener {
                                     e.setNoDamageTicks(0);
                                     Effects.damage(e, 4.0, p);
                                     w.spawnParticle(Particle.ELECTRIC_SPARK, e.getLocation().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0.1);
-                                    w.playSound(e.getLocation(), Sound.BLOCK_CHAIN_HIT, 1f, 1.4f);
+                                    if (rw) Sounds.at(e.getLocation().add(0, 1, 0), "ability.asimov_chaine_coup");
+                                    else w.playSound(e.getLocation(), Sound.BLOCK_CHAIN_HIT, 1f, 1.4f);
                                 }
                             }
                         }
-                        w.playSound(c, Sound.BLOCK_BEACON_AMBIENT, 1f, 1.8f);
+                        if (!rw) w.playSound(c, Sound.BLOCK_BEACON_AMBIENT, 1f, 1.8f);
                     }
                 }
             }.runTaskTimer(ABG.plugin(), 0L, 1L);

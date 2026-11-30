@@ -10,6 +10,7 @@ import com.kiokouwhite.crossfight.character.duo.Synergy;
 import com.kiokouwhite.crossfight.player.CfPlayer;
 import com.kiokouwhite.crossfight.util.Bullets;
 import com.kiokouwhite.crossfight.util.Effects;
+import com.kiokouwhite.crossfight.util.Sounds;
 import com.kiokouwhite.crossfight.util.Msg;
 import com.kiokouwhite.crossfight.util.Weapons;
 import org.bukkit.Color;
@@ -90,7 +91,8 @@ public final class Kirin extends Character implements Listener {
         marks(kirin).put(t.getUniqueId(), System.currentTimeMillis() + millis);
         Effects.give(t, PotionEffectType_GLOWING(), 0, (int) (millis / 50));
         t.getWorld().spawnParticle(Particle.DUST, t.getLocation().add(0, 1.2, 0), 15, 0.3, 0.5, 0.3, 0, RED);
-        t.getWorld().playSound(t.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1.6f);
+        if (ABG.reworked()) Sounds.at(t.getLocation().add(0, 1, 0), "ability.kirin_marque");
+        else t.getWorld().playSound(t.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1.6f);
         Effects.say(t, "<red>Cible par un talisman de " + kirin.getName() + " !");
     }
     private static org.bukkit.potion.PotionEffectType PotionEffectType_GLOWING() { return org.bukkit.potion.PotionEffectType.GLOWING; }
@@ -115,7 +117,7 @@ public final class Kirin extends Character implements Listener {
         w.spawnParticle(Particle.DUST, p.getLocation().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0, RED);
         p.teleport(to);
         w.spawnParticle(Particle.DUST, to.clone().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0, RED);
-        w.playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.8f);
+        if (!ABG.reworked()) w.playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.8f);      // sinon : ability.kirin_yakumo
     }
 
     // ------------------------------------------------------------------ arme
@@ -132,7 +134,8 @@ public final class Kirin extends Character implements Listener {
             marks(p).remove(t.getUniqueId());
             st.set("arcUntil", System.currentTimeMillis() + 4000L);
             st.set("arcTarget", t.getUniqueId().toString());
-            Msg.actionBar(p, "<red>Teleportation ! <gray>Arc Chain disponible 4 s.");
+            // Le meme rouge que <red>, ecrit autrement : un message qui commence par <red> compte comme un refus (sans son ni replique).
+            Msg.actionBar(p, "<#ff5555>Teleportation ! <gray>Arc Chain disponible 4 s.");
             return true;
         }
     }
@@ -165,9 +168,13 @@ public final class Kirin extends Character implements Listener {
 
     /** Jette un talisman : marque la cible touchee ; en Synergie (Talisman Electrifiant), teleporte et immobilise. */
     static void throwTalisman(Player p, long markMillis, boolean electrified) {
-        Arrow a = Bullets.shoot(p, p.getEyeLocation().getDirection(), 2.2, 0.5, Material.WHITE_CONCRETE, Color.fromRGB(255, 90, 110));
+        boolean rw = ABG.reworked();
+        Arrow a = Bullets.shoot(p, p.getEyeLocation().getDirection(), 2.2, 0.5, Material.WHITE_CONCRETE, Color.fromRGB(255, 90, 110), !rw);
         a.getPersistentDataContainer().set(TALISMAN, PersistentDataType.STRING, (electrified ? "e" : "m") + markMillis);
-        p.getWorld().playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1.2f);
+        if (!rw) { p.getWorld().playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1.2f); return; }
+        a.setHitSound(Sound.INTENTIONALLY_EMPTY);
+        // Le jet de talisman a son son (ability.kirin_talisman, joue par le moteur) ; le talisman electrifiant, le sien.
+        if (electrified) Sounds.on(p, "ability.kirin_talisman_elec");
     }
 
     @EventHandler
@@ -178,6 +185,7 @@ public final class Kirin extends Character implements Listener {
         long millis = Long.parseLong(tag.substring(1));
         if (tag.charAt(0) == 'e') {
             teleportOnto(p, t);
+            if (ABG.reworked()) Sounds.on(p, "ability.kirin_yakumo");
             Effects.root(t, 100);
             com.kiokouwhite.crossfight.character.duo.Synergy.card(t, "asimov", "kirin", 100);
             t.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, t.getLocation().add(0, 1, 0), 30, 0.3, 0.5, 0.3, 0.15);
@@ -205,8 +213,9 @@ public final class Kirin extends Character implements Listener {
                 t.setNoDamageTicks(0);
                 Effects.damage(t, dmg, p);
                 w.spawnParticle(Particle.ELECTRIC_SPARK, t.getLocation().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0.1);
+                if (ABG.reworked()) Sounds.at(t.getLocation().add(0, 1, 0), "ability.kirin_arc_impact");
             }
-            w.playSound(from, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1f, 1.5f);
+            if (!ABG.reworked()) w.playSound(from, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1f, 1.5f);
             Msg.actionBar(p, "<red>Arc Chain : " + targets.size() + " cible(s), " + (dmg / 2) + " coeur(s) chacune.");
             return true;
         }
@@ -216,11 +225,16 @@ public final class Kirin extends Character implements Listener {
     static final class Slash extends ActiveAbility implements CustomUse {
         Slash() { super("kirin_slash", "Slash", "En l'air : Tensho Slash, coup a 3 blocs de 2 coeurs qui ejecte l'adversaire de 10 blocs. Accroupi : Ressen Slash, saut puis, au clic suivant, chute de 4 coeurs. Immobile : Issen Slash, dash de 5 blocs de 3 coeurs.", Material.NETHERITE_SWORD, 15); }
         @Override public boolean activate(Player p, CfPlayer cf, AbilityState st) { return false; }
+        /** Chaque Slash a son son : Tensho, Ressen (le saut, puis la chute au second clic), Issen. */
+        @Override public String useSoundKey(Player p, AbilityState st) { return ABG.reworked() ? st.get("slashSound", "") : null; }
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             World w = p.getWorld();
+            boolean rw = ABG.reworked();
+            st.set("slashSound", "");
             // Deuxieme clic du Ressen : la chute.
             if (st.get("ressen", false)) {
                 st.set("ressen", false);
+                st.set("slashSound", "kirin_ressen_chute");
                 p.setVelocity(new Vector(0, -2.5, 0));
                 Effects.noFallUntil(p, 4000);
                 new BukkitRunnable() {
@@ -232,7 +246,8 @@ public final class Kirin extends Character implements Listener {
                         if (p.isOnGround() || t == 40) {
                             Location c = p.getLocation();
                             w.spawnParticle(Particle.EXPLOSION, c, 1);
-                            w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.4f);
+                            if (rw) Sounds.at(c, "ability.kirin_ressen_impact");
+                            else w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.4f);
                             for (LivingEntity e : Effects.enemiesWithin(p, c, 2.5)) { e.setNoDamageTicks(0); Effects.damage(e, 8.0, p); }
                             cancel();
                         }
@@ -245,25 +260,28 @@ public final class Kirin extends Character implements Listener {
             String which;
             if (!p.isOnGround()) {
                 which = "Tensho Slash";
+                st.set("slashSound", "kirin_tensho");
                 Location eye = p.getEyeLocation();
                 Vector dir = eye.getDirection().setY(0).normalize();
                 Location c = eye.clone().add(dir.clone().multiply(1.5));
                 for (int y = -2; y <= 2; y++) w.spawnParticle(Particle.SWEEP_ATTACK, c.clone().add(0, y, 0), 1);
                 int n = 0;
                 for (LivingEntity e : Effects.within(c, 3.0, le -> Effects.isEnemy(p, le))) { e.setNoDamageTicks(0); Effects.damage(e, 4.0, p); Effects.launchUp(e, 10); n++; }
-                w.playSound(c, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.8f);
+                if (!rw) w.playSound(c, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.8f);
                 ok = true;
                 if (n == 0) Msg.actionBar(p, "<gray>Tensho Slash : dans le vide.");
             } else if (sneaking) {
                 which = "Ressen Slash";
+                st.set("slashSound", "kirin_ressen");
                 Effects.launchUp(p, 6);
                 Effects.noFallUntil(p, 6000);
                 st.set("ressen", true);
-                w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1f, 1f);
-                Msg.actionBar(p, "<red>Ressen Slash : clique a nouveau pour retomber !");
+                if (!rw) w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1f, 1f);
+                Msg.actionBar(p, "<#ff5555>Ressen Slash : clique a nouveau pour retomber !");
                 ok = true;
             } else {
                 which = "Issen Slash";
+                st.set("slashSound", "kirin_issen");
                 Vector dir = p.getLocation().getDirection().setY(0);
                 if (dir.lengthSquared() < 0.01) dir = new Vector(1, 0, 0);
                 dir.normalize();
@@ -283,13 +301,13 @@ public final class Kirin extends Character implements Listener {
                         p.teleport(next); cur = next;
                     }
                 }.runTaskTimer(ABG.plugin(), 0L, 1L);
-                w.playSound(from, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.3f);
+                if (!rw) w.playSound(from, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.3f);
                 ok = true;
             }
             if (ok) {
                 st.startCooldown((int) Math.ceil(cooldownSeconds() * cf.cooldownFactor()));
                 p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.4f);
-                Msg.actionBar(p, "<red>" + which + " !");
+                Msg.actionBar(p, "<#ff5555>" + which + " !");               // pas <red> : ce serait un refus
             }
             return true;
         }
@@ -302,6 +320,7 @@ public final class Kirin extends Character implements Listener {
             Location c = p.getLocation();
             java.util.Set<UUID> done = new java.util.HashSet<>();
             List<LivingEntity> all = new ArrayList<>(Effects.enemiesWithin(p, 2.5));
+            boolean rw = ABG.reworked();
             for (LivingEntity m : markedEntities(p)) if (m.getWorld() == w) all.add(m);
             new BukkitRunnable() {
                 int t = 0;
@@ -310,7 +329,7 @@ public final class Kirin extends Character implements Listener {
                     if (t > 12) { cancel(); return; }
                     for (int i = 0; i < 8; i++) { double a = Math.random() * Math.PI * 2, r = Math.random() * 2.5; w.spawnParticle(Particle.SWEEP_ATTACK, c.clone().add(Math.cos(a) * r, 0.5 + Math.random() * 1.5, Math.sin(a) * r), 1); }
                     w.spawnParticle(Particle.DUST, c.clone().add(0, 1, 0), 10, 1.5, 1, 1.5, 0, RED);
-                    if (t % 3 == 0) w.playSound(c, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.6f + t * 0.05f);
+                    if (t % 3 == 0 && !rw) w.playSound(c, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.6f + t * 0.05f);
                     if (t == 12) {
                         for (LivingEntity e : all) {
                             if (!done.add(e.getUniqueId()) || e.isDead()) continue;
@@ -319,7 +338,7 @@ public final class Kirin extends Character implements Listener {
                             ABG.arc(w, c.clone().add(0, 1, 0), e.getLocation().add(0, 1, 0));
                             w.spawnParticle(Particle.SWEEP_ATTACK, e.getLocation().add(0, 1, 0), 5, 0.5, 0.5, 0.5, 0);
                         }
-                        w.playSound(c, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.5f);
+                        if (!rw) w.playSound(c, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.5f);
                         Msg.actionBar(p, "<red>92nd Hit Rite : " + done.size() + " adversaire(s) frappe(s) !");
                     }
                 }
