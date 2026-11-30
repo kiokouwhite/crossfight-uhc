@@ -55,6 +55,9 @@ public final class EarthDelta {
 
     static CrossfightPlugin plugin() { return CrossfightPlugin.get(); }
 
+    /** Les sons refaits selon la bible (pack prive : ability.delta_mutation n'existe que la) remplacent ceux de Minecraft. */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.delta_mutation"); }
+
     /** Moins de 5 coeurs. */
     static boolean inGame(Player p) { return plugin().game().isRunning(); }
 
@@ -111,7 +114,9 @@ public final class EarthDelta {
             effectsOf(p).add(e);
             apply(p);
             Msg.send(p, "<green>Mutation : <white>" + e.label + "</white> <gray>(" + e.description + ") - x" + count(p, e));
-            p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 0.7f);
+            // La mutation, entendue par le joueur seul.
+            if (reworked()) p.playSound(p.getLocation(), com.kiokouwhite.crossfight.util.Sounds.NS + ":ability.delta_mutation", org.bukkit.SoundCategory.PLAYERS, 1f, 1f);
+            else p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 0.7f);
             p.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, p.getLocation().add(0, 1, 0), 20, 0.5, 0.6, 0.5);
             return e;
         }
@@ -178,7 +183,8 @@ public final class EarthDelta {
                 CfPlayer cf = plugin().players().get(m);
                 if (!cf.isAlive() || cf.isWaitingRespawn()) continue;
                 m.getWorld().spawnParticle(Particle.EXPLOSION_EMITTER, m.getLocation().add(0, 1, 0), 1);
-                m.getWorld().playSound(m.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 1f, 1f);
+                if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(m.getLocation().add(0, 1, 0), "ability.delta_explosion");
+                else m.getWorld().playSound(m.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 1f, 1f);
                 m.setNoDamageTicks(0);
                 Effects.damage(m, 4.0 * blast, killer);
                 Msg.send(m, "<red>L'explosion de " + killer.getName() + " te touche !");

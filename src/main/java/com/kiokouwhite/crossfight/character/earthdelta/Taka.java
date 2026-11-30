@@ -135,7 +135,9 @@ public final class Taka extends Character implements Listener {
         Summon s = new Summon(kind, stand, owner.getUniqueId(), ult, at.clone(), dir);
         SUMMONS.add(s);
         w.spawnParticle(Particle.CRIT, at.clone().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0.1);
-        w.playSound(at, Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 0.8f);
+        // L'arme invoquee par Taka : le son de la capacite ; une arme de la Multi-Invocation sonne la ou elle tombe.
+        if (!EarthDelta.reworked()) w.playSound(at, Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 0.8f);
+        else if (ult) com.kiokouwhite.crossfight.util.Sounds.at(at.clone().add(0, 0.5, 0), "ability.taka_ult_arme");
         new BukkitRunnable() {
             @Override public void run() {
                 if (!stand.isValid() || !SUMMONS.contains(s)) { cancel(); return; }
@@ -167,7 +169,9 @@ public final class Taka extends Character implements Listener {
                     }
                     if (target == null) return;
                     s.strikeTarget = target; s.strikeT = 1;
-                    w.playSound(s.origin, Sound.BLOCK_GRAVEL_BREAK, 0.8f, 1.4f);
+                    // Elle jaillit, frappe (0,3 s) et se replante (0,6 s) : un seul son.
+                    if (EarthDelta.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(s.origin.clone().add(0, 0.5, 0), "ability.taka_epee_frappe");
+                    else w.playSound(s.origin, Sound.BLOCK_GRAVEL_BREAK, 0.8f, 1.4f);
                     w.spawnParticle(Particle.BLOCK, s.origin, 12, 0.3, 0.1, 0.3, 0, s.origin.clone().subtract(0, 1, 0).getBlock().getBlockData());
                     return;
                 }
@@ -193,8 +197,8 @@ public final class Taka extends Character implements Listener {
                             Effects.damage(t, s.kind.damage, o);
                             s.lastHit.put(t.getUniqueId(), System.currentTimeMillis());
                             w.spawnParticle(Particle.SWEEP_ATTACK, t.getLocation().add(0, 1, 0), 1);
-                            w.playSound(t.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.1f);
-                        } else w.playSound(l, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.6f, 1.4f);
+                            if (!EarthDelta.reworked()) w.playSound(t.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.1f);
+                        } else if (!EarthDelta.reworked()) w.playSound(l, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.6f, 1.4f);
                     }
                 } else if (k <= 11) {
                     // Elle revient se planter.
@@ -204,7 +208,7 @@ public final class Taka extends Character implements Listener {
                 } else {
                     s.strikeT = 0; s.strikeTarget = null;
                     s.stand.teleport(planted.clone().add(0, 0, 0));
-                    w.playSound(s.origin, Sound.BLOCK_GRAVEL_PLACE, 0.8f, 1.2f);
+                    if (!EarthDelta.reworked()) w.playSound(s.origin, Sound.BLOCK_GRAVEL_PLACE, 0.8f, 1.2f);
                     return;
                 }
                 l.setDirection(to);
@@ -241,7 +245,8 @@ public final class Taka extends Character implements Listener {
             s.lastHit.put(e.getUniqueId(), now);
             e.setNoDamageTicks(0);
             Effects.damage(e, s.kind.damage, o);
-            e.getWorld().playSound(e.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.8f, 1.2f);
+            if (EarthDelta.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(e.getLocation().add(0, 1, 0), "ability.taka_coup");
+            else e.getWorld().playSound(e.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.8f, 1.2f);
         }
     }
 
@@ -249,7 +254,8 @@ public final class Taka extends Character implements Listener {
         SUMMONS.remove(s);
         if (s.stand.isValid()) {
             s.stand.getWorld().spawnParticle(Particle.ITEM, s.stand.getLocation().add(0, 1, 0), 15, 0.3, 0.3, 0.3, 0.05, new ItemStack(s.kind.item));
-            s.stand.getWorld().playSound(s.stand.getLocation(), Sound.ENTITY_ITEM_BREAK, 1f, 0.8f);
+            if (EarthDelta.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(s.stand.getLocation().add(0, 1, 0), "ability.taka_brise");
+            else s.stand.getWorld().playSound(s.stand.getLocation(), Sound.ENTITY_ITEM_BREAK, 1f, 0.8f);
             s.stand.remove();
         }
         Player o = com.kiokouwhite.crossfight.util.MannequinPlayer.getPlayer(s.owner);
@@ -275,7 +281,10 @@ public final class Taka extends Character implements Listener {
             LivingEntity target = Effects.nearestEnemy(p, 10);
             if (target == null) { Msg.actionBar(p, "<red>Aucun adversaire a moins de 10 blocs."); return true; }
             World w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.7f);
+            final boolean reworked = EarthDelta.reworked();
+            if (!reworked) w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.7f);
+            // Les armes arrivent ensemble : l'impact ne sonne qu'une fois.
+            final boolean[] impact = {false};
             for (Summon s : mine) {
                 SUMMONS.remove(s);
                 Location from = s.stand.getLocation();
@@ -293,7 +302,8 @@ public final class Taka extends Character implements Listener {
                             target.setNoDamageTicks(0);
                             Effects.damage(target, 2.0, p);
                             w.spawnParticle(Particle.SWEEP_ATTACK, target.getLocation().add(0, 1, 0), 1);
-                            w.playSound(target.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1f);
+                            if (!reworked) w.playSound(target.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1f);
+                            else if (!impact[0]) { impact[0] = true; com.kiokouwhite.crossfight.util.Sounds.at(target.getLocation().add(0, 1, 0), "ability.taka_multiarme_impact"); }
                             s.stand.remove();
                             cancel();
                         }
@@ -351,7 +361,7 @@ public final class Taka extends Character implements Listener {
                 summon(p, kind, new Location(w, x + 0.5, y + 1, z + 0.5), true);
                 n++;
             }
-            w.playSound(c, Sound.BLOCK_ANVIL_LAND, 1f, 0.6f);
+            if (!EarthDelta.reworked()) w.playSound(c, Sound.BLOCK_ANVIL_LAND, 1f, 0.6f);
             Msg.actionBar(p, "<gold>Multi-Invocation : " + n + " armes invoquees !");
             return true;
         }
@@ -369,10 +379,18 @@ public final class Taka extends Character implements Listener {
         Player o = com.kiokouwhite.crossfight.util.MannequinPlayer.getPlayer(s.owner);
         LivingEntity attacker = DamageListener.livingAttackerOf(e.getDamager());
         if (o == null || attacker == null || !Effects.isEnemy(o, attacker)) return;
-        if (s.ult) { stand.getWorld().playSound(stand.getLocation(), Sound.BLOCK_ANVIL_PLACE, 0.6f, 1.5f); return; }
+        boolean reworked = EarthDelta.reworked();
+        if (s.ult) {
+            if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(stand.getLocation().add(0, 1, 0), "ability.taka_heurt");
+            else stand.getWorld().playSound(stand.getLocation(), Sound.BLOCK_ANVIL_PLACE, 0.6f, 1.5f);
+            return;
+        }
         s.hits++;
-        stand.getWorld().playSound(stand.getLocation(), Sound.ENTITY_ITEM_BREAK, 0.6f, 1.4f);
-        if (s.hits >= s.kind.hits) destroy(s, "<gray>" + s.kind.label + " detruite par l'adversaire.");
+        boolean breaks = s.hits >= s.kind.hits;
+        // Le coup qui la brise a le son de l'arme brisee (destroy), pas celui du heurt.
+        if (reworked) { if (!breaks) com.kiokouwhite.crossfight.util.Sounds.at(stand.getLocation().add(0, 1, 0), "ability.taka_heurt"); }
+        else stand.getWorld().playSound(stand.getLocation(), Sound.ENTITY_ITEM_BREAK, 0.6f, 1.4f);
+        if (breaks) destroy(s, "<gray>" + s.kind.label + " detruite par l'adversaire.");
     }
 
     @EventHandler

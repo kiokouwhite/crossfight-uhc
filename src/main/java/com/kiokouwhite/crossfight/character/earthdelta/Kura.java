@@ -114,7 +114,7 @@ public final class Kura extends Character {
             w.spawnParticle(Particle.SMOKE, p.getLocation().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0.02);
             p.teleport(to);
             w.spawnParticle(Particle.SMOKE, to.clone().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0.02);
-            w.playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.6f);
+            if (!EarthDelta.reworked()) w.playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.6f);
             Effects.give(p, PotionEffectType.SPEED, 0, 200);
             return true;
         }
@@ -143,13 +143,17 @@ public final class Kura extends Character {
                     if (!next.getBlock().isPassable() || !next.clone().add(0, 1, 0).getBlock().isPassable()) { cancel(); return; }
                     w.spawnParticle(Particle.CRIT, next.clone().add(0, 1, 0), 6, 0.2, 0.3, 0.2, 0.05);
                     for (LivingEntity enemy : Effects.enemiesWithin(p, next.clone().add(0, 1, 0), 1.5)) {
-                        if (hit.add(enemy.getUniqueId())) { Effects.damage(enemy, 6.0, p); w.playSound(next, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.8f); }
+                        if (hit.add(enemy.getUniqueId())) {
+                            Effects.damage(enemy, 6.0, p);
+                            if (EarthDelta.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(enemy.getLocation().add(0, 1, 0), "ability.kura_ruee_impact");
+                            else w.playSound(next, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.8f);
+                        }
                     }
                     p.teleport(next);
                     current = next;
                 }
             }.runTaskTimer(EarthDelta.plugin(), 0L, 1L);
-            w.playSound(from, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.4f);
+            if (!EarthDelta.reworked()) w.playSound(from, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.4f);
             return true;
         }
     }
@@ -161,6 +165,8 @@ public final class Kura extends Character {
         }
         @Override public void onSwitch(Player p, CfPlayer cf, AbilityState st, int oldMode, int newMode) {}
         @Override protected List<String> extraLore() { return List.of("", "<yellow>Clic droit : choisir la cible", "<red>Debloquee a 4 kills"); }
+        /** Ouvrir le menu n'a pas de son : Meurtre Parfait sonne quand la cible est choisie. */
+        @Override public String useSoundKey(Player p, AbilityState st) { return EarthDelta.reworked() ? "" : null; }
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             if (!unlocked(p, 4)) { Msg.actionBar(p, "<red>Meurtre Parfait : debloquee a 4 kills (" + kills(p) + ")."); return true; }
             List<LivingEntity> targets = new ArrayList<>();
@@ -172,7 +178,8 @@ public final class Kura extends Character {
                 options.add(new ChoiceMenu.Option(t instanceof Player ? Material.PLAYER_HEAD : Material.ZOMBIE_HEAD, name, List.of("<gray>A " + (int) t.getLocation().distance(p.getLocation()) + " blocs"), () -> {
                     st.set("target", t.getUniqueId().toString());
                     Msg.actionBar(p, "<dark_red>Meurtre Parfait : " + name + " est cible.");
-                    p.playSound(p.getLocation(), Sound.ENTITY_WOLF_GROWL, 1f, 0.8f);
+                    if (EarthDelta.reworked()) com.kiokouwhite.crossfight.util.Sounds.ability(p, "kura_meurtre");
+                    else p.playSound(p.getLocation(), Sound.ENTITY_WOLF_GROWL, 1f, 0.8f);
                 }));
             }
             ChoiceMenu.open(p, "<dark_red><bold>Meurtre Parfait : qui ?", options);
@@ -247,7 +254,8 @@ public final class Kura extends Character {
             st.set("force", force);
             Boosts.set(killer, "kura_prime", new Boosts.Boost(force, 0, 0, 0));
             Msg.send(killer, "<gold>Recompense meritee : cible abattue, Force " + force + " !");
-            killer.playSound(killer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 0.8f);
+            if (EarthDelta.reworked()) com.kiokouwhite.crossfight.util.Sounds.on(killer, "ability.kura_recompense");
+            else killer.playSound(killer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 0.8f);
         }
     }
 
@@ -270,7 +278,10 @@ public final class Kura extends Character {
                     d.setPersistent(false);
                 }));
             }
-            w.playSound(target.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.6f);
+            // Avec le pack complet, la chute des couteaux et leur impact sont un seul son, sur l'adversaire.
+            final boolean reworked = EarthDelta.reworked();
+            if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(target.getLocation().add(0, 1, 0), "ability.kura_ult_pluie");
+            else w.playSound(target.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.6f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -283,8 +294,10 @@ public final class Kura extends Character {
                             Effects.damage(target, hearts * 2.0, p);
                             w.spawnParticle(Particle.CRIT, target.getLocation().add(0, 1, 0), 60, 0.6, 0.8, 0.6, 0.3);
                             w.spawnParticle(Particle.SWEEP_ATTACK, target.getLocation().add(0, 1, 0), 6, 0.6, 0.6, 0.6, 0);
-                            w.playSound(target.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.7f);
-                            w.playSound(target.getLocation(), Sound.ITEM_TRIDENT_HIT, 1f, 0.8f);
+                            if (!reworked) {
+                                w.playSound(target.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.7f);
+                                w.playSound(target.getLocation(), Sound.ITEM_TRIDENT_HIT, 1f, 0.8f);
+                            }
                         }
                         Msg.actionBar(p, "<dark_red>Pluie de Couteaux : " + hearts + " coeur(s) !");
                         cancel();

@@ -116,7 +116,7 @@ final class Tomes {
                 for (int dx = -1; dx <= 1; dx++) for (int dy = 0; dy <= 2; dy++) for (int dz = -1; dz <= 1; dz++) cage.place(w.getBlockAt(c.getBlockX() + dx, c.getBlockY() + dy, c.getBlockZ() + dz), Material.WATER);
                 Effects.root(target, 120);
                 cage.restoreAfter(120);
-                w.playSound(c, Sound.ITEM_BUCKET_EMPTY, 1f, 0.8f);
+                if (!EarthDelta.reworked()) w.playSound(c, Sound.ITEM_BUCKET_EMPTY, 1f, 0.8f);
                 Effects.say(target, "<aqua>Prison Aquatique !");
                 return true;
             }
@@ -140,7 +140,7 @@ final class Tomes {
                         }
                     }.runTaskTimer(EarthDelta.plugin(), 10L, 10L);
                 }
-                w.playSound(p.getLocation(), t == Tome.BANE ? Sound.ENTITY_SPIDER_AMBIENT : Sound.ENTITY_HUSK_AMBIENT, 1f, 1f);
+                if (!EarthDelta.reworked()) w.playSound(p.getLocation(), t == Tome.BANE ? Sound.ENTITY_SPIDER_AMBIENT : Sound.ENTITY_HUSK_AMBIENT, 1f, 1f);
                 return true;
             }
             case BLAST_PROTECTION -> { hano.set("blast_armed", true); showWhile(p, cf, t, () -> hano.get("blast_armed", false)); Msg.actionBar(p, "<gold>Explosion Desarmante armee : au prochain coup recu."); return true; }
@@ -148,6 +148,9 @@ final class Tomes {
             case FIRE_PROTECTION -> { hano.set("hades_until", System.currentTimeMillis() + 10000L); show(p, cf, t, 200); Msg.actionBar(p, "<gold>Armure d'Hades : 10 s"); w.spawnParticle(Particle.FLAME, p.getLocation().add(0, 1, 0), 30, 0.5, 0.7, 0.5, 0.02); return true; }
             case CHANNELING -> {
                 Location c = p.getLocation().clone();
+                // La zone electrique bourdonne ses 5 secondes : le meme son que la traînee du Dash de Remi.
+                final boolean reworked = EarthDelta.reworked();
+                if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(c.clone().add(0, 1, 0), "ability.remi_zone");
                 new BukkitRunnable() {
                     int tk = 0;
                     @Override public void run() {
@@ -155,7 +158,7 @@ final class Tomes {
                         if (tk > 100) { cancel(); return; }
                         for (int i = 0; i < 8; i++) { double a = Math.random() * Math.PI * 2, r = Math.random() * 5; w.spawnParticle(Particle.ELECTRIC_SPARK, c.clone().add(Math.cos(a) * r, 0.3 + Math.random(), Math.sin(a) * r), 1, 0, 0, 0, 0.05); }
                         if (tk % 20 == 0) {
-                            w.playSound(c, Sound.BLOCK_BEACON_AMBIENT, 0.8f, 2f);
+                            if (!reworked) w.playSound(c, Sound.BLOCK_BEACON_AMBIENT, 0.8f, 2f);
                             for (LivingEntity e : Effects.within(c, 5, le -> Effects.isEnemy(p, le))) { e.setNoDamageTicks(0); Effects.damage(e, 2.0, p); Effects.give(e, PotionEffectType.SLOWNESS, 0, 30); }
                         }
                     }
@@ -181,7 +184,7 @@ final class Tomes {
                         for (Player a : team) if (a.getWorld() == w && Math.abs(a.getLocation().getX() - c.getX()) <= 5.5 && Math.abs(a.getLocation().getZ() - c.getZ()) <= 5.5) Effects.give(a, PotionEffectType.SPEED, 0, 30);
                     }
                 }.runTaskTimer(EarthDelta.plugin(), 0L, 20L);
-                w.playSound(c, Sound.ITEM_BUCKET_EMPTY, 1f, 1f);
+                if (!EarthDelta.reworked()) w.playSound(c, Sound.ITEM_BUCKET_EMPTY, 1f, 1f);
                 return true;
             }
             case EFFICIENCY -> {
@@ -193,7 +196,7 @@ final class Tomes {
                     if (b.getType().isSolid() && b.getType() != Material.BEDROCK) hole.replace(b, Material.AIR);
                 }
                 hole.restoreAfter(300);
-                w.playSound(c, Sound.BLOCK_GRAVEL_BREAK, 1f, 0.6f);
+                if (!EarthDelta.reworked()) w.playSound(c, Sound.BLOCK_GRAVEL_BREAK, 1f, 0.6f);
                 w.spawnParticle(Particle.BLOCK, c, 60, 1.2, 0.5, 1.2, 0, Material.DIRT.createBlockData());
                 return true;
             }
@@ -202,7 +205,7 @@ final class Tomes {
                 Effects.launchUp(p, 10); Effects.noFallUntil(p, 8000);
                 if (target != null) Effects.launchUp(target, 10);
                 w.spawnParticle(Particle.CLOUD, p.getLocation(), 30, 0.5, 0.2, 0.5, 0.05);
-                w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1f, 1f);
+                if (!EarthDelta.reworked()) w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1f, 1f);
                 return true;
             }
             case FIRE_ASPECT -> {
@@ -216,7 +219,7 @@ final class Tomes {
                 Effects.root(target, 100);
                 target.setFireTicks(100);
                 bubble.restoreAfter(100);
-                w.playSound(c, Sound.ITEM_BUCKET_EMPTY_LAVA, 1f, 0.8f);
+                if (!EarthDelta.reworked()) w.playSound(c, Sound.ITEM_BUCKET_EMPTY_LAVA, 1f, 0.8f);
                 Effects.say(target, "<red>Magma Torture !");
                 return true;
             }
@@ -229,20 +232,22 @@ final class Tomes {
                     if (y != Integer.MIN_VALUE) fire.place(w.getBlockAt(c.getBlockX() + dx, y + 1, c.getBlockZ() + dz), Material.FIRE);
                 }
                 fire.restoreAfter(160);
-                w.playSound(c, Sound.ITEM_FIRECHARGE_USE, 1f, 1f);
+                if (!EarthDelta.reworked()) w.playSound(c, Sound.ITEM_FIRECHARGE_USE, 1f, 1f);
                 return true;
             }
             case IMPALING, SHARPNESS -> {
-                Arrow a = Bullets.shoot(p, p.getEyeLocation().getDirection(), 2.5, 1.0, Material.IRON_BLOCK, Color.fromRGB(200, 200, 210));
+                boolean reworked = EarthDelta.reworked();
+                Arrow a = Bullets.shoot(p, p.getEyeLocation().getDirection(), 2.5, 1.0, Material.IRON_BLOCK, Color.fromRGB(200, 200, 210), !reworked);
                 a.getPersistentDataContainer().set(SPEAR, PersistentDataType.STRING, t.id);
-                w.playSound(p.getLocation(), Sound.ITEM_TRIDENT_THROW, 1f, 1f);
+                if (reworked) a.setHitSound(Sound.INTENTIONALLY_EMPTY);
+                else w.playSound(p.getLocation(), Sound.ITEM_TRIDENT_THROW, 1f, 1f);
                 return true;
             }
             case KNOCKBACK -> {
                 LivingEntity target = nearest(p); if (target == null) return false;
                 Effects.knockbackFrom(target, p.getLocation(), 10);
                 w.spawnParticle(Particle.EXPLOSION, target.getLocation().add(0, 1, 0), 1);
-                w.playSound(target.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.6f);
+                if (!EarthDelta.reworked()) w.playSound(target.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.6f);
                 return true;
             }
             case LOYALTY -> {
@@ -255,7 +260,8 @@ final class Tomes {
                     d.setPersistent(false);
                 });
                 Set<UUID> hit = new HashSet<>();
-                w.playSound(start, Sound.ITEM_TRIDENT_THROW, 1f, 0.9f);
+                final boolean reworked = EarthDelta.reworked();
+                if (!reworked) w.playSound(start, Sound.ITEM_TRIDENT_THROW, 1f, 0.9f);
                 new BukkitRunnable() {
                     int tk = 0;
                     @Override public void run() {
@@ -267,7 +273,9 @@ final class Tomes {
                         l.setDirection(dir);
                         trident.teleport(l);
                         w.spawnParticle(Particle.CRIT, l, 2, 0.1, 0.1, 0.1, 0.02);
-                        for (LivingEntity e : Effects.enemiesWithin(p, l, 1.5)) if (hit.add(e.getUniqueId())) { Effects.give(e, PotionEffectType.WEAKNESS, 2, 200); Effects.damage(e, 1.0, p); w.playSound(l, Sound.ITEM_TRIDENT_HIT, 1f, 1f); }
+                        for (LivingEntity e : Effects.enemiesWithin(p, l, 1.5)) if (hit.add(e.getUniqueId())) { Effects.give(e, PotionEffectType.WEAKNESS, 2, 200); Effects.damage(e, 1.0, p);
+                            if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(e.getLocation().add(0, 1, 0), "ability.hano_lance_impact");
+                            else w.playSound(l, Sound.ITEM_TRIDENT_HIT, 1f, 1f); }
                     }
                 }.runTaskTimer(EarthDelta.plugin(), 0L, 1L);
                 return true;
@@ -277,16 +285,17 @@ final class Tomes {
                 Vector dir = p.getEyeLocation().getDirection();
                 for (int i = -2; i <= 2; i++) {
                     Vector d = dir.clone().rotateAroundY(Math.toRadians(i * 8));
-                    Arrow a = Effects.shootInstantArrow(p, d, 2.5, 2.0);
+                    Arrow a = Effects.shootInstantArrow(p, p.getEyeLocation().add(d.clone().multiply(0.5)), d, 2.5, 2.0, !EarthDelta.reworked());
                     a.setBasePotionType(types[(int) (Math.random() * types.length)]);
                 }
                 return true;
             }
             case LURE -> {
+                // Avec le pack complet, le leurre apparait et disparait sans le son de Minecraft (le tome a le sien).
                 Clones.spawnWanderer(p, 20 * 30, (clone, attacker) -> {
                     Effects.give(attacker, PotionEffectType.WITHER, 0, 100);
                     Effects.say(attacker, "<dark_gray>C'etait un leurre : Wither 5 s !");
-                });
+                }, EarthDelta.reworked() ? "" : null);
                 Msg.actionBar(p, "<gray>Un leurre se balade.");
                 return true;
             }
@@ -297,7 +306,7 @@ final class Tomes {
                     for (ItemStack it : new ItemStack[]{eq.getHelmet(), eq.getBoots()}) if (it != null && !it.getType().isAir()) w.dropItemNaturally(target.getLocation(), it);
                     eq.setHelmet(null); eq.setBoots(null);
                 }
-                w.playSound(target.getLocation(), Sound.ITEM_ARMOR_EQUIP_GENERIC, 1f, 0.6f);
+                if (!EarthDelta.reworked()) w.playSound(target.getLocation(), Sound.ITEM_ARMOR_EQUIP_GENERIC, 1f, 0.6f);
                 Effects.say(target, "<gray>Desarme par " + p.getName() + " : casque et bottes !");
                 return true;
             }
@@ -314,7 +323,8 @@ final class Tomes {
                         if (tk >= 200) {
                             int n = 0;
                             for (LivingEntity e : Effects.enemiesWithin(p, 30)) { Effects.give(e, PotionEffectType.WITHER, 1, 100); n++; }
-                            w.playSound(p.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.6f, 1.4f);
+                            if (EarthDelta.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1, 0), "ability.hano_concentration_fin", 2f);
+                            else w.playSound(p.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.6f, 1.4f);
                             Msg.actionBar(p, "<dark_purple>Concentration Ultime : " + n + " adversaire(s) touche(s).");
                             cancel();
                         }
@@ -340,7 +350,7 @@ final class Tomes {
                         p.teleport(next); cur = next;
                     }
                 }.runTaskTimer(EarthDelta.plugin(), 0L, 1L);
-                w.playSound(from, Sound.ITEM_TRIDENT_RIPTIDE_1, 1f, 1.2f);
+                if (!EarthDelta.reworked()) w.playSound(from, Sound.ITEM_TRIDENT_RIPTIDE_1, 1f, 1.2f);
                 return true;
             }
             case SILK_TOUCH -> {
@@ -355,7 +365,7 @@ final class Tomes {
                 Ability a = pool.get((int) (Math.random() * pool.size()));
                 Borrowed.add(p, a, ch.name(), Long.MAX_VALUE);
                 Msg.send(p, "<light_purple>Vol Merite : <white>" + a.name() + "</white> (de " + ch.name() + ") est a toi jusqu'a la fin de la partie.");
-                w.playSound(p.getLocation(), Sound.ENTITY_ILLUSIONER_PREPARE_MIRROR, 1f, 1.4f);
+                if (!EarthDelta.reworked()) w.playSound(p.getLocation(), Sound.ENTITY_ILLUSIONER_PREPARE_MIRROR, 1f, 1.4f);
                 return true;
             }
             case SWEEPING -> {
@@ -364,7 +374,7 @@ final class Tomes {
                 Location c = eye.clone().add(dir.clone().multiply(1.5));
                 Vector side = dir.clone().crossProduct(new Vector(0, 1, 0)).normalize();
                 for (int k = -1; k <= 1; k++) w.spawnParticle(Particle.SWEEP_ATTACK, c.clone().add(side.clone().multiply(k * 0.7)), 1);
-                w.playSound(c, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.9f);
+                if (!EarthDelta.reworked()) w.playSound(c, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.9f);
                 int n = 0;
                 for (LivingEntity e : Effects.enemiesWithin(p, c, 2.5)) { Effects.give(e, PotionEffectType.WITHER, 1, 100); Effects.damage(e, 1.0, p); n++; }
                 if (n == 0) Msg.actionBar(p, "<gray>Triple Slash : dans le vide.");
@@ -374,7 +384,7 @@ final class Tomes {
                 LivingEntity target = nearest(p); if (target == null) return false;
                 Hano.FRAGILE.put(target.getUniqueId(), System.currentTimeMillis() + 5000L);
                 w.spawnParticle(Particle.DUST, target.getLocation().add(0, 1, 0), 30, 0.4, 0.6, 0.4, 0, new Particle.DustOptions(Color.fromRGB(170, 230, 255), 1.3f));
-                w.playSound(target.getLocation(), Sound.BLOCK_GLASS_BREAK, 1f, 0.7f);
+                if (!EarthDelta.reworked()) w.playSound(target.getLocation(), Sound.BLOCK_GLASS_BREAK, 1f, 0.7f);
                 Effects.say(target, "<aqua>Brise Glace : degats doubles 5 s !");
                 return true;
             }

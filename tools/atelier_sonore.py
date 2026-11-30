@@ -32,6 +32,8 @@ Usage : python3 -I tools/atelier_sonore.py <dossier> --sceaux
         Kaze, Hannah, Eirika, leurs six Synergies), comme les autres licences refaites (--snk, --valorant...).
         python3 -I tools/atelier_sonore.py <dossier> --yuki [--pack]
         Yuki (la solitaire de l'univers de Bloody Snow) ; son Bleeding Snow remplace celui de tools/son_bleeding_snow.py.
+        python3 -I tools/atelier_sonore.py <dossier> --earth_delta [--pack]
+        Earth Delta : la licence (mutation, Explosion), Kishi, Kura, Taka et Hano (un son par tome actif).
         python3 -I tools/atelier_sonore.py --voix-ultimes
         Les repliques des ultimes (et des ultimes en duo, Synergies, Bursts) avec une reverberation legere, dans le pack
         prive ; les originaux restent dans prive/sons/originaux/voice.
@@ -4986,6 +4988,666 @@ def yuki():
     return sons
 
 
+# ============================================================ Earth Delta
+# La Maison du triangle : bronze patine, terre et mutations. Kishi (Nihilite, la lumiere), Kura (Chasse, l'assassin et ses
+# couteaux), Taka (Chasse, les armes invoquees), Hano (Nihilite, les tomes enchantes et l'arc Henkama).
+
+ED = {
+    "eclat_chime": f"{S19}/Airborne Sound - Crisis Accents/Impact,Sound Design,Hit,Chime,Resonant Hit,Chime Accent,Tinkle,Fast.flac",
+    "insecte": f"{S26}/SoundBits - Vox Bestiae - Source Elements/CREAInsc_Insectoid Creature Tremble Attack Long 1_SNDBTS_VB-SE.flac",
+    "zombie": f"{S23}/344 Audio - Flesh, Bones & Gore/Zombie Bite 04.flac",
+    "terre_effondre": f"{S18}/Soundrangers - Foley Elements Rocks, Dirt And Stone/dirt_collapse_05.flac",
+    "eboulis": f"{S23}/BluezoneCorp - Building Collapse/Bluezone_BC0275_building_collapse_debris_falling_rock_008.flac",
+    "seisme": f"{S24}/BluezoneCorp - Alien Tripod/Bluezone_BC0292_alien_tripod_debris_rock_collapse_earthquake_rumble_large_005.flac",
+    "eau_impact": f"{S20}/David Dumais Audio - Water Magic 1/Magic_Spells_Impact_Water_Low23.flac",
+    "eau_sort": f"{S20}/David Dumais Audio - Water Magic 1/Magic_Spells_CastLong_Water_General05.flac",
+    "eclaboussure": f"{S20}/Bluezone - Splash/Bluezone_BC0256_water_splash_008.flac",
+    "acide": f"{S20}/Articulated Sounds - Magic Elements vol.2/CHEMICAL ACID Sizzle, Burn, Short 02.flac",
+    "sortilege": f"{S17}/Articulated Sounds - Ghosts/GHOSTS Spell Hocus Pocus 2.LR.flac",
+    "metal_fracas": f"{S17}/SoundBits - Just Impacts - Extension II/Metal_Hit_Crash_090.flac",
+    "magma": f"{S20}/Olivier Girardot - Monster Sounds & Atmospheres/Fire Monster Vocals_6.flac",
+}
+
+
+def bronze(p, t, g, st=0, grave=False):
+    """Le metal de la Maison, le bronze patine : un anneau de metal accorde en la (plus sourd que l'argent)."""
+    x = filtre(accorde(piece(MARTH["anneau"], depuis_crete=True), 1610.0, 440.0 * 2 ** (st / 12) / (2 if grave else 1)), "lowpass", 2600)
+    poser(p, fondu(x, 1.2), t, 0.25 * g)
+
+
+# La licence ------------------------------------------------------------------------
+
+def delta_mutation(variante):
+    """Une mutation de plus (a chaque mort, entendue par le joueur seul) : la terre gronde, quelque chose change dans le
+    corps (une chair qui se tend), le triangle de bronze sonne."""
+    p = piste(1.8)
+    poser(p, fondu(montee(piece(ED["seisme"], 0.15, 1.6), 0.2), 1.3), 0.0, 0.35)
+    poser(p, fondu(montee(piece(SNK_S["chair_pression"], 1.2, 2.2), 0.1), 0.9), 0.1, 0.3)
+    bronze(p, 0.45, 1.2, (0, 7)[variante])
+    poser(p, note_la((0, 7)[variante] + 7, d=0.8), 0.6, 0.12)
+    return p
+
+
+def delta_explosion(variante):
+    """L'Explosion de la mutation : un joueur tue fait sauter ceux de son equipe (joue sur chacun)."""
+    p = piste(1.6)
+    poser_crete(p, fondu(piece(EPINE["explosion"]), 1.2), 0.03, 0.8)
+    poser_crete(p, fondu(piece(ED["terre_effondre"], 0.2, 1.4), 1.0), 0.05, 0.4)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.6), 0.03, 0.4)
+    return p
+
+
+# Kishi (Nihilite) -------------------------------------------------------------------
+
+def lumiere_la(debut, fin):
+    """La lumiere de Kishi : un ton clair, accorde en la."""
+    return accorde(piece(VALO["lumiere"], debut, fin), 294.0, 440.0)
+
+
+def kishi_explosion(variante):
+    """Explosion Aveuglante (passif) : le septieme coup encaisse par l'equipe donne un cone de lumiere a Kishi (une
+    lumiere qui eclot au-dessus de sa tete, un tintement en la)."""
+    p = piste(1.4)
+    poser(p, fondu(montee(lumiere_la(0.0, 1.2), 0.04), 1.0), 0.0, 0.45)
+    poser_crete(p, fondu(piece(TAKUMI["eclat_puissance"]), 0.9), 0.08, 0.35)
+    poser(p, note_la((12, 19)[variante], d=0.9), 0.06, 0.14)
+    return p
+
+
+def kishi_aveugle(variante):
+    """L'eclair qui aveugle (joue sur l'ennemi : Explosion Aveuglante, Lumiere Etincelante) : un claquement de lumiere
+    blanche, un tintement qui sonne."""
+    p = piste(1.4)
+    poser_crete(p, fondu(piece(ED["eclat_chime"], 0.0, 1.6), 1.2), 0.03, 0.6)
+    poser_crete(p, coupe(filtre(piece(RUBY["souffle_air"]), "highpass", 1500), 0.15), 0.03, 0.4)
+    poser_crete(p, coupe(piece(VALO["ping_clair"], 0.0, 0.8), 0.5), 0.04, 0.3)
+    return p
+
+
+def kishi_aura(variante):
+    """Aura Lumineuse (actif, Nihilite) : l'allie choisi s'entoure de la lumiere de Kishi (une lumiere chaude qui monte en
+    la majeur)."""
+    p = piste(1.8)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, fondu(montee(lumiere_la(0.0, 1.6), 0.2), 1.4), 0.0, 0.5)
+    for k, st in enumerate((0, 4, 7)):
+        poser(p, note_la(st, d=0.8), 0.15 + 0.12 * k, 0.12)
+    poser(p, fondu(accorde(piece(RUBY["harpe"], 0.05, 1.6), 372.0, 440.0), 1.2), 0.1, 0.2)
+    return p
+
+
+def kishi_lumiere(variante):
+    """Lumiere Etincelante (actif, Nihilite) : Kishi depense un cone ; la lumiere part de lui vers l'ennemi le plus proche
+    (un trait clair qui file ; l'eclair qui l'aveugle a son son, sur lui)."""
+    p = piste(1.4)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_fin(p, montee(lumiere_la(0.3, 0.9), 0.1), 0.2, 0.4)
+    poser(p, fondu(montee(filtre(piece(VALO["scifi"], 0.3, 1.0), "highpass", 1200), 0.02), 0.6), 0.15, 0.45)
+    poser(p, note_la((7, 12)[variante], d=0.6), 0.2, 0.12)
+    return p
+
+
+def kishi_ult(variante):
+    """Paradis blanc (ultime, Nihilite) : la lumiere eclot autour de Kishi (un grand flash blanc, une nappe claire), et dix
+    cones s'allument un a un au-dessus de lui (dix tintements qui montent en la majeur)."""
+    p = piste(3.4)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF)
+    poser_crete(p, fondu(piece(ED["eclat_chime"], 0.0, 2.2), 1.8), 0.04, 0.6)
+    poser(p, fondu(montee(lumiere_la(0.0, 2.8), 0.1), 2.6), 0.0, 0.5)
+    poser(p, fondu(accorde(piece(RUBY["cloches"], 0.8 + 0.8 * variante, 3.6 + 0.8 * variante), 527.0, 440.0), 2.6), 0.1, 0.3)
+    for k in range(10):
+        st = (0, 4, 7, 12, 16, 19, 24, 19, 24, 28)[k]
+        poser(p, note_la(st - 12, d=0.7), 0.3 + 0.13 * k, 0.1)
+    return p
+
+
+# Kura (Chasse) ----------------------------------------------------------------------
+
+def kura_assassin(variante):
+    """La Voie de l'assassin (actif, Chasse) : Kura se defait en fumee et reapparait dans le dos de l'adversaire (deux
+    bouffees, le couteau qui sort de sa gaine)."""
+    p = piste(1.2)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, fondu(piece(BS["teleport"]), 0.7), 0.08, 0.5)
+    poser_crete(p, coupe(filtre(piece(RUBY["souffle_air"]), "highpass", 600), 0.2), 0.04, 0.35)
+    poser_crete(p, fondu(filtre(piece(EPEE["degaine"], 4.4, 4.9), "highpass", 1500), 0.4), 0.16, 0.3)
+    return p
+
+
+def kura_ruee(variante):
+    """La Ruee Mortelle (actif, Chasse) : un dash de 5 blocs en 0,25 s, le couteau en avant."""
+    p = piste(1.0)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.4)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (1.15, 1.25)[variante]), 0.12), 0.05, 0.5)
+    poser(p, fondu(montee(piece(VALO["rafale"], 1.15, 1.8), 0.01), 0.4), 0.0, 0.45)
+    poser(p, fondu(filtre(piece(VALO["lame_glisse"], 0.35, 0.9), "highpass", 1500), 0.35), 0.03, 0.3)
+    return p
+
+
+def kura_ruee_impact(variante):
+    """L'adversaire percute par la Ruee (joue sur lui) : le couteau qui entre."""
+    p = piste(0.8)
+    poser_crete(p, coupe(piece(VALO["poignard"], (0.0, 1.15)[variante], (0.5, 1.6)[variante]), 0.2), 0.03, 0.75)
+    poser_crete(p, fondu(piece(RUBY["chair"], 0.0, 0.5), 0.4), 0.035, 0.4)
+    return p
+
+
+def kura_meurtre(variante):
+    """Meurtre Parfait : la cible est choisie (un feulement sourd, un coeur, une note grave qui tient)."""
+    p = piste(1.6)
+    poser(p, fondu(filtre(vitesse(piece(BLAKE["feulement"]), 0.8), "lowpass", 2500), 1.2), 0.0, 0.45)
+    poser_crete(p, fondu(filtre(piece(TAKUMI["coeur"], 2.0 + 1.2 * variante, 3.0 + 1.2 * variante), "lowpass", 1000), 0.8), 0.15, 0.5)
+    poser(p, note_la(-12, d=1.2, coupure=300), 0.1, 0.12)
+    return p
+
+
+def kura_recompense(variante):
+    """Recompense meritee : la cible de la prime est abattue (des pieces, un tintement sombre, la Force)."""
+    p = piste(1.6)
+    for k in range(3):
+        poser_crete(p, coupe(vitesse(piece(VALO["piece"]), 1.0 + 0.08 * k), 0.3), 0.05 + 0.12 * k, 0.4)
+    poser(p, fondu(accorde(piece(RUBY["cloches"], 1.6 + 0.8 * variante, 2.8 + 0.8 * variante), 527.0, 440.0 * 2 ** (-5 / 12)), 1.0), 0.1, 0.25)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.5), 0.42, 0.35)
+    return p
+
+
+KURA_CHUTE = 0.4       # Pluie de Couteaux : les douze couteaux tombent 8 ticks avant de frapper
+
+
+def kura_ult(variante):
+    """La Pluie de Couteaux (ultime, Chasse) : Kura leve la main et douze couteaux apparaissent au-dessus de l'adversaire
+    (douze lames qui sortent et chantent, en eventail)."""
+    p = piste(1.8)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF)
+    poser_crete(p, fondu(piece(VALO["lames_eventail"]), 1.2), 0.1, 0.55)
+    lame = filtre(piece(VALO["lame_glisse"], 0.35, 0.9), "highpass", 1500)
+    for k in range(6):
+        poser_crete(p, coupe(vitesse(lame, 1.2 + 0.07 * k + 0.03 * variante), 0.1), 0.03 + 0.04 * k, 0.25)
+    return p
+
+
+def kura_ult_pluie(variante):
+    """La pluie elle-meme (jouee sur l'adversaire) : les couteaux sifflent en tombant (0,4 s) et le criblent d'un coup."""
+    p = piste(1.4)
+    chute = glisse(filtre(piece(RUBY["sifflement"], 0.1, 0.8), "highpass", 1200), 1.25, 0.85)
+    poser_fin(p, montee(chute, 0.1), KURA_CHUTE, 0.45)
+    for k in range(4):
+        poser_crete(p, coupe(piece(VALO["poignard"], (0.0, 1.15, 2.3, 1.15)[k], (0.5, 1.6, 2.8, 1.6)[k]), 0.15), KURA_CHUTE + 0.02 * k, 0.45 - 0.05 * k)
+    poser_crete(p, fondu(piece(BS["coupe_sang"], 0.0, 0.8), 0.6), KURA_CHUTE + 0.02, 0.45)
+    poser_crete(p, fondu(piece(SNK_S["sourd"], depuis_crete=True), 0.4), KURA_CHUTE, 0.4)
+    return p
+
+
+# Taka (Chasse) ----------------------------------------------------------------------
+
+def taka_apparait(p, t, g, variante):
+    """Une arme invoquee prend forme : un souffle qui s'enroule, le metal qui sonne en la."""
+    poser_fin(p, montee(filtre(piece(TAKUMI["verre_inverse"], 1.8, 3.0), "lowpass", 5000), 0.2), t, 0.25 * g)
+    poser_crete(p, fondu(piece(EPEE["frappe_metal"], 0.3, 2.9), 1.2), t + 0.02, 0.45 * g)
+    bronze(p, t, g, (0, 7)[variante])
+
+
+def taka_sword(variante):
+    """L'Epee Flottante (actif, Chasse) : une epee apparait et se plante dans le sol devant Taka (l'acier sur la pierre,
+    la lame qui vibre)."""
+    p = piste(1.6)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    taka_apparait(p, 0.12, 0.8, variante)
+    poser_crete(p, fondu(piece(MARTH["acier_pierre"]), 0.8), 0.16, 0.6)
+    poser_crete(p, coupe(piece(EPEE["pierres"], 0.0, 0.5), 0.2), 0.17, 0.35)
+    poser(p, fondu(tourne(note_la(12, d=0.8, coupure=800), f=24.0, fond=0.3), 0.8), 0.17, 0.15)
+    return p
+
+
+def taka_spear(variante):
+    """La Lance Volante (actif, Chasse) : une lance apparait a l'horizontale et part dans son va-et-vient (un elan d'air)."""
+    p = piste(1.5)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    taka_apparait(p, 0.12, 0.8, variante)
+    poser(p, fondu(montee(glisse(piece(VALO["rafale"], 1.0, 2.0), 1.0, 0.9), 0.1), 1.0), 0.15, 0.4)
+    poser_crete(p, fondu(piece(EPEE["jet"]), 0.8), 0.2, 0.4)
+    return p
+
+
+def taka_axe(variante):
+    """La Hache Tournoyante (actif, Chasse) : une hache apparait et se met a tourner autour de Taka (un vrombissement qui
+    part)."""
+    p = piste(1.8)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    taka_apparait(p, 0.12, 0.8, variante)
+    vrombit = tourne(boucle(filtre(piece(RUBY["faux_longue"]), "highpass", 250), 1.6, 0.1), f=4.0, fond=0.2)
+    poser(p, fondu(montee(vrombit, 0.15), 1.5), 0.15, 0.4)
+    return p
+
+
+def taka_ult_arme(variante):
+    """Une arme de la Multi-Invocation tombe la ou elle est invoquee (jouee sur place) : elle se fiche dans la terre."""
+    p = piste(1.2)
+    poser_crete(p, coupe(piece(MARTH["acier_pierre"]), 0.5), 0.05, 0.6)
+    poser_crete(p, coupe(piece(EPEE["pierres"], 0.0, 0.5), 0.2), 0.06, 0.35)
+    bronze(p, 0.05, 0.8, (7, 12)[variante])
+    return p
+
+
+def taka_epee_frappe(variante):
+    """L'Epee Flottante jaillit du sol sur l'adversaire qui s'approche (jouee sur elle) : la terre qui s'ouvre, la lame
+    qui monte (0,15 s) et s'abat (0,3 s), puis se replante (0,6 s)."""
+    p = piste(1.2)
+    poser_crete(p, coupe(piece(EPEE["graviers"], 0.0, 0.6), 0.2), 0.02, 0.5)
+    poser_crete(p, fondu(filtre(piece(EPEE["degaine"], 4.4, 4.9), "highpass", 1200), 0.35), 0.12, 0.35)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (1.1, 1.0)[variante]), 0.12), 0.28, 0.6)
+    poser_crete(p, coupe(piece(VALO["poignard"], 0.0, 0.5), 0.15), 0.3, 0.35)
+    poser_crete(p, coupe(piece(MARTH["acier_pierre"]), 0.3), 0.6, 0.4)
+    return p
+
+
+def taka_coup(variante):
+    """La Lance Volante ou la Hache Tournoyante touche (jouee sur l'adversaire) : la lame qui frappe."""
+    p = piste(0.8)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (1.15, 1.0)[variante]), 0.1), 0.02, 0.5)
+    poser_crete(p, coupe(piece(VALO["poignard"], (0.0, 1.15)[variante], (0.5, 1.6)[variante]), 0.15), 0.04, 0.55)
+    return p
+
+
+def taka_heurt(variante):
+    """L'adversaire frappe une arme invoquee : le metal qui encaisse."""
+    p = piste(0.8)
+    poser_crete(p, coupe(piece(BS["parade"]), 0.2), 0.02, 0.6)
+    bronze(p, 0.02, 0.6, (12, 7)[variante])
+    return p
+
+
+def taka_brise(variante):
+    """Une arme invoquee se brise (ses coups encaisses, ou sa minute passee) : le metal qui casse et retombe."""
+    p = piste(1.2)
+    poser_crete(p, fondu(piece(ED["metal_fracas"], 0.2, 1.1), 0.9), 0.04, 0.6)
+    poser_crete(p, fondu(piece(EPINE["eclats_metal"]), 0.9), 0.05, 0.35)
+    poser(p, fondu(glisse(note_la(7, d=0.8), 1.0, 0.85), 0.6), 0.04, 0.1)
+    return p
+
+
+TAKA_VOL = 0.5         # Multi-Arme : les armes filent 10 ticks jusqu'a l'adversaire
+
+
+def taka_multiarme(variante):
+    """La Multi-Arme (clic droit avec l'arme) : Taka fend l'air et toutes ses armes invoquees partent sur l'adversaire (un
+    froissement de metal qui file)."""
+    p = piste(1.2)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux_longue"]), (0.95, 1.05)[variante]), 0.15), 0.08, 0.55)
+    poser(p, fondu(montee(piece(EPINE["cliquetis"], 0.0, 1.0), 0.05), TAKA_VOL + 0.2), 0.05, 0.4)
+    poser(p, fondu(montee(filtre(piece(VALO["rafale"], 1.0, 1.8), "highpass", 500), 0.05), TAKA_VOL + 0.1), 0.05, 0.4)
+    return p
+
+
+def taka_multiarme_impact(variante):
+    """Les armes de la Multi-Arme arrivent sur l'adversaire (jouee sur lui) : plusieurs lames d'un coup."""
+    p = piste(1.0)
+    for k in range(3):
+        poser_crete(p, coupe(piece(VALO["poignard"], (0.0, 1.15, 2.3)[k], (0.5, 1.6, 2.8)[k]), 0.15), 0.03 + 0.03 * k, 0.5 - 0.08 * k)
+    poser_crete(p, fondu(piece(EPINE["eclats_metal"]), 0.6), 0.05, 0.3)
+    return p
+
+
+def taka_ult(variante):
+    """La Multi-Invocation (ultime, Chasse) : l'enclume qui frappe, la forge qui s'emballe, et dix armes qui sonnent tout
+    autour a 50 blocs (dix anneaux de bronze qui montent)."""
+    p = piste(3.0)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF)
+    poser_crete(p, fondu(piece(YANG["enclume_cine"]), 1.6), 0.06, 0.7)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), 0.06, 0.45)
+    poser(p, fondu(montee(piece(EPINE["cliquetis"], 0.0, 2.4), 0.1), 2.2), 0.2, 0.35)
+    for k in range(10):
+        bronze(p, 0.3 + 0.16 * k, 0.6, (0, 4, 7, 12, 7, 12, 16, 19, 12, 24)[k] - 12)
+    return p
+
+
+# Hano (Nihilite) --------------------------------------------------------------------
+
+def tome(p, variante, g=1.0):
+    """Hano ouvre un tome : la couverture, les pages qui s'ecartent, l'enchantement qui scintille (un accord en mi)."""
+    poser_crete(p, fondu(piece(BYLETH["page_glacee"]), 0.5), 0.04, 0.6 * g)
+    poser_crete(p, fondu(piece(BYLETH["feuillette"], 0.3 + 0.2 * variante, 0.9 + 0.2 * variante), 0.5), 0.1, 0.4 * g)
+    poser(p, fondu(montee(piece(TAKUMI["scintillement"], 0.5, 1.6), 0.1), 0.9), 0.05, 0.25 * g)
+    poser(p, note_la((7, 19)[variante], d=0.7), 0.12, 0.1 * g)
+
+
+T0 = 0.2               # l'effet d'un tome part 0,2 s apres l'ouverture
+
+
+def tome_aqua(variante):
+    """Prison Aquatique : l'eau jaillit et se referme en cage sur l'adversaire."""
+    p = piste(1.8)
+    tome(p, variante)
+    poser_crete(p, fondu(piece(ED["eau_impact"], 0.0, 1.2), 1.0), T0, 0.6)
+    poser(p, fondu(montee(piece(ED["eau_sort"], 0.1, 1.6), 0.05), 1.4), T0, 0.45)
+    poser_crete(p, fondu(piece(DUO["plongee"]), 1.0), T0 + 0.1, 0.35)
+    return p
+
+
+def tome_bete(variante, araignees):
+    """Arachnophobie et Apocalypse Now : trois araignees (ou trois Husks) sortent de terre et chargent."""
+    p = piste(2.0)
+    tome(p, variante)
+    poser_crete(p, fondu(piece(ED["terre_effondre"], 0.2, 1.2), 0.8), T0, 0.45)
+    if araignees:
+        poser(p, fondu(montee(piece(ED["insecte"], 0.0, 1.8), 0.05), 1.6), T0, 0.55)
+    else:
+        poser_crete(p, fondu(piece(ED["zombie"], 0.3, 0.8), 0.5), T0 + 0.2, 0.5)
+        poser(p, fondu(montee(vitesse(piece(SNK_S["grognement"], 0.2, 1.2), 1.15), 0.1), 1.0), T0 + 0.1, 0.5)
+    return p
+
+
+def tome_arme(variante, fleches):
+    """Explosion Desarmante et Explosion d'Epines, armees : le tome se ferme sur une menace (une meche qui siffle sourd,
+    des pointes qui se dressent)."""
+    p = piste(1.5)
+    tome(p, variante)
+    poser(p, fondu(montee(piece(ED["acide"], 0.1, 1.2), 0.2), 1.0), T0, 0.3)
+    if fleches:
+        for k in range(3):
+            poser_crete(p, coupe(piece(VALO["loquet"]), 0.08), T0 + 0.15 + 0.08 * k, 0.25)
+    else:
+        poser_crete(p, coupe(piece(EPEE["cotte"]), 0.15), T0 + 0.2, 0.35)
+    return p
+
+
+def tome_channeling(variante):
+    """Paratonnerre : la foudre tombe sur Hano (le tonnerre est celui de l'eclair de Minecraft) et ouvre une zone
+    electrique de 5 blocs (son bourdon a son propre son, celui de la traînee de Remi)."""
+    p = piste(1.6)
+    tome(p, variante)
+    poser_crete(p, eclair_sec(variante, 0.2), T0, 0.6)
+    poser_crete(p, fondu(piece(VALO["elec_souffle"]), 1.0), T0 + 0.05, 0.5)
+    return p
+
+
+def tome_depth(variante):
+    """Patinoire Aqueuse : une nappe d'eau de 10x10 monte autour de Hano."""
+    p = piste(2.0)
+    tome(p, variante)
+    poser(p, fondu(montee(piece(ED["eau_sort"], 0.1, 2.0), 0.1), 1.7), T0, 0.55)
+    poser_crete(p, fondu(piece(ED["eclaboussure"], 0.0, 1.6), 1.3), T0 + 0.1, 0.45)
+    return p
+
+
+def tome_efficiency(variante):
+    """Effondrement Terrestre : la terre s'ouvre sous l'adversaire, un trou de 10 blocs."""
+    p = piste(2.2)
+    tome(p, variante)
+    poser_crete(p, fondu(piece(ED["terre_effondre"], 0.2, 2.4), 1.8), T0 + 0.05, 0.6)
+    poser(p, fondu(piece(ED["eboulis"], 0.8, 3.0), 1.8), T0 + 0.15, 0.4)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.6), T0, 0.4)
+    return p
+
+
+def tome_feather(variante):
+    """Envolee Celeste : Hano et l'adversaire sont projetes a 10 blocs (un grand souffle qui monte)."""
+    p = piste(1.8)
+    tome(p, variante)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"]), 0.9), T0, 0.6)
+    poser(p, fondu(montee(glisse(piece(VALO["rafale"], 0.9, 2.3), 0.9, 1.3), 0.05), 1.3), T0, 0.5)
+    return p
+
+
+def tome_fire_aspect(variante):
+    """Magma Torture : une bulle de lave se referme sur l'adversaire (la lave qui gronde et bouillonne)."""
+    p = piste(2.0)
+    tome(p, variante)
+    poser_crete(p, fondu(piece(TAKUMI["allumage"]), 1.2), T0 + 0.05, 0.5)
+    poser(p, fondu(montee(filtre(piece(ED["magma"], 2.0, 4.0), "lowpass", 3000), 0.2), 1.6), T0, 0.45)
+    poser(p, fondu(montee(vitesse(piece(UNO["pasteque"], 0.1, 2.0), 0.7), 0.1), 1.5), T0 + 0.1, 0.35)
+    return p
+
+
+def tome_fire_protection(variante):
+    """Armure d'Hades : des flammes s'enroulent autour de Hano pour dix secondes."""
+    p = piste(1.8)
+    tome(p, variante)
+    poser_crete(p, fondu(piece(TAKUMI["feu_volute"]), 1.2), T0 + 0.1, 0.55)
+    poser(p, fondu(tourne(montee(piece(YANG["vent_feu"], 0.3, 1.8), 0.2), f=2.5, fond=0.5), 1.4), T0, 0.4)
+    return p
+
+
+def tome_flame(variante):
+    """Feu du ciel : une zone de feu de 5x5 s'embrase sous l'adversaire."""
+    p = piste(1.8)
+    tome(p, variante)
+    poser_crete(p, fondu(piece(TAKUMI["gerbe_feu"]), 1.4), T0 + 0.1, 0.6)
+    poser(p, fondu(montee(piece(TAKUMI["braises"], 3.0 + 4.0 * variante, 4.6 + 4.0 * variante), 0.2), 1.3), T0 + 0.2, 0.35)
+    return p
+
+
+def tome_lance(variante):
+    """Empalement et Javelot Desarmant : Hano jette une lance (le bras, la lance qui fend l'air)."""
+    p = piste(1.4)
+    tome(p, variante, 0.8)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux_longue"]), (1.05, 1.15)[variante]), 0.15), T0 + 0.05, 0.55)
+    poser_crete(p, fondu(piece(EPEE["jet"]), 0.8), T0 + 0.08, 0.5)
+    return p
+
+
+def tome_knockback(variante):
+    """Projection : un souffle invisible projette l'adversaire a 10 blocs."""
+    p = piste(1.6)
+    tome(p, variante)
+    poser_crete(p, fondu(piece(WEISS["poussee"]), 1.0), T0, 0.6)
+    poser_crete(p, fondu(piece(EPINE["souffle"]), 1.0), T0 + 0.02, 0.45)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.5), T0, 0.35)
+    return p
+
+
+def tome_loyalty(variante):
+    """Lance Affaiblissante : le trident file 10 blocs et revient a Hano (2 s, il siffle en tournant)."""
+    p = piste(2.4)
+    tome(p, variante, 0.7)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux_longue"]), 1.05), 0.15), T0, 0.5)
+    moulinet = tourne(boucle(filtre(piece(VALO["lame_glisse"], 0.3, 0.9), "highpass", 600), 2.1, 0.1), f=3.0, fond=0.2)
+    loin = np.concatenate([np.linspace(1, 0.3, n_(1.0)), np.linspace(0.3, 1, len(moulinet) - n_(1.0))])
+    poser(p, fondu(montee(moulinet * loin, 0.05), 2.0), T0, 0.4)
+    return p
+
+
+def tome_luck(variante):
+    """Comptons sur la chance ! : une piece lancee, puis cinq fleches en eventail aux effets tires au sort."""
+    p = piste(1.6)
+    tome(p, variante, 0.7)
+    poser_crete(p, coupe(piece(VALO["piece"]), 0.25), T0, 0.35)
+    for k in range(5):
+        poser_crete(p, coupe(vitesse(piece(TAKUMI["tir_arc"], depuis_crete=True), 1.0 + 0.05 * k), 0.25), T0 + 0.25 + 0.04 * k, 0.4 - 0.04 * k)
+    return p
+
+
+def tome_lure(variante):
+    """Clone : un leurre de Hano se detache d'elle (un souffle fantome)."""
+    p = piste(1.6)
+    tome(p, variante)
+    poser_crete(p, fondu(piece(RUBY["fantome"], 0.4, 1.6), 1.1), T0 + 0.2, 0.55)
+    poser(p, fondu(piece(ED["sortilege"], 0.35, 1.8), 1.3), T0, 0.3)
+    return p
+
+
+def tome_protection(variante):
+    """Desarmez les soldats : le casque et les bottes de l'adversaire sautent (le metal qui tombe)."""
+    p = piste(1.6)
+    tome(p, variante)
+    poser_crete(p, coupe(piece(BS["plaque"]), 0.25), T0 + 0.05, 0.55)
+    poser_crete(p, coupe(piece(EPEE["cotte"]), 0.2), T0 + 0.15, 0.45)
+    poser_crete(p, fondu(piece(EPEE["maillons"], 0.0, 0.8), 0.7), T0 + 0.3, 0.35)
+    return p
+
+
+def tome_respiration(variante):
+    """Concentration Ultime : Hano s'immobilise et se concentre dix secondes (un souffle long, un bourdon sombre qui monte ;
+    la fin a son propre son)."""
+    p = piste(3.2)
+    tome(p, variante)
+    poser(p, fondu(montee(piece(BS["souffle_spectre"], 1.95, 5.0), 0.4), 2.6), T0, 0.35)
+    poser(p, fondu(montee(piece(TAKUMI["tension"], 0.5, 3.4), 0.8), 2.8), T0, 0.35)
+    return p
+
+
+def tome_riptide(variante):
+    """Dash Poison : un dash de 10 blocs dans un sillage visqueux."""
+    p = piste(1.4)
+    tome(p, variante, 0.7)
+    poser(p, fondu(montee(piece(VALO["rafale"], 1.1, 1.9), 0.01), 0.5), T0, 0.5)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), 1.2), 0.12), T0 + 0.02, 0.4)
+    poser(p, fondu(vitesse(piece(UNO["gelee"], 0.25, 1.05), 1.1), 0.6), T0 + 0.05, 0.4)
+    poser(p, fondu(piece(ED["acide"], 0.1, 1.0), 0.8), T0 + 0.1, 0.25)
+    return p
+
+
+def tome_silk(variante):
+    """Vol Merite : Hano copie une capacite de l'adversaire (une aspiration, une page qui se grave)."""
+    p = piste(1.6)
+    tome(p, variante)
+    poser_fin(p, montee(piece(TAKUMI["verre_inverse"], 0.6, 2.4), 0.3), T0 + 0.45, 0.4)
+    poser_crete(p, fondu(piece(BLAKE["energie_sombre"], 0.0, 0.75), 0.7), T0 + 0.45, 0.45)
+    poser_crete(p, fondu(piece(BYLETH["pages_lentes"], 1.8, 2.8), 0.6), T0 + 0.5, 0.35)
+    return p
+
+
+def tome_sweeping(variante):
+    """Triple Slash : trois coupures devant Hano, qui laissent le Wither."""
+    p = piste(1.6)
+    tome(p, variante, 0.7)
+    for k in range(3):
+        poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), 1.05 + 0.08 * k), 0.12), T0 + 0.1 * k, 0.5)
+    poser(p, fondu(montee(piece(WEISS["sombre"], 0.05, 1.2), 0.1), 1.0), T0 + 0.2, 0.35)
+    return p
+
+
+def tome_unbreaking(variante):
+    """Brise Glace : l'adversaire se fend comme de la glace (il prend le double des degats)."""
+    p = piste(1.6)
+    tome(p, variante)
+    poser_crete(p, fondu(piece(YUKI["gel_craque"], 0.1, 1.0), 0.9), T0 + 0.05, 0.55)
+    poser_crete(p, fondu(piece(WEISS["glace_eclats"]), 0.9), T0 + 0.15, 0.45)
+    return p
+
+
+def hano_concentration_fin(variante):
+    """La Concentration Ultime eclate au bout de dix secondes : le Wither II tombe sur tous les adversaires a 30 blocs."""
+    p = piste(2.4)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.6)
+    poser_crete(p, fondu(piece(EPINE["boom"]), 1.6), 0.04, 0.55)
+    poser(p, fondu(montee(piece(WEISS["sombre"], 0.05, 2.2), 0.05), 2.0), 0.02, 0.5)
+    poser(p, fondu(montee(piece(BS["effroi_grave"], 0.25, 2.2), 0.05), 1.8), 0.04, 0.35)
+    return p
+
+
+def hano_explosion_desarmante(variante):
+    """L'Explosion Desarmante se declenche (au coup recu) : l'explosion, les plastrons qui sautent."""
+    p = piste(1.6)
+    poser_crete(p, fondu(piece(EPINE["explosion"]), 1.2), 0.03, 0.75)
+    poser_crete(p, coupe(piece(BS["plaque"]), 0.25), 0.15, 0.45)
+    poser_crete(p, fondu(piece(EPEE["maillons"], 0.0, 0.8), 0.7), 0.25, 0.3)
+    return p
+
+
+def hano_explosion_epines(variante):
+    """L'Explosion d'Epines se declenche (au coup recu) : seize fleches partent d'elle en etoile."""
+    p = piste(1.4)
+    poser_crete(p, fondu(piece(EPINE["souffle"]), 1.0), 0.03, 0.5)
+    for k in range(8):
+        poser_crete(p, coupe(vitesse(piece(TAKUMI["tir_arc"], depuis_crete=True), 0.95 + 0.04 * k), 0.2), 0.03 + 0.015 * k, 0.3)
+    return p
+
+
+def hano_immortalite(variante):
+    """Immortalite (le tome a usage unique) : le coup fatal lui rend toute sa vie (une lumiere qui eclot, une harpe qui
+    monte, le tome qui se consume)."""
+    p = piste(2.2)
+    poser_crete(p, fondu(piece(TAKUMI["eclat_puissance"]), 1.4), 0.08, 0.55)
+    poser(p, fondu(accorde(piece(RUBY["harpe"], 0.05, 1.8), 372.0, 440.0), 1.5), 0.05, 0.35)
+    poser(p, fondu(accorde(piece(RUBY["cloches"], 0.8 + 0.8 * variante, 2.6 + 0.8 * variante), 527.0, 440.0), 1.5), 0.1, 0.25)
+    coeur_yuki(p, 0.0, 0.7, variante, 2)
+    return p
+
+
+def hano_tome_brule(variante):
+    """Un tome a usage unique se consume : la page qui brule, un souffle de cendres."""
+    p = piste(1.0)
+    poser_crete(p, fondu(piece(BYLETH["page_papier"]), 0.5), 0.03, 0.45)
+    poser(p, fondu(piece(YANG["gresille"], 0.0, 0.8), 0.7), 0.05, 0.3)
+    return p
+
+
+def hano_lance_impact(variante):
+    """Une lance de Hano touche (Empalement, Javelot Desarmant, Lance Affaiblissante) : le fer qui entre."""
+    p = piste(0.8)
+    poser_crete(p, coupe(piece(VALO["poignard"], (0.0, 1.15)[variante], (0.5, 1.6)[variante]), 0.2), 0.03, 0.7)
+    poser_crete(p, coupe(piece(BLAKE["bois"], 0.0 + 0.6 * variante, 0.35 + 0.6 * variante), 0.2), 0.035, 0.4)
+    return p
+
+
+def hano_fleche_feu(variante):
+    """Une fleche de Henkama enchantee Flame touche le sol : une explosion de feu."""
+    p = piste(1.4)
+    poser_crete(p, fondu(piece(TAKUMI["allumage"]), 1.2), 0.04, 0.55)
+    poser_crete(p, fondu(piece(EPINE["explosion"]), 1.0), 0.03, 0.55)
+    return p
+
+
+def hano_ult(variante):
+    """Maitresse de la Connaissance (ultime, Nihilite) : cinq tomes apparaissent autour de Hano (une pile de livres qui
+    s'ouvrent ensemble, les pages qui volent, cinq enchantements qui scintillent en montant)."""
+    p = piste(3.0)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF)
+    poser_crete(p, fondu(piece(BYLETH["livres_tombent"], depuis_crete=True), 1.2), 0.15, 0.55)
+    poser(p, fondu(montee(piece(BYLETH["feuillette"], 0.2, 1.4), 0.05), 1.2), 0.1, 0.45)
+    poser(p, fondu(montee(piece(ED["sortilege"], 0.35, 3.0), 0.2), 2.4), 0.1, 0.4)
+    for k, st in enumerate((0, 3, 7, 10, 12)):
+        poser(p, note_la(st + 7, d=0.9), 0.35 + 0.18 * k, 0.12)
+    return p
+
+
+ED_TOMES = {
+    "aqua_affinity": tome_aqua, "bane_of_arthropods": lambda v: tome_bete(v, True), "smite": lambda v: tome_bete(v, False),
+    "blast_protection": lambda v: tome_arme(v, False), "projectile_protection": lambda v: tome_arme(v, True),
+    "channeling": tome_channeling, "depth_strider": tome_depth, "efficiency": tome_efficiency, "feather_falling": tome_feather,
+    "fire_aspect": tome_fire_aspect, "fire_protection": tome_fire_protection, "flame": tome_flame, "impaling": tome_lance,
+    "sharpness": tome_lance, "knockback": tome_knockback, "loyalty": tome_loyalty, "luck_of_the_sea": tome_luck,
+    "lure": tome_lure, "protection": tome_protection, "respiration": tome_respiration, "riptide": tome_riptide,
+    "silk_touch": tome_silk, "sweeping_edge": tome_sweeping, "unbreaking": tome_unbreaking,
+}
+
+
+def earth_delta():
+    """Les sons d'Earth Delta, refaits selon la bible et cales sur les animations : la licence (la mutation, l'Explosion),
+    Kishi, Kura, Taka et Hano (un son par tome actif, les declenchements, l'arc Henkama)."""
+    sons = {}
+    table = [
+        ("delta_mutation", delta_mutation, "interface", "destruction"), ("delta_explosion", delta_explosion, "passif", "destruction"),
+        ("kishi_explosion", kishi_explosion, "passif", "nihilite"), ("kishi_aveugle", kishi_aveugle, "passif", "nihilite"),
+        ("kishi_aura", kishi_aura, "actif", "nihilite"), ("kishi_lumiere", kishi_lumiere, "actif", "nihilite"),
+        ("kishi_ult", kishi_ult, "ultime", "nihilite"),
+        ("kura_assassin", kura_assassin, "actif", "chasse"), ("kura_ruee", kura_ruee, "actif", "chasse"),
+        ("kura_ruee_impact", kura_ruee_impact, "passif", "chasse"), ("kura_meurtre", kura_meurtre, "actif", "chasse"),
+        ("kura_recompense", kura_recompense, "passif", "chasse"), ("kura_ult", kura_ult, "ultime", "chasse"),
+        ("kura_ult_pluie", kura_ult_pluie, "ultime", "chasse"),
+        ("taka_sword", taka_sword, "actif", "chasse"), ("taka_spear", taka_spear, "actif", "chasse"),
+        ("taka_axe", taka_axe, "actif", "chasse"), ("taka_ult_arme", taka_ult_arme, "passif", "chasse"),
+        ("taka_epee_frappe", taka_epee_frappe, "passif", "chasse"), ("taka_coup", taka_coup, "passif", "chasse"),
+        ("taka_heurt", taka_heurt, "interface", "chasse"), ("taka_brise", taka_brise, "passif", "chasse"),
+        ("taka_multiarme", taka_multiarme, "actif", "chasse"), ("taka_multiarme_impact", taka_multiarme_impact, "passif", "chasse"),
+        ("taka_ult", taka_ult, "ultime", "chasse"),
+        ("hano_concentration_fin", hano_concentration_fin, "actif", "nihilite"),
+        ("hano_explosion_desarmante", hano_explosion_desarmante, "actif", "nihilite"),
+        ("hano_explosion_epines", hano_explosion_epines, "actif", "nihilite"),
+        ("hano_immortalite", hano_immortalite, "passif", "nihilite"), ("hano_tome_brule", hano_tome_brule, "interface", "nihilite"),
+        ("hano_lance_impact", hano_lance_impact, "passif", "nihilite"), ("hano_fleche_feu", hano_fleche_feu, "passif", "nihilite"),
+        ("hano_ult", hano_ult, "ultime", "nihilite"),
+    ]
+    for tid, recette in ED_TOMES.items():
+        table.append((f"hano_tome_{tid}", (lambda r: lambda v: (lambda p: (poser(p, sceau("nihilite")[:len(p)], 0.0, SCEAU_ACTIF * 0.45), p)[1])(r(v)))(recette), "actif", "nihilite"))
+    for v in range(2):
+        for cle, recette, rang, voie in table:
+            sons[f"{cle}_{v + 1}"] = bible.ogive(recette(v), rang, voie)
+    return sons
+
+
 EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN),
           "ultime": (lambda: signaux(), {}), "takumi": (lambda: takumi(), {}),
@@ -4993,7 +5655,8 @@ PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corri
           "weiss": (lambda: weiss(), {}), "blake": (lambda: blake(), {}), "yang": (lambda: yang(), {}),
           "duos": (lambda: duos(), {}), "valorant": (lambda: valorant(), {}),
           "snk": (lambda: snk(), {}), "unordinary": (lambda: unordinary(), {}),
-          "bloody_snow": (lambda: bloody_snow(), {}), "yuki": (lambda: yuki(), {})}
+          "bloody_snow": (lambda: bloody_snow(), {}), "yuki": (lambda: yuki(), {}),
+          "earth_delta": (lambda: earth_delta(), {})}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""

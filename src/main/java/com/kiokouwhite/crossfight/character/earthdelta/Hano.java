@@ -114,6 +114,8 @@ public final class Hano extends Character implements Listener {
         return list(st, "tomes").contains(t.id) || list(st, "ult").contains(t.id);
     }
 
+    static final java.util.Map<UUID, Long> LAST_BURN = new java.util.HashMap<>();
+
     /** Un tome a usage unique vient d'etre utilise : on le retire. */
     static void consume(Player p, Tomes.Tome t) {
         AbilityState st = tomesState(p);
@@ -123,7 +125,10 @@ public final class Hano extends Character implements Listener {
         var inv = p.getInventory();
         for (int i = 0; i < inv.getSize(); i++) if (("hano_tome_" + t.id).equals(Items.tag(inv.getItem(i), AbilityEngine.ABILITY_KEY))) inv.setItem(i, null);
         p.getWorld().spawnParticle(Particle.ENCHANT, p.getLocation().add(0, 1.5, 0), 30, 0.4, 0.5, 0.4, 0.5);
-        p.playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 0.6f);
+        // Plusieurs tomes consumes d'un coup (la fin de l'ultime) ne sonnent qu'une fois.
+        long now = System.currentTimeMillis();
+        if (!EarthDelta.reworked()) p.playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 0.6f);
+        else if (now - LAST_BURN.getOrDefault(p.getUniqueId(), 0L) > 300) { LAST_BURN.put(p.getUniqueId(), now); com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.hano_tome_brule"); }
         Msg.actionBar(p, "<gray>Le tome " + t.label + " s'est consume.");
     }
 
@@ -304,7 +309,7 @@ public final class Hano extends Character implements Listener {
             showFor(p, 600);
             giveTomeItems(p);
             p.getWorld().spawnParticle(Particle.ENCHANT, p.getLocation().add(0, 1.5, 0), 120, 1, 1, 1, 1);
-            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 1f);
+            if (!EarthDelta.reworked()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 1f);
             Msg.send(p, "<light_purple>Maitresse de la Connaissance : <white>" + String.join(", ", names) + "</white> (30 s, usage unique).");
             return true;
         }
@@ -347,7 +352,8 @@ public final class Hano extends Character implements Listener {
         if (spear != null && e.getHitEntity() instanceof LivingEntity target && Effects.isEnemy(p, target)) {
             if (spear.equals("impaling")) { Effects.root(target, 200); Effects.say(target, "<gray>Empale : immobilise 10 s !"); }
             else { Effects.give(target, PotionEffectType.WEAKNESS, 3, 200); Effects.say(target, "<gray>Javelot Desarmant : Faiblesse IV !"); }
-            target.getWorld().playSound(target.getLocation(), Sound.ITEM_TRIDENT_HIT, 1f, 1f);
+            if (EarthDelta.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(target.getLocation().add(0, 1, 0), "ability.hano_lance_impact");
+            else target.getWorld().playSound(target.getLocation(), Sound.ITEM_TRIDENT_HIT, 1f, 1f);
             return;
         }
         String ench = a.getPersistentDataContainer().get(ARROW_ENCH, PersistentDataType.STRING);
@@ -359,7 +365,8 @@ public final class Hano extends Character implements Listener {
                 if (e.getHitBlock() == null) return;
                 w.spawnParticle(Particle.EXPLOSION, c, 1);
                 w.spawnParticle(Particle.FLAME, c, 40, 1.2, 0.5, 1.2, 0.05);
-                w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.3f);
+                if (EarthDelta.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(c, "ability.hano_fleche_feu");
+                else w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.3f);
                 for (LivingEntity t : Effects.enemiesWithin(p, c, 2.5)) { Effects.damage(t, 4.0, p); t.setFireTicks(60); }
                 TempBlocks fire = new TempBlocks().unbreakable();
                 for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
@@ -387,7 +394,8 @@ public final class Hano extends Character implements Listener {
             e.setCancelled(true);
             p.setHealth(p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue());
             w.spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 80, 0.5, 0.8, 0.5, 0.3);
-            w.playSound(p.getLocation(), Sound.ITEM_TOTEM_USE, 1f, 1f);
+            if (EarthDelta.reworked()) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.hano_immortalite");
+            else w.playSound(p.getLocation(), Sound.ITEM_TOTEM_USE, 1f, 1f);
             Msg.send(p, "<gold>Immortalite : le tome te rend toute ta vie !");
             consume(p, Tomes.Tome.INFINITY);
             return;
@@ -400,7 +408,8 @@ public final class Hano extends Character implements Listener {
         if (st.get("blast_armed", false)) {
             st.set("blast_armed", false);
             w.spawnParticle(Particle.EXPLOSION_EMITTER, p.getLocation().add(0, 1, 0), 2, 0.5, 0.5, 0.5, 0);
-            w.playSound(p.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.9f);
+            if (EarthDelta.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1, 0), "ability.hano_explosion_desarmante");
+            else w.playSound(p.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.9f);
             for (LivingEntity t : Effects.enemiesWithin(p, 4)) {
                 Effects.damage(t, 2.0, p);
                 var eq = t.getEquipment();
@@ -409,10 +418,13 @@ public final class Hano extends Character implements Listener {
         }
         if (st.get("arrows_armed", false)) {
             st.set("arrows_armed", false);
-            w.playSound(p.getLocation(), Sound.ENTITY_ARROW_SHOOT, 1f, 0.6f);
+            boolean reworked = EarthDelta.reworked();
+            if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1, 0), "ability.hano_explosion_epines");
+            else w.playSound(p.getLocation(), Sound.ENTITY_ARROW_SHOOT, 1f, 0.6f);
             for (int i = 0; i < 16; i++) {
                 double ang = i * Math.PI / 8;
-                Arrow ar = Effects.shootInstantArrow(p, new Vector(Math.cos(ang), 0.15, Math.sin(ang)), 2.5, 8.0);
+                Vector d = new Vector(Math.cos(ang), 0.15, Math.sin(ang));
+                Arrow ar = Effects.shootInstantArrow(p, p.getEyeLocation().add(d.clone().multiply(0.5)), d, 2.5, 8.0, !reworked);
                 ar.setCritical(true);
             }
         }

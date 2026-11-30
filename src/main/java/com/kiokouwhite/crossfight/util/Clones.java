@@ -138,7 +138,12 @@ public final class Clones implements Listener {
     /** Fait courir le clone vers sa cible ; il disparait en l'atteignant ou a la fin de sa duree de vie. */
     /** Un clone qui se balade au hasard (leurre) au lieu de courir vers une cible. */
     public static LivingEntity spawnWanderer(Player owner, int lifetimeTicks, BiConsumer<LivingEntity, Player> onHit) {
-        LivingEntity clone = spawn(owner, null, 0, onHit);
+        return spawnWanderer(owner, lifetimeTicks, onHit, null);
+    }
+
+    /** Le meme leurre, pour une capacite qui a ses bruitages : sans le son de Minecraft (comme spawn avec vanishSound). */
+    public static LivingEntity spawnWanderer(Player owner, int lifetimeTicks, BiConsumer<LivingEntity, Player> onHit, String vanishSound) {
+        LivingEntity clone = spawn(owner, owner, null, 0, onHit, 0, vanishSound);
         if (!(clone instanceof Mannequin m)) return clone;
         new BukkitRunnable() {
             int ticks = 0; Vector dir = new Vector(Math.random() - 0.5, 0, Math.random() - 0.5).normalize();

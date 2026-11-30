@@ -225,84 +225,6 @@
    "crossfight:sfx/electric/5"
   ]
  },
- "ability.hano_tome_aqua_affinity": {
-  "sounds": [
-   "crossfight:sfx/water/1",
-   "crossfight:sfx/water/2",
-   "crossfight:sfx/water/3",
-   "crossfight:sfx/water/4"
-  ]
- },
- "ability.hano_tome_bane_of_arthropods": {
-  "sounds": [
-   "crossfight:sfx/dark/1",
-   "crossfight:sfx/dark/2",
-   "crossfight:sfx/dark/3"
-  ]
- },
- "ability.hano_tome_blast_protection": {
-  "sounds": [
-   "crossfight:sfx/explosion/1",
-   "crossfight:sfx/explosion/2",
-   "crossfight:sfx/explosion/3",
-   "crossfight:sfx/explosion/4"
-  ]
- },
- "ability.hano_tome_channeling": {
-  "sounds": [
-   "crossfight:sfx/electric/1",
-   "crossfight:sfx/electric/2",
-   "crossfight:sfx/electric/3",
-   "crossfight:sfx/electric/4",
-   "crossfight:sfx/electric/5"
-  ]
- },
- "ability.hano_tome_depth_strider": {
-  "sounds": [
-   "crossfight:sfx/crystal/1",
-   "crossfight:sfx/crystal/2",
-   "crossfight:sfx/crystal/3",
-   "crossfight:sfx/crystal/4"
-  ]
- },
- "ability.hano_tome_efficiency": {
-  "sounds": [
-   "crossfight:sfx/earth/1",
-   "crossfight:sfx/earth/2",
-   "crossfight:sfx/earth/3"
-  ]
- },
- "ability.hano_tome_feather_falling": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.hano_tome_fire_aspect": {
-  "sounds": [
-   "crossfight:sfx/fire/1",
-   "crossfight:sfx/fire/2",
-   "crossfight:sfx/fire/3",
-   "crossfight:sfx/fire/4"
-  ]
- },
- "ability.hano_tome_fire_protection": {
-  "sounds": [
-   "crossfight:sfx/fire/1",
-   "crossfight:sfx/fire/2",
-   "crossfight:sfx/fire/3",
-   "crossfight:sfx/fire/4"
-  ]
- },
- "ability.hano_tome_flame": {
-  "sounds": [
-   "crossfight:sfx/fire/1",
-   "crossfight:sfx/fire/2",
-   "crossfight:sfx/fire/3",
-   "crossfight:sfx/fire/4"
-  ]
- },
  "ability.hano_tome_fortune": {
   "sounds": [
    "crossfight:sfx/magic/1",
@@ -312,24 +234,10 @@
    "crossfight:sfx/magic/5"
   ]
  },
- "ability.hano_tome_impaling": {
-  "sounds": [
-   "crossfight:sfx/slash/1",
-   "crossfight:sfx/slash/2",
-   "crossfight:sfx/slash/3"
-  ]
- },
  "ability.hano_tome_infinity": {
   "sounds": [
    "crossfight:sfx/heal/1",
    "crossfight:sfx/heal/2"
-  ]
- },
- "ability.hano_tome_knockback": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
   ]
  },
  "ability.hano_tome_looting": {
@@ -341,112 +249,11 @@
    "crossfight:sfx/magic/5"
   ]
  },
- "ability.hano_tome_loyalty": {
-  "sounds": [
-   "crossfight:sfx/slash/1",
-   "crossfight:sfx/slash/2",
-   "crossfight:sfx/slash/3"
-  ]
- },
- "ability.hano_tome_luck_of_the_sea": {
-  "sounds": [
-   "crossfight:sfx/magic/1",
-   "crossfight:sfx/magic/2",
-   "crossfight:sfx/magic/3",
-   "crossfight:sfx/magic/4",
-   "crossfight:sfx/magic/5"
-  ]
- },
- "ability.hano_tome_lure": {
-  "sounds": [
-   "crossfight:sfx/teleport/1",
-   "crossfight:sfx/teleport/2"
-  ]
- },
- "ability.hano_tome_projectile_protection": {
-  "sounds": [
-   "crossfight:sfx/explosion/1",
-   "crossfight:sfx/explosion/2",
-   "crossfight:sfx/explosion/3",
-   "crossfight:sfx/explosion/4"
-  ]
- },
- "ability.hano_tome_protection": {
-  "sounds": [
-   "crossfight:sfx/shield/1",
-   "crossfight:sfx/shield/2",
-   "crossfight:sfx/shield/3",
-   "crossfight:sfx/shield/4"
-  ]
- },
- "ability.hano_tome_respiration": {
-  "sounds": [
-   "crossfight:sfx/magic/1",
-   "crossfight:sfx/magic/2",
-   "crossfight:sfx/magic/3",
-   "crossfight:sfx/magic/4",
-   "crossfight:sfx/magic/5"
-  ]
- },
- "ability.hano_tome_riptide": {
-  "sounds": [
-   "crossfight:sfx/water/1",
-   "crossfight:sfx/water/2",
-   "crossfight:sfx/water/3",
-   "crossfight:sfx/water/4"
-  ]
- },
- "ability.hano_tome_sharpness": {
-  "sounds": [
-   "crossfight:sfx/slash/1",
-   "crossfight:sfx/slash/2",
-   "crossfight:sfx/slash/3"
-  ]
- },
- "ability.hano_tome_silk_touch": {
-  "sounds": [
-   "crossfight:sfx/magic/1",
-   "crossfight:sfx/magic/2",
-   "crossfight:sfx/magic/3",
-   "crossfight:sfx/magic/4",
-   "crossfight:sfx/magic/5"
-  ]
- },
- "ability.hano_tome_smite": {
-  "sounds": [
-   "crossfight:sfx/big_explosion/1",
-   "crossfight:sfx/big_explosion/2",
-   "crossfight:sfx/big_explosion/3"
-  ]
- },
- "ability.hano_tome_sweeping_edge": {
-  "sounds": [
-   "crossfight:sfx/slash/1",
-   "crossfight:sfx/slash/2",
-   "crossfight:sfx/slash/3"
-  ]
- },
  "ability.hano_tome_thorns": {
   "sounds": [
    "crossfight:sfx/plant/1",
    "crossfight:sfx/plant/2",
    "crossfight:sfx/plant/3"
-  ]
- },
- "ability.hano_tome_unbreaking": {
-  "sounds": [
-   "crossfight:sfx/crystal/1",
-   "crossfight:sfx/crystal/2",
-   "crossfight:sfx/crystal/3",
-   "crossfight:sfx/crystal/4"
-  ]
- },
- "ability.hano_ult": {
-  "sounds": [
-   "crossfight:sfx/book/1",
-   "crossfight:sfx/book/2",
-   "crossfight:sfx/book/3",
-   "crossfight:sfx/book/4"
   ]
  },
  "ability.hiro_consumation": {
@@ -522,67 +329,6 @@
   "sounds": [
    "crossfight:sfx/teleport/1",
    "crossfight:sfx/teleport/2"
-  ]
- },
- "ability.kishi_aura": {
-  "sounds": [
-   "crossfight:sfx/magic/1",
-   "crossfight:sfx/magic/2",
-   "crossfight:sfx/magic/3",
-   "crossfight:sfx/magic/4",
-   "crossfight:sfx/magic/5"
-  ]
- },
- "ability.kishi_explosion": {
-  "sounds": [
-   "crossfight:sfx/magic/1",
-   "crossfight:sfx/magic/2",
-   "crossfight:sfx/magic/3",
-   "crossfight:sfx/magic/4",
-   "crossfight:sfx/magic/5"
-  ]
- },
- "ability.kishi_lumiere": {
-  "sounds": [
-   "crossfight:sfx/magic/1",
-   "crossfight:sfx/magic/2",
-   "crossfight:sfx/magic/3",
-   "crossfight:sfx/magic/4",
-   "crossfight:sfx/magic/5"
-  ]
- },
- "ability.kishi_ult": {
-  "sounds": [
-   "crossfight:sfx/ultimate/1",
-   "crossfight:sfx/ultimate/2",
-   "crossfight:sfx/ultimate/3"
-  ]
- },
- "ability.kura_assassin": {
-  "sounds": [
-   "crossfight:sfx/teleport/1",
-   "crossfight:sfx/teleport/2"
-  ]
- },
- "ability.kura_meurtre": {
-  "sounds": [
-   "crossfight:sfx/dark/1",
-   "crossfight:sfx/dark/2",
-   "crossfight:sfx/dark/3"
-  ]
- },
- "ability.kura_ruee": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.kura_ult": {
-  "sounds": [
-   "crossfight:sfx/slash/1",
-   "crossfight:sfx/slash/2",
-   "crossfight:sfx/slash/3"
   ]
  },
  "ability.marth_ult": {
@@ -994,49 +740,6 @@
   "sounds": [
    "crossfight:sfx/teleport/1",
    "crossfight:sfx/teleport/2"
-  ]
- },
- "ability.taka_axe": {
-  "sounds": [
-   "crossfight:sfx/weapon/1",
-   "crossfight:sfx/weapon/2",
-   "crossfight:sfx/weapon/3",
-   "crossfight:sfx/weapon/4",
-   "crossfight:sfx/weapon/5"
-  ]
- },
- "ability.taka_multiarme": {
-  "sounds": [
-   "crossfight:sfx/slash/1",
-   "crossfight:sfx/slash/2",
-   "crossfight:sfx/slash/3"
-  ]
- },
- "ability.taka_spear": {
-  "sounds": [
-   "crossfight:sfx/weapon/1",
-   "crossfight:sfx/weapon/2",
-   "crossfight:sfx/weapon/3",
-   "crossfight:sfx/weapon/4",
-   "crossfight:sfx/weapon/5"
-  ]
- },
- "ability.taka_sword": {
-  "sounds": [
-   "crossfight:sfx/weapon/1",
-   "crossfight:sfx/weapon/2",
-   "crossfight:sfx/weapon/3",
-   "crossfight:sfx/weapon/4",
-   "crossfight:sfx/weapon/5"
-  ]
- },
- "ability.taka_ult": {
-  "sounds": [
-   "crossfight:sfx/weapon/1",
-   "crossfight:sfx/weapon/2",
-   "crossfight:sfx/weapon/3",
-   "crossfight:sfx/weapon/4",
-   "crossfight:sfx/weapon/5"
   ]
  },
  "ability.uno_aura": {

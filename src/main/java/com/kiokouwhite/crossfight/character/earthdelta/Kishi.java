@@ -93,7 +93,7 @@ public final class Kishi extends Character implements Listener {
         cones(p).add(permanent ? Long.MAX_VALUE : System.currentTimeMillis() + 30000L);
         if (!permanent) com.kiokouwhite.crossfight.util.Sounds.ability(p, "kishi_explosion");
         p.getWorld().spawnParticle(Particle.END_ROD, p.getLocation().add(0, 2.2, 0), 8, 0.3, 0.3, 0.3, 0.03);
-        p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.8f);
+        if (!EarthDelta.reworked()) p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.8f);
         refreshBlade(p);
     }
 
@@ -163,7 +163,8 @@ public final class Kishi extends Character implements Listener {
             st.set("hits", 0);
             Effects.give(attacker, PotionEffectType.BLINDNESS, 0, 20);
             attacker.getWorld().spawnParticle(Particle.FLASH, attacker.getLocation().add(0, 1, 0), 1, 0, 0, 0, 0, Color.fromRGB(255, 255, 220));
-            attacker.getWorld().playSound(attacker.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 1f, 1.6f);
+            if (EarthDelta.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(attacker.getLocation().add(0, 1, 0), "ability.kishi_aveugle");
+            else attacker.getWorld().playSound(attacker.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 1f, 1.6f);
             addCone(kishi, false);
             Msg.actionBar(kishi, "<yellow>Explosion Aveuglante : +1 cone (" + coneCount(kishi) + ")");
         }
@@ -176,6 +177,8 @@ public final class Kishi extends Character implements Listener {
         }
         @Override public void onSwitch(Player p, CfPlayer cf, AbilityState st, int oldMode, int newMode) {}
         @Override protected List<String> extraLore() { return List.of("", "<yellow>Clic droit : choisir l'allie"); }
+        /** Ouvrir le menu n'a pas de son : l'Aura sonne quand l'allie est choisi. */
+        @Override public String useSoundKey(Player p, AbilityState st) { return EarthDelta.reworked() ? "" : null; }
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             List<Player> team = new ArrayList<>(EarthDelta.allies(p));
             team.add(0, p);
@@ -187,6 +190,10 @@ public final class Kishi extends Character implements Listener {
                     st.set("ally", a.getUniqueId().toString());
                     Msg.actionBar(p, "<yellow>Aura Lumineuse : " + (a == p ? "toi-meme" : a.getName()));
                     a.getWorld().spawnParticle(Particle.END_ROD, a.getLocation().add(0, 1, 0), 20, 0.4, 0.6, 0.4, 0.05);
+                    if (EarthDelta.reworked()) {
+                        com.kiokouwhite.crossfight.util.Sounds.ability(p, "kishi_aura");
+                        if (a != p && (a.getWorld() != p.getWorld() || a.getLocation().distanceSquared(p.getLocation()) > 64)) com.kiokouwhite.crossfight.util.Sounds.on(a, "ability.kishi_aura");
+                    }
                 }));
             }
             ChoiceMenu.open(p, "<yellow><bold>Aura Lumineuse : qui ?", options);
@@ -230,7 +237,8 @@ public final class Kishi extends Character implements Listener {
             World w = target.getWorld();
             w.spawnParticle(Particle.FLASH, target.getLocation().add(0, 1, 0), 1, 0, 0, 0, 0, Color.fromRGB(255, 255, 220));
             w.spawnParticle(Particle.END_ROD, target.getLocation().add(0, 1, 0), 30, 0.5, 0.7, 0.5, 0.1);
-            w.playSound(target.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 1f, 1.2f);
+            if (EarthDelta.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(target.getLocation().add(0, 1, 0), "ability.kishi_aveugle");
+            else w.playSound(target.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 1f, 1.2f);
             Effects.say(target, "<yellow>Aveugle par " + p.getName() + " !");
             return true;
         }
@@ -246,7 +254,7 @@ public final class Kishi extends Character implements Listener {
             World w = p.getWorld();
             w.spawnParticle(Particle.END_ROD, p.getLocation().add(0, 1, 0), 120, 1.5, 1.5, 1.5, 0.1);
             w.spawnParticle(Particle.FLASH, p.getLocation().add(0, 1, 0), 1, 0, 0, 0, 0, Color.fromRGB(255, 255, 240));
-            w.playSound(p.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.4f);
+            if (!EarthDelta.reworked()) w.playSound(p.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.4f);
             Msg.actionBar(p, "<yellow>Paradis blanc : +10 cones permanents (" + coneCount(p) + ")");
             return true;
         }
