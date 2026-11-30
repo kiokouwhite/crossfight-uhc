@@ -138,13 +138,16 @@ def advance(im):
 
 
 def cards_font(tex):
-    """La police "choix_cartes" : les deux fenetres (U+E031 : deux cartes, U+E032 : une), et les espaces qui menent
-    le titre du menu d'une place de carte a l'autre (une carte avance de sa largeur et d'un pixel)."""
+    """La police "choix_cartes" : les deux fenetres (U+E031 : deux cartes, U+E032 : une), les espaces qui menent
+    le titre du menu d'une place de carte a l'autre (une carte avance de sa largeur et d'un pixel), et ceux qui
+    centrent le titre."""
     full = advance(cards_menu(2))
     x2, x1 = CARD_X[2], CARD_X[1]
     advances = {"\ue100": -18, "\ue101": -full + 18,
                 "\ue102": x2[0] - 8, "\ue103": x2[1] - (x2[0] + CARD_W + 1), "\ue104": 8 - (x2[1] + CARD_W + 1),
                 "\ue105": x1[0] - 8, "\ue106": 8 - (x1[0] + CARD_W + 1)}
+    # Le titre est centre : U+E110 a U+E117 avancent de 1, 2, 4... 128 pixels (ChoiceMenu compose le decalage).
+    advances.update({chr(0xE110 + k): 1 << k for k in range(8)})
     providers = [{"type": "space", "advances": advances}]
     for n, code in ((2, 0xE031), (1, 0xE032)):
         im = cards_menu(n)

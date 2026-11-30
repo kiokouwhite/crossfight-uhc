@@ -182,7 +182,16 @@ public final class ChoiceMenu implements Listener {
             String next = n == 1 ? "\uE106" : i == 0 ? "\uE103" : "\uE104";
             head = head.append(net.kyori.adventure.text.Component.text(next).font(choix).color(white));
         }
-        Inventory inv = Bukkit.createInventory(holder, CARDS_ROWS * 9, head.append(fittedTitle(title)));
+        // Le titre, centre sur le coffre : il part de x = 8, le milieu est a 88 (les espaces U+E110 a U+E117 valent 1 a 128).
+        // Chaque lettre de la police de titre porte son blanc a droite : le dessin paraitrait deux pixels trop a gauche.
+        Title t = fitTitle(title);
+        int shift = t.width() < 0 ? 0 : (int) Math.round(80 - t.width() / 2 + 2 * t.scale());
+        if (shift > 0) {
+            StringBuilder sp = new StringBuilder();
+            for (int k = 0; k < 8; k++) if ((shift & (1 << k)) != 0) sp.append((char) (0xE110 + k));
+            head = head.append(net.kyori.adventure.text.Component.text(sp.toString()).font(choix).color(white));
+        }
+        Inventory inv = Bukkit.createInventory(holder, CARDS_ROWS * 9, head.append(t.text()));
         holder.inv = inv;
         for (int slot = 0; slot < holder.wheel.length; slot++) {
             int col = slot % 9;
@@ -237,11 +246,17 @@ public final class ChoiceMenu implements Listener {
      * Le titre ecrit sur la fenetre du pack d'interface, dans la police de titre du pack (tools/build_selection.py),
      * sinon celle de Minecraft. Trop large pour le cadre, il passe dans la meme police en plus petit, puis il est coupe.
      */
-    private static net.kyori.adventure.text.Component fittedTitle(String title) {
+    private static net.kyori.adventure.text.Component fittedTitle(String title) { return fitTitle(title).text(); }
+
+    /** Un titre pret a ecrire, sa largeur en pixels d'interface (-1 : inconnue, dans la police de Minecraft) et sa taille
+     *  par rapport a la police de titre normale. */
+    private record Title(net.kyori.adventure.text.Component text, double width, double scale) {}
+
+    private static Title fitTitle(String title) {
         String text = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(Msg.mm(title));
         String font = Sounds.has("font.hud_titre") ? "hud_titre" : null;
+        double scale = 1.0;
         if (font != null) {
-            double scale = 1.0;
             if (titleWidth(text) > TITLE_MAX && Sounds.has("font.hud_titre_petit")) { font = "hud_titre_petit"; scale = 14.0 / 17.0; }
             if (titleWidth(text) * scale > TITLE_MAX && Sounds.has("font.hud_titre_mini")) { font = "hud_titre_mini"; scale = 11.5 / 17.0; }
             if (titleWidth(text) * scale > TITLE_MAX) {
@@ -250,8 +265,9 @@ public final class ChoiceMenu implements Listener {
                 text = cut.stripTrailing() + "...";
             }
         }
-        return net.kyori.adventure.text.Component.text(text)
-                .font(font != null ? net.kyori.adventure.key.Key.key(Sounds.NS, font) : net.kyori.adventure.key.Key.key("minecraft", "default")).color(INK);
+        return new Title(net.kyori.adventure.text.Component.text(text)
+                .font(font != null ? net.kyori.adventure.key.Key.key(Sounds.NS, font) : net.kyori.adventure.key.Key.key("minecraft", "default")).color(INK),
+                font != null ? titleWidth(text) * scale : -1, scale);
     }
 
     /** La largeur que peut prendre un titre sur la fenetre du pack d'interface (en pixels d'interface) : du debut du titre
