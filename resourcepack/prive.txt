@@ -1322,6 +1322,7 @@ select.card.arlo
 select.card.blake
 select.card.byleth
 select.card.corrin
+select.card.eirika
 select.card.john
 select.card.marth
 select.card.remi
@@ -1351,6 +1352,8 @@ skin.corrin
 skin.corrin_gris
 skin.drifter
 skin.drifter_gris
+skin.eirika
+skin.eirika_gris
 skin.eren
 skin.eren_gris
 skin.eren_titan
