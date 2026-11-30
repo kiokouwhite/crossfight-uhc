@@ -12,6 +12,7 @@ import com.kiokouwhite.crossfight.util.ArenaWorlds;
 import com.kiokouwhite.crossfight.util.Boosts;
 import com.kiokouwhite.crossfight.util.ChoiceMenu;
 import com.kiokouwhite.crossfight.util.Effects;
+import com.kiokouwhite.crossfight.util.Sounds;
 import com.kiokouwhite.crossfight.util.Items;
 import com.kiokouwhite.crossfight.util.Mannequins;
 import com.kiokouwhite.crossfight.util.Msg;
@@ -160,7 +161,8 @@ public final class ShojaTree {
         equipped(p).add(n.id);
         if (!Borrowed.has(p, n.abilityId())) Borrowed.add(p, n.ability, "arbre", Long.MAX_VALUE);
         if (!quiet) Msg.send(p, "<" + n.element.color + ">" + n.name + " <white>equipee <gray>(" + equipped(p).size() + "/3).");
-        p.playSound(p.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 0.8f, 1.4f);
+        if (Shoja.reworked()) Sounds.on(p, "ability.shoja_arbre_equipe");
+        else p.playSound(p.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 0.8f, 1.4f);
         // Un passif n'a pas de lancement : sa replique est dite quand elle l'equipe.
         if (n.cd == 0 && !quiet) com.kiokouwhite.crossfight.util.Sounds.voice(p, n.abilityId());
         return true;
@@ -306,12 +308,20 @@ public final class ShojaTree {
         add(by, "negative_effects", 1);
     }
 
+    /** Le dernier son d'immobilisation, par ennemi : le Sol Electrifiant le ré-immobilise toutes les 0,5 s. */
+    static final Map<UUID, Long> LAST_IMMOBILISE = new HashMap<>();
+
     static void immobilize(Player by, LivingEntity e, int ticks) {
         Effects.root(e, ticks);
+        long now = System.currentTimeMillis();
+        boolean son = now - LAST_IMMOBILISE.getOrDefault(e.getUniqueId(), 0L) > 1500;
+        if (son) LAST_IMMOBILISE.put(e.getUniqueId(), now);
         add(by, "immobilized", 1);
         Msg.actionBar(by, "<yellow>" + safeName(e) + " immobilise " + (ticks / 20.0) + " s.");
         e.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, e.getLocation().add(0, 1, 0), 30, 0.4, 0.6, 0.4, 0.1);
-        e.getWorld().playSound(e.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.8f);
+        // L'arc qui cloue sur place : le meme que la Lame Electrisante d'Armed Blue Gunvolt.
+        if (Shoja.reworked()) { if (son) Sounds.at(e.getLocation().add(0, 1, 0), "ability.syn_gunvolt_kirin_coup"); }
+        else e.getWorld().playSound(e.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.8f);
         Effects.say(e, "<yellow>Immobilise !");
     }
 
@@ -345,7 +355,7 @@ public final class ShojaTree {
             if (b.getType().isAir()) tb.place(b, Material.FIRE);
         }
         tb.restoreAfter(seconds * 20L);
-        w.playSound(c, Sound.ITEM_FIRECHARGE_USE, 1f, 0.9f);
+        if (!Shoja.reworked()) w.playSound(c, Sound.ITEM_FIRECHARGE_USE, 1f, 0.9f);
         new BukkitRunnable() {
             int t = 0;
             @Override public void run() {
@@ -374,7 +384,7 @@ public final class ShojaTree {
                 else s.getWorld().spawnParticle(trail, s.getLocation(), 3, 0.1, 0.1, 0.1, 0.02);
             }
         }.runTaskTimer(Solo.plugin(), 0L, 1L);
-        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_SNOWBALL_THROW, 1f, 0.8f);
+        if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_SNOWBALL_THROW, 1f, 0.8f);
     }
 
     /** Rayon instantane : le premier ennemi vise a {@code range} blocs. */
@@ -415,7 +425,7 @@ public final class ShojaTree {
     static void mine(Player p, String nodeId, int lifeSeconds) {
         Location at = ahead(p, 2);
         MINES.add(new Mine(p.getUniqueId(), at, nodeId, System.currentTimeMillis() + lifeSeconds * 1000L));
-        p.getWorld().playSound(at, Sound.BLOCK_BUBBLE_COLUMN_UPWARDS_INSIDE, 1f, 0.6f);
+        if (!Shoja.reworked()) p.getWorld().playSound(at, Sound.BLOCK_BUBBLE_COLUMN_UPWARDS_INSIDE, 1f, 0.6f);
         Msg.actionBar(p, "<aqua>Mine posee (" + lifeSeconds + " s).");
     }
 
@@ -432,7 +442,8 @@ public final class ShojaTree {
                 World w = m.at.getWorld();
                 w.spawnParticle(Particle.SPLASH, m.at.clone().add(0, 0.5, 0), 80, 0.8, 0.5, 0.8, 0.2);
                 w.spawnParticle(Particle.EXPLOSION, m.at.clone().add(0, 0.5, 0), 1);
-                w.playSound(m.at, Sound.ENTITY_GENERIC_SPLASH, 1.2f, 0.7f);
+                if (Shoja.reworked()) Sounds.at(m.at, "ability.shoja_mine_explosion");
+                else w.playSound(m.at, Sound.ENTITY_GENERIC_SPLASH, 1.2f, 0.7f);
                 e.setNoDamageTicks(0);
                 switch (m.nodeId) {
                     case "mine_sousmarine" -> { Effects.damage(e, 4.0, owner); slow(owner, e, 0, 200); }
@@ -464,8 +475,10 @@ public final class ShojaTree {
         }
         tb.restoreAfter(seconds * 20L);
         w.spawnParticle(Particle.BLOCK, c.clone().add(0, 0.5, 0), 120, halfX + 1, 0.5, halfZ + 1, 0, Material.DIRT.createBlockData());
-        w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.5f);
-        w.playSound(c, Sound.BLOCK_GRAVEL_BREAK, 1.5f, 0.6f);
+        if (!Shoja.reworked()) {
+            w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.5f);
+            w.playSound(c, Sound.BLOCK_GRAVEL_BREAK, 1.5f, 0.6f);
+        }
         Msg.actionBar(p, "<dark_purple>Le sol s'ouvre pendant " + seconds + " s.");
     }
 
@@ -488,7 +501,7 @@ public final class ShojaTree {
         }
         tb.restoreAfter(seconds * 20L);
         w.spawnParticle(Particle.BLOCK, base.clone().add(0, 2, 0), 200, length / 2.0, 3, 1, 0, Material.DIRT.createBlockData());
-        w.playSound(base, Sound.BLOCK_ROOTED_DIRT_PLACE, 2f, 0.5f);
+        if (!Shoja.reworked()) w.playSound(base, Sound.BLOCK_ROOTED_DIRT_PLACE, 2f, 0.5f);
     }
 
     /** La "nouvelle dimension" : une arene de pierre de l'End. */
@@ -509,7 +522,8 @@ public final class ShojaTree {
             DIM_RETURN.put(e.getUniqueId(), e.getLocation().clone());
             e.getWorld().spawnParticle(Particle.PORTAL, e.getLocation().add(0, 1, 0), 60, 0.4, 0.8, 0.4, 0.5);
             e.teleport(c.clone().add(r.nextInt(-8, 9), 0, r.nextInt(-8, 9)));
-            e.getWorld().playSound(e.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.6f);
+            if (Shoja.reworked()) Sounds.on(e, "ability.shoja_dimension");
+            else e.getWorld().playSound(e.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.6f);
             if (e instanceof Player ep) Msg.send(ep, "<dark_purple><bold>Nouvelle Dimension :</bold> <gray>Shoja vous envoie ailleurs pendant " + seconds + " s.");
         }
         Bukkit.getScheduler().runTaskLater(Solo.plugin(), () -> { for (LivingEntity e : who) returnFromDimension(e); }, seconds * 20L);
@@ -574,7 +588,7 @@ public final class ShojaTree {
         double target = Math.min(p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue(), healthAgo(p) + bonus);
         p.setHealth(Math.max(1.0, target));
         p.getWorld().spawnParticle(Particle.DUST, p.getLocation().add(0, 1, 0), 40, 0.5, 0.8, 0.5, 0, new Particle.DustOptions(Color.fromRGB(255, 120, 220), 1.2f));
-        p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.6f);
+        if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.6f);
     }
 
     static void pull(Player p, LivingEntity e, double strength) {
@@ -583,7 +597,7 @@ public final class ShojaTree {
         if (d < 1.5) return;
         e.setVelocity(v.normalize().multiply(Math.min(3.0, strength)).setY(0.3));
         e.getWorld().spawnParticle(Particle.CLOUD, e.getLocation().add(0, 1, 0), 15, 0.3, 0.3, 0.3, 0.05);
-        e.getWorld().playSound(e.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 1.2f);
+        if (!Shoja.reworked()) e.getWorld().playSound(e.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 1.2f);
     }
 
     // ------------------------------------------------------------- les noeuds
@@ -674,7 +688,7 @@ public final class ShojaTree {
             Fireball f = p.launchProjectile(Fireball.class, p.getEyeLocation().getDirection().multiply(1.5));
             f.setIsIncendiary(false); f.setYield(0f);
             f.getPersistentDataContainer().set(ORB, PersistentDataType.STRING, "explosion_infernale");
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 1f, 0.6f);
+            if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 1f, 0.6f);
             return true;
         });
         act("mer_de_magma", (p, cf, st) -> {
@@ -688,7 +702,7 @@ public final class ShojaTree {
             }
             tb.restoreAfter(200L);
             Effects.give(p, PotionEffectType.FIRE_RESISTANCE, 0, 300);
-            w.playSound(c, Sound.ITEM_BUCKET_EMPTY_LAVA, 2f, 0.6f);
+            if (!Shoja.reworked()) w.playSound(c, Sound.ITEM_BUCKET_EMPTY_LAVA, 2f, 0.6f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -707,7 +721,7 @@ public final class ShojaTree {
             Boosts.set(p, "shoja_absorption", new Boosts.Boost(2, 0, 0, 0));
             Bukkit.getScheduler().runTaskLater(Solo.plugin(), () -> Boosts.remove(p, "shoja_absorption"), 100L);
             p.getWorld().spawnParticle(Particle.FLAME, p.getLocation().add(0, 1, 0), 40, 0.4, 0.6, 0.4, 0.05);
-            p.getWorld().playSound(p.getLocation(), Sound.ITEM_FIRECHARGE_USE, 1f, 0.7f);
+            if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ITEM_FIRECHARGE_USE, 1f, 0.7f);
             return true;
         });
         NODES.get("absorption_ardente").ability = new Active(NODES.get("absorption_ardente"), ((Active) NODES.get("absorption_ardente").ability).act) {
@@ -733,7 +747,7 @@ public final class ShojaTree {
         act("sniper_a_eau", (p, cf, st) -> {
             LivingEntity t = rayTarget(p, 40, 0.6);
             line(p, 40, Particle.BUBBLE_POP, null);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_DROWNED_SHOOT, 1f, 1.5f);
+            if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_DROWNED_SHOOT, 1f, 1.5f);
             if (t == null) { Msg.actionBar(p, "<red>Sniper a Eau : aucun ennemi vise."); return false; }
             t.setNoDamageTicks(0); Effects.damage(t, 4.0, p); slow(p, t, 1, 200);
             return true;
@@ -741,7 +755,7 @@ public final class ShojaTree {
         act("pompe_a_eau", (p, cf, st) -> {
             for (int i = 0; i < 3; i++) Bukkit.getScheduler().runTaskLater(Solo.plugin(), () -> {
                 line(p, 5, Particle.SPLASH, null);
-                p.getWorld().playSound(p.getLocation(), Sound.ENTITY_GENERIC_SPLASH, 1f, 1.2f);
+                if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_GENERIC_SPLASH, 1f, 1.2f);
                 for (LivingEntity e : corridor(p, 5, 1.0)) { e.setNoDamageTicks(0); Effects.damage(e, 2.4, p); Effects.knockbackFrom(e, p.getLocation(), 2); }
             }, i * 6L);
             return true;
@@ -758,12 +772,12 @@ public final class ShojaTree {
         act("rayon_electrique", (p, cf, st) -> {
             LivingEntity t = rayTarget(p, 10, 0.8);
             line(p, 10, Particle.ELECTRIC_SPARK, null);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.6f, 1.8f);
+            if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.6f, 1.8f);
             if (t == null) { Msg.actionBar(p, "<red>Rayon Electrique : aucun ennemi a 10 blocs."); return false; }
             t.setNoDamageTicks(0); Effects.damage(t, 6.0, p); immobilize(p, t, 40);
             return true;
         });
-        act("scie_circulaire", (p, cf, st) -> { orb(p, "scie_circulaire", Particle.CRIT, null, 1.0); p.getWorld().playSound(p.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 1f, 1.5f); return true; });
+        act("scie_circulaire", (p, cf, st) -> { orb(p, "scie_circulaire", Particle.CRIT, null, 1.0); if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_GRINDSTONE_USE, 1f, 1.5f); return true; });
         act("sol_electrifiant", (p, cf, st) -> {
             new BukkitRunnable() {
                 int t = 0;
@@ -774,7 +788,7 @@ public final class ShojaTree {
                     for (LivingEntity e : Effects.enemiesWithin(p, 10)) { if (!Effects.isRooted(e)) immobilize(p, e, 15); else Effects.root(e, 15); }
                 }
             }.runTaskTimer(Solo.plugin(), 0L, 10L);
-            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.6f);
+            if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.6f);
             return true;
         });
         act("foudroiement_circulaire", (p, cf, st) -> {
@@ -791,7 +805,7 @@ public final class ShojaTree {
             Vector dir = p.getLocation().getDirection().setY(0).normalize();
             Location o = p.getLocation().add(0, 1, 0);
             for (double d = 0; d < 3; d += 0.5) for (double s = -1.5; s <= 1.5; s += 0.5) p.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, o.clone().add(dir.clone().multiply(d)).add(-dir.getZ() * s, 0, dir.getX() * s), 2, 0.1, 0.3, 0.1, 0.05);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1f, 1.5f);
+            if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1f, 1.5f);
             for (LivingEntity e : corridor(p, 4, 1.5)) { e.setNoDamageTicks(0); Effects.damage(e, 10.0, p); }
             return true;
         });
@@ -805,7 +819,7 @@ public final class ShojaTree {
                     for (int i = 0; i < 24; i++) { double a = i * Math.PI / 12; p.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, p.getLocation().add(Math.cos(a) * 10, 1, Math.sin(a) * 10), 2, 0.2, 0.5, 0.2, 0.05); }
                     p.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, p.getLocation().add(0, 1, 0), 30, 3, 1.5, 3, 0.1);
                     for (LivingEntity e : Effects.enemiesWithin(p, 10)) { e.setNoDamageTicks(0); Effects.damage(e, 2.0, p); }
-                    if (t % 20 == 0) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_AMBIENT, 1f, 2f);
+                    if (t % 20 == 0 && !Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_AMBIENT, 1f, 2f);
                 }
             }.runTaskTimer(Solo.plugin(), 0L, 10L);
             Msg.actionBar(p, "<yellow>Explosion d'Energie : immobile 5 s.");
@@ -821,19 +835,19 @@ public final class ShojaTree {
             if (t.getLocation().distance(p.getLocation()) < 5) add(p, "rafale_close_hits", 1);
             Effects.knockbackFrom(t, p.getLocation(), 5);
             t.getWorld().spawnParticle(Particle.GUST, t.getLocation().add(0, 1, 0), 3, 0.3, 0.3, 0.3, 0);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 1f);
+            if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 1f);
             return true;
         });
         act("tornade_repoussante", (p, cf, st) -> {
             for (LivingEntity t : Effects.enemiesWithin(p, 10)) { Effects.knockbackFrom(t, p.getLocation(), 10); t.getWorld().spawnParticle(Particle.GUST, t.getLocation().add(0, 1, 0), 3, 0.3, 0.3, 0.3, 0); }
             p.getWorld().spawnParticle(Particle.GUST_EMITTER_LARGE, p.getLocation().add(0, 1, 0), 1);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_WIND_BURST, 1f, 0.8f);
+            if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_WIND_BURST, 1f, 0.8f);
             return true;
         });
         act("oeil_du_cyclone", (p, cf, st) -> {
             for (LivingEntity t : Effects.enemiesWithin(p, 10)) { Effects.launchUp(t, 30); t.getWorld().spawnParticle(Particle.CLOUD, t.getLocation(), 30, 0.4, 0.2, 0.4, 0.1); }
             p.getWorld().spawnParticle(Particle.GUST_EMITTER_LARGE, p.getLocation().add(0, 1, 0), 1);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_WIND_BURST, 1f, 0.5f);
+            if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_WIND_BURST, 1f, 0.5f);
             return true;
         });
         act("bourrasque_attirante", (p, cf, st) -> {
@@ -873,7 +887,7 @@ public final class ShojaTree {
             Boosts.set(p, "shoja_eventail", new Boosts.Boost(4, 0, 0, 0));
             Bukkit.getScheduler().runTaskLater(Solo.plugin(), () -> Boosts.remove(p, "shoja_eventail"), 100L);
             p.getWorld().spawnParticle(Particle.SWEEP_ATTACK, p.getLocation().add(0, 1, 0), 8, 0.6, 0.4, 0.6, 0);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_CHARGE, 1f, 1.2f);
+            if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_BREEZE_CHARGE, 1f, 1.2f);
             Msg.actionBar(p, "<white>Epee Eventail : Force IV 5 s.");
             return true;
         });
@@ -891,7 +905,8 @@ public final class ShojaTree {
                 WIND_CHARGES.put(v.getUniqueId(), c - 1);
                 e.setCancelled(true);
                 v.getWorld().spawnParticle(Particle.GUST, v.getLocation().add(0, 1, 0), 2, 0.3, 0.3, 0.3, 0);
-                v.getWorld().playSound(v.getLocation(), Sound.ENTITY_BREEZE_DEFLECT, 1f, 1.2f);
+                if (Shoja.reworked()) Sounds.ability(v, "shoja_armure_de_vent");
+                else v.getWorld().playSound(v.getLocation(), Sound.ENTITY_BREEZE_DEFLECT, 1f, 1.2f);
             }
         };
 
@@ -924,7 +939,7 @@ public final class ShojaTree {
         act("legere_suppression", (p, cf, st) -> {
             List<LivingEntity> hit = corridor(p, 5, 1.5);
             line(p, 5, Particle.DUST, dust(120, 40, 200));
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.5f, 1.8f);
+            if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.5f, 1.8f);
             for (LivingEntity e : hit) { slow(p, e, 1, 100); strip(e, org.bukkit.inventory.EquipmentSlot.HEAD); }
             return true;
         });
@@ -933,7 +948,7 @@ public final class ShojaTree {
             if (t == null) { Msg.actionBar(p, "<red>Souffle Destructeur : aucun ennemi a 10 blocs."); return false; }
             int n = 0;
             for (var s : new org.bukkit.inventory.EquipmentSlot[]{org.bukkit.inventory.EquipmentSlot.HEAD, org.bukkit.inventory.EquipmentSlot.CHEST, org.bukkit.inventory.EquipmentSlot.LEGS, org.bukkit.inventory.EquipmentSlot.FEET}) if (strip(t, s)) n++;
-            t.getWorld().playSound(t.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.8f, 1.2f);
+            if (!Shoja.reworked()) t.getWorld().playSound(t.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.8f, 1.2f);
             t.getWorld().spawnParticle(Particle.SONIC_BOOM, t.getLocation().add(0, 1, 0), 1);
             Effects.say(t, "<dark_purple>Souffle Destructeur : ton equipement tombe !");
             Msg.actionBar(p, "<dark_purple>Souffle Destructeur : " + n + " piece(s) retiree(s).");
@@ -944,7 +959,7 @@ public final class ShojaTree {
             if (t == null) { Msg.actionBar(p, "<red>Incapacitation : aucun ennemi a 10 blocs."); return false; }
             if (t instanceof Player tp) { Solo.plugin().players().get(tp).silence(60000L); Msg.send(tp, "<dark_purple><bold>Incapacitation :</bold> <gray>plus de capacites pendant 1 minute !"); }
             t.getWorld().spawnParticle(Particle.WITCH, t.getLocation().add(0, 1, 0), 40, 0.4, 0.6, 0.4, 0.1);
-            t.getWorld().playSound(t.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, 0.8f, 1.5f);
+            if (!Shoja.reworked()) t.getWorld().playSound(t.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, 0.8f, 1.5f);
             return true;
         });
 
@@ -957,7 +972,7 @@ public final class ShojaTree {
         act("cogito_ergo_sum", (p, cf, st) -> { p.setHealth(Math.max(1.0, p.getHealth() - 8.0)); p.damage(0.01); return freezeAround(p, 10, 80, 6.0, 40); });
         act("back_to_back", (p, cf, st) -> { rewind(p, 0); return true; });
         act("tic_tac", (p, cf, st) -> { rewind(p, 10); return true; });
-        act("ding_dong", (p, cf, st) -> { rewind(p, 0); for (LivingEntity e : Effects.enemiesWithin(p, 10)) { e.setNoDamageTicks(0); Effects.damage(e, 10.0, p); } p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BELL_USE, 1.5f, 0.6f); return true; });
+        act("ding_dong", (p, cf, st) -> { rewind(p, 0); for (LivingEntity e : Effects.enemiesWithin(p, 10)) { e.setNoDamageTicks(0); Effects.damage(e, 10.0, p); } if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BELL_USE, 1.5f, 0.6f); return true; });
         passive("aura_de_lephemere").taken((s, a, e, st) -> { int n = st.get("n", 0) + 1; st.set("n", n % 5); if (n % 5 == 0) freeze(s, a, 40, true); });
     }
 
@@ -979,7 +994,7 @@ public final class ShojaTree {
                 p.getWorld().spawnParticle(Particle.CLOUD, at, 6, 0.6, 0.3, 0.6, 0.02);
             }
         }.runTaskTimer(Solo.plugin(), 0L, 1L);
-        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.5f, 0.7f);
+        if (!Shoja.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.5f, 0.7f);
         for (LivingEntity e : corridor(p, 10, 1.5)) { e.setNoDamageTicks(0); Effects.damage(e, dmg, p); }
     }
 
@@ -988,8 +1003,10 @@ public final class ShojaTree {
         World w = p.getWorld();
         for (int i = 0; i < 36; i++) { double a = i * Math.PI / 18; w.spawnParticle(Particle.DUST, p.getLocation().add(Math.cos(a) * radius, 0.5, Math.sin(a) * radius), 2, 0.1, 0.5, 0.1, 0, GREY); }
         w.spawnParticle(Particle.DUST, p.getLocation().add(0, 1, 0), 80, radius / 2, 1, radius / 2, 0, GREY);
-        w.playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 1f, 0.5f);
-        w.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 1f, 0.5f);
+        if (!Shoja.reworked()) {
+            w.playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 1f, 0.5f);
+            w.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 1f, 0.5f);
+        }
         for (LivingEntity e : targets) freeze(p, e, ticks, true);
         if (dmgPerTick > 0 && !targets.isEmpty()) new BukkitRunnable() {
             int t = 0;
@@ -1131,7 +1148,8 @@ public final class ShojaTree {
                 e.setCancelled(true);
                 e.getEntity().remove();
                 w.spawnParticle(Particle.EXPLOSION_EMITTER, at, 3, 1, 1, 1, 0);
-                w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.7f);
+                if (Shoja.reworked()) Sounds.at(at, "ability.shoja_infernale_impact", 2f);
+                else w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.7f);
                 for (LivingEntity le : Effects.within(at, 5, l -> Effects.isEnemy(p, l))) { le.setNoDamageTicks(0); Effects.damage(le, 8.0, p); Effects.knockbackFrom(le, at, 4); ignite(p, le, 100, "ign_explosion"); }
                 fireZone(p, at, 5, 6, "ign_explosion");
                 return;
@@ -1139,6 +1157,7 @@ public final class ShojaTree {
             LivingEntity t = e.getHitEntity() instanceof LivingEntity le && Effects.isEnemy(p, le) ? le : null;
             if (t == null) return;
             t.setNoDamageTicks(0);
+            if (Shoja.reworked() && (id.equals("pistolet_a_eau") || id.equals("fusil_a_eau"))) Sounds.at(t.getLocation().add(0, 1, 0), "ability.shoja_eau_impact");
             switch (id) {
                 case "pistolet_a_eau" -> slow(p, t, 0, 100);
                 case "fusil_a_eau" -> { slow(p, t, 1, 200); if (t.getLocation().distance(p.getLocation()) < 3) add(p, "fusil_close_hits", 1); }

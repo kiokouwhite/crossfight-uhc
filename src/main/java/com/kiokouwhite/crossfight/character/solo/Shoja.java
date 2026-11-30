@@ -12,6 +12,7 @@ import com.kiokouwhite.crossfight.character.Voie;
 import com.kiokouwhite.crossfight.player.CfPlayer;
 import com.kiokouwhite.crossfight.util.Boosts;
 import com.kiokouwhite.crossfight.util.Effects;
+import com.kiokouwhite.crossfight.util.Sounds;
 import com.kiokouwhite.crossfight.util.Items;
 import com.kiokouwhite.crossfight.util.Msg;
 import com.kiokouwhite.crossfight.util.Weapons;
@@ -58,6 +59,9 @@ public final class Shoja extends Character implements Listener, Solo.Burst {
 
     // ----------------------------------------------------------- Epee de l'Ego
 
+    /** Les bruitages de Shoja sont dans le pack (prive) : les sons de Minecraft qu'ils remplacent se taisent. */
+    static boolean reworked() { return Sounds.has("ability.shoja_burst_monde"); }
+
     static final class EpeeDeLEgo extends PassiveAbility {
         EpeeDeLEgo() { super("shoja_ego", "Epee de l'Ego", "Le premier ennemi tue par Shoja lui legue les enchantements de l'arme qu'il tenait : ils sont copies sur son epee.", Material.ECHO_SHARD); }
         @Override public List<String> weaponLore() { return List.of("<dark_red>Epee de l'Ego : <gray>copie les enchantements de l'arme du premier tue"); }
@@ -86,7 +90,7 @@ public final class Shoja extends Character implements Listener, Solo.Burst {
             inv.setItem(i, it);
         }
         killer.getWorld().spawnParticle(Particle.ENCHANT, killer.getLocation().add(0, 1.5, 0), 60, 0.5, 0.8, 0.5, 1);
-        killer.playSound(killer.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 0.8f);
+        if (!reworked()) killer.playSound(killer.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 0.8f);
         com.kiokouwhite.crossfight.util.Sounds.ability(killer, "shoja_ego");
         Msg.send(killer, "<dark_red><bold>Epee de l'Ego :</bold> <white>" + n + " enchantement(s) de l'arme de " + ShojaTree.safeName(victim) + " copie(s) sur ton epee.");
     }
@@ -117,6 +121,7 @@ public final class Shoja extends Character implements Listener, Solo.Burst {
         CouronneAraignee() { super("shoja_ult", "Couronne Angelique | Araignee Malefique", "Plus de 5 coeurs : Couronne Angelique, Shoja vole et regenere pendant 20 secondes. 5 coeurs ou moins : Araignee Malefique, Vitesse II et Force IV pendant 20 secondes, mais elle perd 1 coeur toutes les 2 secondes.", Material.ECHO_SHARD); }
         @Override public boolean cast(Player p, CfPlayer cf, AbilityState st) {
             com.kiokouwhite.crossfight.util.Sounds.voice(p, p.getHealth() > 10.0 ? "shoja_ult_couronne" : "shoja_ult_araignee");
+            if (reworked()) Sounds.on(p, p.getHealth() > 10.0 ? "ability.shoja_ult_couronne" : "ability.shoja_ult_araignee");
             if (p.getHealth() > 10.0) {
                 p.setAllowFlight(true); p.setFlying(true);
                 Effects.give(p, PotionEffectType.REGENERATION, 1, 400);
@@ -130,7 +135,7 @@ public final class Shoja extends Character implements Listener, Solo.Burst {
                         p.getWorld().spawnParticle(Particle.DUST, p.getLocation().add(0, 1, 0), 10, 0.5, 0.8, 0.5, 0, new Particle.DustOptions(Color.fromRGB(255, 240, 180), 1.0f));
                     }
                 }.runTaskTimer(Solo.plugin(), 0L, 20L);
-                p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.8f);
+                if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.8f);
                 Msg.actionBar(p, "<gold>Couronne Angelique : vol et regeneration 20 s.");
             } else {
                 Boosts.set(p, "shoja_araignee", new Boosts.Boost(4, 2, 0, 0));
@@ -143,7 +148,7 @@ public final class Shoja extends Character implements Listener, Solo.Burst {
                         p.getWorld().spawnParticle(Particle.DUST, p.getLocation().add(0, 1, 0), 20, 0.5, 0.8, 0.5, 0, new Particle.DustOptions(Color.fromRGB(60, 0, 80), 1.3f));
                     }
                 }.runTaskTimer(Solo.plugin(), 40L, 40L);
-                p.getWorld().playSound(p.getLocation(), Sound.ENTITY_SPIDER_AMBIENT, 1.5f, 0.5f);
+                if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_SPIDER_AMBIENT, 1.5f, 0.5f);
                 Msg.actionBar(p, "<dark_purple>Araignee Malefique : Force IV et Vitesse II 20 s, -1 coeur / 2 s.");
             }
             return true;
@@ -163,18 +168,20 @@ public final class Shoja extends Character implements Listener, Solo.Burst {
                 @Override public void run() {
                     t++;
                     if (!p.isOnline() || p.isDead()) { cancel(); return; }
-                    if (t > 10) { cf.addLife(1); Msg.send(p, "<gold><bold>Dieu du monde :</bold> <white>tu gagnes une vie (" + cf.lives() + ")."); p.getWorld().playSound(p.getLocation(), Sound.ITEM_TOTEM_USE, 1f, 1.2f); p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 80, 0.5, 1, 0.5, 0.3); cancel(); return; }
+                    if (t > 10) { cf.addLife(1); Msg.send(p, "<gold><bold>Dieu du monde :</bold> <white>tu gagnes une vie (" + cf.lives() + ")."); if (reworked()) Sounds.on(p, "ability.shoja_burst_vie"); else p.getWorld().playSound(p.getLocation(), Sound.ITEM_TOTEM_USE, 1f, 1.2f); p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 80, 0.5, 1, 0.5, 0.3); cancel(); return; }
                     p.getWorld().spawnParticle(Particle.END_ROD, p.getLocation().add(0, 1, 0), 15, 0.6, 1, 0.6, 0.02);
                     Msg.actionBar(p, "<gold>Dieu du monde : " + (10 - t + 1) + " s");
                 }
             }.runTaskTimer(Solo.plugin(), 0L, 20L);
-            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 0.8f);
+            if (reworked()) Sounds.on(p, "ability.shoja_burst_monde");
+            else p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 0.8f);
         } else {
             Yuki.maxHealthDelta(p, -8, "shoja_enfers");
             Boosts.set(p, "shoja_enfers", new Boosts.Boost(4, 0, 0, 0));
             p.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, p.getLocation().add(0, 1, 0), 80, 0.6, 1, 0.6, 0.05);
             p.getWorld().spawnParticle(Particle.DUST, p.getLocation().add(0, 1, 0), 60, 0.6, 1, 0.6, 0, new Particle.DustOptions(Color.fromRGB(120, 0, 0), 1.5f));
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WITHER_SPAWN, 1f, 0.5f);
+            if (reworked()) Sounds.on(p, "ability.shoja_burst_enfers");
+            else p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WITHER_SPAWN, 1f, 0.5f);
             Msg.send(p, "<dark_red><bold>Dieu des enfers :</bold> <white>-4 coeurs definitifs, Force IV jusqu'a ta mort.");
         }
         return true;

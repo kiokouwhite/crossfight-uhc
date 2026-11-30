@@ -13,6 +13,7 @@ import com.kiokouwhite.crossfight.util.ArenaWorlds;
 import com.kiokouwhite.crossfight.util.Boosts;
 import com.kiokouwhite.crossfight.util.Bullets;
 import com.kiokouwhite.crossfight.util.Effects;
+import com.kiokouwhite.crossfight.util.Sounds;
 import com.kiokouwhite.crossfight.util.Msg;
 import com.kiokouwhite.crossfight.util.Weapons;
 import org.bukkit.Bukkit;
@@ -116,6 +117,17 @@ public final class Drifter extends Character implements Listener, Solo.Burst {
     }
     static boolean inArena(Player p) { return p.getWorld().getName().equals(ARENA_WORLD); }
 
+    /** Les bruitages du Drifter sont dans le pack (prive) : les sons de Minecraft qu'ils remplacent se taisent. */
+    static boolean reworked() { return Sounds.has("ability.drifter_judgement"); }
+
+    /** Une balle de pistolet : sans le tir de fleche de Minecraft quand le pack a les bruitages, une etincelle a l'impact. */
+    static Arrow shot(Player p, Vector dir, double speed, double dmg, Material m, Color c) {
+        boolean rw = reworked();
+        Arrow a = Bullets.shoot(p, dir, speed, dmg, m, c, !rw);
+        Bullets.hitSounds(a, "ability.gv_balle_decor", "ability.gv_balle_decor");
+        return a;
+    }
+
     // ------------------------------------------------------------------ arme
 
     static final class HardLight extends ActiveAbility {
@@ -125,7 +137,7 @@ public final class Drifter extends Character implements Listener, Solo.Burst {
             World w = p.getWorld();
             Location c = p.getLocation().add(0, 1, 0);
             for (int i = 0; i < 16; i++) { double a = i * Math.PI / 8; w.spawnParticle(Particle.SWEEP_ATTACK, c.clone().add(Math.cos(a) * 2, 0, Math.sin(a) * 2), 1); }
-            w.playSound(c, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.8f);
+            if (!reworked()) w.playSound(c, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.8f);
             int n = 0;
             for (LivingEntity e : Effects.enemiesWithin(p, 3)) { e.setNoDamageTicks(0); Effects.damage(e, 4.0, p); n++; }
             if (n == 0) Msg.actionBar(p, "<gray>Hard Light : dans le vide.");
@@ -140,10 +152,12 @@ public final class Drifter extends Character implements Listener, Solo.Burst {
         if (!(proj.getShooter() instanceof LivingEntity shooter) || shooter == v) return;
         e.setCancelled(true);
         Vector dir = shooter.getLocation().add(0, 1, 0).toVector().subtract(v.getEyeLocation().toVector()).normalize();
-        Arrow back = Effects.shootInstantArrow(v, dir, 2.5, 6.0);
+        boolean rw = reworked();
+        Arrow back = Effects.shootInstantArrow(v, v.getEyeLocation().add(dir.clone().multiply(0.5)), dir, 2.5, 6.0, !rw);
         back.setCritical(true);
         v.getWorld().spawnParticle(Particle.ENCHANTED_HIT, v.getLocation().add(0, 1, 0), 12, 0.3, 0.5, 0.3, 0.1);
-        v.getWorld().playSound(v.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1f, 1.6f);
+        if (rw) Sounds.on(v, "ability.drifter_renvoi");
+        else v.getWorld().playSound(v.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1f, 1.6f);
         Bukkit.getScheduler().runTask(Solo.plugin(), proj::remove);
         Msg.actionBar(v, "<yellow>Hard Light : projectile renvoye !");
     }
@@ -162,48 +176,71 @@ public final class Drifter extends Character implements Listener, Solo.Burst {
         static int ammo(AbilityState st, Gun g) { return st.get("ammo_" + g.name(), g.ammo); }
         @Override public boolean activate(Player p, CfPlayer cf, AbilityState st) { return false; }
         @Override public String barText(Player p, CfPlayer cf, AbilityState st) { Gun g = current(st); return "<yellow>" + g.label + " <white>" + ammo(st, g) + "/" + g.ammo; }
+        /** Le changement d'arme a son son ; un tir joue celui de son pistolet (fire) ; un clic sans effet, aucun. */
+        @Override public String useSoundKey(Player p, AbilityState st) { return reworked() ? st.get("gunSound", "") : null; }
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
+            st.set("gunSound", "");
             if (sneaking) {
                 int next = (st.get("gun", 0) + 1) % Gun.values().length;
                 st.set("gun", next);
                 Gun g = Gun.values()[next];
                 Msg.actionBar(p, "<yellow>" + g.label + " <gray>(" + ammo(st, g) + "/" + g.ammo + ") - " + g.special);
-                p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 1.4f);
+                if (reworked()) st.set("gunSound", "drifter_change");
+                else p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 1.4f);
                 return true;
             }
             Gun g = current(st);
             long now = System.currentTimeMillis();
             if (now < st.get("next", 0L)) return true;
-            if (ammo(st, g) <= 0) { Msg.actionBar(p, "<red>" + g.label + " : vide."); p.playSound(p.getLocation(), Sound.BLOCK_DISPENSER_FAIL, 1f, 1.2f); return true; }
+            if (ammo(st, g) <= 0) {
+                Msg.actionBar(p, "<red>" + g.label + " : vide.");
+                if (reworked()) Sounds.on(p, "ability.drifter_vide");
+                else p.playSound(p.getLocation(), Sound.BLOCK_DISPENSER_FAIL, 1f, 1.2f);
+                return true;
+            }
             st.set("next", now + g.rateMs);
             st.set("ammo_" + g.name(), ammo(st, g) - 1);
             fire(p, g);
             // Tous vides : tout se recharge.
             boolean allEmpty = true;
             for (Gun x : Gun.values()) if (ammo(st, x) > 0) allEmpty = false;
-            if (allEmpty) { for (Gun x : Gun.values()) st.remove("ammo_" + x.name()); Msg.actionBar(p, "<green>Tous les pistolets rechargent !"); p.playSound(p.getLocation(), Sound.ITEM_CROSSBOW_LOADING_END, 1f, 1f); }
+            if (allEmpty) {
+                for (Gun x : Gun.values()) st.remove("ammo_" + x.name());
+                Msg.actionBar(p, "<green>Tous les pistolets rechargent !");
+                if (reworked()) Sounds.on(p, "ability.drifter_recharge");
+                else p.playSound(p.getLocation(), Sound.ITEM_CROSSBOW_LOADING_END, 1f, 1f);
+            }
             return true;
         }
         static void fire(Player p, Gun g) {
             World w = p.getWorld();
-            com.kiokouwhite.crossfight.util.Sounds.sfx(p.getLocation(), g == Gun.RAILGUN || g == Gun.IMPACT_RAILGUN ? "laser" : "gun");
+            boolean rw = reworked();
+            // Chaque pistolet a son bruitage (ability.drifter_<pistolet>) ; sans le pack, le tir libre et le son de Minecraft.
+            if (rw) Sounds.on(p, "ability.drifter_" + switch (g) { case PISTOL -> "pistol"; case ZELISKA -> "zeliska_charge"; case SHOTGUN -> "shotgun";
+                case BLUNDERBUSS -> "blunderbuss"; case IMPACT_RAILGUN -> "impact_railgun"; case RAILGUN -> "railgun"; });
+            else com.kiokouwhite.crossfight.util.Sounds.sfx(p.getLocation(), g == Gun.RAILGUN || g == Gun.IMPACT_RAILGUN ? "laser" : "gun");
             Vector dir = p.getEyeLocation().getDirection();
             Color c = Color.fromRGB(255, 230, 120);
             switch (g) {
-                case PISTOL -> { Bullets.shoot(p, dir, 3.0, g.damage, Material.YELLOW_CONCRETE, c); w.playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 0.6f, 1.8f); }
+                case PISTOL -> { shot(p, dir, 3.0, g.damage, Material.YELLOW_CONCRETE, c); if (!rw) w.playSound(p.getLocation(), Sound.ENTITY_BLAZE_SHOOT, 0.6f, 1.8f); }
                 case ZELISKA -> {
                     Effects.root(p, 40);
                     Msg.actionBar(p, "<yellow>Zeliska : charge...");
-                    w.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 1.6f);
-                    Bukkit.getScheduler().runTaskLater(Solo.plugin(), () -> { if (p.isOnline()) { Bullets.shoot(p, p.getEyeLocation().getDirection(), 4.0, g.damage, Material.ORANGE_CONCRETE, c); w.playSound(p.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.6f); } }, 40L);
+                    if (!rw) w.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 1.6f);
+                    Bukkit.getScheduler().runTaskLater(Solo.plugin(), () -> {
+                        if (!p.isOnline()) return;
+                        shot(p, p.getEyeLocation().getDirection(), 4.0, g.damage, Material.ORANGE_CONCRETE, c);
+                        if (rw) Sounds.on(p, "ability.drifter_zeliska");
+                        else w.playSound(p.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.6f);
+                    }, 40L);
                 }
-                case SHOTGUN -> { for (int k : new int[]{-8, 0, 8}) Bullets.shoot(p, dir.clone().rotateAroundY(Math.toRadians(k)), 3.0, g.damage, Material.LIGHT_BLUE_CONCRETE, c); w.playSound(p.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.8f); }
+                case SHOTGUN -> { for (int k : new int[]{-8, 0, 8}) shot(p, dir.clone().rotateAroundY(Math.toRadians(k)), 3.0, g.damage, Material.LIGHT_BLUE_CONCRETE, c); if (!rw) w.playSound(p.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.8f); }
                 case BLUNDERBUSS -> {
-                    for (int k = 0; k < 5; k++) Bullets.shoot(p, dir.clone().rotateAroundY(Math.toRadians(-10 + k * 5)).add(new Vector(0, (Math.random() - 0.5) * 0.1, 0)), 2.5, g.damage, Material.GRAY_CONCRETE, c);
+                    for (int k = 0; k < 5; k++) shot(p, dir.clone().rotateAroundY(Math.toRadians(-10 + k * 5)).add(new Vector(0, (Math.random() - 0.5) * 0.1, 0)), 2.5, g.damage, Material.GRAY_CONCRETE, c);
                     Effects.root(p, 20);
-                    w.playSound(p.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.2f);
+                    if (!rw) w.playSound(p.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.2f);
                 }
-                case IMPACT_RAILGUN -> { Arrow a = Bullets.shoot(p, dir, 4.0, g.damage, Material.PURPLE_CONCRETE, c); a.setPierceLevel(5); w.playSound(p.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.6f, 2f); }
+                case IMPACT_RAILGUN -> { Arrow a = shot(p, dir, 4.0, g.damage, Material.PURPLE_CONCRETE, c); a.setPierceLevel(5); if (!rw) w.playSound(p.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.6f, 2f); }
                 case RAILGUN -> {
                     // Hitscan : la premiere cible sur la ligne, 40 blocs, presque sans trace.
                     Location eye = p.getEyeLocation();
@@ -215,7 +252,7 @@ public final class Drifter extends Character implements Listener, Solo.Burst {
                         for (LivingEntity e : Effects.enemiesWithin(p, l, 0.8)) { hit = e; break; }
                     }
                     if (hit != null) { hit.setNoDamageTicks(0); Effects.damage(hit, g.damage, p); w.spawnParticle(Particle.CRIT, hit.getLocation().add(0, 1, 0), 10, 0.3, 0.4, 0.3, 0.1); }
-                    w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 0.4f, 2f);
+                    if (!rw) w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 0.4f, 2f);
                 }
             }
         }
@@ -232,13 +269,17 @@ public final class Drifter extends Character implements Listener, Solo.Burst {
             if (System.currentTimeMillis() < lock) return "<gray>Chain Dash <red>" + ((lock - System.currentTimeMillis()) / 1000 + 1) + "s";
             return st.get("chain", 0) > 0 ? "<yellow>Chain Dash <white>x" + st.get("chain", 0) : "<green>Chain Dash ✔";
         }
+        /** Chaque dash a son son ; un clic trop tot (ignore) n'en fait aucun. */
+        @Override public String useSoundKey(Player p, AbilityState st) { return reworked() ? st.get("chainSound", "") : null; }
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             long now = System.currentTimeMillis();
+            st.set("chainSound", "");
             if (now < st.get("lockUntil", 0L)) { Msg.actionBar(p, "<red>Chain Dash : rythme rate, encore " + ((st.get("lockUntil", 0L) - now) / 1000 + 1) + "s"); return true; }
             long last = st.get("last", 0L);
             int chain = st.get("chain", 0);
             if (chain > 0 && now - last < 700) return true; // trop tot : ignore
             st.set("last", now); st.set("chain", chain + 1);
+            st.set("chainSound", "drifter_chain");
             st.set("dashUntil", now + 400L);
             Vector dir = p.getLocation().getDirection().setY(0);
             if (dir.lengthSquared() < 0.01) dir = new Vector(1, 0, 0);
@@ -256,14 +297,15 @@ public final class Drifter extends Character implements Listener, Solo.Burst {
                     w.spawnParticle(Particle.CLOUD, next.clone().add(0, 0.5, 0), 3, 0.2, 0.2, 0.2, 0.02);
                     for (LivingEntity e : Effects.enemiesWithin(p, next.clone().add(0, 1, 0), 1.5)) {
                         e.setNoDamageTicks(0); Effects.damage(e, 4.0, p);
-                        w.playSound(next, Sound.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1f, 1f);
+                        if (reworked()) Sounds.at(next.clone().add(0, 1, 0), "ability.drifter_chain_coup");
+                        else w.playSound(next, Sound.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1f, 1f);
                         cancel(); return;
                     }
                     next.setDirection(p.getLocation().getDirection());
                     p.teleport(next); cur = next;
                 }
             }.runTaskTimer(Solo.plugin(), 0L, 1L);
-            w.playSound(from, Sound.ENTITY_BREEZE_SHOOT, 0.8f, 1.5f);
+            if (!reworked()) w.playSound(from, Sound.ENTITY_BREEZE_SHOOT, 0.8f, 1.5f);
             // Le rythme : 1.3 s pour re-cliquer, sinon la chaine casse.
             int myChain = chain + 1;
             Bukkit.getScheduler().runTaskLater(Solo.plugin(), () -> {
@@ -271,7 +313,8 @@ public final class Drifter extends Character implements Listener, Solo.Burst {
                     st.set("chain", 0);
                     st.set("lockUntil", System.currentTimeMillis() + 15000L);
                     Msg.actionBar(p, "<red>Chain Dash : rythme rate, 15 s.");
-                    p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.5f);
+                    if (reworked()) Sounds.on(p, "ability.drifter_chain_rate");
+                    else p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.5f);
                 }
             }, 26L);
             return true;
@@ -284,9 +327,11 @@ public final class Drifter extends Character implements Listener, Solo.Burst {
     static final class SpecialGrenade extends ActiveAbility {
         SpecialGrenade() { super("drifter_grenade", "Special Grenade", "Une grenade jetee au sol explose une seconde plus tard : 3 coeurs aux adversaires a 3 blocs.", Material.FIRE_CHARGE, 10); }
         @Override public boolean activate(Player p, CfPlayer cf, AbilityState st) {
-            Arrow a = Bullets.shoot(p, p.getEyeLocation().getDirection().add(new Vector(0, 0.25, 0)), 1.2, 0.0, Material.GRAY_CONCRETE, Color.fromRGB(120, 120, 120));
+            boolean rw = reworked();
+            Arrow a = Bullets.shoot(p, p.getEyeLocation().getDirection().add(new Vector(0, 0.25, 0)), 1.2, 0.0, Material.GRAY_CONCRETE, Color.fromRGB(120, 120, 120), !rw);
             a.getPersistentDataContainer().set(GRENADE, PersistentDataType.BYTE, (byte) 1);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_SNOWBALL_THROW, 1f, 0.8f);
+            if (rw) a.setHitSound(Sound.INTENTIONALLY_EMPTY);
+            else p.getWorld().playSound(p.getLocation(), Sound.ENTITY_SNOWBALL_THROW, 1f, 0.8f);
             return true;
         }
     }
@@ -296,13 +341,15 @@ public final class Drifter extends Character implements Listener, Solo.Burst {
         if (!(e.getEntity() instanceof Arrow a) || !a.getPersistentDataContainer().has(GRENADE) || !(a.getShooter() instanceof Player p)) return;
         Location c = a.getLocation().clone();
         World w = c.getWorld();
+        boolean rw = reworked();
+        if (rw) Sounds.at(c, "ability.drifter_grenade_sol", 1.5f);                // trois bips, puis l'explosion a 0,95 s
         new BukkitRunnable() {
             int t = 0;
             @Override public void run() {
                 t++;
-                if (t < 20) { w.spawnParticle(Particle.SMOKE, c, 2, 0.1, 0.1, 0.1, 0.01); if (t % 5 == 0) w.playSound(c, Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1.6f); return; }
+                if (t < 20) { w.spawnParticle(Particle.SMOKE, c, 2, 0.1, 0.1, 0.1, 0.01); if (t % 5 == 0 && !rw) w.playSound(c, Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1.6f); return; }
                 w.spawnParticle(Particle.EXPLOSION_EMITTER, c, 1);
-                w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1.2f);
+                if (!rw) w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1.2f);
                 for (LivingEntity x : Effects.within(c, 3, le -> Effects.isEnemy(p, le))) { x.setNoDamageTicks(0); Effects.damage(x, 6.0, p); }
                 cancel();
             }
@@ -331,7 +378,7 @@ public final class Drifter extends Character implements Listener, Solo.Burst {
             if (s >= 40) { if (sec % 30 == 0) { Effects.give(p, PotionEffectType.SLOWNESS, 0, 40); w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_BREATH, 1f, 0.6f); Msg.actionBar(p, "<gray>Tu toussotes..."); } }
             else if (s >= 30) { if (sec % 20 == 0) { Effects.give(p, PotionEffectType.SLOWNESS, 0, 40); cf.silence(2000L); w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_BREATH, 1f, 0.5f); Msg.actionBar(p, "<gray>Tu tousses : 2 s sans attaquer."); } }
             else if (s >= 20) { if (sec % 10 == 0) { Effects.give(p, PotionEffectType.SLOWNESS, 2, 60); cf.silence(3000L); p.setHealth(Math.max(1, p.getHealth() - 2)); w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT, 1f, 0.6f); Msg.actionBar(p, "<red>Tu tousses fortement : -1 coeur, 3 s sans attaquer."); } }
-            else if (s >= 10) { if (sec % 10 == 0) { Effects.root(p, 60); Effects.give(p, PotionEffectType.BLINDNESS, 0, 60); w.playSound(p.getLocation(), Sound.ENTITY_WITHER_AMBIENT, 0.7f, 0.5f); Msg.actionBar(p, "<dark_purple>Tu hallucines Judgement..."); } }
+            else if (s >= 10) { if (sec % 10 == 0) { Effects.root(p, 60); Effects.give(p, PotionEffectType.BLINDNESS, 0, 60); if (reworked()) Sounds.on(p, "ability.drifter_hallucination"); else w.playSound(p.getLocation(), Sound.ENTITY_WITHER_AMBIENT, 0.7f, 0.5f); Msg.actionBar(p, "<dark_purple>Tu hallucines Judgement..."); } }
             else { if (sec % 10 == 0) { judgement(p, p.getLocation(), 5.0, null); Msg.actionBar(p, "<dark_red>Judgement apparait : -5 coeurs !"); } }
         }
         @Override public void onKill(Player killer, Player victim, AbilityState st) { addSante(killer, 10, "kill"); }
@@ -362,7 +409,9 @@ public final class Drifter extends Character implements Listener, Solo.Burst {
             d.setBrightness(new Display.Brightness(15, 15));
             d.setPersistent(false);
         });
-        w.playSound(at, Sound.ENTITY_WITHER_AMBIENT, 1f, 0.5f);
+        boolean rw = reworked();
+        if (rw) Sounds.at(at, "ability.drifter_judgement", 2f);                  // la presence, la chute, l'ecrasement a 0,35 s
+        else w.playSound(at, Sound.ENTITY_WITHER_AMBIENT, 1f, 0.5f);
         new BukkitRunnable() {
             int t = 0;
             @Override public void run() {
@@ -373,8 +422,10 @@ public final class Drifter extends Character implements Listener, Solo.Burst {
                     anvil.remove();
                     w.spawnParticle(Particle.EXPLOSION_EMITTER, at, 2, 1, 0.3, 1, 0);
                     w.spawnParticle(Particle.BLOCK, at, 60, 1.5, 0.5, 1.5, 0.1, Material.ANVIL.createBlockData());
-                    w.playSound(at, Sound.BLOCK_ANVIL_LAND, 1.5f, 0.5f);
-                    w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.7f);
+                    if (!rw) {
+                        w.playSound(at, Sound.BLOCK_ANVIL_LAND, 1.5f, 0.5f);
+                        w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.7f);
+                    }
                     if (hearts > 0) {
                         if (exclude == null) { owner.setNoDamageTicks(0); owner.setHealth(Math.max(1, owner.getHealth() - hearts * 2)); owner.damage(0.01); }
                         else for (LivingEntity e : Effects.within(at, 3, le -> Effects.isEnemy(owner, le))) { e.setNoDamageTicks(0); Effects.damage(e, hearts * 2, owner); }
@@ -426,7 +477,8 @@ public final class Drifter extends Character implements Listener, Solo.Burst {
         }
         p.teleport(center);
         Boosts.set(p, "drifter_ruine", new Boosts.Boost(3, 2, 2, 0));
-        arena.playSound(center, Sound.ENTITY_WITHER_SPAWN, 1f, 0.7f);
+        if (reworked()) Sounds.at(center, "ability.drifter_burst", 2f);
+        else arena.playSound(center, Sound.ENTITY_WITHER_SPAWN, 1f, 0.7f);
         Msg.send(p, "<gold><bold>Monde en Ruine :</bold> <gray>tue tous tes adversaires pour sortir. Mourir ici ne coute aucune vie.");
         new BukkitRunnable() {
             @Override public void run() {

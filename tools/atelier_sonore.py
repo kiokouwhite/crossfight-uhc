@@ -38,6 +38,8 @@ Usage : python3 -I tools/atelier_sonore.py <dossier> --sceaux
         Armed Blue Gunvolt : la zone electrique commune, Gunvolt, Acura (ses Ex-Weapons), Kirin, Asimov, six Synergies.
         python3 -I tools/atelier_sonore.py <dossier> --shojas_memories [--pack]
         Shoja's Memories : Hiro (le feu), Pinkou (les plantes), Aida (l'eau), Crystal (le cristal), six Synergies.
+        python3 -I tools/atelier_sonore.py <dossier> --solos [--pack]
+        Les solitaires : le Drifter (pistolets, Hard Light, Chain Dash, Judgement) et Shoja (un son par capacite de l'arbre).
         python3 -I tools/atelier_sonore.py --voix-ultimes
         Les repliques des ultimes (et des ultimes en duo, Synergies, Bursts) avec une reverberation legere, dans le pack
         prive ; les originaux restent dans prive/sons/originaux/voice.
@@ -7037,6 +7039,741 @@ def shojas_memories():
     return sons
 
 
+# ============================================================ Les solitaires : le Drifter et Shoja
+# Le Drifter (Chasse) : six pistolets, la lumiere dure, le Chain Dash, la grenade, Judgement (une enclume geante).
+# Shoja (Destruction) : l'Epee de l'Ego, l'arbre (une capacite par son, en six elements), Couronne Angelique ou
+# Araignee Malefique, Dieu du monde ou Dieu des enfers.
+
+JUDGEMENT = 0.35       # Judgement : l'enclume tombe de 12 blocs en 7 ticks
+
+
+def bips(p, t0, n, pas, st=12, g=0.3):
+    """n bips courts en la, espaces de pas secondes."""
+    for k in range(n):
+        poser(p, note_la(st, d=0.08, coupure=1500), t0 + pas * k, g)
+
+
+def drifter_hardlight(variante):
+    """Hard Light, l'attaque circulaire (clic droit, Chasse) : la lame de lumiere dure tourne autour du Drifter."""
+    p = piste(1.4)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.4)
+    for k in range(2):
+        poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (1.0, 0.9)[variante] + 0.12 * k), 0.15), 0.08 + 0.1 * k, 0.55)
+    poser(p, fondu(accorde(piece(VALO["lumiere"], 0.0, 1.2), 294.0, 440.0), 1.0), 0.05, 0.3)
+    poser(p, fondu(piece(TAKUMI["scintillement"], 0.5, 1.4), 0.8), 0.1, 0.2)
+    return p
+
+
+def drifter_renvoi(variante):
+    """Hard Light renvoie un projectile (sur le Drifter) : la lumiere qui le frappe et le relance."""
+    p = piste(0.9)
+    poser_crete(p, coupe(filtre(piece(GV["sabre_metal"]), "highpass", 1200), 0.1), 0.02, 0.6)
+    poser(p, note_la((12, 19)[variante], d=0.5, coupure=1500), 0.02, 0.3)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), 1.4), 0.1), 0.06, 0.45)
+    return p
+
+
+def drifter_pistol(variante):
+    """Le Pistol : un tir net."""
+    return arme_tir("pistolet", variante)
+
+
+def drifter_zeliska_charge(variante):
+    """La Zeliska charge (2 s, le Drifter immobile) : le canon qui monte en sifflant (le tir a son propre son)."""
+    p = piste(2.1)
+    poser_fin(p, montee(piece(VALO["charge"], 0.0, 1.1), 0.3), 2.0, 0.5)
+    gen = glisse(accorde(piece(GV["generateur"], 0.3, 2.8), 2208.0, 880.0), 0.6, 1.3)
+    poser(p, montee(gen[:n_(2.0)], 0.5), 0.0, 0.25)
+    bips(p, 0.5, 3, 0.5, st=0, g=0.2)
+    return p
+
+
+def drifter_zeliska(variante):
+    """La Zeliska tire (a 2 s) : une detonation lourde, son echo."""
+    p = arme_tir("sniper", variante)
+    poser_crete(p, fondu(piece(SM["explosion"]), 0.8), 0.02, 0.4)
+    return p
+
+
+def drifter_shotgun(variante):
+    """Le Diamond Shotgun : trois balles d'un coup."""
+    return arme_tir("pompe", variante)
+
+
+def drifter_blunderbuss(variante):
+    """Le Blunderbuss : cinq balles eparpillees, un recul qui cloue le Drifter 1 s."""
+    p = arme_tir("pompe", variante + 1)
+    poser_crete(p, fondu(piece(EPINE["sub"]), 0.8), 0.02, 0.5)
+    for k in range(4):
+        poser(p, gv_pew(k, vit=2.6 + 0.2 * k, d=0.15), 0.03 + 0.03 * k, 0.12)
+    return p
+
+
+def drifter_impact_railgun(variante):
+    """L'Impact Railgun : une balle d'energie qui traverse (le claquement electrique, un grave)."""
+    p = piste(1.0)
+    poser_crete(p, fondu(piece(GV["impact_tonal"]), 0.8), 0.02, 0.7)
+    poser(p, gv_pew(variante, vit=1.4, d=0.6), 0.0, 0.45)
+    poser_crete(p, gv_morsure(variante), 0.02, 0.4)
+    return p
+
+
+def drifter_railgun(variante):
+    """Le Railgun : un trait presque invisible et instantane (un claquement sec et aigu, l'air dechire)."""
+    p = piste(0.8)
+    poser(p, gv_pew(variante, vit=3.6, d=0.25), 0.0, 0.5)
+    poser_crete(p, coupe(filtre(piece(GV["sf_coup"], 0.0, 0.3), "highpass", 1500), 0.08), 0.01, 0.6)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), 1.6), 0.08), 0.03, 0.45)
+    return p
+
+
+def drifter_change(variante):
+    """Le Drifter change de pistolet (accroupi + clic) : l'arme rangee, l'autre armee."""
+    p = piste(0.6)
+    poser_crete(p, coupe(vitesse(piece(VALO["loquet"]), (1.1, 1.2)[variante]), 0.05), 0.02, 0.6)
+    poser_crete(p, coupe(piece(VALO["mecanisme"]), 0.05), 0.2, 0.45)
+    return p
+
+
+def drifter_vide(variante):
+    """Un pistolet vide : la gachette claque dans le vide."""
+    p = piste(0.4)
+    poser_crete(p, coupe(vitesse(piece(EPEE["declic"]), (1.2, 1.3)[variante]), 0.05), 0.02, 0.7)
+    return p
+
+
+def drifter_recharge(variante):
+    """Tous les pistolets sont vides : ils se rechargent tous (les chargeurs qui claquent en place)."""
+    p = piste(1.0)
+    for k in range(3):
+        poser_crete(p, coupe(vitesse(piece(VALO["mecanisme"]), 1.0 + 0.08 * k), 0.05), 0.05 + 0.15 * k, 0.45)
+    poser_crete(p, coupe(vitesse(piece(EPEE["verrou"]), (1.0, 1.1)[variante]), 0.06), 0.55, 0.6)
+    return p
+
+
+def drifter_chain(variante):
+    """Chain Dash (Chasse ; un dash de 5 blocs a chaque clic en rythme) : la ruee, et un temps en la (le rythme)."""
+    p = piste(1.0)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.3)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), (1.1, 1.0)[variante]), 0.15), 0.08, 0.6)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"], 0.0, 0.5), 0.4), 0.03, 0.35)
+    poser(p, note_la((0, 7)[variante], d=0.3, coupure=800), 0.0, 0.2)
+    return p
+
+
+def drifter_chain_coup(variante):
+    """Le Chain Dash percute un ennemi (2 coeurs) : le choc du corps."""
+    p = piste(0.7)
+    poser_crete(p, fondu(piece(RUBY["punch"], 0.05, 0.4), 0.3), 0.02, 0.7)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.4), 0.02, 0.4)
+    return p
+
+
+def drifter_chain_rate(variante):
+    """Le rythme est rate : la chaine casse (15 s sans Chain Dash) - un maillon qui tombe, une note fausse."""
+    p = piste(1.0)
+    poser_crete(p, coupe(piece(EPEE["maillons"]), 0.3), 0.03, 0.5)
+    poser(p, note_la(-6, d=0.6, coupure=300), 0.03, 0.2)
+    return p
+
+
+def drifter_grenade(variante):
+    """Special Grenade (Chasse) : la goupille saute, la grenade est lancee."""
+    p = piste(1.0)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.4)
+    poser_crete(p, coupe(vitesse(piece(EPEE["declic"]), 1.2), 0.04), 0.02, 0.5)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), 1.1), 0.12), 0.15, 0.5)
+    return p
+
+
+def drifter_grenade_sol(variante):
+    """La grenade touche le sol (jouee la) : trois bips, puis elle explose a 0,95 s."""
+    p = piste(2.6)
+    poser_crete(p, coupe(filtre(piece(GV["sabre_metal"]), "lowpass", 4000), 0.08), 0.02, 0.4)
+    bips(p, 0.25, 3, 0.25, st=12, g=0.3)
+    explosion_feu(p, 0.95, 1.0, variante)
+    return p
+
+
+def drifter_judgement(variante):
+    """Judgement tombe (joue sous lui, entendu de loin) : une presence sombre, l'enclume geante qui siffle en tombant
+    de 12 blocs, et l'ecrasement a 0,35 s."""
+    p = piste(2.6)
+    poser(p, fondu(montee(piece(BS["braam_sombre"], 0.15, 2.4), 0.05), 2.0), 0.0, 0.35)
+    chute = glisse(filtre(piece(RUBY["sifflement"], 0.1, 0.6), "highpass", 800), 1.3, 0.8)
+    poser_fin(p, montee(chute, 0.05), JUDGEMENT, 0.4)
+    poser_crete(p, piece(CORRIN["enclume"], depuis_crete=True)[:n_(2.0)], JUDGEMENT, 0.8)
+    poser_crete(p, fondu(piece(EPINE["boom"]), 1.4), JUDGEMENT, 0.6)
+    poser_crete(p, fondu(piece(ED["eboulis"], 0.8, 2.6), 1.5), JUDGEMENT + 0.05, 0.3)
+    return p
+
+
+def drifter_hallucination(variante):
+    """Le Drifter hallucine Judgement (sante sous 20) : des murmures, l'ombre de l'enclume."""
+    p = piste(2.4)
+    poser(p, fondu(montee(piece(BS["murmure"], 0.1, 2.3), 0.2), 2.0), 0.0, 0.45)
+    poser(p, fondu(filtre(piece(CORRIN["enclume"], depuis_crete=True), "lowpass", 600), 1.6), 0.4, 0.3)
+    return p
+
+
+def drifter_ult(variante):
+    """Affronter ses demons (ultime, Chasse) : le Drifter appelle Judgement sur l'ennemi le plus proche (un appel
+    sombre, un glas ; l'enclume a son propre son)."""
+    p = piste(2.4)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF)
+    poser(p, fondu(montee(piece(BS["braam_sombre"], 0.15, 2.4), 0.05), 2.0), 0.05, 0.5)
+    poser(p, fondu(accorde(piece(UNO["cloche"], 1.6, 4.0), 702.0, 220.0), 2.0), 0.1, 0.4)
+    return p
+
+
+def drifter_burst(variante):
+    """Monde en Ruine (Burst) : le Drifter entraine ses adversaires dans l'arene finale (le monde qui se dechire, un
+    grand coup sourd, le vent des ruines)."""
+    p = piste(3.0)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF)
+    poser_fin(p, montee(piece(UNO["portail_sombre"], 0.8, 2.6), 0.3), 0.6, 0.5)
+    poser_crete(p, fondu(piece(SM["explosion_profonde"]), 1.8), 0.6, 0.6)
+    poser_crete(p, piece(CORRIN["enclume"], depuis_crete=True)[:n_(2.0)], 0.6, 0.4)
+    poser(p, fondu(montee(filtre(piece(RUBY["tempete"], 4.0, 6.4), "lowpass", 2000), 0.3), 2.2), 0.6, 0.35)
+    return p
+
+
+# Shoja (Destruction) -------------------------------------------------------------------
+
+def shoja_ego(variante):
+    """Epee de l'Ego (passif) : l'epee de Shoja prend les enchantements de l'arme du premier tue (la lame qui sonne,
+    une harpe)."""
+    p = piste(1.8)
+    poser(p, note_la(0, d=1.2, coupure=600), 0.0, 0.3)
+    poser(p, fondu(piece(MARTH["harpe"], depuis_crete=True), 1.4), 0.05, 0.45)
+    poser(p, fondu(piece(TAKUMI["scintillement"], 0.5, 1.8), 1.2), 0.1, 0.3)
+    return p
+
+
+def shoja_arbre(variante):
+    """L'arbre des capacites s'ouvre : des feuilles, un charme."""
+    p = piste(1.0)
+    feuilles(p, 0.0, 0.6, variante, d=0.6)
+    poser(p, fondu(piece(SM["charme"], 4.5, 5.6), 0.8), 0.05, 0.35)
+    return p
+
+
+def shoja_arbre_equipe(variante):
+    """Une capacite de l'arbre est equipee : une note claire."""
+    p = piste(0.8)
+    poser(p, note_la((7, 12)[variante], d=0.6, coupure=800), 0.0, 0.4)
+    poser(p, fondu(piece(TAKUMI["scintillement"], 0.5, 1.2), 0.6), 0.0, 0.25)
+    return p
+
+
+def shoja_ult(variante):
+    """Couronne Angelique | Araignee Malefique, le lancement (ultime, Destruction ; la forme a son propre son)."""
+    p = piste(1.6)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
+    poser_fin(p, montee(piece(RUBY["souffle_air"], 0.0, 0.8)[::-1].copy(), 0.2), 0.4, 0.4)
+    return p
+
+
+def shoja_ult_couronne(variante):
+    """Couronne Angelique (plus de 5 coeurs) : une couronne de lumiere, des ailes, elle s'envole (20 s de vol)."""
+    p = piste(3.0)
+    poser(p, fondu(piece(MARTH["harpe"], depuis_crete=True), 2.4), 0.0, 0.45)
+    poser(p, fondu(montee(accorde(piece(VALO["lumiere"], 0.0, 2.4), 294.0, 440.0), 0.1), 2.2), 0.05, 0.4)
+    poser(p, fondu(accorde(piece(UNO["bol"], 2.85, 6.0), 290.0, 440.0), 2.4), 0.1, 0.3)
+    for k in range(2):
+        poser_crete(p, coupe(vitesse(piece(AILES["battement"], depuis_crete=True), 1.2), 0.3), 0.6 + 0.6 * k, 0.35)
+    return p
+
+
+def shoja_ult_araignee(variante):
+    """Araignee Malefique (5 coeurs ou moins) : des pattes qui grouillent, une presence sombre (Force IV, elle perd sa
+    vie)."""
+    p = piste(3.0)
+    poser(p, fondu(montee(piece(ED["insecte"], 0.0, 2.4), 0.05), 2.2), 0.0, 0.55)
+    poser(p, fondu(montee(piece(BS["braam_sombre"], 0.15, 2.8), 0.05), 2.4), 0.1, 0.45)
+    poser(p, note_la(-18, d=2.0, coupure=150), 0.1, 0.25)
+    return p
+
+
+def shoja_burst_monde(variante):
+    """Dieu du monde (Burst, plus de 5 coeurs) : Shoja s'immobilise dans la lumiere (la vie gagnee a 10 s a son propre
+    son)."""
+    p = piste(3.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
+    poser(p, fondu(montee(accorde(piece(VALO["lumiere"], 0.0, 2.6), 294.0, 220.0), 0.2), 2.4), 0.0, 0.5)
+    poser(p, fondu(accorde(piece(UNO["cloche"], 1.6, 4.4), 702.0, 440.0), 2.6), 0.1, 0.4)
+    poser(p, fondu(piece(MARTH["cloches"], 7.4, 9.6), 2.0), 0.4, 0.3)
+    return p
+
+
+def shoja_burst_vie(variante):
+    """Dieu du monde, 10 s plus tard : Shoja gagne une vie (un accord qui monte et s'ouvre)."""
+    p = piste(2.2)
+    for k, st in enumerate((0, 4, 7, 12)):
+        poser(p, note_la(st - 12, d=1.4, coupure=400), 0.1 * k, 0.2)
+    poser(p, fondu(piece(MARTH["harpe"], depuis_crete=True), 1.8), 0.0, 0.45)
+    poser_crete(p, fondu(piece(TAKUMI["eclat_puissance"]), 1.2), 0.4, 0.4)
+    return p
+
+
+def shoja_burst_enfers(variante):
+    """Dieu des enfers (Burst, 5 coeurs ou moins) : Shoja perd 4 coeurs pour toujours, le feu des ames la prend (un
+    braam, le feu qui rugit, un grave)."""
+    p = piste(3.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
+    poser(p, fondu(montee(piece(BS["braam_sombre"], 0.15, 3.0), 0.05), 2.6), 0.0, 0.55)
+    poser_crete(p, fondu(piece(TAKUMI["feu_grondant"]), 1.6), 0.3, 0.55)
+    poser(p, fondu(braise(2.4, variante), 2.2), 0.3, 0.3)
+    poser(p, note_la(-24, d=2.4, coupure=150), 0.1, 0.25)
+    return p
+
+
+# L'arbre : un son par capacite active, par element ---------------------------------------------
+
+def arbre(element, recette):
+    """Une capacite de l'arbre : son effet, sur le sceau de la Destruction, la voie de Shoja."""
+    def faire(variante):
+        p = recette(variante)
+        poser(p, sceau("destruction")[:len(p)], 0.0, SCEAU_ACTIF * 0.4)
+        return p
+    return faire
+
+
+def feu_zone(variante, g, d):
+    """Une zone qui s'enflamme (taille g)."""
+    p = piste(d + 0.4)
+    poser(p, fondu(piece(SM["allumette"], 0.0, 1.0), 0.8), 0.0, 0.5)
+    poser(p, fondu(montee(piece(SM["feu_vents"], 0.4 + 3.6 * variante, 0.4 + 3.6 * variante + d), 0.15), d), 0.05, 0.4 * g)
+    poser(p, fondu(montee(braise(d, variante), 0.1), d), 0.1, 0.35 * g)
+    return p
+
+
+def t_inflammation(v): return feu_zone(v, 0.8, 1.3)
+def t_incendie(v): return feu_zone(v, 1.2, 1.8)
+
+
+def t_explosion_infernale(v):
+    p = piste(1.3)
+    poser_crete(p, fondu(piece(TAKUMI["gerbe_feu"]), 1.0), 0.15, 0.6)
+    poser(p, fondu(montee(piece(SM["feu_vents"], 1.0, 2.1), 0.05), 1.0), 0.0, 0.45)
+    return p
+
+
+def shoja_infernale_impact(variante):
+    """La boule de feu de l'Explosion Infernale touche : une grande explosion de feu, la zone qui s'embrase."""
+    p = piste(2.8)
+    explosion_feu(p, 0.02, 1.0, variante, grande=True)
+    poser(p, fondu(montee(piece(SM["feu_vents"], 5.0, 7.0), 0.1), 1.8), 0.3, 0.35)
+    return p
+
+
+def t_mer_de_magma(v):
+    p = piste(3.2)
+    poser(p, fondu(piece(EAU["versee"], 2.0 + 2.0 * v, 3.6 + 2.0 * v), 1.4), 0.0, 0.4)
+    poser(p, fondu(montee(filtre(piece(ED["magma"], 1.0, 4.0), "lowpass", 2500), 0.3), 2.8), 0.1, 0.55)
+    poser(p, fondu(montee(bouillon(2.6, v), 0.4), 2.6), 0.3, 0.35)
+    return p
+
+
+def t_absorption_ardente(v):
+    p = piste(1.6)
+    poser_fin(p, montee(piece(SM["feu_vents"], 0.3, 1.0)[::-1].copy(), 0.3), 0.5, 0.45)
+    poser_crete(p, fondu(piece(TAKUMI["flamme_monte"]), 1.0), 0.5, 0.5)
+    poser_crete(p, fondu(filtre(piece(TAKUMI["coeur"], 52.3, 53.0), "lowpass", 400), 0.4), 0.5, 0.45)
+    return p
+
+
+def t_brulure_instantanee(v):
+    p = piste(1.2)
+    poser(p, fondu(montee(bouillon(0.9, v), 0.02), 0.9), 0.0, 0.45)
+    poser(p, fondu(piece(YANG["gresille"], 0.1, 1.0), 0.8), 0.0, 0.4)
+    poser(p, note_la(-5, d=0.6, coupure=500), 0.0, 0.15)
+    return p
+
+
+def tir_eau(v, vit, g=1.0):
+    p = piste(1.0)
+    poser_crete(p, fondu(vitesse(piece(EAU["jet"]), vit), 0.7), 0.06, 0.6 * g)
+    poser_crete(p, fondu(piece(EAU["liquide"]), 0.5), 0.1, 0.3)
+    return p
+
+
+def t_pistolet_a_eau(v): return tir_eau(v, 1.25)
+def t_fusil_a_eau(v): return tir_eau(v, 1.0, 1.1)
+
+
+def t_sniper_a_eau(v):
+    p = tir_eau(v, 1.5)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), 1.5), 0.1), 0.05, 0.5)
+    poser_crete(p, coupe(filtre(piece(GV["sf_coup"], 0.0, 0.3), "highpass", 800), 0.08), 0.01, 0.4)
+    return p
+
+
+def t_pompe_a_eau(v):
+    p = piste(1.4)
+    for k in range(3):
+        poser_crete(p, fondu(piece(ED["eclaboussure"], 0.0, 0.9), 0.6), 0.05 + 0.3 * k, 0.6)
+        poser_crete(p, fondu(vitesse(piece(EAU["jet"]), 1.2), 0.5), 0.04 + 0.3 * k, 0.4)
+    return p
+
+
+def mine_eau(v, st):
+    p = piste(1.0)
+    poser_crete(p, fondu(piece(EAU["liquide"]), 0.6), 0.05, 0.6)
+    poser(p, fondu(glisse(note_la(st, d=0.4, coupure=500), 0.8, 1.1), 0.35), 0.05, 0.2)
+    return p
+
+
+def t_mine_sousmarine(v): return mine_eau(v, -5)
+def t_piege_meduse(v): return mine_eau(v, -2)
+def t_bombe_poisson_globe(v): return mine_eau(v, -9)
+
+
+def shoja_mine_explosion(variante):
+    """Une mine d'eau de Shoja eclate sous un ennemi : une gerbe d'eau qui le frappe."""
+    p = piste(1.6)
+    poser_crete(p, fondu(piece(ED["eau_impact"], 0.0, 1.4), 1.2), 0.03, 0.7)
+    poser_crete(p, fondu(piece(ED["eclaboussure"], 0.0, 1.2), 1.0), 0.05, 0.5)
+    return p
+
+
+def shoja_eau_impact(variante):
+    """Un tir d'eau touche (Lenteur) : l'eau qui eclabousse."""
+    p = piste(0.8)
+    poser_crete(p, fondu(piece(EAU["impact"], 0.0, 0.7), 0.6), 0.02, 0.6)
+    poser_crete(p, fondu(piece(EAU["liquide"]), 0.4), 0.05, 0.3)
+    return p
+
+
+def t_boule_electrifiante(v):
+    p = piste(1.0)
+    poser(p, gv_pew(v, vit=1.2, d=0.5), 0.0, 0.35)
+    poser(p, fondu(filtre(piece(GV["arc_court"], 0.1, 0.9), "highpass", 800), 0.7), 0.02, 0.4)
+    poser_crete(p, gv_morsure(v), 0.02, 0.4)
+    return p
+
+
+def t_rayon_electrique(v):
+    p = piste(1.2)
+    poser_crete(p, fondu(piece(GV["sort_elec"], 0.6, 2.0), 1.0), 0.1, 0.6)
+    poser_crete(p, gv_morsure(v), 0.02, 0.5)
+    return p
+
+
+def t_scie_circulaire(v):
+    p = piste(1.4)
+    poser(p, fondu(montee(tourne(piece(GV["meule"], 0.1, 1.4), f=6.0, fond=0.4), 0.05), 1.2), 0.0, 0.5)
+    poser(p, fondu(filtre(gv_crepite(1.2, v), "highpass", 1200), 1.1), 0.0, 0.3)
+    return p
+
+
+def t_sol_electrifiant(v):
+    d = 5.0
+    p = piste(d + 0.6)
+    poser_crete(p, fondu(piece(GV["impact_tonal"]), 1.2), 0.03, 0.55)
+    crep = montee(gv_crepite(d, v), 0.2); crep[-n_(0.6):] *= np.linspace(1, 0, n_(0.6)) ** 1.5
+    poser(p, filtre(crep, "highpass", 600), 0.0, 0.4)
+    ton = montee(gv_bourdon(d, v), 0.3); ton[-n_(0.6):] *= np.linspace(1, 0, n_(0.6)) ** 1.5
+    poser(p, ton, 0.0, 0.3)
+    for k in range(10):
+        poser_crete(p, gv_morsure(k + v, 0.7), 0.05 + 0.5 * k, 0.25)
+    return p
+
+
+def t_foudroiement_circulaire(v):
+    p = piste(1.6)
+    poser_crete(p, fondu(piece(GV["impact_tonal"]), 1.4), 0.03, 0.7)
+    poser_crete(p, coupe(piece(SIGNAL["tonnerre"], 0.0, 1.5), 0.4), 0.03, 0.4)
+    poser_crete(p, gv_morsure(v), 0.03, 0.4)
+    return p
+
+
+def t_foudre_incontrolable(v):
+    p = piste(1.6)
+    poser_crete(p, fondu(piece(GV["souffle_crepitant"], 1.5, 3.2), 1.2), 0.1, 0.6)
+    poser_crete(p, fondu(piece(GV["impact_tonal"]), 1.0), 0.05, 0.5)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"], 0.0, 0.7), 0.6), 0.08, 0.4)
+    return p
+
+
+def t_explosion_denergie(v):
+    d = 5.0
+    p = piste(d + 0.8)
+    poser(p, fondu(montee(piece(GV["arc_montee"], 4.4, 6.0), 0.1), 1.2), 0.0, 0.45)
+    corps = montee(piece(GV["puissance"], 2.0 + 6.0 * v, 2.0 + 6.0 * v + d), 0.3)
+    corps[-n_(0.6):] *= np.linspace(1, 0, n_(0.6)) ** 1.5
+    poser(p, corps, 0.0, 0.45)
+    for k in range(10):
+        poser_crete(p, gv_morsure(k + v, 0.8), 0.05 + 0.5 * k, 0.3)
+    return p
+
+
+def vent(v, g, d, vit=1.0):
+    p = piste(d + 0.4)
+    poser_crete(p, fondu(vitesse(piece(RUBY["souffle_air"]), vit), d), 0.06, 0.7 * g)
+    poser(p, fondu(montee(piece(VALO["rafale"], 1.0 + 0.2 * v, 1.0 + 0.2 * v + d), 0.02), d), 0.0, 0.5 * g)
+    return p
+
+
+def t_rafale_de_vent(v): return vent(v, 0.8, 0.8, 1.1)
+
+
+def t_tornade_repoussante(v):
+    p = vent(v, 1.0, 1.3, 0.85)
+    poser(p, fondu(tourne(filtre(piece(RUBY["tempete"], 8.0, 9.4), "highpass", 200), f=4.0, fond=0.4), 1.2), 0.05, 0.4)
+    return p
+
+
+def t_oeil_du_cyclone(v):
+    p = vent(v, 1.0, 1.6, 0.8)
+    poser(p, fondu(montee(glisse(piece(RUBY["vent_rush"], 0.2, 1.8), 0.8, 1.3), 0.1), 1.5), 0.0, 0.5)
+    return p
+
+
+def aspire(v, g, d):
+    p = piste(d + 0.5)
+    poser_fin(p, montee(piece(RUBY["souffle_air"], 0.0, 0.8)[::-1].copy(), 0.2), d * 0.7, 0.6 * g)
+    poser(p, fondu(montee(piece(VALO["rafale"], 1.0 + 0.2 * v, 1.0 + 0.2 * v + d)[::-1].copy(), 0.1), d), 0.0, 0.4 * g)
+    return p
+
+
+def t_bourrasque_attirante(v): return aspire(v, 0.8, 0.9)
+def t_cyclone_amenant(v): return aspire(v, 1.1, 1.2)
+
+
+def t_attraction_lacerante(v):
+    p = np.concatenate([aspire(v, 0.8, 1.0), np.zeros(n_(4.2))])
+    for k in range(5):
+        poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), 1.2 + 0.05 * k), 0.12), 0.05 + 1.0 * k, 0.45)
+    return p
+
+
+def lame_vent(v, g):
+    p = piste(1.2)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (0.95, 0.88)[v]), 0.2), 0.08, 0.6 * g)
+    poser(p, fondu(montee(piece(VALO["rafale"], 1.1, 1.9), 0.01), 0.7), 0.0, 0.45 * g)
+    poser(p, fondu(montee(filtre(piece(RUBY["sifflement"], 0.1, 0.7), "highpass", 1200), 0.02), 0.5), 0.05, 0.3)
+    return p
+
+
+def t_vent_tranchant(v): return lame_vent(v, 0.85)
+
+
+def t_tornade_destructrice(v):
+    p = lame_vent(v, 1.1)
+    poser(p, fondu(tourne(filtre(piece(RUBY["tempete"], 12.0, 13.0), "highpass", 300), f=5.0, fond=0.4), 0.9), 0.05, 0.35)
+    return p
+
+
+def t_epee_eventail(v):
+    p = piste(1.6)
+    poser(p, fondu(tourne(montee(piece(VALO["rafale"], 0.8, 2.0), 0.1), f=4.0, fond=0.4), 1.1), 0.0, 0.5)
+    poser(p, note_la(0, d=1.2, coupure=600), 0.3, 0.25)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), 1.1), 0.15), 0.35, 0.4)
+    return p
+
+
+def shoja_armure_de_vent(variante):
+    """Armure de Vent (passif) : une charge de vent annule un coup (le souffle qui le devie)."""
+    p = piste(0.7)
+    poser_crete(p, coupe(vitesse(piece(RUBY["souffle_air"]), 1.4), 0.2), 0.04, 0.6)
+    poser_crete(p, coupe(vitesse(piece(GV["fouet_air"]), 1.3), 0.1), 0.05, 0.4)
+    return p
+
+
+def trou(v, g, d):
+    p = piste(d + 0.6)
+    poser_crete(p, fondu(piece(ED["terre_effondre"], 0.2, 0.2 + d), d), 0.05, 0.6 * g)
+    poser(p, fondu(piece(ED["eboulis"], 0.8, 0.8 + d), d), 0.15, 0.4 * g)
+    poser(p, fondu(montee(piece(ED["seisme"], 0.15, 0.15 + d), 0.1), d), 0.0, 0.35 * g)
+    return p
+
+
+def t_division_du_territoire(v): return trou(v, 0.8, 1.2)
+def t_crevasse(v): return trou(v, 1.0, 1.8)
+
+
+def t_puits_sans_fond(v):
+    p = trou(v, 1.0, 1.6)
+    poser(p, fondu(glisse(filtre(piece(ED["eboulis"], 1.0, 3.0), "lowpass", 2000), 1.0, 0.6), 1.8), 0.3, 0.35)
+    return p
+
+
+def t_soulevement_terrestre(v):
+    p = piste(2.4)
+    poser(p, fondu(montee(piece(ED["seisme"], 0.15, 2.2), 0.3), 2.0), 0.0, 0.55)
+    poser_crete(p, fondu(piece(ED["terre_effondre"], 0.2, 1.4), 1.0)[::-1].copy(), 0.9, 0.4)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), 1.0, 0.45)
+    return p
+
+
+def portail(v, g, d):
+    p = piste(d + 0.5)
+    poser(p, fondu(montee(piece(UNO["portail_sombre"], 0.8, 0.8 + d), 0.2), d), 0.0, 0.55 * g)
+    poser_crete(p, fondu(piece(BS["teleport"]), 0.9), d * 0.6, 0.45)
+    return p
+
+
+def t_nouvelle_dimension(v): return portail(v, 0.8, 1.4)
+def t_espace_incapacitant(v): return portail(v, 1.0, 1.6)
+
+
+def t_vide_interstellaire(v):
+    p = portail(v, 1.1, 2.0)
+    poser(p, note_la(-24, d=1.8, coupure=150), 0.2, 0.3)
+    return p
+
+
+def shoja_dimension(variante):
+    """Un ennemi est envoye dans une autre dimension (joue la ou il disparait) : le portail qui l'avale."""
+    p = piste(1.2)
+    poser_crete(p, fondu(piece(BS["teleport"]), 0.9), 0.1, 0.6)
+    poser(p, fondu(piece(UNO["portail_sombre"], 2.0, 3.0), 0.9), 0.0, 0.35)
+    return p
+
+
+def t_legere_suppression(v):
+    p = piste(1.2)
+    poser_crete(p, fondu(piece(EPINE["boom_sature"]), 0.8), 0.05, 0.45)
+    poser(p, fondu(filtre(piece(UNO["portail_sombre"], 2.2, 3.0), "highpass", 500), 0.7), 0.0, 0.35)
+    return p
+
+
+def t_souffle_destructeur(v):
+    p = piste(1.6)
+    poser_crete(p, fondu(piece(EPINE["boom_sature"]), 1.2), 0.05, 0.6)
+    poser_crete(p, fondu(piece(GV["coup_metal"], 1.1, 2.4), 1.0), 0.08, 0.4)
+    poser(p, fondu(piece(EPEE["maillons"]), 0.8), 0.2, 0.3)
+    return p
+
+
+def t_incapacitation(v):
+    p = piste(1.8)
+    poser(p, fondu(montee(piece(ED["sortilege"], 0.35, 2.0), 0.1), 1.5), 0.0, 0.5)
+    poser(p, note_la(-6, d=1.4, coupure=300), 0.1, 0.25)
+    return p
+
+
+def gel(v, g, d):
+    p = piste(d + 0.8)
+    poser(p, tic_tac(0.5, 1.4, 1.0 + 3.0 * v), 0.0, 0.4)
+    poser_crete(p, coupe(piece(UNO["rouage_coup"]), 0.15), 0.4, 0.45)
+    poser(p, fondu(accorde(piece(UNO["cloche"], 1.6, 1.6 + d), 702.0, 660.0 if g < 1 else 440.0 if g < 1.2 else 330.0), d), 0.4, 0.35 * g)
+    poser(p, fondu(piece(UNO["echo_temps"], 3.0, 4.05), 1.0), 0.5, 0.25 * g)
+    return p
+
+
+def t_panne_dhorloge(v): return gel(v, 0.9, 1.2)
+def t_boom_temporel(v): return gel(v, 1.1, 1.6)
+
+
+def t_explosion_du_temps(v):
+    p = gel(v, 1.3, 2.0)
+    poser_crete(p, fondu(piece(EPINE["boom"]), 1.2), 0.4, 0.4)
+    return p
+
+
+def t_le_temps_est_incontrolable(v):
+    p = gel(v, 1.1, 1.6)
+    poser(p, glisse(tic_tac(1.2, 2.0, 8.0), 1.2, 0.7), 0.4, 0.3)
+    return p
+
+
+def t_lorem_ipsum(v):
+    p = gel(v, 1.3, 2.0)
+    poser(p, fondu(piece(BYLETH["feuillette"], 0.5, 2.0), 1.4), 0.4, 0.35)
+    return p
+
+
+def t_cogito_ergo_sum(v):
+    p = gel(v, 1.1, 1.6)
+    poser_crete(p, fondu(filtre(piece(TAKUMI["coeur"], 52.3, 53.0), "lowpass", 400), 0.5), 0.05, 0.5)
+    return p
+
+
+def rembobine(v, g):
+    p = piste(1.6)
+    tics = tic_tac(0.65, 4.0 + 0.5 * v, 2.0 + 6.0 * v)[::-1].copy()
+    poser(p, glisse(tics, 0.8, 1.4), 0.0, 0.45)
+    poser_fin(p, montee(piece(UNO["cloches_inverse"], 2.2, 3.75), 0.3), 0.65, 0.4 * g)
+    poser(p, note_la((0, 4)[v], d=0.8), 0.65, 0.16)
+    return p
+
+
+def t_back_to_back(v): return rembobine(v, 0.9)
+
+
+def t_tic_tac(v):
+    p = rembobine(v, 1.0)
+    poser(p, fondu(piece(MARTH["harpe"], depuis_crete=True), 0.9), 0.65, 0.3)
+    return p
+
+
+def t_ding_dong(v):
+    p = rembobine(v, 1.0)
+    p = np.concatenate([p, np.zeros(n_(1.6))])
+    poser(p, fondu(accorde(piece(UNO["cloche"], 1.6, 4.0), 702.0, 330.0), 2.0), 0.65, 0.6)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.6), 0.65, 0.4)
+    return p
+
+
+ARBRE = {
+    "inflammation": t_inflammation, "incendie": t_incendie, "explosion_infernale": t_explosion_infernale,
+    "mer_de_magma": t_mer_de_magma, "absorption_ardente": t_absorption_ardente, "brulure_instantanee": t_brulure_instantanee,
+    "pistolet_a_eau": t_pistolet_a_eau, "fusil_a_eau": t_fusil_a_eau, "sniper_a_eau": t_sniper_a_eau, "pompe_a_eau": t_pompe_a_eau,
+    "mine_sousmarine": t_mine_sousmarine, "piege_meduse": t_piege_meduse, "bombe_poisson_globe": t_bombe_poisson_globe,
+    "boule_electrifiante": t_boule_electrifiante, "rayon_electrique": t_rayon_electrique, "scie_circulaire": t_scie_circulaire,
+    "sol_electrifiant": t_sol_electrifiant, "foudroiement_circulaire": t_foudroiement_circulaire,
+    "foudre_incontrolable": t_foudre_incontrolable, "explosion_denergie": t_explosion_denergie,
+    "rafale_de_vent": t_rafale_de_vent, "tornade_repoussante": t_tornade_repoussante, "oeil_du_cyclone": t_oeil_du_cyclone,
+    "bourrasque_attirante": t_bourrasque_attirante, "cyclone_amenant": t_cyclone_amenant,
+    "attraction_lacerante": t_attraction_lacerante, "vent_tranchant": t_vent_tranchant,
+    "tornade_destructrice": t_tornade_destructrice, "epee_eventail": t_epee_eventail,
+    "division_du_territoire": t_division_du_territoire, "crevasse": t_crevasse, "puits_sans_fond": t_puits_sans_fond,
+    "soulevement_terrestre": t_soulevement_terrestre, "nouvelle_dimension": t_nouvelle_dimension,
+    "espace_incapacitant": t_espace_incapacitant, "vide_interstellaire": t_vide_interstellaire,
+    "legere_suppression": t_legere_suppression, "souffle_destructeur": t_souffle_destructeur, "incapacitation": t_incapacitation,
+    "panne_dhorloge": t_panne_dhorloge, "boom_temporel": t_boom_temporel, "explosion_du_temps": t_explosion_du_temps,
+    "le_temps_est_incontrolable": t_le_temps_est_incontrolable, "lorem_ipsum": t_lorem_ipsum,
+    "cogito_ergo_sum": t_cogito_ergo_sum, "back_to_back": t_back_to_back, "tic_tac": t_tic_tac, "ding_dong": t_ding_dong,
+}
+
+
+def solos():
+    """Les sons des solitaires refaits selon la bible : le Drifter (ses six pistolets, Hard Light, le Chain Dash, la
+    grenade, Judgement, Monde en Ruine) et Shoja (l'Epee de l'Ego, une capacite de l'arbre par son, ses deux ultimes et
+    ses deux Bursts)."""
+    sons = {}
+    C, D = "chasse", "destruction"
+    table = [
+        ("drifter_hardlight", drifter_hardlight, "actif", C), ("drifter_renvoi", drifter_renvoi, "passif", C),
+        ("drifter_pistol", drifter_pistol, "passif", C), ("drifter_zeliska_charge", drifter_zeliska_charge, "passif", C),
+        ("drifter_zeliska", drifter_zeliska, "passif", C), ("drifter_shotgun", drifter_shotgun, "passif", C),
+        ("drifter_blunderbuss", drifter_blunderbuss, "passif", C), ("drifter_impact_railgun", drifter_impact_railgun, "passif", C),
+        ("drifter_railgun", drifter_railgun, "passif", C), ("drifter_change", drifter_change, "interface", C),
+        ("drifter_vide", drifter_vide, "interface", C), ("drifter_recharge", drifter_recharge, "interface", C),
+        ("drifter_chain", drifter_chain, "actif", C), ("drifter_chain_coup", drifter_chain_coup, "passif", C),
+        ("drifter_chain_rate", drifter_chain_rate, "interface", C), ("drifter_grenade", drifter_grenade, "actif", C),
+        ("drifter_grenade_sol", drifter_grenade_sol, "passif", C), ("drifter_judgement", drifter_judgement, "actif", C),
+        ("drifter_hallucination", drifter_hallucination, "passif", C), ("drifter_ult", drifter_ult, "ultime", C),
+        ("drifter_burst", drifter_burst, "ultime", C),
+        ("shoja_ego", shoja_ego, "passif", D), ("shoja_arbre", shoja_arbre, "interface", D),
+        ("shoja_arbre_equipe", shoja_arbre_equipe, "interface", D), ("shoja_ult", shoja_ult, "ultime", D),
+        ("shoja_ult_couronne", shoja_ult_couronne, "actif", D), ("shoja_ult_araignee", shoja_ult_araignee, "actif", D),
+        ("shoja_burst_monde", shoja_burst_monde, "ultime", D), ("shoja_burst_vie", shoja_burst_vie, "actif", D),
+        ("shoja_burst_enfers", shoja_burst_enfers, "ultime", D),
+        ("shoja_infernale_impact", shoja_infernale_impact, "actif", D), ("shoja_mine_explosion", shoja_mine_explosion, "passif", D),
+        ("shoja_eau_impact", shoja_eau_impact, "passif", D), ("shoja_armure_de_vent", shoja_armure_de_vent, "passif", D),
+        ("shoja_dimension", shoja_dimension, "passif", D),
+    ]
+    for tid, recette in ARBRE.items():
+        table.append((f"shoja_{tid}", arbre(tid, recette), "actif", D))
+    for v in range(2):
+        for cle, recette, rang, voie in table:
+            sons[f"{cle}_{v + 1}"] = bible.ogive(recette(v), rang, voie)
+    return sons
+
+
 EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN),
           "ultime": (lambda: signaux(), {}), "takumi": (lambda: takumi(), {}),
@@ -7046,7 +7783,7 @@ PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corri
           "snk": (lambda: snk(), {}), "unordinary": (lambda: unordinary(), {}),
           "bloody_snow": (lambda: bloody_snow(), {}), "yuki": (lambda: yuki(), {}),
           "earth_delta": (lambda: earth_delta(), {}), "gunvolt": (lambda: gunvolt(), {}),
-          "shojas_memories": (lambda: shojas_memories(), {})}
+          "shojas_memories": (lambda: shojas_memories(), {}), "solos": (lambda: solos(), {})}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""
