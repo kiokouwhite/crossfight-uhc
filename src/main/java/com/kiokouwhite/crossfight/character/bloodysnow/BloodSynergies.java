@@ -59,6 +59,7 @@ final class BloodSynergies implements Listener {
                 RayTraceResult hit = p.getWorld().rayTraceEntities(p.getEyeLocation(), p.getEyeLocation().getDirection(), 4, 0.8, e -> e instanceof LivingEntity le && Effects.isEnemy(p, le));
                 if (hit == null || !(hit.getHitEntity() instanceof LivingEntity target)) { Msg.actionBar(p, "<red>Home Run : vise un ennemi a 4 blocs."); return true; }
                 Kaze.homeRun(p, target);
+                if (BloodySnow.reworked()) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.kaze_homerun");
                 Synergy.card(target, "kaze", "netsu", 40);
                 return true;
             }
@@ -165,7 +166,9 @@ final class BloodSynergies implements Listener {
             LivingEntity attacker = DamageListener.livingAttackerOf(e.getDamager());
             if (until != null && System.currentTimeMillis() < until && attacker != null && attacker != victim && Effects.isEnemy(victim, attacker)) {
                 int marks = BloodySnow.markCount(attacker);
-                if (marks > 0) Bukkit.getScheduler().runTask(BloodySnow.plugin(), () -> { attacker.setNoDamageTicks(0); Effects.damage(attacker, marks * 2.0, victim); Synergy.card(attacker, "eirika", "hannah", 60); attacker.getWorld().playSound(attacker.getLocation(), Sound.ENTITY_PLAYER_HURT_DROWN, 0.8f, 0.7f); });
+                if (marks > 0) Bukkit.getScheduler().runTask(BloodySnow.plugin(), () -> { attacker.setNoDamageTicks(0); Effects.damage(attacker, marks * 2.0, victim); Synergy.card(attacker, "eirika", "hannah", 60);
+                    if (BloodySnow.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(attacker.getLocation().add(0, 1, 0), "ability.bs_aceree_coup");
+                    else attacker.getWorld().playSound(attacker.getLocation(), Sound.ENTITY_PLAYER_HURT_DROWN, 0.8f, 0.7f); });
             }
         }
     }

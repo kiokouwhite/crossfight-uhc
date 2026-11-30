@@ -90,8 +90,10 @@ public final class Kaze extends Character implements Listener {
         World w = p.getWorld();
         w.spawnParticle(Particle.SWEEP_ATTACK, target.getLocation().add(0, 1, 0), 3, 0.3, 0.3, 0.3, 0);
         w.spawnParticle(Particle.CLOUD, p.getLocation(), 20, 0.4, 0.2, 0.4, 0.05);
-        w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1f, 0.7f);
-        w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 1.2f);
+        if (!BloodySnow.reworked()) {
+            w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1f, 0.7f);
+            w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 1.2f);
+        }
     }
 
     static final class HomeRun extends ActiveAbility implements CustomUse {
@@ -99,12 +101,16 @@ public final class Kaze extends Character implements Listener {
         @Override public List<String> weaponLore() { return List.of("<red>Clic droit sur un ennemi (4 blocs) : <gray>propulsion a deux sur 10 blocs"); }
         @Override public boolean activate(Player p, CfPlayer cf, AbilityState st) { return false; }
         @Override public String barText(Player p, CfPlayer cf, AbilityState st) { return null; }
+        /** Le son du Home Run seulement quand il part (pas pendant ses 3 s de repos). */
+        @Override public String useSoundKey(Player p, AbilityState st) { return st.get("fired", false) ? null : ""; }
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             long now = System.currentTimeMillis();
+            st.set("fired", false);
             if (now < st.get("next", 0L)) return true;
             RayTraceResult hit = p.getWorld().rayTraceEntities(p.getEyeLocation(), p.getEyeLocation().getDirection(), 4, 0.8, e -> e instanceof LivingEntity le && Effects.isEnemy(p, le));
             if (hit == null || !(hit.getHitEntity() instanceof LivingEntity target)) { Msg.actionBar(p, "<red>Home Run : vise un ennemi a 4 blocs."); return true; }
             st.set("next", now + 3000L);
+            st.set("fired", true);
             homeRun(p, target);
             return true;
         }
@@ -144,7 +150,7 @@ public final class Kaze extends Character implements Listener {
             w.spawnParticle(Particle.SMOKE, p.getLocation().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0.02);
             p.teleport(to);
             w.spawnParticle(Particle.SMOKE, to.clone().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0.02);
-            w.playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.5f);
+            if (!BloodySnow.reworked()) w.playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.5f);
             return true;
         }
     }
@@ -156,7 +162,7 @@ public final class Kaze extends Character implements Listener {
             BloodySnow.setReach(p, "limit_risque", 2.0);
             Bukkit.getScheduler().runTaskLater(BloodySnow.plugin(), () -> { Boosts.remove(p, "kaze_risque"); BloodySnow.setReach(p, "limit_risque", null); }, 100L);
             p.getWorld().spawnParticle(Particle.FLAME, p.getLocation().add(0, 1, 0), 30, 0.4, 0.6, 0.4, 0.05);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_STRONG, 1f, 0.7f);
+            if (!BloodySnow.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_STRONG, 1f, 0.7f);
             Msg.actionBar(p, "<red>Gout du risque : Force III, portee 2 blocs (5 s)");
             return true;
         }
@@ -175,8 +181,11 @@ public final class Kaze extends Character implements Listener {
             Effects.knockbackFrom(t, p.getLocation(), 6);
             w.spawnParticle(Particle.EXPLOSION_EMITTER, t.getLocation().add(0, 1, 0), 1);
             w.spawnParticle(Particle.CRIT, t.getLocation().add(0, 1, 0), 50, 0.5, 0.7, 0.5, 0.3);
-            w.playSound(t.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.5f);
-            w.playSound(t.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.2f);
+            if (BloodySnow.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(t.getLocation().add(0, 1, 0), "ability.kaze_ult_impact", 1.5f);
+            else {
+                w.playSound(t.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.5f);
+                w.playSound(t.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.2f);
+            }
             Msg.actionBar(p, "<red>Amour du danger : " + (int) hearts + " coeur(s) a " + (int) dist + " bloc(s) !");
             return true;
         }

@@ -63,6 +63,12 @@ public final class BloodySnow {
 
     static CrossfightPlugin plugin() { return CrossfightPlugin.get(); }
 
+    /** Les sons refaits selon la bible (pack prive : ability.bs_aceree_coup n'existe que la) remplacent ceux de Minecraft. */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.bs_aceree_coup"); }
+
+    /** Derniere Marque de Sang sonore de chaque joueur : plusieurs marques posees d'un coup ne sonnent qu'une fois. */
+    private static final Map<UUID, Long> LAST_MARK_SOUND = new HashMap<>();
+
     static String characterId(Player p) {
         CfPlayer cf = plugin().players().get(p);
         return cf.character() == null ? "" : cf.character().id();
@@ -129,9 +135,13 @@ public final class BloodySnow {
         List<Long> l = marks(e);
         if (l.size() >= 5) return;
         l.add(System.currentTimeMillis() + 6000L);
-        if ("eirika".equals(characterId(by))) com.kiokouwhite.crossfight.util.Sounds.ability(by, "eirika_marque");
+        long now = System.currentTimeMillis();
+        boolean sound = now - LAST_MARK_SOUND.getOrDefault(by.getUniqueId(), 0L) > 150;
+        if (sound) LAST_MARK_SOUND.put(by.getUniqueId(), now);
+        if ("eirika".equals(characterId(by))) { if (sound) com.kiokouwhite.crossfight.util.Sounds.ability(by, "eirika_marque"); }
+        else if (sound && reworked()) com.kiokouwhite.crossfight.util.Sounds.at(e.getLocation().add(0, 1.2, 0), "ability.eirika_marque");
         e.getWorld().spawnParticle(Particle.DUST, e.getLocation().add(0, 1.2, 0), 15, 0.3, 0.5, 0.3, 0, BLOOD);
-        e.getWorld().playSound(e.getLocation(), Sound.ENTITY_PLAYER_HURT_DROWN, 0.6f, 0.6f);
+        if (!reworked()) e.getWorld().playSound(e.getLocation(), Sound.ENTITY_PLAYER_HURT_DROWN, 0.6f, 0.6f);
         Effects.say(e, "<dark_red>Marque de Sang x" + l.size());
     }
 

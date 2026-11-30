@@ -73,44 +73,6 @@
    "crossfight:sfx/water/4"
   ]
  },
- "ability.arlo_barriere": {
-  "sounds": [
-   "crossfight:sfx/shield/1",
-   "crossfight:sfx/shield/2",
-   "crossfight:sfx/shield/3",
-   "crossfight:sfx/shield/4"
-  ]
- },
- "ability.arlo_barriere_ultime": {
-  "sounds": [
-   "crossfight:sfx/shield/1",
-   "crossfight:sfx/shield/2",
-   "crossfight:sfx/shield/3",
-   "crossfight:sfx/shield/4"
-  ]
- },
- "ability.arlo_enfermement": {
-  "sounds": [
-   "crossfight:sfx/trap/1",
-   "crossfight:sfx/trap/2",
-   "crossfight:sfx/trap/3"
-  ]
- },
- "ability.arlo_etouffement": {
-  "sounds": [
-   "crossfight:sfx/trap/1",
-   "crossfight:sfx/trap/2",
-   "crossfight:sfx/trap/3"
-  ]
- },
- "ability.arlo_ult": {
-  "sounds": [
-   "crossfight:sfx/crystal/1",
-   "crossfight:sfx/crystal/2",
-   "crossfight:sfx/crystal/3",
-   "crossfight:sfx/crystal/4"
-  ]
- },
  "ability.asimov_dash": {
   "sounds": [
    "crossfight:sfx/electric_dash/1",
@@ -230,41 +192,6 @@
    "crossfight:sfx/explosion/4"
   ]
  },
- "ability.eirika_absorption": {
-  "sounds": [
-   "crossfight:sfx/dark/1",
-   "crossfight:sfx/dark/2",
-   "crossfight:sfx/dark/3"
-  ]
- },
- "ability.eirika_effroi": {
-  "sounds": [
-   "crossfight:sfx/dark/1",
-   "crossfight:sfx/dark/2",
-   "crossfight:sfx/dark/3"
-  ]
- },
- "ability.eirika_marque": {
-  "sounds": [
-   "crossfight:sfx/dark/1",
-   "crossfight:sfx/dark/2",
-   "crossfight:sfx/dark/3"
-  ]
- },
- "ability.eirika_rain": {
-  "sounds": [
-   "crossfight:sfx/dark/1",
-   "crossfight:sfx/dark/2",
-   "crossfight:sfx/dark/3"
-  ]
- },
- "ability.eirika_ult": {
-  "sounds": [
-   "crossfight:sfx/dark/1",
-   "crossfight:sfx/dark/2",
-   "crossfight:sfx/dark/3"
-  ]
- },
  "ability.gv_cerbere": {
   "sounds": [
    "crossfight:sfx/gun/1",
@@ -296,36 +223,6 @@
    "crossfight:sfx/electric/3",
    "crossfight:sfx/electric/4",
    "crossfight:sfx/electric/5"
-  ]
- },
- "ability.hannah_abnegation": {
-  "sounds": [
-   "crossfight:sfx/roar/1",
-   "crossfight:sfx/roar/2",
-   "crossfight:sfx/roar/3"
-  ]
- },
- "ability.hannah_protection": {
-  "sounds": [
-   "crossfight:sfx/shield/1",
-   "crossfight:sfx/shield/2",
-   "crossfight:sfx/shield/3",
-   "crossfight:sfx/shield/4"
-  ]
- },
- "ability.hannah_resister": {
-  "sounds": [
-   "crossfight:sfx/shield/1",
-   "crossfight:sfx/shield/2",
-   "crossfight:sfx/shield/3",
-   "crossfight:sfx/shield/4"
-  ]
- },
- "ability.hannah_ult": {
-  "sounds": [
-   "crossfight:sfx/roar/1",
-   "crossfight:sfx/roar/2",
-   "crossfight:sfx/roar/3"
   ]
  },
  "ability.hano_tome_aqua_affinity": {
@@ -591,67 +488,6 @@
    "crossfight:sfx/big_explosion/3"
   ]
  },
- "ability.john_absorption": {
-  "sounds": [
-   "crossfight:sfx/dark/1",
-   "crossfight:sfx/dark/2",
-   "crossfight:sfx/dark/3"
-  ]
- },
- "ability.john_choose": {
-  "sounds": [
-   "crossfight:sfx/magic/1",
-   "crossfight:sfx/magic/2",
-   "crossfight:sfx/magic/3",
-   "crossfight:sfx/magic/4",
-   "crossfight:sfx/magic/5"
-  ]
- },
- "ability.john_ult": {
-  "sounds": [
-   "crossfight:sfx/roar/1",
-   "crossfight:sfx/roar/2",
-   "crossfight:sfx/roar/3"
-  ]
- },
- "ability.kaze_homerun": {
-  "sounds": [
-   "crossfight:sfx/slash/1",
-   "crossfight:sfx/slash/2",
-   "crossfight:sfx/slash/3"
-  ]
- },
- "ability.kaze_powerhit": {
-  "sounds": [
-   "crossfight:sfx/weapon/1",
-   "crossfight:sfx/weapon/2",
-   "crossfight:sfx/weapon/3",
-   "crossfight:sfx/weapon/4",
-   "crossfight:sfx/weapon/5"
-  ]
- },
- "ability.kaze_prise": {
-  "sounds": [
-   "crossfight:sfx/teleport/1",
-   "crossfight:sfx/teleport/2"
-  ]
- },
- "ability.kaze_risque": {
-  "sounds": [
-   "crossfight:sfx/weapon/1",
-   "crossfight:sfx/weapon/2",
-   "crossfight:sfx/weapon/3",
-   "crossfight:sfx/weapon/4",
-   "crossfight:sfx/weapon/5"
-  ]
- },
- "ability.kaze_ult": {
-  "sounds": [
-   "crossfight:sfx/slash/1",
-   "crossfight:sfx/slash/2",
-   "crossfight:sfx/slash/3"
-  ]
- },
  "ability.kirin_arc": {
   "sounds": [
    "crossfight:sfx/electric/1",
@@ -756,62 +592,6 @@
    "crossfight:sfx/slash/3"
   ]
  },
- "ability.netsu_ailes": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.netsu_crawnatus": {
-  "sounds": [
-   "crossfight:sfx/weapon/1",
-   "crossfight:sfx/weapon/2",
-   "crossfight:sfx/weapon/3",
-   "crossfight:sfx/weapon/4",
-   "crossfight:sfx/weapon/5"
-  ]
- },
- "ability.netsu_jetee": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.netsu_papillons": {
-  "sounds": [
-   "crossfight:sfx/magic/1",
-   "crossfight:sfx/magic/2",
-   "crossfight:sfx/magic/3",
-   "crossfight:sfx/magic/4",
-   "crossfight:sfx/magic/5"
-  ]
- },
- "ability.netsu_papillons_fin": {
-  "sounds": [
-   "crossfight:sfx/magic/1",
-   "crossfight:sfx/magic/2",
-   "crossfight:sfx/magic/3",
-   "crossfight:sfx/magic/4",
-   "crossfight:sfx/magic/5"
-  ]
- },
- "ability.netsu_ult": {
-  "sounds": [
-   "crossfight:sfx/magic/1",
-   "crossfight:sfx/magic/2",
-   "crossfight:sfx/magic/3",
-   "crossfight:sfx/magic/4",
-   "crossfight:sfx/magic/5"
-  ]
- },
- "ability.netsu_ult_tp": {
-  "sounds": [
-   "crossfight:sfx/teleport/1",
-   "crossfight:sfx/teleport/2"
-  ]
- },
  "ability.pinkou_cocon": {
   "sounds": [
    "crossfight:sfx/plant/1",
@@ -838,69 +618,6 @@
    "crossfight:sfx/plant/1",
    "crossfight:sfx/plant/2",
    "crossfight:sfx/plant/3"
-  ]
- },
- "ability.remi_dash": {
-  "sounds": [
-   "crossfight:sfx/electric_dash/1",
-   "crossfight:sfx/electric_dash/2",
-   "crossfight:sfx/electric_dash/3",
-   "crossfight:sfx/electric_dash/4"
-  ]
- },
- "ability.remi_electricite": {
-  "sounds": [
-   "crossfight:sfx/electric/1",
-   "crossfight:sfx/electric/2",
-   "crossfight:sfx/electric/3",
-   "crossfight:sfx/electric/4",
-   "crossfight:sfx/electric/5"
-  ]
- },
- "ability.remi_electrocution": {
-  "sounds": [
-   "crossfight:sfx/electric/1",
-   "crossfight:sfx/electric/2",
-   "crossfight:sfx/electric/3",
-   "crossfight:sfx/electric/4",
-   "crossfight:sfx/electric/5"
-  ]
- },
- "ability.remi_ult": {
-  "sounds": [
-   "crossfight:sfx/electric/1",
-   "crossfight:sfx/electric/2",
-   "crossfight:sfx/electric/3",
-   "crossfight:sfx/electric/4",
-   "crossfight:sfx/electric/5"
-  ]
- },
- "ability.seraphina_arret": {
-  "sounds": [
-   "crossfight:sfx/time/1",
-   "crossfight:sfx/time/2",
-   "crossfight:sfx/time/3"
-  ]
- },
- "ability.seraphina_choc": {
-  "sounds": [
-   "crossfight:sfx/time/1",
-   "crossfight:sfx/time/2",
-   "crossfight:sfx/time/3"
-  ]
- },
- "ability.seraphina_retour": {
-  "sounds": [
-   "crossfight:sfx/time/1",
-   "crossfight:sfx/time/2",
-   "crossfight:sfx/time/3"
-  ]
- },
- "ability.seraphina_ult": {
-  "sounds": [
-   "crossfight:sfx/time/1",
-   "crossfight:sfx/time/2",
-   "crossfight:sfx/time/3"
   ]
  },
  "ability.shoja_absorption_ardente": {

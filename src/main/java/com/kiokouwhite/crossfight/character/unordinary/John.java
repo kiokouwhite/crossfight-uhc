@@ -106,6 +106,7 @@ public final class John extends Character {
             options.add(new ChoiceMenu.Option(ch.icon(), ch.name(), List.of("<gray>" + (ch.licence() == null ? "" : ch.licence().name()), "<gray>" + n + " pouvoir(s) absorbable(s)"), () -> openCharacter(p, ch)));
         }
         if (options.isEmpty()) { Msg.send(p, "<red>Aucun pouvoir a absorber : frappe d'abord un personnage d'une Equipe de Trois."); return true; }
+        if (Unordinary.reworked()) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.john_menu");
         ChoiceMenu.open(p, "<dark_red><bold>Absorption d'aura <gray>(" + mine.size() + (test() ? "" : "/3") + ")", options);
         return true;
     }
@@ -128,12 +129,14 @@ public final class John extends Character {
         Borrowed.add(p, a, from, test() ? Long.MAX_VALUE : System.currentTimeMillis() + 5 * 60 * 1000L);
         com.kiokouwhite.crossfight.util.Sounds.ability(p, "john_choose");
         p.getWorld().spawnParticle(Particle.WITCH, p.getLocation().add(0, 1, 0), 30, 0.4, 0.6, 0.4, 0.1);
-        p.playSound(p.getLocation(), Sound.ENTITY_ILLUSIONER_PREPARE_MIRROR, 1f, 1.4f);
+        if (!Unordinary.reworked()) p.playSound(p.getLocation(), Sound.ENTITY_ILLUSIONER_PREPARE_MIRROR, 1f, 1.4f);
         Msg.send(p, "<dark_red>Pouvoir absorbe : <white>" + a.name() + "</white> (de " + from + (test() ? ")." : ", 5 minutes)."));
     }
 
     static final class Absorption extends PassiveAbility implements com.kiokouwhite.crossfight.ability.CustomUse {
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState state, boolean sneaking) { return openChoose(p); }
+        /** Ouvrir le menu n'est pas une absorption : le menu a son propre son (ability.john_menu). */
+        @Override public String useSoundKey(Player p, AbilityState state) { return Unordinary.reworked() ? "" : null; }
         Absorption() {
             super("john_absorption", "Absorption d'aura", "Quand John frappe un personnage d'une Equipe de Trois, ses pouvoirs deviennent disponibles. John en garde 3 au maximum, chacun pendant 5 minutes. /cf choose pour choisir.", Material.BLAZE_POWDER);
         }
@@ -153,7 +156,7 @@ public final class John extends Character {
             if (pool(attacker).add(charId)) {
                 com.kiokouwhite.crossfight.util.Sounds.ability(attacker, "john_absorption");
                 Msg.send(attacker, "<dark_red>Absorption : les pouvoirs de <white>" + ch.name() + "</white> sont disponibles (/cf choose).");
-                attacker.playSound(attacker.getLocation(), Sound.ENTITY_ILLUSIONER_CAST_SPELL, 0.8f, 1.6f);
+                if (!Unordinary.reworked()) attacker.playSound(attacker.getLocation(), Sound.ENTITY_ILLUSIONER_CAST_SPELL, 0.8f, 1.6f);
             }
         }
 
@@ -194,12 +197,16 @@ public final class John extends Character {
         }
         static void steal(Player p, CfPlayer cf, Character from, UltimateAbility u) {
             p.getWorld().spawnParticle(Particle.WITCH, p.getLocation().add(0, 1, 0), 40, 0.5, 0.8, 0.5, 0.1);
-            p.playSound(p.getLocation(), Sound.ENTITY_ILLUSIONER_PREPARE_BLINDNESS, 1f, 1.2f);
+            boolean reworked = Unordinary.reworked();
+            if (reworked) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.john_ult_vol");
+            else p.playSound(p.getLocation(), Sound.ENTITY_ILLUSIONER_PREPARE_BLINDNESS, 1f, 1.2f);
             Unordinary.plugin().game().broadcastNear(p, "<dark_red>" + p.getName() + " vole l'ultime de " + from.name() + " : <bold>" + u.name() + "</bold> !");
             // L'ultime reste a John 2 minutes (clics ulterieurs, item) puis se dissipe.
             for (Borrowed.Entry b : new ArrayList<>(borrowed(p))) if (b.ability.type() == AbilityType.ULTIMATE) Borrowed.remove(p, b);
             try {
                 boolean ok = u.cast(p, cf, Unordinary.plugin().abilities().state(p, u));
+                // Lance directement, l'ultime vole ne passe pas par le moteur : son bruitage est joue ici.
+                if (ok && reworked) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability." + u.id());
                 if (ok && u instanceof com.kiokouwhite.crossfight.ability.CustomUse) Borrowed.add(p, u, from.name(), System.currentTimeMillis() + 2 * 60 * 1000L);
             } catch (Exception ex) {
                 Unordinary.plugin().getLogger().warning("Ultime vole " + u.id() + " : " + ex);

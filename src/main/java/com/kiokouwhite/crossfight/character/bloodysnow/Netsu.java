@@ -94,7 +94,7 @@ public final class Netsu extends Character implements Listener {
         static void apply(Player p, int mode) {
             if (mode == 0) { Boosts.set(p, "netsu_mode", new Boosts.Boost(0, 2, 0, 0)); BloodySnow.setReach(p, "netsu_mode", null); }
             else { Boosts.remove(p, "netsu_mode"); BloodySnow.setReach(p, "netsu_mode", 3.5); }
-            p.getWorld().playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_CHAIN, 1f, mode == 0 ? 1.6f : 0.8f);
+            if (!BloodySnow.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_CHAIN, 1f, mode == 0 ? 1.6f : 0.8f);
         }
     }
 
@@ -112,7 +112,7 @@ public final class Netsu extends Character implements Listener {
             st.set("swarm", false);
             World w = p.getWorld();
             butterflies(w, p.getLocation().add(0, 1, 0), 40);
-            w.playSound(p.getLocation(), Sound.ENTITY_ALLAY_AMBIENT_WITHOUT_ITEM, 1f, 1.5f);
+            if (!BloodySnow.reworked()) w.playSound(p.getLocation(), Sound.ENTITY_ALLAY_AMBIENT_WITHOUT_ITEM, 1f, 1.5f);
             Msg.actionBar(p, "<light_purple>Nuee de Papillons : clone de 4 coeurs (30 s)");
             return true;
         }
@@ -121,6 +121,8 @@ public final class Netsu extends Character implements Listener {
             if (System.currentTimeMillis() < st.get("cloneUntil", 0L)) return "<light_purple>Clone <white>" + String.format(java.util.Locale.US, "%.1f", st.get("cloneHp", 0.0) / 2) + " coeur(s)";
             return null;
         }
+        /** Le clic qui la fait reapparaitre : son son est joue a l'arrivee (land). */
+        @Override public String useSoundKey(Player p, AbilityState st) { return BloodySnow.reworked() ? "" : null; }
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             if (!st.get("swarm", false)) return false;
             RayTraceResult hit = p.getWorld().rayTraceBlocks(p.getEyeLocation(), p.getEyeLocation().getDirection(), 30, FluidCollisionMode.NEVER, true);
@@ -135,7 +137,11 @@ public final class Netsu extends Character implements Listener {
             double hp = st.get("cloneHp", 0.0) - e.getFinalDamage();
             e.setCancelled(true);
             butterflies(victim.getWorld(), victim.getLocation().add(0, 1, 0), 6);
-            if (hp > 0) { st.set("cloneHp", hp); return; }
+            if (hp > 0) {
+                st.set("cloneHp", hp);
+                if (BloodySnow.reworked()) com.kiokouwhite.crossfight.util.Sounds.on(victim, "ability.netsu_clone_coup");
+                return;
+            }
             // Le clone meurt : Netsu s'envole.
             st.set("cloneUntil", 0L);
             st.set("swarm", true);
@@ -145,7 +151,7 @@ public final class Netsu extends Character implements Listener {
             victim.setAllowFlight(true); victim.setFlying(true);
             Effects.noFallUntil(victim, 15000);
             World w = victim.getWorld();
-            w.playSound(victim.getLocation(), Sound.ENTITY_ALLAY_DEATH, 1f, 1.4f);
+            if (!BloodySnow.reworked()) w.playSound(victim.getLocation(), Sound.ENTITY_ALLAY_DEATH, 1f, 1.4f);
             butterflies(w, victim.getLocation().add(0, 1, 0), 80);
             Msg.actionBar(victim, "<light_purple>Le clone est tombe : tu voles en papillons ! Clic droit pour reapparaitre.");
             com.kiokouwhite.crossfight.util.Sounds.ability(victim, "netsu_papillons_fin");
@@ -166,7 +172,8 @@ public final class Netsu extends Character implements Listener {
             Effects.noFallUntil(p, 5000);
             p.teleport(to);
             butterflies(p.getWorld(), to.clone().add(0, 1, 0), 50);
-            p.getWorld().playSound(to, Sound.ENTITY_ALLAY_ITEM_GIVEN, 1f, 1.2f);
+            if (BloodySnow.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(to.clone().add(0, 1, 0), "ability.netsu_papillons_retour");
+            else p.getWorld().playSound(to, Sound.ENTITY_ALLAY_ITEM_GIVEN, 1f, 1.2f);
             Msg.actionBar(p, "<light_purple>Netsu reapparait !");
         }
         @Override public void onUnequip(Player p, CfPlayer cf) {
@@ -194,7 +201,7 @@ public final class Netsu extends Character implements Listener {
             Vector dir = p.getLocation().getDirection().setY(0);
             if (dir.lengthSquared() < 0.01) dir = new Vector(1, 0, 0);
             Effects.rush(p, p.getLocation().add(dir.normalize().multiply(4)), 2, Particle.CHERRY_LEAVES);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ALLAY_AMBIENT_WITH_ITEM, 0.8f, 1.6f);
+            if (!BloodySnow.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ALLAY_AMBIENT_WITH_ITEM, 0.8f, 1.6f);
             return true;
         }
     }
@@ -211,7 +218,8 @@ public final class Netsu extends Character implements Listener {
                 d.setBrightness(new Display.Brightness(15, 15));
                 d.setPersistent(false);
             });
-            w.playSound(start, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.4f);
+            final boolean reworked = BloodySnow.reworked();
+            if (!reworked) w.playSound(start, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.4f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -219,7 +227,8 @@ public final class Netsu extends Character implements Listener {
                     if (!p.isOnline() || t > 40) { sword.remove(); cancel(); return; }
                     double d = t <= 20 ? t * 0.5 : (40 - t) * 0.5;
                     Location l = (t <= 20 ? start : p.getEyeLocation().add(0, -0.3, 0)).clone().add(dir.clone().multiply(d));
-                    if (!l.getBlock().isPassable()) { sword.remove(); cancel(); return; }
+                    // Crawnatus s'arrete (un mur, une cible) : son vol tournoyant aussi.
+                    if (!l.getBlock().isPassable()) { sword.remove(); if (reworked) com.kiokouwhite.crossfight.util.Sounds.stop(p.getLocation(), 40, "ability.netsu_jetee"); cancel(); return; }
                     l.setDirection(dir);
                     l.setYaw(l.getYaw() + t * 40);
                     sword.teleport(l);
@@ -230,7 +239,10 @@ public final class Netsu extends Character implements Listener {
                         Effects.give(e, PotionEffectType.BLINDNESS, 0, 60);
                         st.startCooldown(5);
                         w.spawnParticle(Particle.SWEEP_ATTACK, e.getLocation().add(0, 1, 0), 2, 0.3, 0.3, 0.3, 0);
-                        w.playSound(e.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1f);
+                        if (reworked) {
+                            com.kiokouwhite.crossfight.util.Sounds.stop(p.getLocation(), 40, "ability.netsu_jetee");
+                            com.kiokouwhite.crossfight.util.Sounds.at(e.getLocation().add(0, 1, 0), "ability.netsu_jetee_impact");
+                        } else w.playSound(e.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1f);
                         Msg.actionBar(p, "<light_purple>Jetee Eclatante : touche ! Recharge 5 s.");
                         sword.remove(); cancel(); return;
                     }
@@ -247,6 +259,8 @@ public final class Netsu extends Character implements Listener {
         static final Map<UUID, Map<UUID, TextDisplay>> LABELS = new HashMap<>();
         VisionTrigonometrique() { super("netsu_ult", "Vision Trigonometrique", "Pendant 30 secondes : portee 4 et Speed II, la distance de chaque ennemi a 100 blocs s'affiche au-dessus de lui, et un clic droit en visant un ennemi teleporte Netsu a 4 blocs de lui.", Material.SPYGLASS); }
         static boolean active(AbilityState st) { return System.currentTimeMillis() < st.get("until", 0L); }
+        /** Un clic pendant la Vision est une teleportation : elle joue son propre son (netsu_ult_tp), pas celui de l'ultime. */
+        @Override public String useSoundKey(Player p, AbilityState st) { return ""; }
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             if (!active(st)) return false;
             Vector dir = p.getEyeLocation().getDirection().normalize();
@@ -265,7 +279,7 @@ public final class Netsu extends Character implements Listener {
             butterflies(p.getWorld(), p.getLocation().add(0, 1, 0), 30);
             p.teleport(to);
             butterflies(p.getWorld(), to.clone().add(0, 1, 0), 30);
-            p.getWorld().playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.6f);
+            if (!BloodySnow.reworked()) p.getWorld().playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.6f);
             return true;
         }
         @Override public boolean cast(Player p, CfPlayer cf, AbilityState st) {
@@ -274,7 +288,7 @@ public final class Netsu extends Character implements Listener {
             BloodySnow.setReach(p, "netsu_vision", 4.0);
             Map<UUID, TextDisplay> labels = LABELS.computeIfAbsent(p.getUniqueId(), u -> new HashMap<>());
             World w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.8f);
+            if (!BloodySnow.reworked()) w.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.8f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {

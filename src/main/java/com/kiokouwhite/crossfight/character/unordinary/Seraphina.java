@@ -49,6 +49,9 @@ public final class Seraphina extends Character {
 
     @Override public ItemStack createWeapon() { return null; }
 
+    /** Les sons refaits selon la bible (pack prive : ability.seraphina_ult_fin n'existe que la) remplacent ceux de Minecraft. */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.seraphina_ult_fin"); }
+
     @Override
     public List<String> summary() {
         return List.of(
@@ -178,8 +181,11 @@ public final class Seraphina extends Character {
             World w = p.getWorld();
             Effects.noFallUntil(p, 4000);
             Effects.invincible(p, 1500L);
-            w.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 2f);
-            w.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 0.5f);
+            final boolean reworked = reworked();
+            if (!reworked) {
+                w.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 2f);
+                w.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 0.5f);
+            }
             final int perTick = 8; // 100 positions en ~12 ticks : comme une bobine qu'on remonte
             new BukkitRunnable() {
                 int i = 0, t = 0;
@@ -201,7 +207,7 @@ public final class Seraphina extends Character {
                             to.setYaw(from.getYaw()); to.setPitch(from.getPitch());
                             p.teleport(to);
                             i = next + 1;
-                            if (t % 2 == 0) w.playSound(to, Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, 2f - t * 0.08f);
+                            if (t % 2 == 0 && !reworked) w.playSound(to, Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, 2f - t * 0.08f);
                         } else if (t > 24) { st.set("rewinding", false); cancel(); return; }
                         gears(p, t * 0.35);
                     } catch (Exception ex) { st.set("rewinding", false); cancel(); }
@@ -222,7 +228,7 @@ public final class Seraphina extends Character {
             st.set("hits", 0);
             freeze(victim, 40);
             clockBurst(victim.getWorld(), victim.getLocation(), 1.0, 16);
-            victim.getWorld().playSound(victim.getLocation(), Sound.BLOCK_BELL_RESONATE, 0.8f, 1.6f);
+            if (!reworked()) victim.getWorld().playSound(victim.getLocation(), Sound.BLOCK_BELL_RESONATE, 0.8f, 1.6f);
             Effects.say(victim, "<gold>Choc Temporel : immobilise 2 s !");
             com.kiokouwhite.crossfight.util.Sounds.ability(attacker, "seraphina_choc");
         }
@@ -267,8 +273,10 @@ public final class Seraphina extends Character {
         @Override public boolean activate(Player p, CfPlayer cf, AbilityState st) {
             List<LivingEntity> enemies = Effects.enemiesWithin(p, 10);
             World w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.BLOCK_BELL_USE, 1f, 0.6f);
-            w.playSound(p.getLocation(), Sound.ENTITY_WARDEN_HEARTBEAT, 1f, 1.5f);
+            if (!reworked()) {
+                w.playSound(p.getLocation(), Sound.BLOCK_BELL_USE, 1f, 0.6f);
+                w.playSound(p.getLocation(), Sound.ENTITY_WARDEN_HEARTBEAT, 1f, 1.5f);
+            }
             clockBurst(w, p.getLocation(), 10, 60);
             greyZone(p.getLocation(), 10, 60);
             Effects.give(p, PotionEffectType.SPEED, 2, 60);
@@ -304,8 +312,12 @@ public final class Seraphina extends Character {
             final double R = 30.0;
             w.spawnParticle(Particle.EXPLOSION_EMITTER, c.clone().add(0, 1, 0), 3, 0.5, 0.5, 0.5, 0);
             w.spawnParticle(Particle.FLASH, c.clone().add(0, 1, 0), 1, 0, 0, 0, 0, Color.fromRGB(230, 230, 235));
-            w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.7f);
-            w.playSound(c, Sound.BLOCK_BELL_RESONATE, 1f, 0.5f);
+            // Avec le pack complet, l'explosion et l'onde sont dans le son de l'ultime (ability.seraphina_ult).
+            final boolean reworked = reworked();
+            if (!reworked) {
+                w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.7f);
+                w.playSound(c, Sound.BLOCK_BELL_RESONATE, 1f, 0.5f);
+            }
             com.kiokouwhite.crossfight.util.TempBlocks floor = new com.kiokouwhite.crossfight.util.TempBlocks().unbreakable();
             java.util.Set<UUID> frozen = new java.util.HashSet<>();
             new BukkitRunnable() {
@@ -333,7 +345,7 @@ public final class Seraphina extends Character {
                                 w.spawnParticle(Particle.DUST, l, 1, 0.2, 0.3, 0.2, 0, GREY);
                                 if (i % 3 == 0) w.spawnParticle(Particle.CLOUD, l, 1, 0.2, 0.2, 0.2, 0.02);
                             }
-                            if (t % 4 == 0) w.playSound(c.clone().add(rNow, 0, 0), Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.2f + t * 0.02f);
+                            if (t % 4 == 0 && !reworked) w.playSound(c.clone().add(rNow, 0, 0), Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.2f + t * 0.02f);
                             for (LivingEntity enemy : Effects.within(c, rNow + 1.0, le -> Effects.isEnemy(p, le))) {
                                 if (!frozen.add(enemy.getUniqueId())) continue;
                                 freeze(enemy, 100);
@@ -348,7 +360,12 @@ public final class Seraphina extends Character {
                                 w.spawnParticle(Particle.DUST, c.clone().add(Math.cos(a) * r, 0.3 + Math.random() * 2.5, Math.sin(a) * r), 1, 0.1, 0.1, 0.1, 0, GREY);
                             }
                         }
-                        if (t >= 120) { floor.restore(); w.playSound(c, Sound.BLOCK_BELL_USE, 0.8f, 1.2f); cancel(); }
+                        if (t >= 120) {
+                            floor.restore();
+                            if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(c.clone().add(0, 1, 0), "ability.seraphina_ult_fin", 2f);
+                            else w.playSound(c, Sound.BLOCK_BELL_USE, 0.8f, 1.2f);
+                            cancel();
+                        }
                     } catch (Exception ex) { floor.restore(); cancel(); }
                 }
             }.runTaskTimer(Unordinary.plugin(), 0L, 1L);

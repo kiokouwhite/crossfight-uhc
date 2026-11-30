@@ -114,7 +114,9 @@ public final class Hannah extends Character implements Listener {
                 if (m == null) continue;
                 m.setAbsorptionAmount(Math.min(40, m.getAbsorptionAmount() + n * 2));
                 m.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, m.getLocation().add(0, 1, 0), 20, 0.4, 0.6, 0.4, 0.1);
-                m.playSound(m.getLocation(), Sound.ITEM_ARMOR_EQUIP_GOLD, 1f, 1.2f);
+                // Hannah a le son de la capacite ; sa partenaire, celui de la Protection recue.
+                if (!BloodySnow.reworked()) m.playSound(m.getLocation(), Sound.ITEM_ARMOR_EQUIP_GOLD, 1f, 1.2f);
+                else if (m != p) com.kiokouwhite.crossfight.util.Sounds.on(m, "ability.hannah_protection_recu");
                 Msg.actionBar(m, "<gold>Protection chevaleresque : +" + n + " coeur(s) d'absorption");
             }
             return true;
@@ -133,7 +135,7 @@ public final class Hannah extends Character implements Listener {
                 n++;
             }
             if (n > 0) showFor(p, 200);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 0.6f, 1.4f);
+            if (!BloodySnow.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 0.6f, 1.4f);
             Msg.actionBar(p, "<red>Abnegation Enrageante : " + n + " adversaire(s) provoque(s).");
             return true;
         }
@@ -147,7 +149,7 @@ public final class Hannah extends Character implements Listener {
             Boosts.set(p, "hannah_rage", new Boosts.Boost(n * 0.25, 0, 0, 0));
             Bukkit.getScheduler().runTaskLater(BloodySnow.plugin(), () -> Boosts.remove(p, "hannah_rage"), 20L * 30);
             p.getWorld().spawnParticle(Particle.FLAME, p.getLocation().add(0, 1, 0), 40, 0.5, 0.7, 0.5, 0.05);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1f, 0.8f);
+            if (!BloodySnow.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1f, 0.8f);
             Msg.actionBar(p, "<gold>Relachement de Rage : Force " + (n * 0.25) + " pendant 30 s");
             return true;
         }

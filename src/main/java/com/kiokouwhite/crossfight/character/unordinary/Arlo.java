@@ -58,6 +58,9 @@ public final class Arlo extends Character implements Listener {
 
     @Override public ItemStack createWeapon() { return null; }
 
+    /** Les sons refaits selon la bible (pack prive : ability.arlo_cage n'existe que la) remplacent ceux de Minecraft. */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.arlo_cage"); }
+
     @Override
     public List<String> summary() {
         return List.of(
@@ -153,11 +156,14 @@ public final class Arlo extends Character implements Listener {
             if (aura(p) < 5) { Msg.actionBar(p, "<red>Pas assez d'Aura."); return false; }
             switchOff(p, "arlo_barriere_ultime");
             throwArms(p, false, null);
-            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.4f);
+            if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.4f);
             Bukkit.getScheduler().runTask(Unordinary.plugin(), () -> whileEnabled(p, st, t -> disc(p, t * 0.08)));
             return true;
         }
-        @Override public void onDisable(Player p, CfPlayer cf, AbilityState st) { p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.4f); }
+        @Override public void onDisable(Player p, CfPlayer cf, AbilityState st) {
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.arlo_barriere_fin");
+            else p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.4f);
+        }
         @Override public void tickActive(Player p, CfPlayer cf, AbilityState st) {
             if (!spend(p, 5)) { st.setEnabled(false); onDisable(p, cf, st); Msg.actionBar(p, "<red>Barriere : plus d'Aura."); return; }
         }
@@ -167,7 +173,8 @@ public final class Arlo extends Character implements Listener {
             Location c = victim.getEyeLocation().add(victim.getEyeLocation().getDirection().multiply(1.3)).add(0, -0.5, 0);
             victim.getWorld().spawnParticle(Particle.FLASH, c, 1, 0, 0, 0, 0, Color.fromRGB(255, 230, 140));
             victim.getWorld().spawnParticle(Particle.CRIT, c, 10, 0.4, 0.4, 0.4, 0.1);
-            victim.getWorld().playSound(c, Sound.BLOCK_AMETHYST_BLOCK_HIT, 1f, 0.6f);
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(c, "ability.arlo_barriere_coup");
+            else victim.getWorld().playSound(c, Sound.BLOCK_AMETHYST_BLOCK_HIT, 1f, 0.6f);
         }
     }
 
@@ -179,11 +186,14 @@ public final class Arlo extends Character implements Listener {
             if (aura(p) < 10) { Msg.actionBar(p, "<red>Pas assez d'Aura."); return false; }
             switchOff(p, "arlo_barriere");
             throwArms(p, true, null);
-            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 0.8f);
+            if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 0.8f);
             Bukkit.getScheduler().runTask(Unordinary.plugin(), () -> whileEnabled(p, st, t -> sphere(p.getWorld(), p.getLocation().add(0, 1, 0), 1.7, 70, t * 0.05, GOLD_SOFT)));
             return true;
         }
-        @Override public void onDisable(Player p, CfPlayer cf, AbilityState st) { p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 0.8f); }
+        @Override public void onDisable(Player p, CfPlayer cf, AbilityState st) {
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.arlo_barriere_ultime_fin");
+            else p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 0.8f);
+        }
         @Override public void tickActive(Player p, CfPlayer cf, AbilityState st) {
             if (!spend(p, 10)) { st.setEnabled(false); onDisable(p, cf, st); Msg.actionBar(p, "<red>Barriere Ultime : plus d'Aura."); return; }
         }
@@ -193,7 +203,8 @@ public final class Arlo extends Character implements Listener {
             e.setCancelled(true);
             sphere(victim.getWorld(), victim.getLocation().add(0, 1, 0), 1.75, 90, Math.random(), GOLD);
             victim.getWorld().spawnParticle(Particle.FLASH, victim.getLocation().add(0, 1, 0), 1, 0, 0, 0, 0, Color.fromRGB(255, 230, 140));
-            victim.getWorld().playSound(victim.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_HIT, 1f, 0.5f);
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(victim.getLocation().add(0, 1, 0), "ability.arlo_barriere_ultime_coup");
+            else victim.getWorld().playSound(victim.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_HIT, 1f, 0.5f);
             if (e instanceof EntityDamageByEntityEvent be) {
                 LivingEntity attacker = DamageListener.livingAttackerOf(be.getDamager());
                 if (attacker != null && attacker != victim && Effects.isEnemy(victim, attacker)) {
@@ -231,7 +242,7 @@ public final class Arlo extends Character implements Listener {
                     w.spawnParticle(Particle.DUST, palm, 14, 0.12, 0.12, 0.12, 0, GOLD);
                     w.spawnParticle(Particle.ELECTRIC_SPARK, palm, 4, 0.1, 0.1, 0.1, 0.05);
                 }
-                w.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, both ? 0.7f : 1.1f);
+                if (!reworked()) w.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, both ? 0.7f : 1.1f);
                 cancel();
             }
         }.runTaskTimer(Unordinary.plugin(), 1L, 1L);
@@ -264,11 +275,13 @@ public final class Arlo extends Character implements Listener {
                 double d = b.getLocation().add(0.5, 0.5, 0.5).distance(c);
                 if (d >= 1.6 && d < 2.6) cage.blocks.place(b, Material.BARRIER);
             }
-            w.playSound(base, Sound.BLOCK_AMETHYST_BLOCK_PLACE, 1f, 0.7f);
-        } else {
+            if (!reworked()) w.playSound(base, Sound.BLOCK_AMETHYST_BLOCK_PLACE, 1f, 0.7f);
+        } else if (!reworked()) {
             w.playSound(base, Sound.BLOCK_AMETHYST_BLOCK_PLACE, 1f, 1.4f);
             w.playSound(base, Sound.ENTITY_PLAYER_BIG_FALL, 0.6f, 0.8f);
         }
+        // La bulle qui se referme sur l'adversaire : son son, sur lui.
+        if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(base.clone().add(0, 1, 0), cage.suffocate ? "ability.arlo_cage_etouffe" : "ability.arlo_cage");
         w.spawnParticle(Particle.FLASH, base.clone().add(0, 1, 0), 1, 0, 0, 0, 0, Color.fromRGB(255, 230, 140));
         new BukkitRunnable() {
             int t = 0;
@@ -315,7 +328,8 @@ public final class Arlo extends Character implements Listener {
         if (cage.target instanceof Player tp) tp.setSneaking(false);
         if (!cage.target.isDead()) {
             cage.target.getWorld().spawnParticle(Particle.DUST, cage.target.getLocation().add(0, 1, 0), 40, 0.8, 0.8, 0.8, 0, GOLD);
-            cage.target.getWorld().playSound(cage.target.getLocation(), Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 1f, 0.8f);
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(cage.target.getLocation().add(0, 1, 0), "ability.arlo_liberation");
+            else cage.target.getWorld().playSound(cage.target.getLocation(), Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 1f, 0.8f);
             Effects.say(cage.target, "<gray>Libere" + (why == null ? "" : " : " + why));
         }
     }
@@ -338,7 +352,14 @@ public final class Arlo extends Character implements Listener {
             return (suffocate ? "<dark_gray>Etouffement" : "<white>Enfermement") + " <gray>[" + n + "]";
         }
 
+        /**
+         * Le son de la capacite (le geste, l'Aura qui part) seulement quand une cage vient d'etre posee : relacher a le
+         * sien (la bulle qui se rompt), et un clic qui ne fait rien n'en a pas.
+         */
+        @Override public String useSoundKey(Player p, AbilityState st) { return st.get("caged", false) ? null : ""; }
+
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
+            st.set("caged", false);
             World w = p.getWorld();
             // On vise l'entite directement (le verre d'une cage ne doit pas bloquer la visee).
             RayTraceResult hit = w.rayTraceEntities(p.getEyeLocation(), p.getEyeLocation().getDirection(), 20, 1.0,
@@ -357,6 +378,7 @@ public final class Arlo extends Character implements Listener {
             double cost = suffocate ? 10 : 5;
             if (aura(p) < cost) { Msg.actionBar(p, "<red>Pas assez d'Aura."); return true; }
             Cage cage = new Cage(target, suffocate);
+            st.set("caged", true);
             cagesOf(p).add(cage);
             build(p, cage);
             throwArms(p, suffocate, target);
@@ -408,8 +430,11 @@ public final class Arlo extends Character implements Listener {
                 double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
                 if (d >= R - 0.5 && d < R + 0.5) cells.add(new int[]{dx, dy, dz});
             }
-            w.playSound(c, Sound.BLOCK_BEACON_ACTIVATE, 1f, 0.6f);
-            w.playSound(c, Sound.ENTITY_ILLUSIONER_CAST_SPELL, 1f, 0.8f);
+            final boolean reworked = reworked();
+            if (!reworked) {
+                w.playSound(c, Sound.BLOCK_BEACON_ACTIVATE, 1f, 0.6f);
+                w.playSound(c, Sound.ENTITY_ILLUSIONER_CAST_SPELL, 1f, 0.8f);
+            }
             List<Player> boosted = new ArrayList<>();
             new BukkitRunnable() {
                 int index = 0; int t = 0;
@@ -440,7 +465,9 @@ public final class Arlo extends Character implements Listener {
                         if (t >= 20 * 60) {
                             shell.restore();
                             for (Player ally : boosted) Boosts.remove(ally, "arlo_bulle");
-                            w.playSound(c, Sound.BLOCK_GLASS_BREAK, 1f, 0.6f);
+                            // Trente blocs de verre qui eclatent : entendus de tout l'interieur de la bulle (48 blocs).
+                            if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(c, "ability.arlo_ult_fin", 3f);
+                            else w.playSound(c, Sound.BLOCK_GLASS_BREAK, 1f, 0.6f);
                             cancel();
                         }
                     } catch (Exception ex) { shell.restore(); for (Player ally : boosted) Boosts.remove(ally, "arlo_bulle"); cancel(); }

@@ -62,8 +62,10 @@ public final class Eirika extends Character implements Listener {
             for (LivingEntity e : Effects.enemiesWithin(p, 5)) { e.setNoDamageTicks(0); Effects.damage(e, 4.0, p); BloodySnow.addMark(p, e); n++; }
             w.spawnParticle(Particle.DUST, p.getLocation().add(0, 1, 0), 80, 2.5, 1.2, 2.5, 0, BloodySnow.BLOOD);
             w.spawnParticle(Particle.FALLING_LAVA, p.getLocation().add(0, 2.5, 0), 40, 2.5, 0.5, 2.5, 0);
-            w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.6f);
-            w.playSound(p.getLocation(), Sound.BLOCK_HONEY_BLOCK_BREAK, 1f, 0.5f);
+            if (!BloodySnow.reworked()) {
+                w.playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.6f);
+                w.playSound(p.getLocation(), Sound.BLOCK_HONEY_BLOCK_BREAK, 1f, 0.5f);
+            }
             if (n == 0) Msg.actionBar(p, "<gray>Bloody Rain : personne a 5 blocs.");
             return true;
         }
@@ -89,7 +91,7 @@ public final class Eirika extends Character implements Listener {
             }
             if (total <= 0) { Msg.actionBar(p, "<red>Aucun adversaire marque a 10 blocs."); return false; }
             Effects.heal(p, total);
-            w.playSound(p.getLocation(), Sound.ENTITY_GENERIC_DRINK, 1f, 0.6f);
+            if (!BloodySnow.reworked()) w.playSound(p.getLocation(), Sound.ENTITY_GENERIC_DRINK, 1f, 0.6f);
             Msg.actionBar(p, "<dark_red>Absorption de sang : +" + (total / 2) + " coeur(s)");
             return true;
         }
@@ -113,7 +115,7 @@ public final class Eirika extends Character implements Listener {
                 n++;
             }
             if (n == 0) { Msg.actionBar(p, "<red>Aucun adversaire marque a 30 blocs."); return false; }
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WITHER_AMBIENT, 0.7f, 1.4f);
+            if (!BloodySnow.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_WITHER_AMBIENT, 0.7f, 1.4f);
             Msg.actionBar(p, "<dark_red>Effroi sanglant : " + n + " adversaire(s).");
             return true;
         }
@@ -133,7 +135,8 @@ public final class Eirika extends Character implements Listener {
                     Effects.damage(e, hearts * 2, p);
                     total += Math.max(0, before - e.getHealth());
                     w.spawnParticle(Particle.DUST, e.getLocation().add(0, 1, 0), 40, 0.4, 0.7, 0.4, 0, BloodySnow.BLOOD);
-                    w.playSound(e.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.6f);
+                    if (BloodySnow.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(e.getLocation().add(0, 1, 0), "ability.eirika_ult_impact");
+                    else w.playSound(e.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.6f);
                 }
                 BloodySnow.addMark(p, e);
                 n++;
@@ -144,7 +147,7 @@ public final class Eirika extends Character implements Listener {
             if (heal > 0) Effects.heal(p, heal);
             double extra = total - heal;
             if (extra > 0) p.setAbsorptionAmount(Math.min(40, p.getAbsorptionAmount() + extra));
-            w.playSound(p.getLocation(), Sound.ENTITY_WITHER_DEATH, 0.5f, 1.6f);
+            if (!BloodySnow.reworked()) w.playSound(p.getLocation(), Sound.ENTITY_WITHER_DEATH, 0.5f, 1.6f);
             Msg.actionBar(p, "<dark_red>Execution Atroce : " + n + " adversaire(s), " + (int) (total / 2) + " coeur(s) regagne(s).");
             return true;
         }

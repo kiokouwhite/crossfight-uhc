@@ -261,6 +261,12 @@ public final class Synergy implements LicenceMechanic {
             String cp = characterOf(p), ca = characterOf(ally);
             if (cp != null && ca != null) com.kiokouwhite.crossfight.util.Sounds.synergy(p, cp, ally, ca);
             else com.kiokouwhite.crossfight.util.Sounds.ultimate(p.getLocation());
+            // Le son propre de la paire, s'il existe (ability.syn_<a>_<b>, comme son icone) : sur chacune des deux.
+            String own = "ability." + SynergyItem.iconOf(p, ally);
+            if (com.kiokouwhite.crossfight.util.Sounds.has(own)) {
+                com.kiokouwhite.crossfight.util.Sounds.on(p, own);
+                if (ally.getWorld() != p.getWorld() || ally.getLocation().distanceSquared(p.getLocation()) > 64) com.kiokouwhite.crossfight.util.Sounds.on(ally, own);
+            }
             for (LivingEntity o : new LivingEntity[]{p, ally}) {
                 if (!com.kiokouwhite.crossfight.util.Sounds.has("ability.ultime")) o.getWorld().playSound(o.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.6f);
                 if (!(o instanceof Player op)) continue;

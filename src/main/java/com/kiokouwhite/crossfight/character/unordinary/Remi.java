@@ -47,6 +47,9 @@ public final class Remi extends Character {
 
     @Override public ItemStack createWeapon() { return null; }
 
+    /** Les sons refaits selon la bible (pack prive : ability.remi_zone n'existe que la) remplacent ceux de Minecraft. */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.remi_zone"); }
+
     @Override
     public List<String> summary() {
         return List.of(
@@ -68,6 +71,9 @@ public final class Remi extends Character {
         Vector side = dir.clone().crossProduct(new Vector(0, 1, 0));
         if (side.lengthSquared() < 0.01) side = new Vector(1, 0, 0);
         final Vector sd = side.normalize();
+        final boolean reworked = reworked();
+        // La trainee bourdonne et crepite ses cinq secondes (un son, joue en son milieu).
+        if (reworked && !points.isEmpty()) com.kiokouwhite.crossfight.util.Sounds.at(points.get(points.size() / 2).clone().add(0, 1, 0), "ability.remi_zone");
         new BukkitRunnable() {
             int t = 0;
             @Override public void run() {
@@ -103,7 +109,7 @@ public final class Remi extends Character {
                             electrify(enemy, 8);
                         }
                     }
-                    w.playSound(points.get(points.size() / 2), Sound.BLOCK_BEACON_AMBIENT, 0.6f, 2f);
+                    if (!reworked) w.playSound(points.get(points.size() / 2), Sound.BLOCK_BEACON_AMBIENT, 0.6f, 2f);
                 }
             }
         }.runTaskTimer(Unordinary.plugin(), 0L, 1L);
@@ -177,7 +183,7 @@ public final class Remi extends Character {
             Effects.rush(p, from.clone().add(dir.clone().multiply(10)), DASH_TICKS, Particle.ELECTRIC_SPARK);
             dashLook(p, dir);
             World w = p.getWorld();
-            w.playSound(from, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.5f, 2f);
+            if (!reworked()) w.playSound(from, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.5f, 2f);
             w.spawnParticle(Particle.DUST, from.clone().add(0, 1, 0), 40, 0.8, 0.8, 0.8, 0, MAGENTA);
             // Remi elle-meme crepite d'arcs bleus pendant la ruee.
             electrify(p, 8);
@@ -219,6 +225,7 @@ public final class Remi extends Character {
     /** L'adversaire est electrise : arcs qui crepitent autour de son corps pendant un temps. */
     static void electrify(LivingEntity target, int ticks) {
         World w = target.getWorld();
+        final boolean reworked = reworked();
         new BukkitRunnable() {
             int t = 0;
             @Override public void run() {
@@ -235,8 +242,12 @@ public final class Remi extends Character {
                     }
                 }
                 w.spawnParticle(Particle.ELECTRIC_SPARK, c, 6, 0.4, 0.7, 0.4, 0.1);
-                if (t % 5 == 1) w.playSound(c, Sound.ENTITY_BEE_HURT, 0.6f, 1.9f + (float) Math.random() * 0.2f);
-                if (t % 10 == 1) w.playSound(c, Sound.BLOCK_BEACON_DEACTIVATE, 0.4f, 2f);
+                // Le crepitement des arcs sur lui : une seconde de son, rejouee tant qu'il est electrise.
+                if (reworked) { if (t % 20 == 1) com.kiokouwhite.crossfight.util.Sounds.on(target, "ability.remi_electrise"); }
+                else {
+                    if (t % 5 == 1) w.playSound(c, Sound.ENTITY_BEE_HURT, 0.6f, 1.9f + (float) Math.random() * 0.2f);
+                    if (t % 10 == 1) w.playSound(c, Sound.BLOCK_BEACON_DEACTIVATE, 0.4f, 2f);
+                }
             }
         }.runTaskTimer(Unordinary.plugin(), 0L, 1L);
     }
@@ -281,8 +292,11 @@ public final class Remi extends Character {
                     w.spawnParticle(Particle.ELECTRIC_SPARK, hand, 2, 0.1, 0.1, 0.1, 0.03);
                 }
             }.runTaskTimer(Unordinary.plugin(), 0L, 1L);
-            w.playSound(start, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.6f, 1.9f);
-            w.playSound(start, Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.8f);
+            final boolean reworked = reworked();
+            if (!reworked) {
+                w.playSound(start, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.6f, 1.9f);
+                w.playSound(start, Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.8f);
+            }
             List<Location> points = new ArrayList<>();
             points.add(start.clone());
             new BukkitRunnable() {
@@ -315,13 +329,14 @@ public final class Remi extends Character {
                         }
                         arc(w, points.get(points.size() - 1), head, true);
                         w.spawnParticle(Particle.ELECTRIC_SPARK, head, 3, 0.15, 0.15, 0.15, 0.05);
-                        if (t % 3 == 0) w.playSound(head, Sound.ENTITY_BEE_HURT, 0.3f, 2f);
+                        if (t % 3 == 0 && !reworked) w.playSound(head, Sound.ENTITY_BEE_HURT, 0.3f, 2f);
                         for (LivingEntity enemy : Effects.enemiesWithin(p, head, 1.2)) {
                             Effects.damage(enemy, 3.0, p);
                             Effects.root(enemy, 40);
                             electrify(enemy, 40);
                             w.spawnParticle(Particle.FLASH, enemy.getLocation().add(0, 1, 0), 1, 0, 0, 0, 0, Color.fromRGB(180, 230, 255));
-                            w.playSound(enemy.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.9f, 1.7f);
+                            if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(enemy.getLocation().add(0, 1, 0), "ability.remi_electricite_impact");
+                            else w.playSound(enemy.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.9f, 1.7f);
                             Effects.say(enemy, "<aqua>Electrise par " + p.getName() + " !");
                             cancel();
                             return;
@@ -341,7 +356,7 @@ public final class Remi extends Character {
             st.set("until", System.currentTimeMillis() + 5000L);
             showFor(p, 100);
             World w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.6f);
+            if (!reworked()) w.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.6f);
             w.spawnParticle(Particle.FLASH, p.getLocation().add(0, 1, 0), 1, 0, 0, 0, 0, Color.fromRGB(150, 210, 255));
             // Aura electrique : des arcs bleus courent sur tout son corps et un anneau d'etincelles tourne a ses pieds.
             electrify(p, 100);
@@ -373,7 +388,8 @@ public final class Remi extends Character {
             Effects.damage(attacker, 1.0, victim);
             Effects.give(attacker, PotionEffectType.WEAKNESS, 0, 200);
             attacker.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, attacker.getLocation().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0.15);
-            attacker.getWorld().playSound(attacker.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.5f, 2f);
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(attacker.getLocation().add(0, 1, 0), "ability.remi_electrocution_coup");
+            else attacker.getWorld().playSound(attacker.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.5f, 2f);
         }
     }
 
@@ -392,8 +408,12 @@ public final class Remi extends Character {
             World w = p.getWorld();
             Effects.noFallUntil(p, 6000);
             p.setVelocity(new Vector(0, 0.95, 0));
-            w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1f, 1.2f);
-            w.playSound(p.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.6f);
+            // Avec le pack complet, l'envol et la plongee sont dans le son de l'ultime (ability.remi_ult).
+            final boolean reworked = reworked();
+            if (!reworked) {
+                w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1f, 1.2f);
+                w.playSound(p.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.6f);
+            }
             com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "remi", null, "remi_ult_vol");
             new BukkitRunnable() {
                 int t = 0;
@@ -410,7 +430,7 @@ public final class Remi extends Character {
                         falling = true;
                         p.setVelocity(new Vector(0, -2.2, 0));
                         if (pu != null) pu.pose("remi_ult_frappe", 3);
-                        w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 0.7f);
+                        if (!reworked) w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 1f, 0.7f);
                         return;
                     }
                     boolean landed = p.isOnGround() || !p.getLocation().clone().subtract(0, 0.25, 0).getBlock().isPassable();
@@ -421,7 +441,8 @@ public final class Remi extends Character {
                     // Le sol encaisse : poussiere, onde, puis l'eclair qui la frappe.
                     w.spawnParticle(Particle.BLOCK, c.clone().add(0, 0.1, 0), 60, 1.2, 0.1, 1.2, 0, c.clone().subtract(0, 0.5, 0).getBlock().getBlockData());
                     w.spawnParticle(Particle.EXPLOSION, c.clone().add(0, 0.3, 0), 2, 0.4, 0, 0.4, 0);
-                    w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.9f, 0.7f);
+                    if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(c, "ability.remi_ult_impact", 3f);
+                    else w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.9f, 0.7f);
                     Location sky = c.clone().add(0, 18, 0);
                     for (int k = 0; k < 3; k++) com.kiokouwhite.crossfight.util.Fx.bolt(sky.clone().add((Math.random() - 0.5) * 3, 0, (Math.random() - 0.5) * 3), c.clone().add(0, 1, 0), 0.9, k == 0 ? BOLT_CORE : BOLT);
                     electrify(p, 14);
@@ -436,14 +457,21 @@ public final class Remi extends Character {
             World w = p.getWorld();
             final double R = 20.0;
             w.strikeLightningEffect(c);
-            w.playSound(c, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1f, 1.2f);
+            final boolean reworked = reworked();
+            // Le dome bourdonne ses 15 secondes (un son, en son centre, entendu dans tout le dome).
+            if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(c.clone().add(0, 1, 0), "ability.remi_ult_dome", 2f);
+            else w.playSound(c, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1f, 1.2f);
             w.spawnParticle(Particle.FLASH, c.clone().add(0, 1, 0), 1, 0, 0, 0, 0, Color.fromRGB(150, 210, 255));
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
                     t++;
                     try {
-                        if (t > 15 * 20) { w.playSound(c, Sound.BLOCK_BEACON_DEACTIVATE, 1f, 1.5f); cancel(); return; }
+                        if (t > 15 * 20) {
+                            if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(c.clone().add(0, 1, 0), "ability.remi_ult_fin", 2f);
+                            else w.playSound(c, Sound.BLOCK_BEACON_DEACTIVATE, 1f, 1.5f);
+                            cancel(); return;
+                        }
                         // Le dome se deploie en 10 ticks, puis reste.
                         double r = R * Math.min(1.0, t / 10.0);
                         // Anneau au sol : bleu et magenta qui tournent, avec des etincelles.
@@ -483,10 +511,11 @@ public final class Remi extends Character {
                             }
                             w.spawnParticle(Particle.ELECTRIC_SPARK, ground, 25, 0.6, 0.3, 0.6, 0.15);
                             w.spawnParticle(Particle.FLASH, ground.clone().add(0, 0.5, 0), 1, 0, 0, 0, 0, Color.fromRGB(170, 220, 255));
-                            w.playSound(ground, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.5f, 1.6f + (float) Math.random() * 0.4f);
+                            if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(ground, "ability.remi_ult_eclair");
+                            else w.playSound(ground, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.5f, 1.6f + (float) Math.random() * 0.4f);
                         }
                         if (t % 20 == 0) {
-                            w.playSound(c, Sound.BLOCK_BEACON_AMBIENT, 1f, 1.8f);
+                            if (!reworked) w.playSound(c, Sound.BLOCK_BEACON_AMBIENT, 1f, 1.8f);
                             for (LivingEntity enemy : Effects.within(c, r, le -> Effects.isEnemy(p, le))) {
                                 enemy.setNoDamageTicks(0);
                                 Effects.damage(enemy, 2.0, p);

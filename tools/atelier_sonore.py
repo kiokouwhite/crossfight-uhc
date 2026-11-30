@@ -26,6 +26,10 @@ Usage : python3 -I tools/atelier_sonore.py <dossier> --sceaux
         python3 -I tools/atelier_sonore.py <dossier> --ultime [--pack]
         Le signal commun a tous les ultimes (ability/ultime_<n>.ogg) : l'air aspire, un enorme impact en la, un braam
         et le sceau.
+        python3 -I tools/atelier_sonore.py <dossier> --unordinary [--pack]
+        python3 -I tools/atelier_sonore.py <dossier> --bloody_snow [--pack]
+        Les licences unOrdinary (les epees d'Aura dans les deux voies, John, Arlo, Remi, Seraphina) et Bloody Snow (Netsu,
+        Kaze, Hannah, Eirika, leurs six Synergies), comme les autres licences refaites (--snk, --valorant...).
         python3 -I tools/atelier_sonore.py --voix-ultimes
         Les repliques des ultimes (et des ultimes en duo, Synergies, Bursts) avec une reverberation legere, dans le pack
         prive ; les originaux restent dans prive/sons/originaux/voice.
@@ -3654,13 +3658,1158 @@ def snk():
     return sons
 
 
+# ============================================================ unOrdinary
+# Pas d'arme attitree : les cinq epees d'Aura (communes, jouees dans la voie de celui qui la tient), John (Destruction),
+# Arlo (Destruction, l'Aura doree : verre et or), Remi (Nihilite, l'electricite) et Seraphina (Nihilite, le temps).
+
+UNO = {
+    "buff": f"{S19}/Sound Spark LLC – Magic Spells, Buffs and Attacks/Ice_Spell_Ice_Spell_Buff_Positive_02.flac",   # crete 0,05 s
+    "arcane": f"{S19}/Sound Spark LLC – Magic Spells, Buffs and Attacks/Arcane_Spell_Doppler_Shift_03.flac",        # 0,05-0,4 ; 0,9-1,7 s
+    "bouclier_sf": f"{S18}/SoundMorph - FUTURE WEAPONS 3/Future Weapons 3 - Shield_03.flac",
+    "bouclier_metal": f"{S19}/2496SoundEffects - Super Heroes Sound Design/The Captain's Shield Metal Hit 5.flac",  # crete 0,55 s
+    "bol": f"{S19}/Prismo Sound - Singing Bowls/SINGING_BOWL_Strike_Sustain_D_02.flac",                          # 290 Hz, frappe a 2,85 s
+    "gelee": f"{S16}/SoundBits - Just Gore _ Add On/Blood-Squeeze_Drip_045.flac",                              # 0,25-1,05 s
+    "splat": f"{S16}/SoundBits - Just Gore _ Add On/Splatter_Splat_153.flac",
+    "pasteque": f"{S20}/Pole Position - The Gut-Wrenching Gore Library/Drip Watermelon Sloppy MKH8040.flac",
+    "verre_chatoie": f"{S20}/Articulated Sounds - Magic Elements vol.2/MAGIC GENERIC Texture, Shimmer, Processed Glass, Reversed Layer, Disturbing, High.flac",
+    "verre_epais": f"{S19}/Airborne Sound - Elements Glass/Glass,Plate Glass,Thick,Break,Topple,Schoeps.flac",   # crete 0,5 s
+    "verre_ecrase": f"{S19}/Airborne Sound - Elements Glass/Glass,Crush,Debris,Compress,Constant,Heavy,Violent,Uneasy,Neumann.flac",  # 0,2-1,6 s
+    "eclats": f"{S17}/Double Trouble Audio - Shards/SHARDS [LD Mono] 02 - Impact, Glass, Shatter, Small.flac",  # 0 ; 3,3 ; 5,2 ; 7,65 s
+    "portail_sombre": f"{S18}/Gamemaster Audio - Magic and Spell Sounds/dark_portal_wind_effect_04.flac",        # crete 2,5 s
+    "necro": f"{S19}/Rock The Speakerbox - Sorcery/SORCERY - DESIGNED - MAGIC BLACK Summon Necromancer.flac",     # crete 1,45 s
+    "arc_hv": f"{S18}/Hear and Now Sound - High Voltage Electricity - The Essential Collection/High Voltage Electric Arcs 2.flac",
+    "choc_reverb": f"{S20}/Sound Spark LLC - Electric Arcs and Energy/Electric_Arc_Reverberant_Shock_Long_05.flac",  # crete 1,2 s
+    "warble": f"{S20}/Sound Spark LLC - Electric Arcs and Energy/Electric_Energy_Ambient_Warble_Powerup_03.flac",    # 0,35-1,9 s
+    "erosion": f"{S20}/Sound Spark LLC - Electric Arcs and Energy/Electric_Energy_Bit_Erosion_Blast_Powerup_01.flac",  # 0,85-2,95 s
+    "ambiance_elec": f"{S20}/David Dumais Audio - Electricity Magic 1/Magic_Ambience_Electricity01.flac",
+    "ton_la": f"{S20}/Sound Sower - Electric Field/Electric, Permanent Tone, High frequency, note A4.flac",       # 422 Hz
+    "horloge": f"{S26}/344 Audio - Antique Clocks/CLOCKTick_You're Running Late _344 Audio_Antique Clocks.flac",  # un tic toutes les 0,37 s
+    "horloge_lente": f"{S26}/344 Audio - Antique Clocks/CLOCKTick_Crooked Antique Clock_344 Audio_Antique Clocks.flac",  # un tic par seconde
+    "rouage": f"{S23}/Sound Design Tiedemann - Metal Gears Cast Iron/inner_cogwheel_turning_long_upwards_screeching_Rode_NTG2_17.flac",
+    "rouage_coup": f"{S23}/Sound Design Tiedemann - Metal Gears Cast Iron/outer_cogwheel_single_hammer_impacts_NTG2 + C417_12.flac",
+    "remontoir": f"{S26}/Sonic Bat - Music Boxes/SBmb_Music Box C Wind Up 006.flac",                             # 0-1,1 s
+    "cloches_inverse": f"{S17}/MatiasMacSD - REVERSE_PRODUCTION ELEMENTS/Reverse_Production Element_Bells-001.flac",  # monte jusqu'a 3,7 s
+    "echo_temps": f"{S20}/Sound Spark LLC - Metal Souls/Metal_Souls_Stinger_Echos_of_Time_05.flac",              # 3,0-4,05 s
+    "cloche": f"{S26}/Ivo Vicic - Church Bells/04 Church Bells, Near Distance, In Church Tower-3 Different Bell 02.flac",  # 702 Hz, frappe a 1,6 s
+}
+
+
+def uno_voie(recette, voie):
+    """Une epee d'Aura dans la voie de celui qui la tient : le sceau de sa voie sous le pouvoir de l'epee."""
+    def f(variante):
+        p = recette(variante)
+        poser(p, sceau(voie)[:len(p)], 0.0, SCEAU_ACTIF * 0.45)
+        return p
+    return f
+
+
+def lame_aura(p, t, g, variante):
+    """L'epee d'Aura levee : la lame qui chante, l'Aura qui s'y allume."""
+    lame = filtre(piece(EPEE["degaine"], 4.4, 4.9), "highpass", 1400)
+    poser(p, fondu(montee(vitesse(lame, (1.0, 1.06)[variante]), 0.02), 0.4), t, 0.3 * g)
+    poser(p, fondu(montee(piece(UNO["warble"], 0.35, 1.2), 0.08), 0.6), t, 0.15 * g)
+
+
+def uno_soin(variante):
+    """Aura de Soin : la lame levee, une lumiere claire qui descend sur lui (la, mi), la Regeneration qui s'installe."""
+    p = piste(2.2)
+    lame_aura(p, 0.0, 1.0, variante)
+    poser(p, fondu(montee(accorde(piece(VALO["lumiere"], 0.0, 1.8), 294.0, 440.0), 0.15), 1.6), 0.05, 0.5)
+    poser_crete(p, fondu(piece(UNO["buff"]), 0.8), 0.12, 0.45)
+    for k, st in enumerate((0, 7, 12)):
+        poser(p, note_la(st, d=0.7), 0.15 + 0.14 * k, 0.12)
+    poser(p, fondu(accorde(piece(RUBY["harpe"], 0.05, 1.6), 372.0, 440.0), 1.3), 0.2, 0.22)
+    return p
+
+
+def uno_immunite(variante):
+    """Aura d'Immunite : une coque d'Aura se referme sur lui (un bouclier qui claque, un bol qui sonne en la, le champ
+    qui vibre)."""
+    p = piste(2.4)
+    lame_aura(p, 0.0, 0.8, variante)
+    poser_crete(p, fondu(piece(UNO["bouclier_metal"]), 1.0), 0.12, 0.55)
+    poser(p, fondu(accorde(piece(UNO["bol"], 2.85, 6.0), 290.0, 440.0), 2.2), 0.1, 0.35)
+    poser(p, fondu(montee(filtre(piece(UNO["bouclier_sf"], 0.15 + 0.6 * variante, 2.2 + 0.6 * variante), "lowpass", 6000), 0.05), 1.8), 0.05, 0.35)
+    return p
+
+
+def uno_laser(variante):
+    """Aura Laser : le rayon part de la lame et file sur 20 blocs (une charge breve, le rayon qui siffle, l'air brule)."""
+    p = piste(1.5)
+    lame_aura(p, 0.0, 0.6, variante)
+    poser_fin(p, montee(piece(VALO["charge"], 0.75, 1.1), 0.05), 0.12, 0.3)
+    rayon = piece(TAKUMI["rayon"], (0.0, 2.75)[variante], (1.2, 3.95)[variante])
+    poser(p, fondu(rayon, 0.9), 0.1, 0.6)
+    poser_crete(p, coupe(piece(VALO["zap"], 0.0, 0.5), 0.15), 0.12, 0.35)
+    poser_crete(p, fondu(piece(TAKUMI["feu_volute"]), 0.6), 0.16, 0.2)
+    return p
+
+
+def uno_chaleur(variante):
+    """Chaleur Augmentee (5 s) : la chaleur monte d'un coup autour de lui (l'allumage, le souffle chaud), puis la zone
+    brule cinq secondes en grondant et en crepitant, et retombe."""
+    p = piste(5.6)
+    lame_aura(p, 0.0, 0.5, variante)
+    poser_crete(p, fondu(piece(TAKUMI["allumage"]), 1.4), 0.12, 0.55)
+    poser_crete(p, fondu(piece(TAKUMI["feu_volute"]), 1.0), 0.2, 0.4)
+    gronde = montee(boucle(filtre(piece(TAKUMI["feu_sourd"], 1.0, 9.0), "lowpass", 3000), 5.2), 0.4)
+    gronde[-n_(0.8):] *= np.linspace(1, 0, n_(0.8)) ** 1.5
+    poser(p, gronde, 0.2, 0.45)
+    crepite = montee(piece(TAKUMI["braises"], 3.0 + 5.0 * variante, 8.2 + 5.0 * variante), 0.3)
+    crepite[-n_(0.6):] *= np.linspace(1, 0, n_(0.6))
+    poser(p, crepite, 0.3, 0.4)
+    for k in range(4):                                   # chaque seconde, la zone mord
+        poser_crete(p, fondu(piece(YANG["vent_feu"], 0.3 + 0.4 * k, 1.5 + 0.4 * k), 0.7), 1.0 + k, 0.22)
+    return p
+
+
+def uno_glue(variante):
+    """Aura Glue, le jet : la lame fouette, une boule gluante part en gargouillant."""
+    p = piste(1.0)
+    lame_aura(p, 0.0, 0.4, variante)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (1.1, 1.2)[variante]), 0.12), 0.06, 0.45)
+    poser_crete(p, fondu(piece(UNO["gelee"], 0.25, 1.05), 0.5), 0.1, 0.55)
+    poser_crete(p, fondu(vitesse(piece(BLAKE["goutte"]), 0.8), 0.5), 0.12, 0.35)
+    return p
+
+
+def uno_glue_impact(variante):
+    """La glue touche : un gros splat collant, la masse qui s'etale et colle (l'adversaire englue)."""
+    p = piste(1.2)
+    poser_crete(p, fondu(piece(UNO["splat"], 0.0, 0.25), 0.25), 0.03, 0.8)
+    poser_crete(p, fondu(piece(BLAKE["eclabousse"]), 0.3), 0.03, 0.6)
+    poser(p, fondu(vitesse(piece(UNO["pasteque"], 0.1 + 1.5 * variante, 1.3 + 1.5 * variante), 0.85), 1.0), 0.05, 0.5)
+    return p
+
+
+# John (Destruction) ------------------------------------------------------------
+
+def john_absorption(variante):
+    """Absorption d'aura (passif) : John frappe un personnage, son aura lui est arrachee (une aspiration sombre, un coeur
+    qui cogne)."""
+    p = piste(1.4)
+    poser(p, fondu(montee(piece(BLAKE["vie"], 0.0, 1.4), 0.02), 1.2), 0.0, 0.6)
+    poser_fin(p, montee(vitesse(piece(UNO["arcane"], 0.9, 1.7), 0.8), 0.1), 0.6, 0.35)
+    poser_crete(p, fondu(piece(TAKUMI["coeur"], 2.0 + 1.2 * variante, 3.0 + 1.2 * variante), 0.5), 0.62, 0.4)
+    return p
+
+
+def john_choose(variante):
+    """Un pouvoir absorbe (choisi dans le menu) : l'aura volee entre en lui (une montee sombre qui se referme)."""
+    p = piste(1.3)
+    poser_fin(p, montee(piece(TAKUMI["verre_inverse"], 0.6, 2.4), 0.3), 0.55, 0.35)
+    poser_crete(p, fondu(piece(BLAKE["energie_sombre"], 0.0, 0.75), 0.7), 0.55, 0.55)
+    poser(p, note_la((3, 7)[variante], d=0.7, coupure=800), 0.55, 0.12)
+    return p
+
+
+def john_menu(variante):
+    """Le menu d'Absorption s'ouvre : un souffle sombre, bref."""
+    p = piste(0.8)
+    poser(p, fondu(montee(filtre(piece(UNO["portail_sombre"], 1.8 + 0.6 * variante, 2.6 + 0.6 * variante), "highpass", 300), 0.1), 0.6), 0.0, 0.5)
+    return p
+
+
+def john_ult(variante):
+    """Allez vous faire f*utre (ultime, Destruction) : John tend son aura vers les ultimes de tous (le grand souffle noir,
+    une invocation qui monte), le temps de choisir celui qu'il vole."""
+    p = piste(2.8)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
+    poser(p, fondu(montee(piece(UNO["necro"], 0.0, 2.8), 0.05), 2.6), 0.0, 0.55)
+    poser(p, fondu(montee(piece(UNO["portail_sombre"], 0.8, 3.6), 0.4), 2.6), 0.1, 0.4)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), 0.05, 0.4)
+    return p
+
+
+def john_ult_vol(variante):
+    """L'ultime vole : John l'arrache a son proprietaire (une aspiration, un claquement sombre) juste avant de le lancer."""
+    p = piste(1.2)
+    poser_fin(p, montee(piece(TAKUMI["montee_inverse"], 6.2, 7.1), 0.4), 0.4, 0.5)
+    poser_crete(p, fondu(piece(BLAKE["energie_sombre"], 0.9, 1.75), 0.7), 0.42, 0.6)
+    poser_crete(p, fondu(piece(SNK_S["sourd"], depuis_crete=True), 0.5), 0.42, 0.4)
+    return p
+
+
+# Arlo (Destruction) ------------------------------------------------------------
+# Le geste (Arlo.throwArms) : le bras s'arme, se jette a 0,2 s, et l'Aura doree jaillit de la paume a 0,3 s.
+JET_PAUME = 0.3
+
+
+def or_verre(p, t, g, variante, grave=False):
+    """L'Aura doree d'Arlo qui prend forme : du verre qui se cristallise (un eclat inverse qui aboutit), un tintement en
+    la, un bol qui sonne."""
+    poser_fin(p, montee(piece(TAKUMI["verre_inverse"], 1.4 + 0.3 * variante, 3.0), 0.3), t, 0.4 * g)
+    poser_crete(p, fondu(piece(TAKUMI["cristal"]), 0.9), t + 0.02, 0.35 * g)
+    poser(p, fondu(accorde(piece(UNO["bol"], 2.85, 6.0), 290.0, 220.0 if grave else 440.0), 1.6), t, 0.3 * g)
+    poser(p, note_la((0, 7)[variante] - (12 if grave else 0), d=0.9), t, 0.14 * g)
+
+
+def geste_arlo(p, variante, deux=False):
+    """Le bras (les deux) qui s'arme puis se jette, paume ouverte."""
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (0.85, 0.9)[variante] - (0.1 if deux else 0)), 0.12), JET_PAUME - 0.05, 0.4)
+    if deux:
+        poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), 0.78), 0.12), JET_PAUME - 0.02, 0.3)
+
+
+def arlo_barriere(variante):
+    """Barriere (actif, Destruction ; un interrupteur) : il jette la main en avant et un disque d'or se forme devant lui
+    (verre qui prend, un tintement en la), puis vibre doucement."""
+    p = piste(2.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    geste_arlo(p, variante)
+    or_verre(p, JET_PAUME, 1.0, variante)
+    poser(p, fondu(montee(piece(UNO["verre_chatoie"], 2.0 + 3.0 * variante, 3.6 + 3.0 * variante), 0.2), 1.4), JET_PAUME, 0.25)
+    return p
+
+
+def arlo_barriere_ultime(variante):
+    """Barriere Ultime (actif, Destruction ; un interrupteur) : les deux bras jetes, une bulle d'or l'enferme (le verre qui
+    prend plus grave, le bol en la grave, la bulle qui tourne)."""
+    p = piste(2.4)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.6)
+    geste_arlo(p, variante, deux=True)
+    or_verre(p, JET_PAUME, 1.2, variante, grave=True)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.5), JET_PAUME, 0.3)
+    bulle = tourne(piece(UNO["verre_chatoie"], 2.0 + 3.0 * variante, 4.0 + 3.0 * variante), f=1.6, fond=0.5)
+    poser(p, fondu(montee(bulle, 0.3), 1.8), JET_PAUME, 0.3)
+    return p
+
+
+def arlo_barriere_fin(variante, grave=False):
+    """La barriere s'eteint : le verre d'or qui se dissout, une note qui retombe."""
+    p = piste(1.0)
+    poser(p, fondu(glisse(piece(TAKUMI["eclats_verre"], 0.0 + 0.6 * variante, 1.0 + 0.6 * variante), 1.0, 0.8), 0.8), 0.0, 0.4)
+    poser(p, fondu(glisse(note_la(0 - (12 if grave else 0), d=0.8), 1.0, 0.9), 0.7), 0.0, 0.12)
+    return p
+
+
+def arlo_barriere_coup(variante):
+    """Un coup sur le disque d'or : il encaisse la moitie (un choc de verre epais, la vibration en la)."""
+    p = piste(0.9)
+    poser_crete(p, coupe(piece(UNO["verre_epais"], 0.0, 1.2), 0.15), 0.03, 0.6)
+    poser_crete(p, fondu(piece(UNO["bouclier_metal"], 0.4, 1.4), 0.6), 0.03, 0.4)
+    poser(p, note_la((0, 3)[variante], d=0.6), 0.03, 0.15)
+    return p
+
+
+def arlo_barriere_ultime_coup(variante):
+    """Un coup sur la bulle d'or : rien ne passe et le coup repart vers l'attaquant (le choc, un eclat qui rebondit)."""
+    p = piste(1.0)
+    poser_crete(p, coupe(piece(UNO["verre_epais"], 0.0, 1.2), 0.15), 0.03, 0.55)
+    poser_crete(p, fondu(piece(UNO["bouclier_metal"], 0.4, 1.4), 0.6), 0.03, 0.5)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), 1.3), 0.1), 0.12, 0.3)
+    poser(p, note_la((-12, -9)[variante], d=0.7), 0.03, 0.2)
+    return p
+
+
+def arlo_enfermement(variante):
+    """Enfermement (actif, Destruction) : le bras se jette vers l'adversaire, l'Aura part de sa paume (la bulle se forme
+    sur l'adversaire : son propre son)."""
+    p = piste(1.4)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.45)
+    geste_arlo(p, variante)
+    poser_crete(p, fondu(piece(TAKUMI["cristal"]), 0.8), JET_PAUME, 0.45)
+    poser(p, fondu(montee(filtre(piece(VALO["scifi"], 0.3, 1.0), "highpass", 900), 0.02), 0.5), JET_PAUME, 0.3)
+    poser(p, note_la((0, 7)[variante], d=0.6), JET_PAUME, 0.12)
+    return p
+
+
+def arlo_etouffement(variante):
+    """Etouffement (actif, Destruction) : les deux bras jetes vers le sol, une Aura lourde qui part."""
+    p = piste(1.4)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.45)
+    geste_arlo(p, variante, deux=True)
+    poser_crete(p, fondu(vitesse(piece(TAKUMI["cristal"]), 0.75), 0.8), JET_PAUME, 0.45)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.5), JET_PAUME, 0.35)
+    poser(p, note_la((-12, -9)[variante], d=0.7), JET_PAUME, 0.14)
+    return p
+
+
+def arlo_cage(variante):
+    """La bulle d'Enfermement se referme sur l'adversaire (joue sur lui) : le verre d'or qui prend autour de lui."""
+    p = piste(1.6)
+    or_verre(p, 0.25, 1.0, variante)
+    poser(p, fondu(montee(tourne(piece(UNO["verre_chatoie"], 6.0 + 2.0 * variante, 7.4 + 2.0 * variante), f=1.2), 0.1), 1.2), 0.25, 0.3)
+    return p
+
+
+def arlo_cage_etouffe(variante):
+    """La petite bulle de l'Etouffement plaque l'adversaire au sol (joue sur lui) : le verre qui se resserre, le corps
+    qui tombe, l'air qui manque."""
+    p = piste(1.5)
+    or_verre(p, 0.2, 0.8, variante, grave=True)
+    poser_crete(p, fondu(piece(SNK_S["sourd"], depuis_crete=True), 0.5), 0.22, 0.55)
+    poser_crete(p, coupe(piece(UNO["verre_epais"], 0.0, 1.2), 0.2), 0.22, 0.35)
+    poser(p, fondu(montee(piece(SNK_S["chair_pression"], 1.2, 2.3), 0.1), 0.9), 0.3, 0.25)
+    return p
+
+
+def arlo_liberation(variante):
+    """Une bulle d'Arlo se rompt (il relache, ou l'Aura manque) : le verre d'or qui eclate en poussiere."""
+    p = piste(1.2)
+    poser_crete(p, fondu(piece(UNO["eclats"], (0.0, 3.3)[variante], (0.6, 3.9)[variante]), 0.6), 0.03, 0.6)
+    poser(p, fondu(piece(TAKUMI["eclats_verre"], 0.0 + 0.6 * variante, 1.2 + 0.6 * variante), 1.0), 0.05, 0.35)
+    poser(p, fondu(glisse(note_la(7, d=0.8), 1.0, 0.85), 0.6), 0.03, 0.12)
+    return p
+
+
+def arlo_ult(variante):
+    """La Bulle geante (ultime, Destruction) : Arlo pose la main sur le sol, et une sphere de verre de 30 blocs monte
+    autour de lui en une demi-seconde (le verre qui prend partout, de grave en aigu, le bol en la grave), puis la Force
+    gagne ses allies."""
+    p = piste(3.4)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.9), 0.15, 0.55)
+    poser_crete(p, fondu(piece(EPINE["sub"]), 1.2), 0.15, 0.4)
+    monte = glisse(piece(UNO["verre_chatoie"], 1.0 + 4.0 * variante, 3.5 + 4.0 * variante), 0.7, 1.3)
+    poser(p, fondu(montee(monte, 0.2), 2.6), 0.15, 0.45)
+    poser_fin(p, montee(piece(TAKUMI["verre_inverse"], 0.3, 3.0), 0.6), 0.7, 0.5)
+    poser_crete(p, fondu(piece(TAKUMI["cristal"]), 1.2), 0.7, 0.5)
+    poser(p, fondu(accorde(piece(UNO["bol"], 2.85, 7.0), 290.0, 110.0), 2.6), 0.15, 0.45)
+    poser(p, fondu(accorde(piece(UNO["bol"], 2.85, 7.0), 290.0, 440.0), 2.4), 0.7, 0.3)
+    for k, st in enumerate((0, 4, 7, 12)):
+        poser(p, note_la(st, d=1.0), 0.7 + 0.1 * k, 0.12)
+    return p
+
+
+def arlo_ult_fin(variante):
+    """La Bulle geante se brise au bout d'une minute (jouee en son centre, entendue de loin) : trente blocs de verre qui
+    eclatent et retombent."""
+    p = piste(3.6)
+    poser_crete(p, fondu(piece(UNO["verre_ecrase"], 0.2, 1.7), 1.5), 0.08, 0.8)
+    poser_crete(p, fondu(piece(UNO["verre_epais"]), 1.2), 0.06, 0.6)
+    poser(p, fondu(piece(UNO["eclats"], 0.0, 3.2), 3.0), 0.2, 0.45)
+    poser(p, fondu(piece(TAKUMI["eclats_verre"], 0.0 + 2.0 * variante, 3.0 + 2.0 * variante), 2.8), 0.5, 0.45)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), 0.06, 0.35)
+    poser(p, fondu(glisse(accorde(piece(UNO["bol"], 2.85, 6.0), 290.0, 220.0), 1.0, 0.85), 2.4), 0.06, 0.2)
+    return p
+
+
+# Remi (Nihilite) ------------------------------------------------------------------
+REMI_RUEE = 0.3        # Remi.DASH_TICKS : la ruee dure 6 ticks
+
+
+def crepite(d, variante, g=1.0):
+    """De l'electricite qui crepite sur un corps, d secondes."""
+    x = piece(UNO["arc_hv"], 0.3 + 3.0 * variante, 0.3 + 3.0 * variante + d + 0.2)
+    x = montee(x[:n_(d)], 0.05)
+    x[-n_(min(0.3, d / 3)):] *= np.linspace(1, 0, n_(min(0.3, d / 3)))
+    return x * g
+
+
+def remi_dash(variante):
+    """Dash electrique (actif, Nihilite) : Remi part d'un coup (un claquement de foudre sec), fonce 10 blocs en 0,3 s
+    dans un sillage qui crepite, et s'arrete (la zone qu'elle laisse a son propre son)."""
+    p = piste(1.4)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, coupe(piece(SIGNAL["tonnerre"], 0.0, 1.5), 0.25), 0.03, 0.4)
+    poser_crete(p, eclair_sec(variante, 0.15), 0.02, 0.6)
+    poser(p, fondu(montee(piece(VALO["rafale"], 1.1, 1.9), 0.01), 0.6), 0.0, 0.5)
+    poser(p, fondu(montee(piece(VALO["elec_sol"], 0.15 + 0.5 * variante, 1.2 + 0.5 * variante), 0.02), 0.7), 0.0, 0.45)
+    poser_crete(p, vitesse(eclair_sec(1 - variante, 0.1), 1.1), REMI_RUEE, 0.35)
+    return p
+
+
+def remi_zone(variante):
+    """La trainee magenta du dash (5 s, jouee en son milieu) : un bourdon electrique en la qui crepite, et mord chaque
+    seconde."""
+    p = piste(5.4)
+    ton = filtre(accorde(boucle(piece(UNO["ton_la"], 0.5, 9.0), 5.3), 422.0, 220.0), "lowpass", 4000)
+    ton = montee(ton, 0.2)
+    ton[-n_(0.6):] *= np.linspace(1, 0, n_(0.6)) ** 1.5
+    poser(p, ton, 0.0, 0.22)
+    poser(p, crepite(5.1, variante), 0.05, 0.35)
+    for k in range(5):
+        poser_crete(p, vitesse(eclair_sec((k + variante) % 2, 0.12), 0.9 + 0.08 * k), 1.0 * k + 0.95, 0.2)
+    return p
+
+
+def remi_electrise(variante):
+    """Un corps electrise (une seconde, rejouee tant que ca dure) : des arcs qui claquent et crepitent sur lui."""
+    p = piste(1.05)
+    poser(p, crepite(1.0, variante, 0.8), 0.0, 1.0)
+    for t0 in ((0.05, 0.45, 0.8), (0.15, 0.55, 0.9))[variante]:
+        poser_crete(p, vitesse(eclair_sec(variante, 0.08), 1.25), t0, 0.35)
+    return p
+
+
+def remi_electricite(variante):
+    """Electricite (actif, Nihilite) : Remi tend la main, des arcs crepitent autour de ses doigts (0,65 s), et l'eclair
+    part en serpentant (8 blocs par seconde) : un zap, la decharge qui file et s'eloigne en crepitant."""
+    p = piste(2.0)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, crepite(0.65, variante, 0.7), 0.0, 0.8)
+    poser_crete(p, eclair_sec(variante, 0.15), 0.04, 0.6)
+    poser_crete(p, fondu(piece(WEISS["elec_sort"]), 0.7), 0.06, 0.5)
+    serpent = glisse(piece(UNO["arc_hv"], 4.0 + 1.5 * variante, 5.4 + 1.5 * variante), 1.05, 0.85)
+    serpent = montee(serpent, 0.05)
+    serpent *= np.linspace(1, 0.25, len(serpent))
+    poser(p, fondu(serpent, 1.3), 0.06, 0.5)
+    return p
+
+
+def remi_electricite_impact(variante):
+    """L'eclair touche (joue sur l'adversaire) : la decharge qui le frappe et le cloue (l'electrisation suit)."""
+    p = piste(1.0)
+    poser_crete(p, fondu(piece(WEISS["elec_impact"]), 0.8), 0.03, 0.7)
+    poser_crete(p, coupe(piece(UNO["choc_reverb"], 0.9, 2.4), 0.4), 0.03, 0.5)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.4), 0.03, 0.3)
+    return p
+
+
+def remi_electrocution(variante):
+    """Electrocution (actif, Nihilite) : un eclair blanc, et l'electricite monte sur tout son corps (un courant qui
+    s'enroule et tient ; les arcs eux-memes sont l'electrisation)."""
+    p = piste(1.8)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, fondu(piece(UNO["warble"], 0.35, 2.3), 1.6), 0.6, 0.5)
+    poser_crete(p, eclair_sec(variante, 0.15), 0.03, 0.55)
+    poser(p, fondu(montee(piece(VALO["arc_elec"], 0.1 + 0.3 * variante, 1.6 + 0.3 * variante), 0.05), 1.4), 0.05, 0.35)
+    poser(p, fondu(tourne(note_la(0, d=1.2, coupure=500), f=9.0, fond=0.3), 1.0), 0.05, 0.12)
+    return p
+
+
+def remi_electrocution_coup(variante):
+    """Un ennemi frappe Remi sous Electrocution (joue sur lui) : la decharge le mord."""
+    p = piste(0.7)
+    poser_crete(p, vitesse(eclair_sec(variante, 0.15), 0.9), 0.02, 0.7)
+    poser_crete(p, coupe(filtre(piece(WEISS["elec_impact"], 0.0, 0.6), "highpass", 800), 0.2), 0.03, 0.45)
+    return p
+
+
+REMI_ENVOL = 0.6       # DomeElectrique.RISE : 12 ticks en l'air, puis elle fond vers le sol
+
+
+def remi_ult(variante):
+    """Le Dome electrique, l'envol (ultime, Nihilite) : elle s'eleve (un souffle qui monte, l'electricite qui se
+    rassemble autour d'elle en montant), reste un instant suspendue, puis fond vers le sol a 0,6 s (l'impact et le dome
+    ont leur propre son)."""
+    p = piste(1.6)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"]), 0.8), 0.04, 0.5)
+    poser(p, fondu(montee(glisse(piece(UNO["erosion"], 0.85, 2.0), 0.8, 1.3), 0.1), 0.8), 0.0, 0.5)
+    poser_fin(p, montee(piece(VALO["charge"], 0.3, 1.1), 0.1), REMI_ENVOL, 0.4)
+    poser_crete(p, fondu(piece(VALO["rafale"], 1.0, 2.2), 0.8), REMI_ENVOL + 0.08, 0.6)
+    poser_crete(p, vitesse(eclair_sec(variante, 0.12), 1.2), REMI_ENVOL, 0.4)
+    return p
+
+
+def remi_ult_impact(variante):
+    """Les deux poings frappent le sol (joue la, entendu de loin) : le sol qui encaisse, la foudre qui la frappe, et le
+    dome de 40 blocs qui se deploie en une demi-seconde (le souffle electrique qui s'ouvre, le bourdon qui monte en la)."""
+    p = piste(3.0)
+    poser_crete(p, fondu(piece(EPINE["boom"]), 1.6), 0.03, 0.7)
+    poser_crete(p, fondu(piece(TAKUMI["coup_sol"]), 1.2), 0.03, 0.55)
+    poser_crete(p, fondu(piece(SIGNAL["tonnerre"]), 2.4), 0.06, 0.6)
+    poser_crete(p, fondu(piece(VALO["elec_souffle"]), 1.4), 0.1, 0.6)
+    poser(p, fondu(montee(glisse(accorde(piece(UNO["ton_la"], 0.5, 3.5), 422.0, 110.0), 0.8, 1.0), 0.1), 2.6), 0.05, 0.35)
+    poser(p, fondu(montee(piece(VALO["elec_sol"], 0.15, 1.5), 0.02), 1.3), 0.05, 0.45)
+    return p
+
+
+def remi_ult_dome(variante):
+    """Le dome tient 15 s (joue en son centre) : un bourdon electrique en la, grave, qui tourne lentement et crepite."""
+    d = 15.0
+    p = piste(d + 0.4)
+    ton = accorde(boucle(piece(UNO["ton_la"], 0.5 + 2.0 * variante, 9.0), d), 422.0, 110.0)
+    ton = montee(filtre(ton, "lowpass", 2500), 0.8)
+    ton[-n_(1.2):] *= np.linspace(1, 0, n_(1.2)) ** 1.5
+    poser(p, tourne(ton, f=0.35, fond=0.6), 0.0, 0.4)
+    nappe = montee(boucle(filtre(piece(UNO["ambiance_elec"], 0.0, 12.0), "highpass", 200), d), 0.8)
+    nappe[-n_(1.2):] *= np.linspace(1, 0, n_(1.2)) ** 1.5
+    poser(p, nappe, 0.0, 0.35)
+    return p
+
+
+def remi_ult_eclair(variante):
+    """Un eclair tombe dans le dome (joue ou il frappe) : le claquement sec, une decharge au sol."""
+    p = piste(1.0)
+    poser_crete(p, coupe(piece(SIGNAL["tonnerre"], 0.0, 1.5), 0.3), 0.04, 0.5)
+    poser_crete(p, vitesse(eclair_sec(variante, 0.15), (0.95, 1.1)[variante]), 0.03, 0.6)
+    poser_crete(p, coupe(filtre(piece(WEISS["elec_impact"], 0.0, 0.8), "highpass", 500), 0.3), 0.04, 0.4)
+    return p
+
+
+def remi_ult_fin(variante):
+    """Le dome s'eteint : l'energie qui retombe et se defait."""
+    p = piste(1.6)
+    poser(p, fondu(montee(glisse(piece(VALO["arc_elec"], 1.6, 2.6), 1.0, 0.5), 0.01), 1.0), 0.0, 0.5)
+    poser(p, fondu(glisse(accorde(piece(UNO["ton_la"], 0.5, 2.5), 422.0, 110.0), 1.0, 0.6), 1.3), 0.0, 0.35)
+    poser_crete(p, coupe(vitesse(piece(VALO["zap"], 0.0, 0.3), 0.7), 0.1), 0.03, 0.3)
+    return p
+
+
+# Seraphina (Nihilite) -------------------------------------------------------------
+REMBOBINE = 0.65       # RetourDansLeTemps : 100 positions, 8 par tick (13 ticks), puis les rouages tournent jusqu'a 1,2 s
+
+
+def tic_tac(d, vit=1.0, debut=0.0):
+    """Les tics d'une vieille horloge (un tic toutes les 0,37 s), joues plus vite (vit > 1) ou plus lentement."""
+    x = piece(UNO["horloge"], debut, debut + d * vit + 0.1)
+    return vitesse(x, vit)[:n_(d)]
+
+
+def seraphina_retour(variante):
+    """Retour dans le temps (actif, Nihilite) : Seraphina remonte son trajet a toute vitesse (0,65 s), comme une bobine
+    : des tics d'horloge a l'envers qui s'emballent, un souffle inverse, les rouages qui tournent, et la note qui se pose
+    quand elle arrive."""
+    p = piste(1.8)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.5)
+    tics = tic_tac(REMBOBINE + 0.1, 4.0 + 0.5 * variante, 2.0 + 6.0 * variante)[::-1].copy()
+    poser(p, glisse(tics, 0.8, 1.4), 0.0, 0.5)
+    poser_fin(p, montee(piece(UNO["cloches_inverse"], 2.2, 3.75), 0.3), REMBOBINE, 0.35)
+    poser_fin(p, montee(piece(RUBY["souffle_air"])[::-1].copy(), 0.2), REMBOBINE, 0.35)
+    poser(p, fondu(montee(piece(UNO["remontoir"], 0.0, 1.1), 0.02), 1.1), 0.05, 0.3)
+    poser(p, note_la((0, 7)[variante], d=0.9), REMBOBINE, 0.16)
+    poser_crete(p, coupe(piece(UNO["rouage_coup"]), 0.15), REMBOBINE, 0.35)
+    return p
+
+
+def seraphina_choc(variante):
+    """Choc Temporel (passif) : le sixieme coup fige l'adversaire 2 s (un tic, un tac, et le temps qui se bloque sur une
+    cloche)."""
+    p = piste(1.6)
+    poser(p, tic_tac(0.4, 1.4, 1.0 + 3.0 * variante), 0.0, 0.5)
+    poser_crete(p, coupe(piece(UNO["rouage_coup"]), 0.15), 0.3, 0.45)
+    poser(p, fondu(accorde(piece(UNO["cloche"], 1.6, 4.0), 702.0, 660.0), 1.3), 0.3, 0.3)
+    poser_crete(p, fondu(piece(SNK_S["sourd"], depuis_crete=True), 0.3), 0.3, 0.3)
+    return p
+
+
+ARRET = 3.0            # ArretTemporel : les ennemis sont figes 3 s
+
+
+def seraphina_arret(variante):
+    """Arret Temporel (actif, Nihilite) : le temps s'arrete a 10 blocs (une aspiration inverse qui aboutit sur un grand
+    coup de cloche, l'horloge qui ralentit et se tait, un coeur lent dans le silence gris), et il repart a 3 s (le souffle
+    qui reprend, un tic)."""
+    p = piste(ARRET + 0.9)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.6)
+    poser_fin(p, montee(piece(UNO["echo_temps"], 3.0, 4.05), 0.4), 0.3, 0.45)
+    poser(p, fondu(accorde(piece(UNO["cloche"], 1.6, 6.0), 702.0, 330.0), 2.6), 0.3, 0.5)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.8), 0.3, 0.45)
+    poser(p, glisse(tic_tac(1.2, 1.0, 4.0 + 4.0 * variante), 1.0, 0.45), 0.3, 0.3)
+    coeur = filtre(piece(TAKUMI["coeur"], 5.0 + 3.0 * variante, 7.4 + 3.0 * variante), "lowpass", 900)
+    poser(p, fondu(montee(coeur, 0.3), 2.2), 0.7, 0.35)
+    poser_fin(p, montee(piece(TAKUMI["montee_inverse"], 6.2, 7.1), 0.3), ARRET, 0.35)
+    poser(p, tic_tac(0.8, 1.0, 10.0), ARRET, 0.4)
+    return p
+
+
+ONDE = 1.0             # ExplosionTemporelle : l'onde grise les 30 blocs en 20 ticks ; le sol revient a 6 s
+
+
+def seraphina_ult(variante):
+    """L'Explosion temporelle (ultime, Nihilite) : une explosion sourde, un coup de cloche grave, et l'onde grise qui
+    file sur 30 blocs en une seconde (un souffle qui s'eloigne, les tics de toutes les horloges qui se figent un a un)."""
+    p = piste(3.6)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF)
+    poser_crete(p, fondu(piece(EPINE["boom"]), 1.6), 0.03, 0.6)
+    poser_crete(p, fondu(piece(EPINE["sub"]), 1.4), 0.03, 0.45)
+    poser(p, fondu(accorde(piece(UNO["cloche"], 1.6, 6.0), 702.0, 220.0), 3.2), 0.03, 0.55)
+    poser(p, fondu(accorde(piece(UNO["cloche"], 1.6, 5.0), 702.0, 440.0), 2.6), 0.04, 0.25)
+    onde = glisse(piece(RUBY["vent_rush"], 0.2, 1.8), 1.1, 0.7)
+    poser(p, fondu(montee(onde, 0.05), ONDE + 0.4), 0.05, 0.45)
+    for k in range(6):                                  # les horloges figees en chemin
+        poser_crete(p, coupe(vitesse(piece(UNO["rouage_coup"]), 1.0 - 0.06 * k), 0.12), 0.15 + ONDE * k / 6, 0.3 - 0.03 * k)
+    poser(p, fondu(piece(UNO["echo_temps"], 3.0, 4.05), 1.0), 0.6, 0.3)
+    return p
+
+
+def seraphina_ult_fin(variante):
+    """Le temps reprend, 6 s apres l'Explosion (joue en son centre) : la cloche qui se reveille a l'envers, et
+    l'horloge qui repart."""
+    p = piste(2.0)
+    poser_fin(p, montee(piece(UNO["cloches_inverse"], 2.0, 3.75), 0.3), 0.5, 0.45)
+    poser(p, fondu(accorde(piece(UNO["cloche"], 1.6, 4.0), 702.0, 440.0), 1.4), 0.5, 0.3)
+    poser(p, tic_tac(1.3, 1.0, 20.0 + 5.0 * variante), 0.5, 0.45)
+    return p
+
+
+def unordinary():
+    """Les sons d'unOrdinary, refaits selon la bible et cales sur les animations : les cinq epees d'Aura (dans les deux
+    voies de la licence, la Destruction et la Nihilite), John, Arlo, Remi et Seraphina."""
+    sons = {}
+    table = [("uno_glue_impact", uno_glue_impact, "passif", "destruction")]
+    for voie in ("destruction", "nihilite"):
+        for cle, recette in (("soin", uno_soin), ("immunite", uno_immunite), ("laser", uno_laser), ("chaleur", uno_chaleur),
+                             ("glue", uno_glue)):
+            table.append((f"uno_{cle}_{voie}", uno_voie(recette, voie), "actif", voie))
+    table += [
+        ("john_absorption", john_absorption, "passif", "destruction"), ("john_choose", john_choose, "interface", "destruction"),
+        ("john_menu", john_menu, "interface", "destruction"), ("john_ult", john_ult, "ultime", "destruction"),
+        ("john_ult_vol", john_ult_vol, "actif", "destruction"),
+        ("arlo_barriere", arlo_barriere, "actif", "destruction"),
+        ("arlo_barriere_fin", arlo_barriere_fin, "interface", "destruction"),
+        ("arlo_barriere_coup", arlo_barriere_coup, "passif", "destruction"),
+        ("arlo_barriere_ultime", arlo_barriere_ultime, "actif", "destruction"),
+        ("arlo_barriere_ultime_fin", lambda v: arlo_barriere_fin(v, grave=True), "interface", "destruction"),
+        ("arlo_barriere_ultime_coup", arlo_barriere_ultime_coup, "passif", "destruction"),
+        ("arlo_enfermement", arlo_enfermement, "actif", "destruction"), ("arlo_cage", arlo_cage, "passif", "destruction"),
+        ("arlo_etouffement", arlo_etouffement, "actif", "destruction"),
+        ("arlo_cage_etouffe", arlo_cage_etouffe, "passif", "destruction"),
+        ("arlo_liberation", arlo_liberation, "passif", "destruction"),
+        ("arlo_ult", arlo_ult, "ultime", "destruction"), ("arlo_ult_fin", arlo_ult_fin, "actif", "destruction"),
+        ("remi_dash", remi_dash, "actif", "nihilite"), ("remi_zone", remi_zone, "passif", "nihilite"),
+        ("remi_electrise", remi_electrise, "interface", "nihilite"),
+        ("remi_electricite", remi_electricite, "actif", "nihilite"),
+        ("remi_electricite_impact", remi_electricite_impact, "passif", "nihilite"),
+        ("remi_electrocution", remi_electrocution, "actif", "nihilite"),
+        ("remi_electrocution_coup", remi_electrocution_coup, "passif", "nihilite"),
+        ("remi_ult", remi_ult, "ultime", "nihilite"), ("remi_ult_impact", remi_ult_impact, "ultime", "nihilite"),
+        ("remi_ult_dome", remi_ult_dome, "passif", "nihilite"), ("remi_ult_eclair", remi_ult_eclair, "passif", "nihilite"),
+        ("remi_ult_fin", remi_ult_fin, "interface", "nihilite"),
+        ("seraphina_retour", seraphina_retour, "actif", "nihilite"), ("seraphina_choc", seraphina_choc, "passif", "nihilite"),
+        ("seraphina_arret", seraphina_arret, "actif", "nihilite"), ("seraphina_ult", seraphina_ult, "ultime", "nihilite"),
+        ("seraphina_ult_fin", seraphina_ult_fin, "actif", "nihilite"),
+    ]
+    for v in range(2):
+        for cle, recette, rang, voie in table:
+            sons[f"{cle}_{v + 1}"] = bible.ogive(recette(v), rang, voie)
+    return sons
+
+
+# ============================================================ Bloody Snow
+# Netsu (Destruction : papillons, la lance Crawnatus), Kaze (Chasse : la batte Home Run, le risque), Hannah
+# (Destruction : le bouclier, la rage), Eirika (Nihilite : le sang) et leurs six Synergies.
+
+BS = {
+    "baton": f"{S26}/344 Audio - Historical Weapons Vol. 2/WEAPBlnt_Spear And Stick Impact, Wooden MKH 2_344 Audio_Medieval Weapons Vol 2.flac",
+    "swing_coup": f"{S26}/David Dumais Audio - Melee Weapons Sound Effects Pack 2/SWSH_SWING IMPACTS Quick Heavy Weapon Swing To Thud Impact Var 01_DDUMAIS_MWP2.flac",  # un coup toutes les 3 s
+    "swing_large": f"{S23}/David Dumais Audio - Melee Weapons Sound Effects Pack 1/SWSH_Swing 3 Large 03_DDUMAIS_NONE.flac",
+    "swing_grave": f"{S20}/David Dumais Audio - Weapon Sounds - Weapon Swings/MeleeSwingsPack_96khz_Stereo_LowSwings31.flac",
+    "roule_bois": f"{S26}/Epic Stock Media - HD Game Materials/WOODFric_Wood Shaker Microphone Head Roll Table Alternate Grainy 05_ESM_HDGM.flac",
+    "coeur_panique": f"{S18}/Airborne Sound - Human/Heartbeat,Sound Design,Pulse,Throb,Steady,Accelerate,Panic,Fear.flac",
+    "teleport": f"{S19}/PMSFX - Forgotten Neons/PM_FN_Spawns_Portals_Teleports_1.flac",
+    "bouclier_bloque": f"{S24}/Justsoundeffects - Melee Weapons/WEAPArmr_Metal Shield Block Hits_JSE_MW.flac",   # 0 ; 2,45 ; 4,8 ; 7,3 ; 9,7 s
+    "plaque": f"{S17}/Double Trouble Audio - Medieval Armor and Impacts/Plate_Impact_Hard_02.flac",
+    "parade": f"{S17}/Double Trouble Audio - Medieval Armor and Impacts/Weapon_Impact_Parry_01.flac",
+    "bouclier_sol": f"{S26}/344 Audio - Historical Weapons Vol. 2/WEAPArmr_Metal Shield Spin On Floor, Buckler MKH_344 Audio_Medieval Weapons Vol 2.flac",
+    "coupe_sang": f"{S19}/PMSFX - BLOODBATH/PM_BB_DESIGNED_CINEMATIC_CHOPS_19.flac",
+    "coupe_sang2": f"{S19}/PMSFX - BLOODBATH/PM_BB_DESIGNED_CINEMATIC_CHOPS_25.flac",
+    "estoc": f"{S19}/PMSFX - BLOODBATH/PM_BB_CLEAN_STABS_20.flac",
+    "plaie": f"{S19}/Sound Spark LLC – Gore/Melee_Deep_Wound_05.flac",
+    "sang_eclabousse": f"{S24}/Justsoundeffects - Gore Mini Pack/GORESplt_Gore Splatter 01_JSE_GMP.flac",   # 0 ; 2,4 ; 4,8 ; 7,25 ; 9,6 s
+    "sang_pluie": f"{S18}/SoundMorph - Gore/GORE - Blood_Splatter_Concrete_Small_4.flac",
+    "murmure": f"{S26}/Epic Stock Media - Halloween Game - Haunted House and Horror Audio Scare Kit/DSGNEthr_Jumpscare Vocal Aggressive Whisper Harsh Distortion 02_ESM_HALG.flac",
+    "cordes_effroi": f"{S18}/Sir Bedlam Productions – Bedlam Stingers - Cinematic Horror Sound FX/Stinger-String5.flac",
+    "effroi_grave": f"{S18}/Sir Bedlam Productions – Bedlam Stingers - Cinematic Horror Sound FX/Stinger-Low13.flac",
+    "braam_sombre": f"{S26}/Jake Fielding - Cinematic Horn Braams/DSGNBram____Cinematic Horn Braam, Epic, Cinematic, Dark, Instrument, Huge-32.flac",
+    "braam_lent": f"{S26}/Cinematic Sound Design - Ultra Transitions & Impacts/Transition Braam Slow Dark Creepy.flac",
+    "souffle_spectre": f"{S20}/344 Audio - Supernatural Ghosts/Female Ghostly Breath, Reverse, Exhale, Air, Spirit, Ethereal, Wet 4.flac",
+    "sorciere": f"{S17}/Articulated Sounds - Ghosts/GHOSTS Pass-By Witchery Shiver.LR.flac",
+}
+_ailes = np.random.default_rng(31)
+
+
+def papillons(d, n=6, g=1.0, f0=14.0, clair=4200.0):
+    """Une nuee de papillons, synthetisee : n battements d'ailes legers (un souffle de papier filtre, battu 11 a 20 fois
+    par seconde), chacun avec sa vitesse, sa hauteur et ses passages, qui se croisent."""
+    m = n_(d)
+    t = np.arange(m) / SR
+    out = np.zeros(m)
+    for k in range(n):
+        f = f0 * (0.75 + 0.6 * _ailes.random())
+        b = filtre(filtre(_ailes.standard_normal(m), "highpass", clair * (0.6 + 0.5 * _ailes.random())), "lowpass", 9000)
+        battue = np.abs(np.sin(np.pi * f * t + _ailes.random() * 6.28)) ** 3
+        passage = 0.5 - 0.5 * np.cos(2 * np.pi * (t / (0.5 + 1.2 * _ailes.random()) + _ailes.random()))
+        out += b * battue * (0.3 + 0.7 * passage)
+    out /= np.abs(out).max() + 1e-9
+    f_ = min(m // 3, n_(0.15))
+    out[:f_] *= np.linspace(0, 1, f_)
+    out[-f_:] *= np.linspace(1, 0, f_)
+    return out * g
+
+
+def poussiere_rose(p, t, g, variante, d=1.2):
+    """La poussiere des papillons : des cloches claires en la, une harpe."""
+    poser(p, fondu(accorde(piece(RUBY["cloches"], 0.8 + 0.8 * variante, 0.8 + 0.8 * variante + d + 0.6), 527.0, 440.0), d), t, 0.3 * g)
+    poser(p, fondu(accorde(piece(RUBY["harpe"], 0.05, 1.8), 372.0, 440.0 * (1, 2 ** (7 / 12))[variante]), d), t + 0.02, 0.2 * g)
+
+
+# Netsu (Destruction) --------------------------------------------------------------
+
+def netsu_crawnatus(variante):
+    """Crawnatus change de mode : la lance tourne dans sa main et se rearme (un moulinet, le fer qui claque)."""
+    p = piste(0.9)
+    poser(p, fondu(tourne(filtre(piece(VALO["lame_glisse"], 0.3, 0.9), "highpass", 900), f=7.0, fond=0.3), 0.5), 0.0, 0.45)
+    poser_crete(p, coupe(piece(BS["parade"]), 0.15), 0.35, 0.45)
+    poser_crete(p, coupe(piece(EPEE["cotte"]), 0.12), 0.37, 0.3)
+    return p
+
+
+def netsu_papillons(variante):
+    """La Nuee de Papillons (actif, Destruction) : un clone de 4 coeurs prend forme dans une nuee rose (les ailes qui se
+    rassemblent, une poussiere claire en la, un souffle qui se referme)."""
+    p = piste(2.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, papillons(1.7, n=10, g=0.8), 0.0, 0.6)
+    poussiere_rose(p, 0.1, 1.0, variante, d=1.5)
+    poser_fin(p, montee(piece(RUBY["fantome"], 0.4, 1.6), 0.3), 0.8, 0.35)
+    return p
+
+
+def netsu_clone_coup(variante):
+    """Un coup sur le clone (pas sur Netsu) : la nuee qui s'eparpille un instant."""
+    p = piste(0.7)
+    poser(p, papillons(0.6, n=5, g=0.8, f0=18.0), 0.0, 0.6)
+    poser_crete(p, coupe(vitesse(piece(RUBY["papier_vif"]), 1.3), 0.12), 0.03, 0.35)
+    poser(p, note_la((12, 15)[variante], d=0.4), 0.02, 0.1)
+    return p
+
+
+def netsu_papillons_fin(variante):
+    """Le clone tombe : Netsu s'envole en papillons (la nuee qui eclate et monte, un souffle, la poussiere en la qui
+    s'envole)."""
+    p = piste(2.0)
+    poser(p, papillons(1.8, n=14, g=1.0, f0=17.0), 0.0, 0.7)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"]), 0.9), 0.04, 0.45)
+    poussiere_rose(p, 0.05, 1.2, variante, d=1.6)
+    poser(p, fondu(glisse(piece(RUBY["sifflement"], 0.1, 1.0), 0.9, 1.3), 0.8), 0.05, 0.25)
+    return p
+
+
+def netsu_papillons_retour(variante):
+    """Netsu reapparait la ou elle vise : la nuee se reforme en elle et se pose (les ailes qui se rassemblent, la
+    poussiere qui aboutit sur une note)."""
+    p = piste(1.6)
+    poser(p, papillons(0.9, n=12, g=1.0), 0.0, 0.6)
+    poser_fin(p, montee(piece(TAKUMI["verre_inverse"], 1.6, 2.9), 0.3), 0.6, 0.3)
+    poser(p, note_la((0, 7)[variante], d=0.8), 0.6, 0.15)
+    poussiere_rose(p, 0.6, 0.8, variante, d=0.9)
+    return p
+
+
+def netsu_ailes(variante):
+    """Ailes Ephemeres (un des trois dashs de 4 blocs, en 2 ticks) : un coup d'ailes, l'air fendu, des petales."""
+    p = piste(0.9)
+    poser(p, sceau("destruction")[:n_(0.9)], 0.0, SCEAU_ACTIF * 0.25)
+    poser(p, papillons(0.5, n=6, g=1.0, f0=20.0), 0.0, 0.5)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (1.25, 1.35)[variante]), 0.12), 0.05, 0.5)
+    poser(p, fondu(montee(piece(VALO["rafale"], 1.15, 1.7), 0.01), 0.45), 0.0, 0.35)
+    poser(p, note_la((7, 12)[variante], d=0.4), 0.05, 0.08)
+    return p
+
+
+JETEE = 1.0            # Jetee Eclatante : Crawnatus file 20 ticks (10 blocs) et revient en 20 ticks
+JETEE_TOURS = 2.2      # il tourne de 40 degres par tick
+
+
+def netsu_jetee(variante):
+    """Jetee Eclatante (actif, Destruction) : Netsu lance Crawnatus (le bras qui jette), la lance file 10 blocs en
+    tournoyant (2,2 tours par seconde, un vrombissement qui s'eloigne) et revient vers elle (qui se rapproche)."""
+    p = piste(2.3)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux_longue"]), (1.0, 1.08)[variante]), 0.15), 0.05, 0.5)
+    moulinet = tourne(boucle(filtre(piece(VALO["lame_glisse"], 0.3, 0.9), "highpass", 600), 2.2, 0.1), f=JETEE_TOURS * 2, fond=0.15)
+    loin = np.concatenate([np.linspace(1, 0.25, n_(JETEE)), np.linspace(0.25, 1, len(moulinet) - n_(JETEE))])
+    poser(p, fondu(montee(moulinet * loin, 0.05), 2.1), 0.05, 0.45)
+    poser(p, fondu(montee(glisse(piece(RUBY["sifflement"], 0.1, 1.1), 1.0, 0.85), 0.05), 1.0), 0.05, 0.2)
+    return p
+
+
+def netsu_jetee_impact(variante):
+    """Crawnatus touche (joue sur l'adversaire) : le fer qui entre, un eclat de lumiere (la Cecite)."""
+    p = piste(1.0)
+    poser_crete(p, coupe(piece(VALO["poignard"], (0.0, 1.15)[variante], (0.5, 1.6)[variante]), 0.2), 0.03, 0.7)
+    poser_crete(p, coupe(piece(BS["parade"]), 0.15), 0.03, 0.4)
+    poser_crete(p, fondu(piece(TAKUMI["eclat_puissance"]), 0.7), 0.05, 0.25)
+    return p
+
+
+def netsu_ult(variante):
+    """La Vision Trigonometrique (ultime, Destruction) : le regard de Netsu se fixe et mesure (un battement de coeur
+    lent, des bips de visee qui montent en la mineur, un ton clair qui tient) ; 30 s de traque."""
+    p = piste(3.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
+    coeur = filtre(piece(TAKUMI["coeur"], 2.0 + 2.0 * variante, 4.6 + 2.0 * variante), "lowpass", 1000)
+    poser(p, fondu(montee(coeur, 0.1), 2.4), 0.0, 0.5)
+    for k, st in enumerate((0, 3, 7, 12)):
+        ping = accorde(piece(VALO["ping_bas"], 0.0, 0.5), 370.0, 440.0 * 2 ** (st / 12))
+        poser(p, fondu(ping, 0.35), 0.35 + 0.22 * k, 0.25)
+    poser(p, fondu(montee(piece(UNO["ton_la"], 0.5, 3.0), 0.4), 2.2), 0.3, 0.12)
+    poser(p, papillons(2.2, n=6, g=0.6), 0.2, 0.35)
+    poser_crete(p, fondu(piece(TAKUMI["eclat_puissance"]), 1.4), 1.2, 0.35)
+    return p
+
+
+def netsu_ult_tp(variante):
+    """Netsu se teleporte a 4 blocs de sa cible : elle se defait en papillons et se reforme d'un coup."""
+    p = piste(1.0)
+    poser(p, papillons(0.7, n=10, g=1.0, f0=19.0), 0.0, 0.6)
+    poser_crete(p, fondu(piece(BS["teleport"]), 0.7), 0.1, 0.5)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), 1.4), 0.1), 0.12, 0.35)
+    poser(p, note_la((12, 7)[variante], d=0.5), 0.12, 0.12)
+    return p
+
+
+# Kaze (Chasse) ---------------------------------------------------------------------
+
+def batte(p, t, g, variante, lourd=False):
+    """La batte de Kaze frappe : l'elan qui siffle, le bois qui claque sec."""
+    poser_crete(p, coupe(vitesse(piece(BS["swing_large"]), (0.9, 0.85)[variante] - (0.1 if lourd else 0)), 0.1), t - 0.03, 0.5 * g)
+    poser_crete(p, coupe(piece(BS["baton"], (0.6, 1.3)[variante], (0.9, 1.6)[variante]), 0.15), t, 0.8 * g)
+    poser_crete(p, coupe(piece(TAKUMI["bois"]), 0.2), t, 0.6 * g)
+
+
+def kaze_homerun(variante):
+    """Home Run (actif, Chasse) : Kaze cogne l'ennemi a la batte (le bois qui claque) et ils partent tous les deux sur 10
+    blocs (le vent qui file)."""
+    p = piste(1.6)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    batte(p, 0.08, 1.0, variante, lourd=True)
+    poser_crete(p, fondu(piece(YANG["punch_corps"], 0.0, 0.5), 0.4), 0.09, 0.4)
+    poser(p, fondu(montee(piece(VALO["rafale"], 1.0, 2.2), 0.02), 1.2), 0.08, 0.55)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"]), 0.7), 0.1, 0.45)
+    return p
+
+
+def kaze_powerhit(variante):
+    """Power Hit (passif) : seul face a un adversaire, Kaze s'emballe (deux battements de coeur forts, un souffle)."""
+    p = piste(1.3)
+    coeur = piece(BS["coeur_panique"], (26.5, 28.0)[variante], (27.6, 29.1)[variante])
+    poser(p, fondu(filtre(coeur, "lowpass", 1200), 1.0), 0.0, 0.8)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.4), 0.05, 0.3)
+    poser(p, fondu(montee(filtre(piece(YANG["vent_feu"], 0.2, 1.0), "highpass", 400), 0.2), 0.7), 0.3, 0.25)
+    return p
+
+
+def kaze_prise(variante):
+    """Prise en traitre (actif, Chasse) : Kaze disparait dans la fumee et reapparait dans le dos de l'adversaire (deux
+    bouffees, un glissement)."""
+    p = piste(1.1)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, fondu(piece(BLAKE["fantome"]), 0.7), 0.1, 0.45)
+    poser_crete(p, coupe(filtre(piece(RUBY["souffle_air"]), "highpass", 500), 0.2), 0.05, 0.35)
+    poser_crete(p, coupe(filtre(piece(RUBY["souffle_air"]), "highpass", 800), 0.15), 0.2, 0.3)
+    poser_crete(p, coupe(piece(VALO["loquet"]), 0.1), 0.22, 0.3)
+    return p
+
+
+def des_rouler(d, variante):
+    """Des qui roulent sur une table (synthetises : de petits chocs secs de bois, de plus en plus serres, puis le dernier)."""
+    m = n_(d)
+    out = np.zeros(m)
+    rng = np.random.default_rng(7 + variante)
+    t, ecart = 0.0, 0.11
+    while t < d - 0.1:
+        for _ in range(2):                             # deux des
+            k = n_(t + rng.random() * 0.02)
+            if k >= m - n_(0.05):
+                break
+            clic = rng.standard_normal(n_(0.025)) * np.exp(-np.arange(n_(0.025)) / n_(0.004))
+            out[k:k + len(clic)] += clic * (0.5 + 0.5 * rng.random()) * (1 - t / (d + 0.3))
+        t += ecart
+        ecart *= 0.82
+    out = filtre(filtre(out, "highpass", 1800), "lowpass", 7000)
+    return out / (np.abs(out).max() + 1e-9)
+
+
+def kaze_risque(variante):
+    """Le Gout du risque (actif, Chasse) : Kaze jette les des (ils roulent et s'arretent), puis la Force III le prend d'un
+    coup (une flamme qui monte, un coup sourd)."""
+    p = piste(1.8)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, fondu(piece(BS["roule_bois"], 0.0 + 1.0 * variante, 0.7 + 1.0 * variante), 0.6), 0.0, 0.3)
+    poser(p, des_rouler(0.6, variante), 0.0, 0.45)
+    poser_crete(p, coupe(piece(VALO["piece"]), 0.1), 0.6, 0.3)
+    poser_crete(p, fondu(piece(TAKUMI["allumage"]), 1.0), 0.7, 0.45)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.6), 0.68, 0.45)
+    poser(p, note_la((3, 7)[variante], d=0.7), 0.68, 0.12)
+    return p
+
+
+def kaze_ult(variante):
+    """L'Amour du danger (ultime, Chasse) : Kaze arme la batte et frappe de toutes ses forces (l'elan lourd, le bois qui
+    claque) ; l'impact sur l'adversaire a son propre son."""
+    p = piste(2.0)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF)
+    poser_crete(p, coupe(vitesse(piece(BS["swing_grave"]), 0.85), 0.2), 0.08, 0.6)
+    batte(p, 0.1, 1.2, variante, lourd=True)
+    poser_crete(p, fondu(piece(RUBY["souffle_air"]), 0.9), 0.12, 0.45)
+    return p
+
+
+def kaze_ult_impact(variante):
+    """L'adversaire encaisse l'Amour du danger (joue sur lui) : une explosion seche, le corps projete."""
+    p = piste(2.0)
+    poser_crete(p, fondu(piece(EPINE["souffle"]), 1.4), 0.04, 0.7)
+    poser_crete(p, fondu(piece(YANG["punch_grave"]), 0.8), 0.03, 0.6)
+    poser_crete(p, fondu(piece(EPINE["sub"]), 1.2), 0.03, 0.45)
+    poser_crete(p, coupe(piece(BS["baton"], 2.4, 2.8), 0.2), 0.03, 0.5)
+    return p
+
+
+# Hannah (Destruction) -------------------------------------------------------------
+
+def bouclier(p, t, g, k=0):
+    """Un coup sur le bouclier d'Hannah : le metal qui encaisse et resonne."""
+    a = (0.0, 2.45, 4.8, 7.3, 9.7)[k % 5]
+    poser_crete(p, fondu(piece(BS["bouclier_bloque"], a, a + 0.6), 0.55), t, 0.7 * g)
+    poser_crete(p, coupe(piece(BS["plaque"]), 0.2), t, 0.4 * g)
+
+
+def hannah_resister(variante):
+    """Resister pour mieux regner (passif) : la barre de resistance est pleine (dix coups encaisses) : le bouclier qui
+    sonne une derniere fois, la tension qui tient en la."""
+    p = piste(1.6)
+    bouclier(p, 0.04, 0.8, 1 + variante)
+    poser(p, fondu(accorde(piece(UNO["bol"], 2.85, 5.0), 290.0, 220.0), 1.4), 0.04, 0.35)
+    poser(p, fondu(montee(piece(TAKUMI["tension"], 0.5, 2.0), 0.1), 1.2), 0.1, 0.25)
+    return p
+
+
+def hannah_protection(variante):
+    """Protection chevaleresque (actif, Destruction) : Hannah leve le bouclier, la barre devient des coeurs d'absorption
+    pour elle et sa partenaire (le bouclier qui sonne, une lumiere d'or en la)."""
+    p = piste(1.8)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    bouclier(p, 0.08, 1.0, variante)
+    poser_crete(p, coupe(piece(EPEE["cotte"]), 0.15), 0.06, 0.35)
+    poser(p, fondu(montee(accorde(piece(VALO["lumiere"], 0.0, 1.6), 294.0, 440.0), 0.1), 1.4), 0.1, 0.4)
+    for k, st in enumerate((0, 4, 7)):
+        poser(p, note_la(st, d=0.7), 0.15 + 0.1 * k, 0.12)
+    return p
+
+
+def hannah_protection_recu(variante):
+    """La partenaire recoit la Protection : une lumiere d'or breve, une note."""
+    p = piste(1.0)
+    poser(p, fondu(montee(accorde(piece(VALO["lumiere"], 0.2, 1.2), 294.0, 440.0), 0.05), 0.8), 0.0, 0.5)
+    poser(p, note_la((7, 12)[variante], d=0.7), 0.03, 0.15)
+    return p
+
+
+def hannah_abnegation(variante):
+    """Abnegation Enrageante (actif, Destruction) : Hannah frappe trois fois son bouclier de son epee pour provoquer, et
+    un cor de guerre sombre repond."""
+    p = piste(2.2)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    for k, t0 in enumerate((0.05, 0.3, 0.55)):
+        bouclier(p, t0, 0.8 + 0.1 * k, k + variante)
+    poser(p, fondu(montee(piece(BS["braam_lent"], 0.6, 3.0), 0.15), 1.6), 0.5, 0.45)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.6), 0.55, 0.4)
+    return p
+
+
+def hannah_ult(variante):
+    """Le Relachement de Rage (ultime, Destruction) : toute la resistance encaissee devient de la Force (le coeur qui
+    cogne, la rage qui monte en flammes, un grand coup sur le bouclier, le braam)."""
+    p = piste(3.0)
+    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
+    coeur = piece(BS["coeur_panique"], (40.0, 42.0)[variante], (41.4, 43.4)[variante])
+    poser(p, fondu(filtre(coeur, "lowpass", 1100), 1.2), 0.0, 0.6)
+    poser_fin(p, montee(piece(TAKUMI["flamme_monte"]), 0.2), 0.6, 0.45)
+    poser_crete(p, fondu(piece(TAKUMI["feu_grondant"]), 1.6), 0.65, 0.55)
+    bouclier(p, 0.6, 1.0, 3)
+    poser(p, fondu(montee(piece(BS["braam_sombre"], 0.15, 3.0), 0.05), 2.2), 0.6, 0.4)
+    poser_crete(p, fondu(piece(EPINE["sub"]), 1.2), 0.6, 0.4)
+    return p
+
+
+# Eirika (Nihilite) ----------------------------------------------------------------
+
+def sang(p, t, g, variante):
+    """Du sang qui gicle et tombe."""
+    a = (0.0, 2.4, 4.8)[variante % 3]
+    poser_crete(p, fondu(piece(BS["sang_eclabousse"], a, a + 0.9), 0.8), t, 0.5 * g)
+
+
+def eirika_rain(variante):
+    """Bloody Rain (actif, Nihilite) : Eirika tranche en cercle (la rapiere qui siffle autour d'elle), le sang gicle de
+    tous ceux qu'elle touche a 5 blocs et retombe en pluie."""
+    p = piste(2.4)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux_longue"]), (0.95, 1.05)[variante]), 0.2), 0.12, 0.55)
+    poser(p, fondu(tourne(montee(piece(VALO["lame_glisse"], 0.3, 0.9), 0.02), f=4.0, fond=0.4), 0.5), 0.0, 0.3)
+    poser_crete(p, fondu(piece(BS["coupe_sang"], 0.0, 0.8), 0.7), 0.15, 0.55)
+    sang(p, 0.2, 1.0, variante)
+    pluie = filtre(piece(BS["sang_pluie"], 1.1, 5.3), "highpass", 300)
+    poser(p, fondu(montee(pluie, 0.1), 2.0), 0.35, 0.45)
+    return p
+
+
+def eirika_marque(variante):
+    """Une Marque de Sang (passif ; joue sur l'adversaire marque) : une entaille humide, le sceau de sang qui se pose (un
+    ton sombre en la)."""
+    p = piste(1.1)
+    poser_crete(p, coupe(piece(BS["plaie"]), 0.2), 0.03, 0.55)
+    poser_crete(p, fondu(piece(UNO["gelee"], 0.25, 1.05), 0.5), 0.08, 0.35)
+    poser(p, fondu(piece(WEISS["verre_ton"], 0.0, 1.5), 0.9), 0.05, 0.2)
+    poser(p, note_la((-12, -9)[variante], d=0.8, coupure=300), 0.05, 0.12)
+    return p
+
+
+def eirika_absorption(variante):
+    """L'Absorption de sang (actif, Nihilite) : le sang des marques est aspire jusqu'a Eirika (une aspiration humide qui
+    monte), elle le boit (un coeur qui reprend fort)."""
+    p = piste(2.0)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_fin(p, montee(piece(BS["souffle_spectre"], 1.95, 5.0), 0.4), 0.8, 0.45)
+    poser(p, fondu(montee(piece(UNO["pasteque"], 0.5 + 1.5 * variante, 1.6 + 1.5 * variante), 0.2), 1.0), 0.0, 0.35)
+    poser_fin(p, montee(piece(SNK_S["chair_pression"], 0.4, 1.45), 0.3), 0.8, 0.3)
+    poser_crete(p, fondu(piece(BLAKE["vie"], 0.0, 1.2), 1.0), 0.82, 0.5)
+    coeur = filtre(piece(TAKUMI["coeur"], 3.0 + 2.0 * variante, 4.4 + 2.0 * variante), "lowpass", 1000)
+    poser(p, fondu(coeur, 1.1), 0.82, 0.45)
+    return p
+
+
+def eirika_effroi(variante):
+    """L'Effroi sanglant (actif, Nihilite) : chaque marque se change en terreur (des cordes qui grincent, un murmure
+    deforme, le grave qui tombe)."""
+    p = piste(2.6)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF * 0.5)
+    poser_crete(p, fondu(piece(BS["cordes_effroi"]), 0.8), 0.05, 0.55)
+    poser(p, fondu(montee(piece(BS["murmure"], 0.1, 2.45), 0.05), 2.2), 0.1, 0.4)
+    poser(p, fondu(montee(piece(BS["effroi_grave"], 0.25, 3.0), 0.05), 2.4), 0.05, 0.5)
+    poser(p, fondu(piece(BS["sorciere"], 1.1 + 1.5 * variante, 3.2 + 1.5 * variante), 1.8), 0.4, 0.25)
+    return p
+
+
+def eirika_ult(variante):
+    """L'Execution Atroce (ultime, Nihilite) : Eirika leve Bloody Rain (la lame qui chante sombre), un braam noir, et toutes
+    les marques sont executees d'un coup (les impacts ont leur propre son, sur chaque adversaire)."""
+    p = piste(3.2)
+    poser(p, sceau("nihilite"), 0.0, SCEAU_ACTIF)
+    lame = filtre(piece(EPEE["degaine"], 4.4, 4.9), "highpass", 1000)
+    poser(p, fondu(montee(glisse(lame, 0.8, 0.7), 0.02), 0.5), 0.0, 0.35)
+    poser(p, fondu(montee(piece(BS["braam_sombre"], 0.15, 3.2), 0.05), 2.8), 0.15, 0.55)
+    poser_crete(p, fondu(piece(BS["coupe_sang2"], 0.0, 0.85), 0.8), 0.4, 0.55)
+    poser_crete(p, fondu(piece(EPINE["sub"]), 1.2), 0.4, 0.4)
+    poser(p, fondu(montee(piece(BS["murmure"], 0.3, 2.4), 0.1), 2.0), 0.5, 0.2)
+    return p
+
+
+def eirika_ult_impact(variante):
+    """L'Execution frappe un adversaire marque (joue sur lui) : la lame qui tranche profond, le sang qui gicle."""
+    p = piste(1.2)
+    poser_crete(p, coupe(piece(BS["estoc"], 0.05, 0.4), 0.2), 0.03, 0.6)
+    poser_crete(p, fondu(piece(BS["coupe_sang"], 0.0, 0.8), 0.6), 0.04, 0.55)
+    sang(p, 0.06, 0.9, variante + 1)
+    return p
+
+
+def bs_aceree_coup(variante):
+    """Defense Aceree : l'ennemi qui frappe saigne selon ses marques (joue sur lui) : une entaille, le sang."""
+    p = piste(0.9)
+    poser_crete(p, coupe(piece(BS["plaie"]), 0.2), 0.03, 0.55)
+    sang(p, 0.05, 0.7, variante + 2)
+    poser(p, note_la((-12, -9)[variante], d=0.6, coupure=300), 0.03, 0.1)
+    return p
+
+
+# Les Synergies (ultime de la paire ; le signal commun des ultimes passe en meme temps) --------------------------
+
+def syn_kaze_netsu(variante):
+    """Complementarite fraternelle (Netsu et Kaze) : la batte qui claque, la nuee qui s'envole avec elle."""
+    p = piste(2.0)
+    sceau_duo(p, "destruction", "chasse")
+    batte(p, 0.1, 0.9, variante)
+    poser(p, papillons(1.5, n=10, g=0.8), 0.1, 0.5)
+    poussiere_rose(p, 0.12, 1.0, variante, d=1.4)
+    return p
+
+
+def syn_hannah_netsu(variante):
+    """Invincibles ensemble (Netsu et Hannah) : le bouclier qui sonne, la nuee qui l'entoure, une lumiere d'or en la."""
+    p = piste(2.0)
+    sceau_duo(p, "destruction", "destruction")
+    bouclier(p, 0.1, 1.0, variante)
+    poser(p, papillons(1.4, n=8, g=0.7), 0.1, 0.4)
+    poser(p, fondu(montee(accorde(piece(VALO["lumiere"], 0.0, 1.6), 294.0, 440.0), 0.1), 1.4), 0.12, 0.35)
+    return p
+
+
+def syn_eirika_netsu(variante):
+    """Vision Emettrice (Netsu et Eirika) : la visee de Netsu (des bips en la mineur), et les marques de sang qui tombent
+    sur tous les ennemis a 100 blocs."""
+    p = piste(2.2)
+    sceau_duo(p, "destruction", "nihilite")
+    for k, st in enumerate((0, 3, 7)):
+        ping = accorde(piece(VALO["ping_bas"], 0.0, 0.5), 370.0, 440.0 * 2 ** (st / 12))
+        poser(p, fondu(ping, 0.3), 0.05 + 0.18 * k, 0.25)
+    poser_crete(p, coupe(piece(BS["plaie"]), 0.2), 0.65, 0.5)
+    sang(p, 0.7, 0.8, variante)
+    poser(p, fondu(montee(piece(BS["braam_lent"], 1.0, 3.0), 0.1), 1.4), 0.6, 0.35)
+    return p
+
+
+def syn_hannah_kaze(variante):
+    """Defense et Attaque (Kaze et Hannah) : la batte frappe le bouclier, l'absorption et la Force arrivent ensemble."""
+    p = piste(2.0)
+    sceau_duo(p, "chasse", "destruction")
+    batte(p, 0.1, 0.8, variante)
+    bouclier(p, 0.11, 0.9, variante + 2)
+    poser(p, fondu(montee(accorde(piece(VALO["lumiere"], 0.0, 1.6), 294.0, 440.0), 0.1), 1.3), 0.15, 0.3)
+    poser_crete(p, fondu(piece(TAKUMI["allumage"]), 1.0), 0.3, 0.3)
+    return p
+
+
+def syn_eirika_kaze(variante):
+    """Hemorragie Puissante (Kaze et Eirika) : la batte et la rapiere ensemble, le sang qui gicle, la Force qui monte."""
+    p = piste(2.0)
+    sceau_duo(p, "chasse", "nihilite")
+    batte(p, 0.1, 0.8, variante)
+    poser_crete(p, fondu(piece(BS["coupe_sang"], 0.0, 0.8), 0.7), 0.14, 0.5)
+    sang(p, 0.18, 0.9, variante)
+    poser_crete(p, fondu(piece(TAKUMI["feu_grondant"]), 1.2), 0.4, 0.3)
+    return p
+
+
+def syn_eirika_hannah(variante):
+    """Defense Aceree (Hannah et Eirika) : le bouclier se herisse de sang (le metal qui sonne, des lames de sang qui
+    sortent)."""
+    p = piste(2.0)
+    sceau_duo(p, "destruction", "nihilite")
+    bouclier(p, 0.08, 1.0, variante + 1)
+    for k, t0 in enumerate((0.25, 0.38, 0.5)):
+        poser_crete(p, coupe(piece(BS["estoc"], 0.05, 0.4), 0.15), t0, 0.4 - 0.05 * k)
+    sang(p, 0.3, 0.7, variante)
+    poser(p, note_la((-12, -9)[variante], d=1.0, coupure=300), 0.25, 0.12)
+    return p
+
+
+def bloody_snow():
+    """Les sons de Bloody Snow, refaits selon la bible et cales sur les animations : Netsu, Kaze, Hannah, Eirika, leurs
+    six Synergies et les Marques de Sang."""
+    sons = {}
+    table = (
+        ("netsu_crawnatus", netsu_crawnatus, "interface", "destruction"),
+        ("netsu_papillons", netsu_papillons, "actif", "destruction"),
+        ("netsu_clone_coup", netsu_clone_coup, "passif", "destruction"),
+        ("netsu_papillons_fin", netsu_papillons_fin, "actif", "destruction"),
+        ("netsu_papillons_retour", netsu_papillons_retour, "actif", "destruction"),
+        ("netsu_ailes", netsu_ailes, "actif", "destruction"), ("netsu_jetee", netsu_jetee, "actif", "destruction"),
+        ("netsu_jetee_impact", netsu_jetee_impact, "passif", "destruction"),
+        ("netsu_ult", netsu_ult, "ultime", "destruction"), ("netsu_ult_tp", netsu_ult_tp, "actif", "destruction"),
+        ("kaze_homerun", kaze_homerun, "actif", "chasse"), ("kaze_powerhit", kaze_powerhit, "passif", "chasse"),
+        ("kaze_prise", kaze_prise, "actif", "chasse"), ("kaze_risque", kaze_risque, "actif", "chasse"),
+        ("kaze_ult", kaze_ult, "ultime", "chasse"), ("kaze_ult_impact", kaze_ult_impact, "ultime", "chasse"),
+        ("hannah_resister", hannah_resister, "passif", "destruction"),
+        ("hannah_protection", hannah_protection, "actif", "destruction"),
+        ("hannah_protection_recu", hannah_protection_recu, "interface", "destruction"),
+        ("hannah_abnegation", hannah_abnegation, "actif", "destruction"), ("hannah_ult", hannah_ult, "ultime", "destruction"),
+        ("eirika_rain", eirika_rain, "actif", "nihilite"), ("eirika_marque", eirika_marque, "passif", "nihilite"),
+        ("eirika_absorption", eirika_absorption, "actif", "nihilite"), ("eirika_effroi", eirika_effroi, "actif", "nihilite"),
+        ("eirika_ult", eirika_ult, "ultime", "nihilite"), ("eirika_ult_impact", eirika_ult_impact, "actif", "nihilite"),
+        ("bs_aceree_coup", bs_aceree_coup, "passif", "nihilite"),
+        ("syn_kaze_netsu", syn_kaze_netsu, "ultime", "destruction"), ("syn_hannah_netsu", syn_hannah_netsu, "ultime", "destruction"),
+        ("syn_eirika_netsu", syn_eirika_netsu, "ultime", "nihilite"), ("syn_hannah_kaze", syn_hannah_kaze, "ultime", "chasse"),
+        ("syn_eirika_kaze", syn_eirika_kaze, "ultime", "nihilite"), ("syn_eirika_hannah", syn_eirika_hannah, "ultime", "nihilite"))
+    for v in range(2):
+        for cle, recette, rang, voie in table:
+            sons[f"{cle}_{v + 1}"] = bible.ogive(recette(v), rang, voie)
+    return sons
+
+
 EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN),
           "ultime": (lambda: signaux(), {}), "takumi": (lambda: takumi(), {}),
           "byleth": (lambda: byleth(), EXCEPTIONS_BYLETH), "ruby": (lambda: ruby(), {}),
           "weiss": (lambda: weiss(), {}), "blake": (lambda: blake(), {}), "yang": (lambda: yang(), {}),
           "duos": (lambda: duos(), {}), "valorant": (lambda: valorant(), {}),
-          "snk": (lambda: snk(), {})}
+          "snk": (lambda: snk(), {}), "unordinary": (lambda: unordinary(), {}),
+          "bloody_snow": (lambda: bloody_snow(), {})}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""

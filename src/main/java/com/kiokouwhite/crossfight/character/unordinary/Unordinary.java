@@ -114,6 +114,12 @@ public final class Unordinary {
         return it != null && it.hasItemMeta() && auraOf(it) != null;
     }
 
+    /**
+     * Les sons refaits selon la bible sont dans le pack prive (ability.uno_glue_impact n'existe que la) : ils remplacent
+     * alors les bruitages de Minecraft des epees d'Aura.
+     */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.uno_glue_impact"); }
+
     static boolean isUnordinary(Player p) {
         CfPlayer cf = plugin().players().get(p);
         return cf.character() != null && cf.character().licence() != null && "unordinary".equals(cf.character().licence().id());
@@ -138,6 +144,19 @@ public final class Unordinary {
             bindToWeapon();
         }
         @Override public List<String> weaponLore() { return List.of(); }
+
+        /**
+         * Le son de l'epee tenue : son pouvoir, dans la voie de celui qui la tient (ability.uno_<type>_<voie>). Sans lui
+         * (pack public, voie sans son), le bruitage commun de l'epee d'Aura.
+         */
+        @Override public String useSoundKey(Player p, AbilityState st) {
+            Aura a = auraOf(p.getInventory().getItemInMainHand());
+            CfPlayer cf = plugin().players().get(p);
+            if (a == null || cf.character() == null) return null;
+            String key = "uno_" + a.id + "_" + cf.character().voie().name().toLowerCase(java.util.Locale.ROOT);
+            return com.kiokouwhite.crossfight.util.Sounds.has("ability." + key) ? key : null;
+        }
+
         @Override public String barText(Player p, CfPlayer cf, AbilityState st) {
             Aura a = auraOf(p.getInventory().getItemInMainHand());
             if (a == null) { for (ItemStack it : p.getInventory().getContents()) { a = auraOf(it); if (a != null) break; } }
@@ -172,7 +191,7 @@ public final class Unordinary {
             Effects.give(p, PotionEffectType.REGENERATION, 1, 200);
             p.getWorld().spawnParticle(Particle.HEART, p.getLocation().add(0, 1.5, 0), 8, 0.4, 0.4, 0.4);
             p.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, p.getLocation().add(0, 1, 0), 20, 0.5, 0.6, 0.5);
-            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.2f);
+            if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.2f);
             Msg.actionBar(p, "<green>Aura de Soin : regeneration 10 s");
             return true;
         }
@@ -180,7 +199,7 @@ public final class Unordinary {
         static boolean immunite(Player p) {
             Effects.invincible(p, 5000L);
             World w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1f, 0.8f);
+            if (!reworked()) w.playSound(p.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1f, 0.8f);
             Particle.DustOptions shell = new Particle.DustOptions(Color.fromRGB(40, 60, 120), 1.2f);
             new BukkitRunnable() {
                 int t = 0;
@@ -208,15 +227,19 @@ public final class Unordinary {
                 w.spawnParticle(Particle.DUST, l, 1, 0.15, 0.15, 0.15, 0, glow);
                 for (LivingEntity enemy : Effects.enemiesWithin(p, l, 1.0)) if (hit.add(enemy.getUniqueId())) Effects.damage(enemy, 6.0, p);
             }
-            w.playSound(eye, Sound.ENTITY_GUARDIAN_ATTACK, 1f, 1.6f);
-            w.playSound(eye, Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.8f);
+            if (!reworked()) {
+                w.playSound(eye, Sound.ENTITY_GUARDIAN_ATTACK, 1f, 1.6f);
+                w.playSound(eye, Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.8f);
+            }
             Msg.actionBar(p, hit.isEmpty() ? "<gray>Laser : dans le vide." : "<red>Laser : " + hit.size() + " adversaire(s) touche(s)");
             return true;
         }
 
         static boolean chaleur(Player p) {
             World w = p.getWorld();
-            w.playSound(p.getLocation(), Sound.ITEM_FIRECHARGE_USE, 1f, 0.8f);
+            // Avec le pack complet, la chaleur des cinq secondes est dans le son de l'epee (ability.uno_chaleur_<voie>).
+            final boolean reworked = reworked();
+            if (!reworked) w.playSound(p.getLocation(), Sound.ITEM_FIRECHARGE_USE, 1f, 0.8f);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -225,7 +248,7 @@ public final class Unordinary {
                     Location c = p.getLocation();
                     w.spawnParticle(Particle.FLAME, c.clone().add(0, 0.5, 0), 60, 2.0, 0.6, 2.0, 0.02);
                     w.spawnParticle(Particle.LAVA, c.clone().add(0, 0.5, 0), 6, 2.0, 0.3, 2.0, 0);
-                    w.playSound(c, Sound.BLOCK_FIRE_AMBIENT, 1f, 1f);
+                    if (!reworked) w.playSound(c, Sound.BLOCK_FIRE_AMBIENT, 1f, 1f);
                     for (LivingEntity enemy : Effects.enemiesWithin(p, 4)) { enemy.setNoDamageTicks(0); Effects.damage(enemy, 2.0, p); }
                 }
             }.runTaskTimer(plugin(), 0L, 20L);
@@ -234,9 +257,11 @@ public final class Unordinary {
         }
 
         static boolean glue(Player p) {
-            Arrow a = Bullets.shoot(p, p.getEyeLocation().getDirection(), 2.0, 0.0, Material.SLIME_BLOCK, Color.fromRGB(120, 220, 90));
+            boolean reworked = reworked();
+            Arrow a = Bullets.shoot(p, p.getEyeLocation().getDirection(), 2.0, 0.0, Material.SLIME_BLOCK, Color.fromRGB(120, 220, 90), !reworked);
             a.getPersistentDataContainer().set(GLUE, PersistentDataType.BYTE, (byte) 1);
-            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_SLIME_BLOCK_PLACE, 1f, 0.8f);
+            if (reworked) a.setHitSound(Sound.INTENTIONALLY_EMPTY);
+            else p.getWorld().playSound(p.getLocation(), Sound.BLOCK_SLIME_BLOCK_PLACE, 1f, 0.8f);
             return true;
         }
     }
@@ -267,7 +292,8 @@ public final class Unordinary {
             if (!(e.getEntity() instanceof Arrow a) || !a.getPersistentDataContainer().has(GLUE) || !(a.getShooter() instanceof Player p)) return;
             Location c = a.getLocation();
             c.getWorld().spawnParticle(Particle.ITEM_SLIME, c, 25, 0.4, 0.4, 0.4, 0.05);
-            c.getWorld().playSound(c, Sound.BLOCK_SLIME_BLOCK_FALL, 1f, 0.9f);
+            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(c, "ability.uno_glue_impact");
+            else c.getWorld().playSound(c, Sound.BLOCK_SLIME_BLOCK_FALL, 1f, 0.9f);
             if (e.getHitEntity() instanceof LivingEntity target && Effects.isEnemy(p, target)) {
                 Effects.root(target, 100);
                 Effects.say(target, "<green>Englue par " + p.getName() + " : immobilise 5 s !");
