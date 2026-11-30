@@ -1048,34 +1048,6 @@
    "crossfight:sfx/magic/5"
   ]
  },
- "ability.yuki_desesperee": {
-  "sounds": [
-   "crossfight:sfx/dark/1",
-   "crossfight:sfx/dark/2",
-   "crossfight:sfx/dark/3"
-  ]
- },
- "ability.yuki_insaisissable": {
-  "sounds": [
-   "crossfight:sfx/whoosh/1",
-   "crossfight:sfx/whoosh/2",
-   "crossfight:sfx/whoosh/3"
-  ]
- },
- "ability.yuki_insatiable": {
-  "sounds": [
-   "crossfight:sfx/dark/1",
-   "crossfight:sfx/dark/2",
-   "crossfight:sfx/dark/3"
-  ]
- },
- "ability.yuki_ult": {
-  "sounds": [
-   "crossfight:sfx/dark/1",
-   "crossfight:sfx/dark/2",
-   "crossfight:sfx/dark/3"
-  ]
- },
  "sfx.big_explosion": {
   "sounds": [
    "crossfight:sfx/big_explosion/1",

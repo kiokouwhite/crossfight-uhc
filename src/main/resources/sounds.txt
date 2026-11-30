@@ -440,8 +440,11 @@ ability.yang_incendie_fin
 ability.yang_ult
 ability.yang_ult_fin
 ability.yang_ult_tient
+ability.yuki_burst
 ability.yuki_desesperee
 ability.yuki_insaisissable
+ability.yuki_insaisissable_dash
+ability.yuki_insaisissable_fin
 ability.yuki_insatiable
 ability.yuki_snow
 ability.yuki_ult

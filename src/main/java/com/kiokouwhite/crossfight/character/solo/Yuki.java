@@ -58,6 +58,9 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
         setUltimate(new ParfaiteImparfaite());
     }
 
+    /** Les sons refaits selon la bible (pack prive : ability.yuki_burst n'existe que la) remplacent ceux de Minecraft. */
+    static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.yuki_burst"); }
+
     @Override public ItemStack createWeapon() { return Weapons.melee(Material.IRON_SWORD, 8.5, "<white><bold>Bleeding Snow", List.of("<gray>8.5 dmg.")); }
 
     @Override
@@ -116,7 +119,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
          * L'epee boit la vie de Yuki : quatre pulsations (un demi-coeur chacune, le corps secoue, un battement de coeur),
          * a chacune du sang qui gicle de sa poitrine ; des filets de sang arraches de tout son corps tournoient jusqu'a la
          * lame, de plus en plus vite, et y blanchissent en neige. A la fin, la lame eclate en neige rouge et blanche.
-         * Le son (ability.yuki_snow, tools/son_bleeding_snow.py) est cale sur ces instants : battements, dechirures et
+         * Le son (ability.yuki_snow, tools/atelier_sonore.py --yuki) est cale sur ces instants : battements, dechirures et
          * giclees aux pulsations, aspiration qui monte, eclat a la fin. Pendant ce temps, un voile rouge bat sur l'ecran de Yuki ; elle ne voit pas le sang qui gicle de sa poitrine
          * (de si pres, il lui cacherait l'ecran), seulement celui qui arrive dans sa lame.
          */
@@ -293,7 +296,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
             com.kiokouwhite.crossfight.util.Sounds.ability(victim, "yuki_insatiable");
             st.startCooldown((int) Math.ceil(COOLDOWN * Solo.plugin().players().get(victim).cooldownFactor()));
             victim.getWorld().spawnParticle(Particle.SNOWFLAKE, victim.getLocation().add(0, 1, 0), 60, 0.5, 0.8, 0.5, 0.1);
-            victim.getWorld().playSound(victim.getLocation(), Sound.ITEM_TOTEM_USE, 0.8f, 1.5f);
+            if (!reworked()) victim.getWorld().playSound(victim.getLocation(), Sound.ITEM_TOTEM_USE, 0.8f, 1.5f);
             Msg.send(victim, "<red><bold>Insatiable :</bold> <white>tu tiens a un demi-coeur pendant 15 secondes !");
         }
     }
@@ -311,9 +314,14 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
     static final class Insaisissable extends ActiveAbility implements CustomUse {
         Insaisissable() { super("yuki_insaisissable", "Insaisissable", "Jusqu'a trois dashs de 4 blocs en 5 secondes. Yuki est invisible jusqu'au troisieme dash, ou jusqu'a ce qu'elle frappe.", Material.FEATHER, 15); }
         @Override public boolean activate(Player p, CfPlayer cf, AbilityState st) { return false; }
+        /** Le premier dash a le son de la capacite (les ailes repliees, Yuki qui disparait) ; les suivants, le leur. */
+        @Override public String useSoundKey(Player p, AbilityState st) {
+            return st.get("first", true) || !com.kiokouwhite.crossfight.util.Sounds.has("ability.yuki_insaisissable_dash") ? null : "yuki_insaisissable_dash";
+        }
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             long now = System.currentTimeMillis();
             boolean running = now < st.get("until", 0L) && st.get("dashes", 0) > 0;
+            st.set("first", !running);
             if (!running) {
                 if (st.onCooldown()) { Msg.actionBar(p, "<red>Insaisissable : encore " + st.cooldownLeftSeconds() + "s"); return true; }
                 st.set("until", now + 5000L); st.set("dashes", 3);
@@ -332,7 +340,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
             Vector dir = p.getLocation().getDirection().setY(0);
             if (dir.lengthSquared() < 0.01) dir = new Vector(1, 0, 0);
             Effects.rush(p, p.getLocation().add(dir.normalize().multiply(4)), 2, Particle.SNOWFLAKE);
-            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_SNOW_STEP, 1f, 1.4f);
+            if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_SNOW_STEP, 1f, 1.4f);
         }
         static void vanish(Player p, AbilityState st, boolean on) {
             com.kiokouwhite.crossfight.util.AngelWings wings = com.kiokouwhite.crossfight.util.AngelWings.of(p);
@@ -343,6 +351,8 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
             }
             else if (st.get("invisible", false)) {
                 Stealth.reveal(p, "yuki"); st.set("invisible", false);
+                // Elle reapparait, ses ailes se rouvrent.
+                if (reworked()) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.yuki_insaisissable_fin");
                 if (wings != null) wings.fold(false, o -> false);
             }
         }
@@ -365,7 +375,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                 e.getWorld().spawnParticle(Particle.SNOWFLAKE, e.getLocation().add(0, 1, 0), 20, 0.4, 0.6, 0.4, 0.05);
                 n++;
             }
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, 0.6f, 1.4f);
+            if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, 0.6f, 1.4f);
             Msg.actionBar(p, "<white>Desesperee : " + n + " ennemi(s) touche(s).");
             return true;
         }
@@ -383,7 +393,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
             Bukkit.getScheduler().runTaskLater(Solo.plugin(), () -> maxHealthDelta(p, 15, "yuki_ult"), 400L);
             World w = p.getWorld();
             w.spawnParticle(Particle.SNOWFLAKE, p.getLocation().add(0, 1, 0), 150, 3, 2, 3, 0.1);
-            w.playSound(p.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, 1f, 0.8f);
+            if (!reworked()) w.playSound(p.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, 1f, 0.8f);
             Msg.actionBar(p, "<white>Parfaite | Imparfaite : 20 s");
             return true;
         }
@@ -397,13 +407,16 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
         if (wings != null) wings.blood(true);
         World w = p.getWorld();
         Location c = p.getLocation();
+        // L'explosion de 50 blocs, ses cinq ondes comprises, est un seul son (entendu a 48 blocs).
+        final boolean reworked = reworked();
+        if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(c.clone().add(0, 1, 0), "ability.yuki_burst", 3f);
         new BukkitRunnable() {
             int r = 0;
             @Override public void run() {
                 r += 2;
                 if (r > 50) { cancel(); return; }
                 for (int i = 0; i < 24; i++) { double a = i * Math.PI / 12; w.spawnParticle(Particle.EXPLOSION, c.clone().add(Math.cos(a) * r, 1, Math.sin(a) * r), 1); w.spawnParticle(Particle.SNOWFLAKE, c.clone().add(Math.cos(a) * r, 1.5, Math.sin(a) * r), 3, 0.5, 0.8, 0.5, 0.05); }
-                if (r % 10 == 0) w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.6f);
+                if (r % 10 == 0 && !reworked) w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.6f);
             }
         }.runTaskTimer(Solo.plugin(), 0L, 1L);
         w.spawnParticle(Particle.EXPLOSION_EMITTER, c.clone().add(0, 1, 0), 5, 2, 1, 2, 0);

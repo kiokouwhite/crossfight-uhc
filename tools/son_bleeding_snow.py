@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Le bruitage de Bleeding Snow (Yuki) : l'epee arrache violemment la vie de Yuki.
 
+Remplace par la version de la bible sonore (tools/atelier_sonore.py --yuki), au meme calage ; garde pour memoire.
+
 Usage : python3 -I tools/son_bleeding_snow.py <sortie.wav>
 Puis :  python3 tools/add_audio.py ability <sortie.wav> yuki_snow --prive   et   python3 tools/build_pack.py
 

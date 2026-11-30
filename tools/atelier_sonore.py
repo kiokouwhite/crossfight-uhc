@@ -30,6 +30,8 @@ Usage : python3 -I tools/atelier_sonore.py <dossier> --sceaux
         python3 -I tools/atelier_sonore.py <dossier> --bloody_snow [--pack]
         Les licences unOrdinary (les epees d'Aura dans les deux voies, John, Arlo, Remi, Seraphina) et Bloody Snow (Netsu,
         Kaze, Hannah, Eirika, leurs six Synergies), comme les autres licences refaites (--snk, --valorant...).
+        python3 -I tools/atelier_sonore.py <dossier> --yuki [--pack]
+        Yuki (la solitaire de l'univers de Bloody Snow) ; son Bleeding Snow remplace celui de tools/son_bleeding_snow.py.
         python3 -I tools/atelier_sonore.py --voix-ultimes
         Les repliques des ultimes (et des ultimes en duo, Synergies, Bursts) avec une reverberation legere, dans le pack
         prive ; les originaux restent dans prive/sons/originaux/voice.
@@ -4802,6 +4804,188 @@ def bloody_snow():
     return sons
 
 
+# ============================================================ Yuki (Chasse ; solitaire de l'univers de Bloody Snow)
+# Un ange aux ailes blanches rougies, dont le theme est le sang : la neige, la glace, le sang, le coeur, les ailes.
+
+YUKI = {
+    "neige_pas": f"{S18}/Alexander Fokshtein - Snow Steps/Snow Impact Stomp Hard.flac",              # 0 ; 0,8 ; 1,75 ; 2,8 s
+    "boule_neige": f"{S18}/Soundrangers - Foley Elements Ice and Snow/snowball_impact_hard_13.flac",
+    "gel_craque": f"{S18}/Soundrangers - Foley Elements Ice and Snow/ice_freeze_crack_04.flac",
+    "givre_nappe": f"{S20}/David Dumais Audio - Ice & Frost Magic 1/Magic_Ambience_Ice05.flac",
+    "plainte": f"{S26}/SoundBits - Vox Bestiae - Source Elements/CREAEthr_Ethereal Entity Grim Pain Long 4_SNDBTS_VB-SE.flac",
+    "iceberg": f"{S17}/Mattia Cellotto - Glacier Ice/Iceberg,Designed,Impact,Crack,Shatter,Huge_08.flac",  # 0,1-2,6 ; crete 3,05 s
+    "glacier": f"{S18}/Soundrangers - Foley Elements Ice and Snow/glacier_huge_shift_01.flac",
+    "glace_magie": f"{S20}/David Dumais Audio - Ice & Frost Magic 1/Magic_Spells_Impact_Ice13.flac",
+    "chair": f"{S19}/Sound Spark LLC – Gore/Attack_Gore_Flesh_Rip_01.flac",
+}
+BLEED_POULS = (0.0, 0.25, 0.5, 0.75)   # Yuki.BleedingSnow : un demi-coeur arrache tous les 5 ticks, quatre fois
+BLEED_FIN = 1.0                        # la lame eclate en neige rouge et blanche (FIN = 20 ticks)
+
+
+def aile_ange(p, t, g, variante, lent=1.0):
+    """Un battement d'ailes d'ange dont la crete tombe a t : l'air que l'aile pousse, la toile des plumes, un froissement
+    leger (plus clair et moins lourd que les ailes de dragon de Corrin)."""
+    elan = filtre(filtre(vitesse(piece(AILES["battement"], depuis_crete=True), 1.1 * lent), "lowpass", 5000), "highpass", 250)
+    poser_crete(p, coupe(elan, 0.3), t, 0.7 * g)
+    poser_crete(p, coupe(vitesse(piece(AILES["toile"], depuis_crete=True), (0.85, 0.9)[variante] * lent), 0.2), t + 0.02, 0.55 * g)
+    poser_crete(p, coupe(filtre(vitesse(piece(AILES["cuir"], depuis_crete=True), 1.25 * lent), "highpass", 900), 0.2), t, 0.35 * g)
+    poser_crete(p, papillons(0.45, n=6, g=1.0, f0=24.0, clair=2600.0), t, 0.3 * g)
+
+
+def coeur_yuki(p, t, g, variante, k=0):
+    """Un battement de coeur (double), net, dont le premier coup tombe a t."""
+    a = (2.0, 3.2, 4.4, 5.6, 6.8)[(k + 2 * variante) % 5]
+    x = filtre(piece(TAKUMI["coeur"], a, a + 0.9), "lowpass", 1100)
+    poser_crete(p, fondu(x, 0.8), t + 0.04, 0.9 * g)
+    poser_crete(p, fondu(piece(SNK_S["sourd"], depuis_crete=True), 0.25), t, 0.35 * g)
+
+
+def neige(p, t, g, variante, k=0):
+    """Une bouffee de neige (un pas lourd dans la neige, la neige qui retombe)."""
+    a = (0.0, 0.8, 1.75, 2.8)[(k + variante) % 4]
+    poser_crete(p, fondu(piece(YUKI["neige_pas"], a, a + 0.5), 0.45), t, 0.6 * g)
+
+
+def yuki_snow(variante):
+    """Bleeding Snow (actif, Chasse) : l'epee arrache la vie de Yuki. Quatre pulsations (0 ; 0,25 ; 0,5 ; 0,75 s) : un
+    battement de coeur, la chair qui se dechire, le sang qui gicle ; une aspiration qui monte tout du long ; a 1 s la lame
+    eclate en neige rouge et blanche (la glace qui vole en eclats, une note en la, la neige qui retombe)."""
+    p = piste(2.4)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.6)
+    poser_fin(p, montee(piece(BS["souffle_spectre"], 1.95, 5.0), 0.5), BLEED_FIN, 0.45)
+    poser_fin(p, montee(piece(TAKUMI["montee_inverse"], 6.0, 7.1), 0.4), BLEED_FIN, 0.4)
+    for k, t in enumerate(BLEED_POULS):
+        g = 0.8 + 0.07 * k
+        coeur_yuki(p, t + 0.01, g, variante, k)
+        poser_crete(p, coupe(piece(YUKI["chair"], 0.05, 0.95), 0.2), t + 0.03, 0.35 * g)
+        poser_crete(p, coupe(vitesse(piece(BS["plaie"]), 1.0 + 0.05 * k), 0.15), t + 0.02, 0.35 * g)
+        poser_crete(p, fondu(vitesse(piece(UNO["gelee"], 0.25, 1.05), 1.15), 0.3), t + 0.05, 0.3 * g)
+    t = BLEED_FIN
+    poser_crete(p, fondu(piece(WEISS["glace_eclats"]), 1.0), t, 0.75)
+    poser_crete(p, fondu(piece(YUKI["glace_magie"], 0.1, 1.0), 0.9), t, 0.55)
+    poser_crete(p, coupe(piece(YUKI["boule_neige"]), 0.2), t, 0.5)
+    poser_crete(p, fondu(piece(BS["coupe_sang"], 0.0, 0.8), 0.6), t + 0.01, 0.4)
+    poser(p, note_la((0, 7)[variante], d=1.0), t, 0.18)
+    poser(p, fondu(piece(TAKUMI["eclats_verre"], 0.0 + 0.8 * variante, 1.2 + 0.8 * variante), 1.1), t + 0.05, 0.3)
+    return p
+
+
+def yuki_insatiable(variante):
+    """Insatiable (passif) : le coup qui devait la tuer ; le coeur s'arrete sur un coup lourd, un silence, une inspiration
+    a l'envers, puis le froid la retient a un demi-coeur (un eclat de givre, une note aigue qui tient)."""
+    p = piste(2.4)
+    coeur_yuki(p, 0.02, 1.1, variante, 3)
+    poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.7), 0.02, 0.45)
+    poser_fin(p, montee(piece(BS["souffle_spectre"], 1.95, 5.0), 0.4), 0.85, 0.45)
+    poser_crete(p, fondu(piece(WEISS["givre"]), 1.2), 0.9, 0.5)
+    poser(p, fondu(accorde(piece(RUBY["cloches"], 0.8 + 0.8 * variante, 2.6 + 0.8 * variante), 527.0, 880.0), 1.4), 0.88, 0.25)
+    poser(p, fondu(tourne(note_la(12, d=1.4, coupure=900), f=6.0, fond=0.5), 1.3), 0.88, 0.14)
+    return p
+
+
+def yuki_insaisissable(variante):
+    """Insaisissable, le premier dash (actif, Chasse) : Yuki replie ses ailes sur elle et disparait dans la neige (un
+    battement, un souffle a l'envers qui l'efface), puis file 4 blocs."""
+    p = piste(1.4)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    aile_ange(p, 0.08, 0.9, variante)
+    poser_fin(p, montee(piece(RUBY["fantome"], 0.4, 1.6)[::-1].copy(), 0.2), 0.3, 0.4)
+    neige(p, 0.3, 0.8, variante)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (1.2, 1.3)[variante]), 0.12), 0.32, 0.4)
+    poser(p, fondu(montee(filtre(piece(VALO["rafale"], 1.15, 1.8), "highpass", 500), 0.01), 0.45), 0.28, 0.35)
+    return p
+
+
+def yuki_insaisissable_dash(variante):
+    """Un des dashs suivants, invisible : la neige qui file sous elle."""
+    p = piste(0.8)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux"]), (1.25, 1.35)[variante]), 0.12), 0.04, 0.45)
+    neige(p, 0.06, 0.7, variante, 1)
+    poser(p, fondu(montee(filtre(piece(VALO["rafale"], 1.15, 1.7), "highpass", 700), 0.01), 0.4), 0.0, 0.3)
+    return p
+
+
+def yuki_insaisissable_fin(variante):
+    """Yuki reapparait (le troisieme dash, un coup porte, ou les 5 s passees) : ses ailes se rouvrent, la neige retombe."""
+    p = piste(1.2)
+    aile_ange(p, 0.12, 0.8, variante)
+    poser(p, fondu(accorde(piece(RUBY["cloches"], 1.6 + 0.8 * variante, 2.8 + 0.8 * variante), 527.0, 440.0), 0.9), 0.1, 0.18)
+    poser(p, note_la((7, 12)[variante], d=0.7), 0.12, 0.1)
+    return p
+
+
+def yuki_desesperee(variante):
+    """Desesperee (actif, Chasse) : le desespoir de Yuki gagne tous les ennemis a 30 blocs (une plainte qui n'est pas
+    humaine, un vent glace qui part d'elle, son coeur, le givre)."""
+    p = piste(2.6)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, fondu(montee(piece(YUKI["plainte"], 0.0, 1.6), 0.05), 1.5), 0.05, 0.45)
+    poser(p, fondu(montee(glisse(piece(RUBY["tempete"], 20.0, 22.4), 1.0, 0.85), 0.15), 2.2), 0.1, 0.4)
+    poser_crete(p, fondu(piece(WEISS["givre"]), 1.4), 0.3, 0.4)
+    coeur_yuki(p, 0.05, 0.7, variante, 1)
+    poser(p, fondu(montee(piece(BS["effroi_grave"], 0.25, 2.6), 0.1), 2.0), 0.2, 0.3)
+    return p
+
+
+def yuki_ult(variante):
+    """Parfaite | Imparfaite (ultime, Chasse) : Yuki deploie ses ailes (deux grands battements), un accord clair en la
+    majeur s'eleve puis sombre en la mineur (l'ange qui devient terrible), une tempete de neige monte et l'obscurite
+    tombe sur toute la carte ; son coeur bat lent dessous."""
+    p = piste(4.2)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF)
+    aile_ange(p, 0.15, 1.2, variante, lent=0.85)
+    aile_ange(p, 0.55, 1.3, 1 - variante, lent=0.8)
+    poser(p, fondu(montee(accorde(piece(VALO["lumiere"], 0.0, 2.0), 294.0, 440.0), 0.2), 1.6), 0.2, 0.45)
+    for k, st in enumerate((0, 4, 7, 12)):                    # la majeur qui monte
+        poser(p, note_la(st, d=0.9), 0.25 + 0.12 * k, 0.12)
+    for k, st in enumerate((12, 3, 0)):                       # puis la mineur qui retombe
+        poser(p, note_la(st - 12, d=1.2, coupure=400), 1.2 + 0.18 * k, 0.12)
+    poser(p, fondu(montee(piece(BS["braam_lent"], 0.6, 3.0), 0.2), 2.4), 1.1, 0.45)
+    poser(p, fondu(montee(vent_long(3.0, 30.0 + 10.0 * variante), 0.6), 3.0), 0.8, 0.4)
+    poser(p, fondu(montee(piece(YUKI["givre_nappe"], 3.0, 6.5), 0.5), 3.0), 0.9, 0.3)
+    for k in range(3):
+        coeur_yuki(p, 1.3 + 0.9 * k, 0.6, variante, k)
+    return p
+
+
+MONSTRE = 0.25         # Yuki.burst : l'onde avance de 2 blocs par tick ; une explosion tous les 10 blocs (0,25 s), jusqu'a 50
+
+
+def yuki_burst(variante):
+    """Monstre (le Burst) : les ailes de Yuki se gorgent de sang (la chair qui se dechire, le sang qui gicle) et une
+    enorme explosion de neige et de glace part d'elle sur 50 blocs : le coup, puis cinq explosions qui s'eloignent
+    (0,25 a 1,25 s), la glace qui se fend sur toute la plaine."""
+    p = piste(4.2)
+    poser(p, sceau("chasse"), 0.0, SCEAU_ACTIF)
+    poser_crete(p, coupe(piece(YUKI["chair"], 0.05, 0.95), 0.3), 0.02, 0.5)
+    poser_crete(p, fondu(piece(BS["coupe_sang"], 0.0, 0.8), 0.7), 0.03, 0.5)
+    poser_crete(p, fondu(piece(EPINE["boom"]), 2.0), 0.05, 0.8)
+    poser_crete(p, fondu(piece(EPINE["sub"]), 1.8), 0.05, 0.6)
+    poser_crete(p, fondu(piece(YUKI["iceberg"], 0.1, 2.6), 2.4), 0.1, 0.55)
+    for k in range(5):
+        t = MONSTRE * (k + 1)
+        poser_crete(p, fondu(filtre(piece(EPINE["souffle"]), "lowpass", 5000 - 700 * k), 1.0), t, 0.45 - 0.07 * k)
+        neige(p, t + 0.02, 0.6 - 0.08 * k, variante, k)
+    poser(p, fondu(montee(piece(YUKI["glacier"], 6.0 + 2.0 * variante, 9.5 + 2.0 * variante), 0.3), 3.2), 0.4, 0.35)
+    coeur_yuki(p, 1.6, 0.6, variante, 4)
+    return p
+
+
+def yuki():
+    """Les sons de Yuki, refaits selon la bible (voie de la Chasse) et cales sur ses animations : Bleeding Snow (le meme
+    calage que l'ancien son : quatre pulsations et l'eclat de la lame), Insatiable, Insaisissable (le premier dash, les
+    suivants, la reapparition), Desesperee, Parfaite | Imparfaite et Monstre (le Burst)."""
+    sons = {}
+    table = (("yuki_snow", yuki_snow, "actif"), ("yuki_insatiable", yuki_insatiable, "passif"),
+             ("yuki_insaisissable", yuki_insaisissable, "actif"), ("yuki_insaisissable_dash", yuki_insaisissable_dash, "passif"),
+             ("yuki_insaisissable_fin", yuki_insaisissable_fin, "interface"), ("yuki_desesperee", yuki_desesperee, "actif"),
+             ("yuki_ult", yuki_ult, "ultime"), ("yuki_burst", yuki_burst, "ultime"))
+    for v in range(2):
+        for cle, recette, rang in table:
+            sons[f"{cle}_{v + 1}"] = bible.ogive(recette(v), rang, "chasse")
+    return sons
+
+
 EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN),
           "ultime": (lambda: signaux(), {}), "takumi": (lambda: takumi(), {}),
@@ -4809,7 +4993,7 @@ PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corri
           "weiss": (lambda: weiss(), {}), "blake": (lambda: blake(), {}), "yang": (lambda: yang(), {}),
           "duos": (lambda: duos(), {}), "valorant": (lambda: valorant(), {}),
           "snk": (lambda: snk(), {}), "unordinary": (lambda: unordinary(), {}),
-          "bloody_snow": (lambda: bloody_snow(), {})}
+          "bloody_snow": (lambda: bloody_snow(), {}), "yuki": (lambda: yuki(), {})}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""
