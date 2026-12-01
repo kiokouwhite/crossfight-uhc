@@ -83,10 +83,12 @@ EXTRA = {
     "La Triforce": """Au début de chaque partie, il y a 10 % de chances (règle `triforce`) que le Temple du Temps se dresse à l'est de la ville du château d'Hyrule, avec la Triforce dedans. Les autres parties, le temple n'est pas là : il ne reste que son terre-plein.
 
 - **Personne n'est prévenu.** Rien n'est annoncé au début de la partie. C'est Anna qui le dit, à l'équipe qui termine sa quête dans la ville.
-- **La Triforce.** Elle flotte dans la dernière salle du temple, au-dessus du piédestal. Le premier joueur qui s'en approche la prend, et le serveur l'annonce à tous.
-- **Après.** Si une autre équipe finit la quête plus tard, Anna lui dit qui a déjà pris la Triforce.
+- **La Triforce.** Elle flotte dans la dernière salle du temple, au-dessus du piédestal.
+- **Elle se brise.** Dès qu'un joueur la touche, elle se brise en trois fragments : la **Force**, la **Sagesse** et le **Courage**. Chacun part dans un lieu différent de la map, et le serveur annonce à tous qui l'a touchée et où sont les trois fragments.
+- **Les fragments.** Chaque fragment flotte dans son lieu. Le premier joueur qui s'en approche le prend, ce qui est annoncé aussi.
+- **Après.** Si une autre équipe finit la quête de la ville plus tard, Anna lui dit qui a touché la Triforce et quels fragments restent à prendre.
 
-Ce que donne la Triforce n'est pas encore défini : pour l'instant, c'est un objet que l'on garde sur soi.""",
+Ce que donne chaque fragment n'est pas encore défini : pour l'instant, ce sont des objets que l'on garde sur soi.""",
     "L'Ennui de Ryuk": """À la 30e minute de chaque partie (règle `ennui-de-ryuk-minute`), il y a 10 % de chances (règle `ennui-de-ryuk`) que le serveur annonce : « Un carnet est tombé dans » un lieu de la map. Le Death Note apparaît alors à un endroit tiré au sort dans ce lieu : un carnet posé au sol, qui brille.
 
 - **Écrire un nom.** Le joueur qui ramasse le carnet fait un clic droit avec lui : un menu lui propose les joueurs adverses en vie à moins de 100 blocs. Il en choisit un.

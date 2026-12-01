@@ -452,7 +452,10 @@ public final class CfCommand implements TabExecutor {
                             boolean ok = plugin.triforce().set(what.equals("lancer"));
                             Msg.send(sender, !ok ? "<red>La ville du chateau d'Hyrule n'est pas sur cette map."
                                     : what.equals("lancer") ? "<gold>Le Temple du Temps se dresse, la Triforce y apparait dans quelques secondes." : "<gray>Le Temple du Temps est retire.");
-                        } else Msg.send(sender, "<yellow>/cf triforce lancer|arreter <gray>(en cours : " + (plugin.triforce().active() ? "oui" : "non") + ")");
+                        } else {
+                            Msg.send(sender, "<yellow>/cf triforce lancer|arreter <gray>(en cours : " + (plugin.triforce().active() ? "oui" : "non") + ")");
+                            for (String line : plugin.triforce().where()) Msg.send(sender, line);
+                        }
                     }
                     case "ryuk" -> {
                         // /cf ryuk [lancer|carnet] : l'Ennui de Ryuk (test).
