@@ -40,6 +40,11 @@ game:
   # puis minutes entre deux lieux detruits
   rumbling-chance: 10
   rumbling-minutes: 10
+  # L'Ennui de Ryuk (evenement aleatoire) : chances qu'un Death Note tombe dans un lieu a sa minute, et minutes entre
+  # deux coeurs rendus a celui dont le nom a ete ecrit
+  ryuk-chance: 10
+  ryuk-minute: 30
+  ryuk-heart-minutes: 20
   # Les morts ne sont plus dites dans le chat : toutes les N minutes, le bilan des vies perdues s'ecrit dans le ciel
   life-report-minutes: 20
   # En equipe, un coup mortel met a terre au lieu de tuer (regle a-terre ; reglages dans downs:)

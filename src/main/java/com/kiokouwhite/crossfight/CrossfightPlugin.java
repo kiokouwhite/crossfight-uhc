@@ -106,6 +106,8 @@ public final class CrossfightPlugin extends JavaPlugin {
         armorUpgrades = new com.kiokouwhite.crossfight.game.ArmorUpgrades(this);
         nagaWish = new com.kiokouwhite.crossfight.game.NagaWish(this);
         rumbling = new com.kiokouwhite.crossfight.game.Rumbling(this);
+        ryuk = new com.kiokouwhite.crossfight.game.RyukBoredom(this);
+        pm.registerEvents(ryuk, this);
         pm.registerEvents(rumbling, this);
         pm.registerEvents(nagaWish, this);
         pm.registerEvents(armorUpgrades, this);
@@ -213,6 +215,8 @@ public final class CrossfightPlugin extends JavaPlugin {
     private com.kiokouwhite.crossfight.game.ArmorUpgrades armorUpgrades;
     private com.kiokouwhite.crossfight.game.NagaWish nagaWish;
     private com.kiokouwhite.crossfight.game.Rumbling rumbling;
+    private com.kiokouwhite.crossfight.game.RyukBoredom ryuk;
+    public com.kiokouwhite.crossfight.game.RyukBoredom ryuk() { return ryuk; }
     public com.kiokouwhite.crossfight.game.Rumbling rumbling() { return rumbling; }
     public com.kiokouwhite.crossfight.game.NagaWish nagaWish() { return nagaWish; }
     public com.kiokouwhite.crossfight.game.ArmorUpgrades armorUpgrades() { return armorUpgrades; }
