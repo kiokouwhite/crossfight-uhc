@@ -67,7 +67,7 @@ public final class Byleth extends Character implements Listener {
     @Override
     public List<String> summary() {
         return List.of(
-                "<white>Epee du Createur (8) : fouet de 10 blocs",
+                "<white>Epee du Createur (8) : fouet de 30 blocs",
                 "<white>Embleme de Feu : vol de vie 25 %, allies 10 %",
                 "<white>Tutorat : fait progresser un allie",
                 "<white>Dechainement d'Epine : zone qui ejecte, 3 coeurs",
@@ -165,11 +165,15 @@ public final class Byleth extends Character implements Listener {
 
     static final class EpeeDuCreateur extends ActiveAbility implements com.kiokouwhite.crossfight.ability.EnemyCastable {
         EpeeDuCreateur() {
-            super(SWORD_ID, "Epee du Createur", "Clic droit : Byleth se fige et son epee s'etend presque instantanement tout droit sur 10 blocs pour ramener le joueur attrape.", Material.DIAMOND_SWORD, 10);
+            super(SWORD_ID, "Epee du Createur", "Clic droit : Byleth se fige et son epee s'etend presque instantanement tout droit sur 30 blocs pour ramener le joueur attrape.", Material.DIAMOND_SWORD, 10);
         }
 
-        /** Avancee par tick : les 10 blocs en 4 ticks (0,2 s). */
-        private static final double SPEED_PER_TICK = 2.5;
+        /** La portee du fouet, en blocs. */
+        static final double RANGE = 30;
+        /** Avancee par tick : les 30 blocs en 4 ticks (0,2 s). */
+        private static final double SPEED_PER_TICK = RANGE / 4;
+        /** Le rappel : a vide, le fouet rentre en 6 ticks ; avec une prise, il ramene sa cible a cette vitesse (blocs par tick). */
+        private static final double BACK_PER_TICK = RANGE / 6, PULL_PER_TICK = 1.8;
 
         @Override
         public boolean activate(Player p, CfPlayer cf, AbilityState st) {
@@ -211,11 +215,30 @@ public final class Byleth extends Character implements Listener {
             new BukkitRunnable() {
                 double length = 0;
                 boolean retracting = false;
+                org.bukkit.entity.LivingEntity caught;
+                int pulled;
 
                 @Override public void run() {
                     if (!caster.isValid() || caster.isDead()) { clear(); cancel(); return; }
+                    if (retracting && caught != null) {
+                        // La prise revient avec le fouet : il la tire vers Byleth, tick apres tick, et raccourcit avec elle.
+                        Vector pull = caster.getLocation().toVector().subtract(caught.getLocation().toVector());
+                        double dist = pull.length();
+                        if (!caught.isValid() || caught.isDead() || !caught.getWorld().equals(caster.getWorld()) || dist < 2.5 || ++pulled > 40) {
+                            // Arrivee devant Byleth, la prise s'arrete net : sans cela, son elan l'emporterait derriere elle.
+                            if (caught.isValid()) caught.setVelocity(new Vector(0, Math.min(0, caught.getVelocity().getY()), 0));
+                            if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(start(), "ability.byleth_sword_verrou");
+                            clear(); cancel(); return;
+                        }
+                        caught.setVelocity(pull.normalize().multiply(Math.min(PULL_PER_TICK, dist)).setY(Math.max(0.12, pull.getY() * 0.3)));
+                        if (caught instanceof Player cp) Effects.noFallUntil(cp, 3000);
+                        length = Math.max(0.5, dist - 0.6);
+                        whip.layout(start(), caught.getLocation().add(0, 1, 0).toVector().subtract(start().toVector()).normalize(), length);
+                        if (pulled % 3 == 0) stone();
+                        return;
+                    }
                     if (retracting) {
-                        length -= 2.5;
+                        length -= BACK_PER_TICK;
                         if (length <= 0) {
                             // La lame est rentree : elle redevient epee.
                             if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(start(), "ability.byleth_sword_verrou");
@@ -226,7 +249,7 @@ public final class Byleth extends Character implements Listener {
                         return;
                     }
                     double from = length;
-                    length = Math.min(10, length + SPEED_PER_TICK);
+                    length = Math.min(RANGE, length + SPEED_PER_TICK);
                     Location eye = caster.getEyeLocation();
                     // Le fouet s'arrete sur un mur.
                     for (double d = 0.5; d <= length; d += 0.5) {
@@ -244,10 +267,7 @@ public final class Byleth extends Character implements Listener {
                             if (enemy == caster) continue;
                             length = d;
                             whip.layout(start(), lockedDir, length);
-                            Vector pull = caster.getLocation().toVector().subtract(enemy.getLocation().toVector());
-                            double dist = pull.length();
-                            pull.normalize().multiply(Math.min(2.5, 0.4 + dist * 0.22)).setY(0.35);
-                            enemy.setVelocity(pull);
+                            caught = enemy;
                             if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(enemy.getLocation().add(0, 1, 0), "ability.byleth_sword_prise");
                             else enemy.getWorld().playSound(enemy.getLocation(), Sound.ENTITY_FISHING_BOBBER_RETRIEVE, 1f, 0.7f);
                             enemy.getWorld().spawnParticle(Particle.CRIT, enemy.getLocation().add(0, 1, 0), 15, 0.3, 0.4, 0.3, 0.1);
@@ -257,10 +277,10 @@ public final class Byleth extends Character implements Listener {
                             return;
                         }
                     }
-                    if (length >= 10) retract();
+                    if (length >= RANGE) retract();
                 }
 
-                /** Le fouet revient (prise, mur ou bout des 10 blocs). */
+                /** Le fouet revient (prise, mur ou bout de sa portee). */
                 void retract() {
                     if (retracting) return;
                     retracting = true;

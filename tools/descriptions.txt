@@ -22,7 +22,7 @@ takumi_contre	Le Yumi Fujin de Takumi est remplacé par une épée de 9 points d
 takumi_vengeance	Pendant 5 secondes, Takumi gagne un niveau de Puissance par tranche de 3 cœurs perdus.\nTemps de chargement : 30 secondes
 takumi_furie	Takumi perd 5 cœurs et gagne Puissance I et Vitesse II pendant 10 secondes.\nTemps de chargement : 10 secondes
 takumi_ult	Après 4 secondes de charge, un rayon de 10 blocs de large part sur 30 blocs dans la direction où Takumi regarde. Il inflige 5 cœurs à tous les ennemis visibles sur son passage.
-byleth_sword	Byleth est immobile un instant et son épée s'étend tout droit sur 10 blocs : le joueur touché est ramené jusqu'à elle.\nTemps de chargement : 10 secondes
+byleth_sword	Byleth est immobile un instant et son épée s'étend tout droit sur 30 blocs : le joueur touché est ramené jusqu'à elle.\nTemps de chargement : 10 secondes
 byleth_embleme	Byleth régénère 25 % des dégâts qu'elle inflige ; ses alliés à moins de 10 blocs en régénèrent 10 %.
 byleth_tutorat	Byleth fait progresser un allié, où qu'il soit, dans une catégorie au choix : arme, physique ou capacités.\nTemps de chargement : 15 minutes
 byleth_epine	Les ennemis dans une zone de 5 blocs devant Byleth sont projetés à 10 blocs et perdent 3 cœurs.\nTemps de chargement : 20 secondes

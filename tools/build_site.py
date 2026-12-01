@@ -63,7 +63,7 @@ PAGES = [
     ("Événements aléatoires", "L'Ennui de Ryuk", "L'Ennui de Ryuk"),
 ]
 # Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
-WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule", "Sanctuaire de Lige-Feu"}
+WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule"}
 # Les pages écrites ici (celles que le README ne décrit pas pour un joueur) : le titre de la partie, puis son texte en Markdown.
 # Les quatre voies : (clé, nom, archétype, ce que fait un personnage de cette voie).
 VOIES = [
@@ -173,7 +173,7 @@ L'Éventail n'a qu'un palier : ses trois armes se choisissent dès le début, et
 
 **La simulation d'Anna.** Au Sanctuaire de Lige-Feu, une fois la quête faite, Anna plonge le joueur dans sa simulation : une course vue de côté, où le coureur avance tout seul. Un clic le fait sauter, un second clic en l'air le fait sauter une seconde fois. Il faut passer par-dessus les obstacles au sol et sous ceux qui volent. Chaque éclat ramassé donne 1 point d'expérience à l'arme. Un obstacle touché arrête la course ; un clic la relance, autant de fois qu'on veut. La simulation ne fait gagner qu'**un niveau toutes les 20 minutes** : en attendant, l'arme s'arrête à un point du niveau suivant.
 
-Ce qui n'est pas encore en jeu : les points gagnés quand un passif se déclenche, la map du Sanctuaire de Lige-Feu (la quête et la simulation sont prêtes, le lieu reste à poser) et ce qu'un adversaire laisse à sa mort. Les armes d'Armed Blue Gunvolt et les armes à feu de Valorant n'ont pas de niveaux.""",
+Ce qui n'est pas encore en jeu : les points gagnés quand un passif se déclenche, et ce qu'un adversaire laisse à sa mort. Les armes d'Armed Blue Gunvolt et les armes à feu de Valorant n'ont pas de niveaux.""",
     "Sac à dos d'équipe": """Pendant la partie, chaque joueur a un sac à dos en haut à droite de son inventaire. Un clic dessus ouvre un coffre de 27 cases **commun à toute son équipe** : ce qu'un joueur y dépose, ses coéquipiers peuvent le prendre, où qu'ils soient sur la map.
 
 - Le sac ne se déplace pas, ne se jette pas et ne tombe pas à la mort de son porteur.
@@ -222,7 +222,7 @@ LIEUX = [
      "Cinq pièces cachées dans le lieu : 2 diamants et de l'expérience par pièce trouvée, le contenu d'une Lootbox à la troisième."),
     ("hyrule", "Ville du château d'Hyrule", "#3f9a7a", "Améliorations d'armure", "Les rubis du marché : retrouver dix rubis dans les rues de la ville (quête provisoire ; le lieu n'est pas encore installé).",
      "Une Amélioration d'armure de plus à fabriquer tout de suite, puis une nouvelle toutes les 20 minutes."),
-    ("firelink", "Sanctuaire de Lige-Feu", "#c07a3a", "Simulation d'Anna", "Les éclats de titanite : abattre les cinq carcasses qui rôdent autour d'Anna, chacune porte un éclat, puis allumer le feu de camp (le lieu n'est pas encore installé).",
+    ("firelink", "Sanctuaire de Lige-Feu", "#c07a3a", "Simulation d'Anna", "Les éclats de titanite : abattre les cinq carcasses qui rôdent autour d'Anna, chacune porte un éclat, puis allumer le feu de camp.",
      "Anna plonge le joueur dans sa simulation : une course vue de côté, où l'arme gagne 1 point d'expérience par éclat ramassé. Un seul niveau d'arme toutes les 20 minutes."),
     ("quartier-general", "Quartier général", "#6b7280", "Carte et traque", "Pas de quête : Anna le loue à une équipe pour 5 diamants, 10 pommes dorées ou 20 niveaux. Une seule équipe le tient à la fois.",
      "Au centre de la map. Tant qu'un membre de l'équipe y est, sa carte montre tous les ennemis en vie ; on ouvre leur fiche et on les traque à la boussole."),

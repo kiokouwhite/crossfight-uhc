@@ -39,4 +39,4 @@ Côté code (`character/unordinary/Unordinary.java`) : le Couteau est l'arme que
 
 Côté code : `game/Runner.java` (un tableau `PanelGame`, comme le casse-briques), `WeaponLevels.simulated` (la limite d'un niveau par 20 minutes ; 10 quand le lieu est renforcé, 40 affaibli ; sans limite en mode test). Essai sans le lieu : `/cf arme simulation`.
 
-Pas encore fait : l'expérience des passifs (à définir par personnage), la map du Sanctuaire de Lige-Feu, ce qu'un adversaire laisse à sa mort. Armed Blue Gunvolt et les armes à feu de Valorant restent sans niveaux.
+Pas encore fait : l'expérience des passifs (à définir par personnage), ce qu'un adversaire laisse à sa mort. Armed Blue Gunvolt et les armes à feu de Valorant restent sans niveaux.
