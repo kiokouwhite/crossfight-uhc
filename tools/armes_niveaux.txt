@@ -57,3 +57,10 @@ eren                    6                    12                   Lames (Style H
 mikasa                  6                    13.5                 Lames (Style Force)
 livai                   6                    13.5                 Lames (Style Toupie)
 armin                   6                    10                   Lames (Style Soutien)
+#
+# unOrdinary : les epees d'Aura, une valeur par type d'epee (a preciser : un niveau par epee, ou un niveau par joueur ?)
+aura_soin               6                    11                   Epee d'Aura - Soin
+aura_immunite           6                    11.5                 Epee d'Aura - Immunite
+aura_laser              6                    13.5                 Epee d'Aura - Laser
+aura_chaleur            6                    13                   Epee d'Aura - Chaleur Augmentee
+aura_glue               6                    12.5                 Epee d'Aura - Glue
