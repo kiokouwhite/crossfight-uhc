@@ -268,7 +268,7 @@ def tile(c, colors, thumbs, big=False):
     img = thumbs.get(c["id"])
     face = f'<img src="{img}" alt="" loading="lazy">' if img else f'<span class="initial">{esc(c["name"][0])}</span>'
     return (f'<a class="tile{" big" if big else ""}" href="#p-{c["id"]}" style="--c:{color}" data-find="{esc(c["name"].lower())}">'
-            f'{face}<span class="tname">{esc(c["name"].split()[0])}</span></a>')
+            f'{face}<span class="tname">{esc(c["name"].removeprefix("Le ").split()[0])}</span></a>')
 
 
 def ability(a, desc, private):
@@ -480,7 +480,7 @@ def build(private):
             f'ses passifs et son ultime. Ce guide explique les règles du jeu et détaille chaque personnage.</p></div>'
             f'<div class="home"><div class="panel">{left}</div><div class="panel"><h3>Personnages</h3>{middle}</div>'
             f'<div class="panel"><h3>Lieux</h3><div class="places">{places}</div></div></div>'
-            f'<div class="panel info">{right}</div></section>')
+            f'</section>')
     pages = [home, '<section class="view" id="recherche" data-title="Recherche" hidden><h2>Recherche</h2><div class="btns doc" id="resultats"></div></section>']
     for group, label, section in PAGES:
         if section in sections:
