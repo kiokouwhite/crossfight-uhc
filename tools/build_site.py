@@ -61,9 +61,10 @@ PAGES = [
     ("Événements aléatoires", "Le Vœu de Naga", "Le Vœu de Naga"),
     ("Événements aléatoires", "Le Grand Terrassement", "Le Grand Terrassement"),
     ("Événements aléatoires", "L'Ennui de Ryuk", "L'Ennui de Ryuk"),
+    ("Événements aléatoires", "La Triforce", "La Triforce"),
 ]
 # Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
-WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule"}
+WIP = {"Niveaux d'armes", "La Triforce", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule"}
 # Les pages écrites ici (celles que le README ne décrit pas pour un joueur) : le titre de la partie, puis son texte en Markdown.
 # Les quatre voies : (clé, nom, archétype, ce que fait un personnage de cette voie).
 VOIES = [
@@ -79,6 +80,13 @@ VOIE_DETAIL = {
     "destruction": "Il va au contact et y reste : il tient la ligne, occupe l'adversaire et encaisse à la place des autres, tout en frappant fort de près.",
 }
 EXTRA = {
+    "La Triforce": """Au début de chaque partie, il y a 10 % de chances (règle `triforce`) que le Temple du Temps se dresse à l'est de la ville du château d'Hyrule, avec la Triforce dedans. Les autres parties, le temple n'est pas là : il ne reste que son terre-plein.
+
+- **Personne n'est prévenu.** Rien n'est annoncé au début de la partie. C'est Anna qui le dit, à l'équipe qui termine sa quête dans la ville.
+- **La Triforce.** Elle flotte dans la dernière salle du temple, au-dessus du piédestal. Le premier joueur qui s'en approche la prend, et le serveur l'annonce à tous.
+- **Après.** Si une autre équipe finit la quête plus tard, Anna lui dit qui a déjà pris la Triforce.
+
+Ce que donne la Triforce n'est pas encore défini : pour l'instant, c'est un objet que l'on garde sur soi.""",
     "L'Ennui de Ryuk": """À la 30e minute de chaque partie (règle `ennui-de-ryuk-minute`), il y a 10 % de chances (règle `ennui-de-ryuk`) que le serveur annonce : « Un carnet est tombé dans » un lieu de la map. Le Death Note apparaît alors à un endroit tiré au sort dans ce lieu : un carnet posé au sol, qui brille.
 
 - **Écrire un nom.** Le joueur qui ramasse le carnet fait un clic droit avec lui : un menu lui propose les joueurs adverses en vie à moins de 100 blocs. Il en choisit un.

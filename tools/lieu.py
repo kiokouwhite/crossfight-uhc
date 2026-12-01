@@ -3,7 +3,7 @@
 
 Usage :  python3 tools/lieu.py <dossier du monde> <nom> [--titre "..."] [--auteur "..."] [--source <adresse>]
                                [--seuil 3] [--boite x1,z1,x2,z2] [--sol y] [--coeur x,z] [--profondeur 12] [--hauteur 240]
-                               [--creuse] [--sortie <dossier>] [--serveur 4556]
+                               [--creuse] [--sortie <dossier>] [--serveur 4556] [--sans <bloc>@<hauteur>]
 
 Lit les chunks du monde (toutes versions : avant la 1.13, des numeros de blocs ; depuis, des palettes) et note, pour
 chacun, combien de sortes de blocs "batis" il contient (ce qui n'est ni terrain ni vegetation). La construction est le
@@ -11,6 +11,8 @@ plus grand ensemble de chunks batis qui se touchent. De la :
   boite   le rectangle de ces chunks, et les hauteurs ou l'on trouve des blocs batis
   sol     la hauteur du premier niveau au-dessus du sol : la hauteur de surface la plus frequente dans la boite
   coeur   la ou la construction est la plus dense : c'est autour de lui qu'elle est recadree sur une petite map
+--sans minecraft:white_wool@100 enleve du monde copie tous les blocs de cette sorte a cette hauteur ou plus haut, dans la
+boite : un nuage pose au-dessus de la construction, qui serait sinon copie avec elle.
 --boite, --sol et --coeur remplacent ce que l'outil a trouve, quand il se trompe. La boite ne descend pas a plus de
 --profondeur blocs sous le sol (le terrain de la map fera le reste) et ne monte pas a plus de --hauteur blocs au-dessus
 (au-dela, le lieu ne tiendrait pas sous le ciel de Minecraft une fois pose sur le terrain).
@@ -149,6 +151,73 @@ def restamp(src: Path, dst: Path, version: int):
     return done, left
 
 
+def strip(path: Path, name: str, floor: int, box) -> int:
+    """Enleve d'un fichier de region tous les blocs `name` a la hauteur `floor` ou plus haut, dans les chunks que touche
+    la boite (x1, z1, x2, z2) : un nuage pose au-dessus d'une ville, par exemple. Mondes d'aujourd'hui (une palette par
+    section). Rend le nombre de blocs enleves."""
+    _, rx, rz, _ = path.name.split(".")
+    data = bytearray(path.read_bytes())
+    head, body, gone = bytearray(8192), bytearray(), 0
+    for i in range(1024):
+        loc = struct.unpack(">I", data[i * 4:i * 4 + 4])[0]
+        if not loc:
+            continue
+        off = (loc >> 8) * 4096
+        length = struct.unpack(">I", data[off:off + 4])[0]
+        chunk = bytes(data[off:off + 4 + length])
+        cx, cz = int(rx) * 32 + i % 32, int(rz) * 32 + i // 32
+        if data[off + 4] == 2 and cx * 16 + 15 >= box[0] and cx * 16 <= box[2] and cz * 16 + 15 >= box[1] and cz * 16 <= box[3]:
+            tag = nbtlib.File.parse(io.BytesIO(zlib.decompress(chunk[5:])))
+            changed = False
+            for sec in tag.get("sections", []):
+                base, states = int(sec["Y"]) * 16, sec.get("block_states")
+                if states is None or base + 15 < floor:
+                    continue
+                names = [str(e["Name"]) for e in states["palette"]]
+                if name not in names:
+                    continue
+                if len(names) == 1:
+                    cells = np.zeros(4096, dtype=np.int64)
+                else:
+                    bits = max(4, (len(names) - 1).bit_length())
+                    per = 64 // bits
+                    longs = np.asarray(states["data"], dtype=np.int64).astype(np.uint64)
+                    cells = np.zeros(len(longs) * per, dtype=np.int64)
+                    for k in range(per):
+                        cells[k::per] = ((longs >> np.uint64(k * bits)) & np.uint64((1 << bits) - 1)).astype(np.int64)
+                    cells = cells[:4096]
+                hit = (cells == names.index(name)) & (np.repeat(base + np.arange(16), 256) >= floor)
+                if not hit.any():
+                    continue
+                if "minecraft:air" not in names:
+                    states["palette"].append(nbtlib.Compound({"Name": nbtlib.String("minecraft:air")}))
+                    names.append("minecraft:air")
+                cells[hit] = names.index("minecraft:air")
+                bits = max(4, (len(names) - 1).bit_length())
+                per = 64 // bits
+                padded = np.zeros(-(-4096 // per) * per, dtype=np.uint64)
+                padded[:4096] = cells
+                longs = np.zeros(len(padded) // per, dtype=np.uint64)
+                for k in range(per):
+                    longs |= padded[k::per] << np.uint64(k * bits)
+                states["data"] = nbtlib.LongArray(longs.astype(np.int64))
+                gone += int(hit.sum())
+                changed = True
+            if changed:
+                tag.pop("Heightmaps", None)                       # le serveur les refait
+                tag["isLightOn"] = nbtlib.Byte(0)
+                buf = io.BytesIO()
+                tag.write(buf)
+                payload = zlib.compress(buf.getvalue(), 6)
+                chunk = struct.pack(">IB", len(payload) + 1, 2) + payload
+        chunk += bytes(-len(chunk) % 4096)
+        head[i * 4:i * 4 + 4] = struct.pack(">I", ((2 + len(body) // 4096) << 8) | (len(chunk) // 4096))
+        head[4096 + i * 4:4100 + i * 4] = data[4096 + i * 4:4100 + i * 4]
+        body += chunk
+    path.write_bytes(bytes(head) + bytes(body))
+    return gone
+
+
 def option(argv, name, default=None):
     if name in argv:
         i = argv.index(name)
@@ -168,6 +237,7 @@ def main() -> int:
     depth, height = int(option(argv, "--profondeur", 12)), int(option(argv, "--hauteur", 240))
     out_root = Path(option(argv, "--sortie", str(ROOT / "prive" / "structures")))
     server = int(option(argv, "--serveur", 4556))
+    without = option(argv, "--sans")
     if len(argv) != 3:
         print(__doc__)
         return 1
@@ -284,6 +354,10 @@ def main() -> int:
                     else:
                         shutil.copy2(f, out / "monde" / sub / f.name)
                     kept += 1
+    if without:
+        block, _, floor = without.partition("@")
+        gone = sum(strip(f, block, int(floor or 0), (x1, z1, x2, z2)) for f in sorted((out / "monde" / "region").glob("*.mca")))
+        print(f"{gone} blocs {block} enleves a partir de y = {int(floor or 0)}")
     lines = [f"# Fiche du lieu {name} (tools/lieu.py). Coordonnees dans son monde d'origine.",
              f"boite: [{x1}, {y1}, {z1}, {x2}, {y2}, {z2}]", f"sol: {ground}", f"coeur: [{hx}, {hz}]", f"sous-sol: {'creuse' if carve else 'garde'}"]
     for key, value in (("titre", title), ("auteur", author), ("source", source)):

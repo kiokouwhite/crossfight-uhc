@@ -107,6 +107,7 @@ public final class CrossfightPlugin extends JavaPlugin {
         nagaWish = new com.kiokouwhite.crossfight.game.NagaWish(this);
         rumbling = new com.kiokouwhite.crossfight.game.Rumbling(this);
         ryuk = new com.kiokouwhite.crossfight.game.RyukBoredom(this);
+        triforce = new com.kiokouwhite.crossfight.game.Triforce(this);
         weaponLevels = new com.kiokouwhite.crossfight.game.WeaponLevels(this);
         pm.registerEvents(weaponLevels, this);
         pm.registerEvents(ryuk, this);
@@ -218,6 +219,8 @@ public final class CrossfightPlugin extends JavaPlugin {
     private com.kiokouwhite.crossfight.game.NagaWish nagaWish;
     private com.kiokouwhite.crossfight.game.Rumbling rumbling;
     private com.kiokouwhite.crossfight.game.RyukBoredom ryuk;
+    private com.kiokouwhite.crossfight.game.Triforce triforce;
+    public com.kiokouwhite.crossfight.game.Triforce triforce() { return triforce; }
     private com.kiokouwhite.crossfight.game.WeaponLevels weaponLevels;
     public com.kiokouwhite.crossfight.game.WeaponLevels weaponLevels() { return weaponLevels; }
     public com.kiokouwhite.crossfight.game.RyukBoredom ryuk() { return ryuk; }

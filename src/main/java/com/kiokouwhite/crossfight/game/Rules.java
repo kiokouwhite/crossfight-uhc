@@ -68,6 +68,7 @@ public final class Rules {
         add("pierre-de-naga", "game.naga-stone-chance", 25, 0, 100, "%", "Pendant le Voeu de Naga : chances qu'une Lootbox contienne une des cinq pierres de l'Embleme");
         add("grand-terrassement", "game.rumbling-chance", 10, 0, 100, "%", "Chances que le Grand Terrassement se declenche quand un joueur elimine Eren pour de bon");
         add("terrassement-intervalle", "game.rumbling-minutes", 10, 1, 60, "min", "Pendant le Grand Terrassement : minutes entre deux lieux detruits");
+        add("triforce", "game.triforce-chance", 10, 0, 100, "%", "Chances, a chaque debut de partie, que le Temple du Temps se dresse pres de la ville du chateau d'Hyrule avec la Triforce dedans");
         add("ennui-de-ryuk", "game.ryuk-chance", 10, 0, 100, "%", "Chances que l'Ennui de Ryuk arrive a sa minute : un Death Note tombe dans un lieu de la map");
         add("ennui-de-ryuk-minute", "game.ryuk-minute", 30, 0, 600, "min", "Minute de l'Ennui de Ryuk");
         add("ennui-de-ryuk-retour", "game.ryuk-heart-minutes", 20, 1, 120, "min", "Death Note : minutes entre deux coeurs rendus a celui dont le nom a ete ecrit");

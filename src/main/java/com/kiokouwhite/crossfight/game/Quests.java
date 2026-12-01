@@ -743,8 +743,11 @@ public final class Quests implements Listener {
     private void grant(Run r, Quest q, String ejected) {
         r.pending = false;
         String use = plugin.places().label(r.place);
+        // La ville du chateau d'Hyrule : si la Triforce est la cette partie, Anna le dit a qui finit sa quete.
+        String rumour = "hyrule".equals(r.place) ? plugin.triforce().word() : null;
         for (Player m : members(r.team)) {
             Msg.send(m, "<yellow>" + q.giver() + " <gray>: <white>" + q.thanks());
+            if (rumour != null) { Msg.send(m, "<yellow>" + q.giver() + " <gray>: <gold>" + rumour); m.playSound(m.getLocation(), Sound.BLOCK_BELL_RESONATE, 0.7f, 1.3f); }
             Msg.send(m, use == null ? "<green>Quête terminée : <white>" + q.title() + "<green>." : "<green>Quête terminée : <white>" + q.title() + "<green>. <gold>" + use + " <green>est débloqué pour ton équipe jusqu'à la fin de la partie.");
         }
         // L'annonce a tous les autres.
