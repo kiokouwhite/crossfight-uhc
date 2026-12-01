@@ -16,6 +16,7 @@
   * [Force](deroulement-d-une-partie/force.md)
   * [Minerais multipliés](deroulement-d-une-partie/minerais-multiplies.md)
   * [Nouvelle map](deroulement-d-une-partie/nouvelle-map.md)
+  * [Améliorations d'armure et armes en fer](deroulement-d-une-partie/ameliorations-d-armure-et-armes-en-fer.md)
   * [Lieux posés sur la map](deroulement-d-une-partie/lieux-poses-sur-la-map.md)
 * [Architecture](architecture.md)
   * [Charge de l'Ultime](architecture/charge-de-l-ultime.md)

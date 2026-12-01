@@ -670,13 +670,13 @@ static boolean feminin(Player p) {
             int r = (int) (Math.random() * 3);
             ItemStack it;
             if (r == 0) {
-                it = Weapons.melee(Material.NETHERITE_SWORD, 12.0, "<red><bold>Epee du Marteau d'Armes", List.of("<gray>12 dmg. Se brise au bout de 4 coups."));
+                it = Weapons.special(Material.NETHERITE_SWORD, 12.0, "<red><bold>Epee du Marteau d'Armes", List.of("<gray>12 dmg. Se brise au bout de 4 coups."));
                 setWeapon(it, "sword", 4);
             } else if (r == 1) {
                 it = Items.unbreakable(Items.of(Material.CROSSBOW, "<red><bold>Arbalete du Marteau d'Armes", List.of("<gray>Clic droit : un carreau de 4 coeurs (un seul tir).")));
                 setWeapon(it, "crossbow", 1);
             } else {
-                it = Weapons.melee(Material.TRIDENT, 8.0, "<red><bold>Lance du Marteau d'Armes", List.of("<gray>8 dmg. Clic droit : frappe a 5 blocs.", "<gray>Se brise au bout de 5 coups."));
+                it = Weapons.special(Material.TRIDENT, 8.0, "<red><bold>Lance du Marteau d'Armes", List.of("<gray>8 dmg. Clic droit : frappe a 5 blocs.", "<gray>Se brise au bout de 5 coups."));
                 setWeapon(it, "spear", 5);
             }
             String name = r == 0 ? "epee" : r == 1 ? "arbalete" : "lance";

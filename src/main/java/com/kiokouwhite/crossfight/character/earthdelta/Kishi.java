@@ -55,7 +55,7 @@ public final class Kishi extends Character implements Listener {
 
     @Override
     public ItemStack createWeapon() {
-        return Weapons.melee(Material.IRON_SWORD, 8.0, "<yellow><bold>Illumilame", List.of("<gray>8 dmg, +0.5 par cone de lumiere (max 10.5)."));
+        return Weapons.melee(Material.IRON_SWORD, 8.0, "<yellow><bold>Illumilame", List.of("<gray>8 dmg, +0.5 par cone de lumiere (2.5 de plus au maximum)."));
     }
 
     @Override
@@ -110,7 +110,8 @@ public final class Kishi extends Character implements Listener {
 
     /** L'Illumilame : 8 dmg + 0.5 par cone, 10.5 max. */
     static void refreshBlade(Player p) {
-        double dmg = Math.min(10.5, 8.0 + 0.5 * coneCount(p));
+        double base = Weapons.flat(8.0);
+        double dmg = Math.min(base + 2.5, base + 0.5 * coneCount(p));
         for (ItemStack it : p.getInventory().getContents()) {
             if (it != null && "kishi".equals(Items.tag(it, AbilityEngine.WEAPON_KEY)) && Weapons.damageOf(it) != dmg) Weapons.setDamage(it, dmg);
         }

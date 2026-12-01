@@ -65,7 +65,7 @@ public final class Places implements Listener {
 
     /** Par defaut : les lieux connus et leur service. */
     private static final Map<String, String> DEFAULTS = Map.of("garreg_mach", "enchantement", "shiganshina", "rythme", "pearl", "potions",
-            "central_town", "marchand", "arcadia", "nourriture", "terrace", "experience", "beacon", "lootbox", "forest_of_hope", "chasse");
+            "central_town", "marchand", "arcadia", "nourriture", "terrace", "experience", "beacon", "lootbox", "forest_of_hope", "chasse", "hyrule", "amelioration");
 
     private record Use(String title, Material icon, String hint) {}
 
@@ -77,6 +77,7 @@ public final class Places implements Listener {
             Map.entry("marchand", new Use("Marchand", Material.EMERALD, "quatre objets de lootbox contre des diamants, changes toutes les 10 minutes")),
             Map.entry("nourriture", new Use("Roulette", Material.GOLDEN_APPLE, "la roulette d'Anna : 3 a 10 pommes dorees, toutes les 10 minutes")),
             Map.entry("experience", new Use("Experience", Material.EXPERIENCE_BOTTLE, "de l'experience tant qu'on y reste")),
+            Map.entry("amelioration", new Use("Améliorations d'armure", Material.DIAMOND_CHESTPLATE, "une Amélioration d'armure de plus à fabriquer, puis une toutes les 20 minutes")),
             Map.entry("lootbox", new Use("Lootbox", Material.ENDER_CHEST, "une lootbox garantie a l'evenement")));
 
     /** Les echanges du marchand : {ce qu'on donne, combien, ce qu'on recoit, combien}. */
@@ -366,7 +367,7 @@ public final class Places implements Listener {
             if (use == null) continue;
             String key = w.getName() + "/" + p.name();
             // (les potions n'ont pas de borne : c'est Anna qui tient boutique)
-            boolean station = !use.equals("experience") && !use.equals("lootbox") && !use.equals("chasse") && !use.equals("potions") && !use.equals("enchantement") && !use.equals("rythme") && !use.equals("marchand") && !use.equals("nourriture");
+            boolean station = !use.equals("experience") && !use.equals("amelioration") && !use.equals("lootbox") && !use.equals("chasse") && !use.equals("potions") && !use.equals("enchantement") && !use.equals("rythme") && !use.equals("marchand") && !use.equals("nourriture");
             if (use.equals("chasse")) hunt(w, p, running);
             boolean near = false;
             for (Player pl : w.getPlayers()) {
@@ -650,7 +651,6 @@ public final class Places implements Listener {
         String n = it.getType().name();
         boolean rich = n.startsWith("DIAMOND_") || n.startsWith("NETHERITE_");
         if (n.endsWith("_HELMET") || n.endsWith("_CHESTPLATE") || n.endsWith("_LEGGINGS") || n.endsWith("_BOOTS")) return new Object[]{org.bukkit.enchantments.Enchantment.PROTECTION, rich ? 2 : 3};
-        if (n.endsWith("_SWORD") || n.endsWith("_AXE")) return new Object[]{org.bukkit.enchantments.Enchantment.SHARPNESS, rich ? 2 : 3};
         if (n.endsWith("_PICKAXE") || n.endsWith("_SHOVEL")) return new Object[]{org.bukkit.enchantments.Enchantment.EFFICIENCY, 3};
         if (it.getType() == Material.BOW) return new Object[]{org.bukkit.enchantments.Enchantment.POWER, 2};
         return null;

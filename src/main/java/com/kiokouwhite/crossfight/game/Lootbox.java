@@ -244,7 +244,7 @@ public final class Lootbox implements Listener {
         ItemStack it;
         switch (l.kind()) {
             case MELEE -> {
-                it = Weapons.melee(l.icon(), l.damage(), name, null);
+                it = Weapons.special(l.icon(), l.damage(), name, null);
                 ItemMeta meta = it.getItemMeta();
                 // Haches et marteau : une allonge de 2 blocs (3 d'ordinaire). L'Epee Heros : aucun delai entre deux coups.
                 if (l.icon().name().endsWith("_AXE")) meta.addAttributeModifier(Attribute.ENTITY_INTERACTION_RANGE,
@@ -257,7 +257,7 @@ public final class Lootbox implements Listener {
             }
             case BOW -> it = Weapons.bow((int) l.damage(), true, name, null);
             case SPEAR -> {
-                it = Weapons.melee(l.icon(), 4, name, null);
+                it = Weapons.special(l.icon(), 4, name, null);
             }
             default -> it = Items.of(l.icon(), name, null);
         }

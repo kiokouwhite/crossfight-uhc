@@ -26,6 +26,34 @@ public final class Weapons {
      * La vitesse d'attaque est celle d'une epee (1.6) sauf pour les haches (1.0).
      */
     public static ItemStack melee(Material material, double damage, String miniName, List<String> lore) {
+        double flat = flat(damage);
+        if (flat != damage && lore != null) {
+            // La fiche de l'arme dit ses vrais degats.
+            List<String> fixed = new java.util.ArrayList<>();
+            for (String line : lore) fixed.add(line.replaceFirst("\\d+(\\.\\d+)? dmg", "6 dmg"));
+            lore = fixed;
+        }
+        damage = flat;
+        ItemStack item = Items.of(material, miniName, lore);
+        setDamage(item, damage);
+        return Items.unbreakable(item);
+    }
+
+    /** Les degats d'une epee en fer : ceux de l'arme de chaque personnage (regle armes-en-fer). */
+    public static final double IRON = 6.0;
+
+    /**
+     * Les degats d'une arme de personnage : ceux d'une epee en fer quand la regle armes-en-fer est active (les armes
+     * a feu, qui ne frappent qu'a 1, gardent leur coup).
+     */
+    public static double flat(double damage) {
+        var plugin = com.kiokouwhite.crossfight.CrossfightPlugin.get();
+        if (damage < 2 || plugin == null || plugin.game() == null || !plugin.game().rules().on("armes-en-fer")) return damage;
+        return IRON;
+    }
+
+    /** Une arme passagere donnee par une capacite (elle garde ses degats, quelle que soit la regle). */
+    public static ItemStack special(Material material, double damage, String miniName, List<String> lore) {
         ItemStack item = Items.of(material, miniName, lore);
         setDamage(item, damage);
         return Items.unbreakable(item);

@@ -32,6 +32,7 @@ public final class PlaceEvents {
             "nourriture", new String[]{"la roulette donne de 6 à 10 pommes dorées", "la roulette ne donne que 3 à 6 pommes dorées"},
             "experience", new String[]{"expérience doublée", "expérience divisée par deux"},
             "lootbox", new String[]{"deux lootbox garanties au lieu d'une", "plus de lootbox garantie"},
+            "amelioration", new String[]{"une Amélioration d'armure toutes les 10 minutes", "une Amélioration d'armure toutes les 40 minutes seulement"},
             "chasse", new String[]{"4 diamants par pièce trouvée", "1 seul diamant par pièce trouvée"});
 
     private final CrossfightPlugin plugin;

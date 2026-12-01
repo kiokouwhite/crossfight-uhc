@@ -103,6 +103,8 @@ public final class CrossfightPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(headquarters, this);
         placeEvents = new com.kiokouwhite.crossfight.game.PlaceEvents(this);
         pm.registerEvents(places, this);
+        armorUpgrades = new com.kiokouwhite.crossfight.game.ArmorUpgrades(this);
+        pm.registerEvents(armorUpgrades, this);
         getServer().getScheduler().runTask(this, () -> { ferox.build(); structures.scatter(gameManager.world()); structures.shine(gameManager.world()); worldMap.attach(); });
         getServer().getScheduler().runTaskTimer(this, structures::sparkle, 100L, 5L);
         hostTools = new com.kiokouwhite.crossfight.game.HostTools(this);
@@ -204,6 +206,8 @@ public final class CrossfightPlugin extends JavaPlugin {
     private com.kiokouwhite.crossfight.game.Places places;
     private com.kiokouwhite.crossfight.game.Headquarters headquarters;
     private com.kiokouwhite.crossfight.game.PlaceEvents placeEvents;
+    private com.kiokouwhite.crossfight.game.ArmorUpgrades armorUpgrades;
+    public com.kiokouwhite.crossfight.game.ArmorUpgrades armorUpgrades() { return armorUpgrades; }
     public com.kiokouwhite.crossfight.game.Places places() { return places; }
     public com.kiokouwhite.crossfight.game.Headquarters headquarters() { return headquarters; }
     public com.kiokouwhite.crossfight.game.PlaceEvents placeEvents() { return placeEvents; }

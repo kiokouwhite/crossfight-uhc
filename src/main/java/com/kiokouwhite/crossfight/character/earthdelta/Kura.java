@@ -56,7 +56,7 @@ public final class Kura extends Character {
 
     @Override
     public ItemStack createWeapon() {
-        return Weapons.melee(Material.NETHERITE_SWORD, 7.0, "<dark_red><bold>Mourning Knife", List.of("<gray>7 dmg, +0.5 par kill (max 11)."));
+        return Weapons.melee(Material.NETHERITE_SWORD, 7.0, "<dark_red><bold>Mourning Knife", List.of("<gray>7 dmg, +0.5 par kill (4 de plus au maximum)."));
     }
 
     @Override
@@ -72,7 +72,8 @@ public final class Kura extends Character {
     static boolean unlocked(Player p, int needed) { return EarthDelta.plugin().game().isTest() || kills(p) >= needed; }
 
     static void refreshKnife(Player p) {
-        double dmg = Math.min(11.0, 7.0 + 0.5 * kills(p));
+        double base = Weapons.flat(7.0);
+        double dmg = Math.min(base + 4.0, base + 0.5 * kills(p));
         for (ItemStack it : p.getInventory().getContents()) {
             if (it != null && "kura".equals(Items.tag(it, AbilityEngine.WEAPON_KEY)) && Weapons.damageOf(it) != dmg) Weapons.setDamage(it, dmg);
         }

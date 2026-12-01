@@ -178,6 +178,8 @@ public final class RestrictionListener implements Listener {
 
         if (isDiamondOrNetherite(added)) {
             int max = plugin.getConfig().getInt("restrictions.max-diamond-pieces", 2);
+            // Avec les ameliorations d'armure, le diamant ne vient que d'elles, et elles sont deja comptees : pas d'autre plafond.
+            if (plugin.game().rules().on("ameliorations-armure")) max = 4;
             int count = 0;
             for (ItemStack piece : p.getInventory().getArmorContents()) {
                 if (isDiamondOrNetherite(piece)) count++;

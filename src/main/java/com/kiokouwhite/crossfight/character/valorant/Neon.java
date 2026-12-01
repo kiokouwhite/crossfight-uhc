@@ -377,7 +377,7 @@ public final class Neon extends Character implements Listener {
             int seconds = (int) Math.ceil(vs.gauge() / vitesse.drainPerSecond());
             vs.set("overdriveUntil", System.currentTimeMillis() + seconds * 1000L);
             Effects.give(p, PotionEffectType.STRENGTH, 0, seconds * 20);
-            ItemStack sword = Weapons.melee(Material.DIAMOND_SWORD, 10, "<aqua><bold>Lame electrique", Items.wrap("Disparait quand la jauge de Vitesse Superieure est vide."));
+            ItemStack sword = Weapons.special(Material.DIAMOND_SWORD, 10, "<aqua><bold>Lame electrique", Items.wrap("Disparait quand la jauge de Vitesse Superieure est vide."));
             Items.tag(sword, ULT_SWORD, "1");
             Items.tag(sword, AbilityEngine.WEAPON_KEY, "neon_ult");
             // La Lame electrique prend la place de son couteau, qui lui est rendu a la fin.

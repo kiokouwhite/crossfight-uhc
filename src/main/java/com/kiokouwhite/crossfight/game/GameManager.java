@@ -371,6 +371,7 @@ public final class GameManager {
         plugin.selection().closeAll(false);
         state = GameState.RUNNING;
         elapsed = 0;
+        plugin.armorUpgrades().reset();
         int spread = plugin.getConfig().getInt("world.spread-radius", 800);
         for (Team t : plugin.teams().all()) {
             Location loc = randomGroundLocation(spread);
@@ -397,13 +398,13 @@ public final class GameManager {
         Msg.broadcast("<green>La partie commence ! <gray>" + (pvpMin <= 0 ? "Le PvP est actif des maintenant." : "PvP dans " + pvpMin + " minutes."));
     }
 
-    /** L'armure de depart (regle armure-depart) : les quatre pieces en fer, Protection I, deja portees. */
+    /** L'armure de depart (regle armure-depart) : les quatre pieces en fer, Protection II, deja portees. */
     private static void startingArmor(Player p) {
         org.bukkit.inventory.ItemStack[] set = new org.bukkit.inventory.ItemStack[4];
         org.bukkit.Material[] pieces = {org.bukkit.Material.IRON_BOOTS, org.bukkit.Material.IRON_LEGGINGS, org.bukkit.Material.IRON_CHESTPLATE, org.bukkit.Material.IRON_HELMET};
         for (int i = 0; i < 4; i++) {
             set[i] = new org.bukkit.inventory.ItemStack(pieces[i]);
-            set[i].addEnchantment(org.bukkit.enchantments.Enchantment.PROTECTION, 1);
+            set[i].addEnchantment(org.bukkit.enchantments.Enchantment.PROTECTION, 2);
         }
         p.getInventory().setArmorContents(set);
     }

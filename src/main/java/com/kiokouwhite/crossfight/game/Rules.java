@@ -48,7 +48,9 @@ public final class Rules {
         toggle("jour-permanent", "game.eternal-day", false, "Il fait toujours jour");
         add("blocs-poses", "game.placed-block-seconds", 15, 0, 600, "s", "Les blocs poses par les joueurs se cassent d'eux-memes apres ce delai (0 : jamais)");
         toggle("armures-incassables", "game.unbreakable-armor", true, "Les armures ne s'usent pas");
-        toggle("armure-depart", "game.starting-armor", true, "Les joueurs commencent avec une armure en fer complete, Protection I");
+        toggle("armure-depart", "game.starting-armor", true, "Les joueurs commencent avec une armure en fer complete, Protection II");
+        toggle("ameliorations-armure", "game.armor-upgrades", true, "Les armures ne se fabriquent pas : une Amelioration d'armure (8 diamants autour d'un bloc d'or) change une piece en fer portee en diamant ; une seule par joueur, sauf privilege d'un lieu");
+        toggle("armes-en-fer", "game.iron-weapons", true, "L'arme de chaque personnage fait les degats d'une epee en fer (6)");
         add("annonce-vies", "game.life-report-minutes", 20, 1, 120, "min", "Toutes les N minutes, le bilan des vies perdues s'ecrit dans le ciel (les morts ne sont plus dites dans le chat)");
         toggle("a-terre", "game.downs", true, "En equipe, un coup mortel met a terre au lieu de tuer : un allie releve en 5 s (accroupi a cote), un ennemi acheve, sinon on perd 1 coeur toutes les 2 s");
         toggle("combat-1.7", "pvp.legacy-combat", true, "Combat de la 1.7.10 : pas de delai d'attaque, 6 coups par seconde au plus, recul, coups critiques, armure et Tranchant d'epoque, canne a peche qui repousse");
