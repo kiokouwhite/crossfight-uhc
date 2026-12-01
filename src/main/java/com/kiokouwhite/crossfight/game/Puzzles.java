@@ -69,7 +69,8 @@ public final class Puzzles implements Listener {
     /** Ouvre la simulation d'Anna (la course) a ce joueur. */
     public void openRunner(Player p, Location pillar) {
         close(p);
-        PanelGame g = new Runner(plugin, p, pillar, new Random());
+        // Plus haut que les autres tableaux : au Sanctuaire, Anna est dans une fosse, et le bas du tableau s'enfoncait dans ses marches.
+        PanelGame g = new Runner(plugin, p, pillar.clone().add(0, 1.2, 0), new Random());
         games.put(p.getUniqueId(), g);
         calm(p, g);
         Msg.actionBar(p, g.hint());
