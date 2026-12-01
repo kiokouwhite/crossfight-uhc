@@ -927,6 +927,10 @@ Le site est branché sur ce dépôt par Git Sync (branche `main`, sens GitHub �
 
 Le site versionné inclut les illustrations des personnages, recadrées sur le visage (un personnage sans illustration est une tuile à sa couleur), mais pas les icônes des capacités, qui viennent d'un pack acheté. Avec `--prive`, `prive/site/index.html` les ajoute : ce fichier reste hors du dépôt. GitHub Pages publie `site/` à chaque envoi sur `main` (`.github/workflows/pages.yml` ; dans les réglages du dépôt, Pages, la source doit être « GitHub Actions »).
 
+## Annonces sur Discord
+
+Chaque mise à jour poussée sur `main` est annoncée dans un salon Discord (`.github/workflows/discord.yml`) : un message par envoi, avec son titre, son texte (sans les lignes de signature) et un lien vers le changement. L'adresse du webhook du salon est le secret `DISCORD_WEBHOOK` du dépôt (Settings, Secrets and variables, Actions) ; sans lui, rien n'est envoyé. Un envoi dont le message contient `[silence]` n'est pas annoncé.
+
 ## Télécharger le plugin sans compiler
 
 Le dernier jar compilé est dans le dossier `dist/` :

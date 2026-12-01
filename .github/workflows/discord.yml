@@ -1,0 +1,38 @@
+# Annonce chaque mise à jour poussée sur main dans un salon Discord, par un webhook.
+# Le secret DISCORD_WEBHOOK (réglages du dépôt, Secrets and variables, Actions) porte l'adresse du webhook ;
+# sans lui, rien n'est envoyé. Un envoi dont le message contient [silence] n'est pas annoncé.
+name: Annonces Discord
+on:
+  push:
+    branches: [main]
+jobs:
+  annonce:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Poster les mises à jour
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          COMMITS: ${{ toJson(github.event.commits) }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, time, urllib.request
+          hook = os.environ.get("DISCORD_WEBHOOK", "").strip()
+          if not hook:
+              print("Pas de secret DISCORD_WEBHOOK : rien à envoyer.")
+              sys.exit(0)
+          for c in json.loads(os.environ.get("COMMITS") or "[]"):
+              message = c.get("message", "")
+              if "[silence]" in message:
+                  continue
+              lines = message.splitlines()
+              # Le titre, puis le texte sans les lignes de signature.
+              body = "\n".join(l for l in lines[1:] if not l.startswith(("Co-Authored-By:", "Claude-Session:"))).strip()
+              embed = {"title": lines[0][:250] if lines else "Mise à jour", "description": body[:3500], "url": c.get("url"),
+                       "color": 0xEB5863, "timestamp": c.get("timestamp"),
+                       "footer": {"text": "Crossfight UHC · le guide : kiokouwhite.github.io/crossfight-uhc"}}
+              data = json.dumps({"username": "Crossfight UHC", "embeds": [embed]}).encode()
+              req = urllib.request.Request(hook, data=data, headers={"Content-Type": "application/json", "User-Agent": "crossfight-annonces"})
+              with urllib.request.urlopen(req, timeout=20) as r:
+                  print("envoyé :", lines[0][:80], r.status)
+              time.sleep(1)
+          PY

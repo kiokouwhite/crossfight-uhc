@@ -56,4 +56,5 @@
   * [Mannequins adversaires](feuille-de-route/mannequins-adversaires.md)
 * [Documentation GitBook](documentation-gitbook.md)
 * [Site du guide](site-du-guide.md)
+* [Annonces sur Discord](annonces-sur-discord.md)
 * [Télécharger le plugin sans compiler](telecharger-le-plugin-sans-compiler.md)
