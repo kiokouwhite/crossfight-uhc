@@ -16,12 +16,13 @@ import java.util.Random;
 /**
  * La simulation d'Anna (le service "simulation", au Sanctuaire de Lige-Feu) : une course sans fin, vue de cote. Le
  * coureur avance tout seul ; un clic le fait sauter (un seul saut : il faut retoucher le sol pour ressauter). Il faut
- * passer par-dessus les obstacles au sol et sous ceux qui pendent. Chaque eclat ramasse donne de l'experience a l'arme
+ * sauter par-dessus les flammes et les trous du sol, et passer sans sauter sous les pieges du plafond (une cage, un
+ * pilier, des piques dessous). Chaque eclat ramasse donne de l'experience a l'arme
  * du joueur (WeaponLevels.simulated : 100 points au plus toutes les 20 minutes). Un obstacle touche arrete la course ; on
  * la relance d'un clic apres cinq secondes.
  *
  * Avec les images de la course dans le pack (tools/build_runner.py : la police "runner"), tout est dessine : le fond,
- * le sol, Anna qui court, saute et tombe, ses obstacles, la cage qui pend, les pieces qui tournent. Sans elles : des
+ * le sol, Anna qui court, saute et tombe, les flammes, les trous, les pieges du plafond, les pieces qui tournent. Sans elles : des
  * rectangles et des eclats.
  */
 final class Runner extends PanelGame {
@@ -32,9 +33,17 @@ final class Runner extends PanelGame {
     private static final double GRAVITY = 0.02, JUMP = 0.155;
     private static final int OBSTACLES = 5, SHARDS = 6;
     private static final String FONT = "runner";
-    /** Les obstacles : {image, largeur et hauteur de l'image en pixels, largeur et hauteur de ce qui touche en pixels}. Le dernier pend. */
-    private static final int[][] KINDS = {{0xE730, 16, 16, 9, 10}, {0xE731, 16, 16, 12, 10}, {0xE732, 16, 16, 15, 14}, {0xE733, 32, 96, 22, 96}};
-    private static final int HANGING = 3;
+    /**
+     * Les obstacles : {image, largeur et hauteur de l'image en pixels, largeur et hauteur de ce qui touche en pixels}.
+     * La flamme est au sol (sept images) ; la cage et le pilier pendent du plafond, des piques dessous : on passe sans
+     * sauter ; le trou est dans le sol : on y tombe si l'on ne saute pas.
+     */
+    private static final int[][] KINDS = {{0xE7A0, 64, 50, 18, 20}, {0xE7B0, 32, 91, 22, 91}, {0xE7B1, 32, 79, 26, 79}, {0xE7B2, 32, 16, 20, 16}};
+    /** La chute : celles des neuf images du pack ou on la voit (les autres sont vides : elle clignotait). */
+    private static final int[] FALL = {0, 1, 4, 5, 8};
+    private static final int FLAME = 0, CAGE = 1, PILLAR = 2, HOLE = 3;
+    /** Le dessous du plafond de briques. */
+    private static final double CEILING = BOTTOM + (164 - 16) * PX;
     /** La salle qui defile : 42 tranches de 16 pixels en boucle, dont 22 a l'ecran ; les caches font 0,3 bloc de large (jusqu'au bord de la fenetre). */
     private static final int STRIP = 42, SLICES = 22;
     private static final double SLICE = 16 * PX, MASK = 0.3;
@@ -57,7 +66,8 @@ final class Runner extends PanelGame {
     final boolean[] sliceJumped = new boolean[SLICES];
     TextDisplay runner, status, notice;
     double v = GROUND, vel, speed, untilNext;
-    int jumps, picked, ticks, fallen = -1, frame = -1, retryAt, told = -1;
+    int jumps, picked, ticks, fallen = -1, frame = -1, retryAt, told = -1, sinking = -1;
+    boolean sunk;
     /** Apres une chute : le temps a attendre avant de repartir, en ticks. */
     private static final int RETRY = 100;
     boolean running;
@@ -88,7 +98,7 @@ final class Runner extends PanelGame {
             Color bezel = Color.fromARGB(255, 9, 10, 20);
             rect(LEFT - MASK / 2, BOTTOM + tall / 2, MASK, tall, 0.075, bezel);
             rect(RIGHT + MASK / 2, BOTTOM + tall / 2, MASK, tall, 0.075, bezel);
-            for (int i = 0; i < OBSTACLES; i++) { blocks[i] = picture(FONT, (char) 0xE730, 16, 16, 0, 0, 16 * PX, 16 * PX, 0.04, NONE); blocks[i].setTeleportDuration(1); }
+            for (int i = 0; i < OBSTACLES; i++) { blocks[i] = picture(FONT, (char) 0xE7A0, 64, 50, 0, 0, 64 * PX, 50 * PX, 0.04, NONE); blocks[i].setTeleportDuration(1); }
             for (int i = 0; i < SHARDS; i++) { gems[i] = picture(FONT, (char) 0xE740, 16, 16, 0, 0, 16 * PX, 16 * PX, 0.05, NONE); gems[i].setTeleportDuration(1); }
             runner = picture(FONT, (char) 0xE710, 32, 32, RUN_U, GROUND + 16 * PX, 32 * PX, 32 * PX, 0.06, Color.WHITE);
         } else {
@@ -116,6 +126,9 @@ final class Runner extends PanelGame {
     private void start() {
         running = true;
         fallen = -1;
+        sinking = -1;
+        sunk = false;
+        frame = -1;
         v = GROUND; vel = 0; jumps = 0; speed = 0.07; untilNext = 1.2; picked = 0;
         for (int i = 0; i < OBSTACLES; i++) { blockOn[i] = false; paint(blocks[i], NONE); }
         for (int i = 0; i < SHARDS; i++) hideShard(i);
@@ -145,35 +158,36 @@ final class Runner extends PanelGame {
         placed.add(d);
     }
 
-    /** Ce qui arrive par la droite : un obstacle au sol ou qui pend, et des eclats a ramasser. */
+    /** Ce qui arrive par la droite : une flamme, un piege du plafond ou un trou, et des pieces a ramasser. */
     private void spawn() {
-        boolean flying = random.nextInt(4) == 0;
+        int roll = random.nextInt(100);
+        int kind = !pixel ? (roll < 25 ? CAGE : FLAME) : roll < 40 ? FLAME : roll < 60 ? HOLE : roll < 80 ? CAGE : PILLAR;
+        boolean flying = kind == CAGE || kind == PILLAR;
         for (int i = 0; i < OBSTACLES; i++) if (!blockOn[i]) {
             blockOn[i] = true;
+            blockKind[i] = kind;
             if (pixel) {
-                int[] k = KINDS[flying ? HANGING : random.nextInt(HANGING)];
+                int[] k = KINDS[kind];
                 blockW[i] = k[3] * PX;
                 blockH[i] = k[4] * PX;
-                blockDraw[i] = flying ? GROUND + 0.5 : GROUND;                         // le bas de l'image
+                blockDraw[i] = flying ? CEILING - k[2] * PX : kind == HOLE ? BOTTOM : GROUND;      // le bas de l'image
                 blockV[i] = blockDraw[i] + blockH[i] / 2;
-                blockKind[i] = flying ? HANGING : java.util.Arrays.asList(KINDS).indexOf(k);
             } else {
                 blockW[i] = 0.18 + random.nextInt(3) * 0.07;
                 blockH[i] = flying ? 0.22 : 0.24 + random.nextInt(3) * 0.1;
                 blockV[i] = flying ? GROUND + 0.5 + blockH[i] / 2 : GROUND + blockH[i] / 2;
                 blockDraw[i] = blockV[i] - blockH[i] / 2;
                 resize(blocks[i], blockW[i], blockH[i]);
-                blockKind[i] = flying ? 1 : 0;
             }
-            blockU[i] = RIGHT + 0.25;
+            blockU[i] = RIGHT + 0.6;
             blockSeen[i] = false;
             break;
         }
-        // Les eclats : au-dessus d'un obstacle au sol (il faut sauter), au ras du sol sous un obstacle qui pend, puis entre deux.
+        // Les pieces : au-dessus d'une flamme ou d'un trou (il faut sauter), au ras du sol sous un piege du plafond, puis entre deux.
         int n = 1 + random.nextInt(3);
         for (int k = 0; k < n; k++) for (int i = 0; i < SHARDS; i++) if (!shardOn[i]) {
             shardOn[i] = true;
-            shardU[i] = RIGHT + 0.25 + (k == 0 ? 0 : 0.45 + 0.3 * k);
+            shardU[i] = RIGHT + 0.6 + (k == 0 ? 0 : 0.45 + 0.3 * k);
             shardV[i] = k == 0 ? (flying ? GROUND + 0.14 : GROUND + 0.75) : GROUND + 0.14 + random.nextInt(2) * 0.45;
             shardSeen[i] = false;
             break;
@@ -205,8 +219,8 @@ final class Runner extends PanelGame {
 
     /** L'image de l'ourson : il court (trois images), saute, ou tombe (neuf images, puis reste a terre). */
     private void pose() {
-        if (!pixel) return;
-        int want = fallen >= 0 ? 0xE714 + Math.min(8, fallen / 2) : !running ? 0xE710 : v > GROUND + 0.01 ? 0xE713 : 0xE710 + (ticks / 3) % 3;
+        if (!pixel || sunk) return;
+        int want = fallen >= 0 ? 0xE714 + FALL[Math.min(FALL.length - 1, fallen / 3)] : !running ? 0xE710 : v > GROUND + 0.01 ? 0xE713 : 0xE710 + (ticks / 3) % 3;
         if (want == frame) return;
         frame = want;
         glyph(runner, FONT, (char) want);
@@ -217,6 +231,11 @@ final class Runner extends PanelGame {
         for (TextDisplay d : placed) d.setTeleportDuration(1);
         placed.clear();
         if (fallen >= 0 && fallen < 18) fallen++;
+        if (sinking >= 0) {
+            // Elle tombe dans le trou : huit ticks de chute, puis elle a disparu et la course est finie.
+            v -= 0.035;
+            if (++sinking >= 8) { sinking = -1; sunk = true; paint(runner, NONE); crash(); }
+        }
         if (running) {
             vel -= GRAVITY;
             v += vel;
@@ -230,16 +249,24 @@ final class Runner extends PanelGame {
                 blockU[i] -= speed;
                 // Rien ne depasse du cadre : un obstacle n'apparait qu'une fois entre, et disparait en touchant le bord gauche.
                 // Avec les images, il entre et sort en glissant sous les caches ; sans elles, il n'apparait qu'une fois dans le cadre.
-                double half = (pixel ? KINDS[blockKind[i]][1] * PX : blockW[i]) / 2, edge = pixel ? MASK - half : -half;
+                double half = (pixel ? Math.min(40, KINDS[blockKind[i]][1]) * PX : blockW[i]) / 2, edge   // (la flamme : sa partie pleine, 40 pixels sur 64)
+                        = pixel ? MASK - half : -half;
                 if (blockU[i] < LEFT - edge) { blockOn[i] = false; paint(blocks[i], NONE); continue; }
                 if (!blockSeen[i]) {
                     if (blockU[i] > RIGHT + edge) continue;
                     blockSeen[i] = true;
                     arrive(blocks[i], spot(blockU[i], blockDraw[i], 0.04));
                     if (pixel) { int[] k = KINDS[blockKind[i]]; image(blocks[i], FONT, (char) k[0], k[1], k[2], k[1] * PX, k[2] * PX); }
-                    else paint(blocks[i], blockKind[i] == 1 ? carried : dark);
+                    else paint(blocks[i], blockKind[i] == CAGE ? carried : dark);
                 }
-                blocks[i].teleport(spot(blockU[i], blockDraw[i], 0.04));
+                // Le trou est dans le sol, derriere tout le reste ; la flamme danse.
+                blocks[i].teleport(spot(blockU[i], blockDraw[i], blockKind[i] == HOLE && pixel ? 0.03 : 0.04));
+                if (pixel && blockKind[i] == FLAME && ticks % 2 == 0) glyph(blocks[i], FONT, (char) (0xE7A0 + (ticks / 2 + i) % 7));
+                if (pixel && blockKind[i] == HOLE) {
+                    // On y tombe si l'on a les pieds au sol au-dessus de lui.
+                    if (v <= GROUND + 0.001 && Math.abs(blockU[i] - RUN_U) < blockW[i] / 2) { sink(); break; }
+                    continue;
+                }
                 if (Math.abs(blockU[i] - RUN_U) < (blockW[i] + bodyW) / 2 - 0.03 && Math.abs(blockV[i] - (v + bodyH / 2)) < (blockH[i] + bodyH) / 2 - 0.03) { crash(); break; }
             }
             for (int i = 0; i < SHARDS; i++) {
@@ -279,6 +306,13 @@ final class Runner extends PanelGame {
             net.kyori.adventure.text.Component text = Msg.mm(line);
             status.text(lettered ? text.font(net.kyori.adventure.key.Key.key(com.kiokouwhite.crossfight.util.Sounds.NS, "quete_texte")) : text);
         }
+    }
+
+    /** Elle tombe dans un trou : la course s'arrete, elle s'enfonce (onTick), puis c'est la chute comme les autres. */
+    private void sink() {
+        running = false;
+        sinking = 0;
+        vel = 0;
     }
 
     private void crash() {

@@ -7,7 +7,7 @@ Lit, dans prive/runner/ (jamais versionne : ce sont les oeuvres de leurs auteurs
   castle/BG_Castle.png, castle/CastleTileset.png,
   castle/CastleAnimationSheet.png                      le pack « 32x32 Castle Tileset » : la salle du chateau (le fond), les briques du sol, la cage
   coureur/Package/Animations/{Run,Jump,Death}.png      le pack « Pixel Art 2D - Endless Runner » : l'ourson qui court, refait en Anna
-  coureur/Package/Sprites/Game Objects/Obstacle_*.png  ses trois obstacles
+  coureur/Package/Sprites/Game Objects/Obstacle_3.png  ses piques, pour les pieges du plafond
 Ecrit, dans resourcepack-prive/assets/crossfight/ : font/runner.json et textures/font/runner_*.png. Sans ces packs, rien
 n'est ecrit et la course garde ses rectangles de couleur.
 
@@ -15,7 +15,9 @@ Les images (un point de police par pixel ; game/Runner.java a les memes numeros)
   E750..E779   la salle du chateau (le fond et le sol), 672 x 164, en 42 tranches de 16 pixels de large : la course les
                fait defiler en boucle, a la vitesse des obstacles
   E710..E712   la course d'Anna (3 images de 32 x 32)     E713  le saut     E714..E722  la chute (9 images)
-  E730..E732   les obstacles au sol (16 x 16)      E733  la cage qui pend (32 x 96)
+  E7A0..E7A6   la flamme au sol (7 images de 64 x 50)
+  E7B0, E7B1   les pieges du plafond : la cage et le pilier de briques, des piques dessous (32 x 91, 32 x 79)
+  E7B2         le trou dans le sol (32 x 16)
   E740..E745   la piece a ramasser, qui tourne (6 images de 16 x 16)
 Un pixel presque invisible dans le coin en bas a droite fixe la largeur de chaque image : sans lui, le jeu la mesure a
 son dernier pixel plein, et l'ourson tremblerait d'une image a l'autre.
@@ -174,10 +176,22 @@ def main() -> int:
     death = Image.open(anim / "Death.png").convert("RGBA")
     for k in range(death.width // 32):
         add(anna(death.crop((k * 32, 0, k * 32 + 32, 32))), 0xE714 + k, f"chute_{k}")
-    for k in range(3):
-        add(Image.open(SRC / "coureur" / "Package" / "Sprites" / "Game Objects" / f"Obstacle_{k + 1}.png"), 0xE730 + k, f"obstacle_{k}")
-    add(tiles.crop((96, 544, 128, 640)), 0xE733, "cage")
     anims = Image.open(SRC / "castle" / "CastleAnimationSheet.png").convert("RGBA")
+    for k in range(7):                                           # la flamme au sol : sept images de 64 x 50, le pied en bas
+        add(anims.crop((k * 64, 80, k * 64 + 64, 130)), 0xE7A0 + k, f"flamme_{k}")
+    # Les pieges du plafond : des piques (celles du pack du coureur, retournees) sous la cage et sous un pilier de briques.
+    spike = Image.open(SRC / "coureur" / "Package" / "Sprites" / "Game Objects" / "Obstacle_3.png").convert("RGBA").transpose(Image.FLIP_TOP_BOTTOM).crop((0, 1, 16, 16))
+    for code, name, body in ((0xE7B0, "cage", tiles.crop((96, 564, 128, 640))), (0xE7B1, "pilier", tiles.crop((353, 96, 385, 160)))):
+        trap = Image.new("RGBA", (32, body.height + 15), (0, 0, 0, 0))
+        trap.alpha_composite(body, (0, 0))
+        trap.alpha_composite(spike, (0, body.height))
+        trap.alpha_composite(spike, (16, body.height))
+        add(trap, code, name)
+    hole = Image.new("RGBA", (32, 16), (9, 10, 20, 255))         # le trou dans le sol : le noir de la salle, deux bords de brique
+    for y in range(16):
+        hole.putpixel((0, y), (38, 50, 78, 255))
+        hole.putpixel((31, y), (38, 50, 78, 255))
+    add(hole, 0xE7B2, "trou")
     for k in range(6):                                           # la piece qui tourne : six images de 16 x 16
         add(anims.crop((k * 16, 144, k * 16 + 16, 160)), 0xE740 + k, f"piece_{k}")
     (BASE / "font" / "runner.json").write_text(json.dumps({"providers": providers}, ensure_ascii=True, indent=1), encoding="utf-8")
