@@ -25,14 +25,14 @@ blake_couperet          6                    13                   Gambol Shroud,
 # par une). La categorie se choisit au debut de la partie et ne change plus. Un niveau d'arme : 100 points d'experience
 # (pour toutes les armes du jeu).
 #
-# Couteau (3 paliers, jusqu'au niveau 6)
-#   palier 1 : Tactical Knife, 8
-#   palier 2 : Luxe Knife, 9
-#              Smite Knife, 8 ; actif : Force II 5 s, temps de chargement 30 s
-#   palier 3 : Karambit Knife, 10
-#              Xenohunter Knife, 9 ; clic droit : un menu pour choisir un ennemi, Force II contre lui seul ; on change de cible a volonte
-#              Magepunk Knife, 9 ; actif : Force II 15 s, temps de chargement 30 s
-#              Glitchpop Knife, 8 ; actif : 15 s, les ennemis a 50 blocs brillent et Force II, temps de chargement 30 s
+# Couteau (3 paliers, jusqu'au niveau 6) : valeurs revues
+#   palier 1 : Tactical Knife, 7
+#   palier 2 : Luxe Knife, 10
+#              Smite Knife, 8.5 ; actif : Force II 5 s, temps de chargement 30 s
+#   palier 3 : Karambit Knife, 13.5
+#              Xenohunter Knife, 12.5 ; clic droit : un menu pour choisir un ennemi, Force II contre lui seul ; on change de cible a volonte
+#              Magepunk Knife, 12.5 ; actif : Force II 15 s, temps de chargement 30 s
+#              Glitchpop Knife, 11 ; actif : 15 s, les ennemis a 50 blocs brillent et Force II, temps de chargement 30 s
 #
 # Balisong (4 paliers, jusqu'au niveau 8)
 #   palier 1 : Recon Balisong, 8 ; passif : Vitesse I
