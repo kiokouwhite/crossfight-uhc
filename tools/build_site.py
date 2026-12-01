@@ -37,6 +37,7 @@ PRIVATE = ROOT / "resourcepack-prive"
 # Les pages de mécaniques : (groupe, titre du bouton, titre de la partie du README).
 PAGES = [
     ("Concept", "Le concept du jeu", "Concept"),
+    ("Voies", "Les voies des personnages", "Les voies des personnages"),
     ("Mécaniques", "Charge de l'Ultime", "Charge de l'Ultime"),
     ("Mécaniques", "Force", "Force"),
     ("Mécaniques", "Bonus fractionnaires", "Bonus fractionnaires"),
@@ -59,7 +60,15 @@ PAGES = [
 # Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
 WIP = {"Match Found", "Judgement", "Ville du château d'Hyrule"}
 # Les pages écrites ici (celles que le README ne décrit pas pour un joueur) : le titre de la partie, puis son texte en Markdown.
+# Les quatre voies : (clé, nom, archétype, ce que fait un personnage de cette voie).
+VOIES = [
+    ("harmonie", "Voie de l'Harmonie", "Soutien", "Il renforce son équipe : des bonus pour ses alliés (Force, Vitesse, Résistance, soins)."),
+    ("nihilite", "Voie de la Nihilité", "Affaiblissement", "Il affaiblit l'adversaire : malus, immobilisations, effets qui gênent ou diminuent l'ennemi."),
+    ("chasse", "Voie de la Chasse", "Dégâts", "Il fait le plus de dégâts : c'est lui qui élimine les cibles."),
+    ("destruction", "Voie de la Destruction", "Combattant", "Il tient la mêlée : solide, il encaisse et frappe au corps à corps."),
+]
 EXTRA = {
+    "Les voies des personnages": """Chaque personnage suit une des quatre voies. La voie ne change rien en jeu par elle-même : c'est un indicateur de son archétype, c'est-à-dire du rôle qu'il tient dans une équipe. Elle est écrite sur sa fiche et son signe figure sur sa carte.""",
     "Événement Match Found": """À la 40e minute de la partie (règle `match-found`), l'événement Match Found se tient dans un lieu de la map.
 
 Cet événement n'est pas encore conçu : pour l'instant, le jeu se contente de l'annoncer.""",
@@ -316,7 +325,7 @@ def updates():
 def tile(c, colors, thumbs, big=False):
     color = colors.get(c["id"], "#6b7280")
     img = thumbs.get(c["id"])
-    face = f'<img src="{img}" alt="" loading="lazy">' if img else f'<span class="initial">{esc(c["name"][0])}</span>'
+    face = f'<img src="{img}" alt="" loading="lazy">' if img else f'<span class="initial">{esc(c["name"].removeprefix("Le ")[0])}</span>'
     return (f'<a class="tile{" big" if big else ""}" href="#p-{c["id"]}" style="--c:{color}" data-find="{esc(c["name"].lower())}">'
             f'{face}<span class="tname">{esc(c["name"].removeprefix("Le ").split()[0])}</span></a>')
 
@@ -375,6 +384,16 @@ def place_page(pid, name, color, label, quest, gain):
             f'<div class="panel place"><h3>La quête</h3><p>{esc(quest)}</p><h3>Ce que le lieu rapporte</h3><p>{esc(gain)}</p></div>'
             f'<p class="note">Deux équipes au plus gardent l\'avantage d\'un lieu. Toutes les 20 minutes, un lieu est renforcé et un autre affaibli : '
             f'voir <a href="#m-renforcement-des-lieux">Renforcement des lieux</a>.</p></section>')
+
+
+def voies_html(guide, colors, thumbs):
+    """Les quatre voies, chacune avec son archétype et les personnages qui la suivent."""
+    out = ""
+    for key, name, role, text in VOIES:
+        chars = [c for lic in guide for c in lic["characters"] if key in slug(c.get("voie") or "")]
+        out += (f'<div class="panel voie-box" style="--v:{VOIE_COLOR[key]}"><h3><span class="voie">{esc(name)}</span> <span class="tag">{esc(role)}</span></h3>'
+                f'<p>{esc(text)}</p><div class="grid">{"".join(tile(c, colors, thumbs) for c in chars)}</div></div>')
+    return out
 
 
 def licence_page(lic, colors, thumbs, desc):
@@ -459,6 +478,7 @@ h3{font-size:1.35rem;color:var(--dim);font-weight:600;margin:22px 0 10px;text-tr
 .infobox th,.infobox td{padding:7px 16px;text-align:left;border-top:1px solid var(--line);vertical-align:top}
 .infobox th{color:var(--dim);font-weight:500;width:38%}
 .voie{font-weight:600;color:var(--v)}
+.voie-box{margin:14px 0;border-left:5px solid var(--v);max-width:none}.voie-box h3{margin-top:0}.voie-box .voie{font:700 1.35rem var(--display)}
 .moves{min-width:0}.moves>h3:first-child{margin-top:0}
 .move{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;padding:14px 16px;margin-bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
 .aicon{width:56px;height:56px;border-radius:6px;image-rendering:pixelated;background:var(--panel2);display:grid;place-items:center;font:700 1.6rem var(--display);color:#fff}
@@ -542,7 +562,7 @@ def build(private):
         if section in sections:
             pages.append(f'<section class="view doc" id="m-{slug(label)}" data-title="{esc(label)}" hidden>'
                          f'<nav class="crumbs"><a href="#accueil">Accueil</a> › {esc(group)} › {esc(label)}</nav><h2>{esc(section)}{WIP_TAG if label in WIP else ""}</h2>'
-                         f'{markdown(sections[section])}</section>')
+                         f'{markdown(sections[section])}{voies_html(guide, colors, thumbs) if section == "Les voies des personnages" else ""}</section>')
     for place in LIEUX:
         pages.append(place_page(*place))
     for lic in guide:

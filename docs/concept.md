@@ -11,7 +11,7 @@ Crossfight UHC est un UHC par équipes où l'on ne joue pas un simple joueur de 
 - **ses passifs**, toujours actifs, affichés en haut à gauche de l'écran ;
 - **son ultime**, qui se charge avec les dégâts infligés et reçus, et qui peut retourner un combat.
 
-Chaque personnage suit aussi une des quatre voies (Destruction, Chasse, Harmonie, Nihilité), indiquée sur sa fiche.
+Chaque personnage suit aussi une des quatre voies, qui indique son archétype : l'Harmonie pour le soutien (il renforce ses alliés), la Nihilité pour l'affaiblissement (il diminue l'adversaire), la Chasse pour les dégâts, la Destruction pour le combattant qui tient la mêlée.
 
 **Des équipes de tailles différentes.** Les équipes ne font pas toutes la même taille : selon sa licence, on joue en trio, en duo ou seul, et une même partie oppose ces formats entre eux. Pour que le combat reste équitable, la force d'un personnage dépend de la taille de son équipe. Moins une équipe compte de joueurs, plus ses personnages sont forts et plus ils ont d'avantages : les personnages des duos sont plus puissants que ceux des trios et disposent de Synergies à deux, et les solitaires, seuls contre des équipes entières, sont les plus forts de tous, avec des atouts qui leur sont propres comme le Burst.
 
