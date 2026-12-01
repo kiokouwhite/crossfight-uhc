@@ -40,10 +40,10 @@ blake_couperet          6                    13                   Gambol Shroud,
 #   palier 3 : RGX 11Z Pro Firefly, 10 ; passif : Vitesse II
 #   palier 4 : Champions 2022 VALORANT Butterfly Knife, 12 ; passif : Vitesse II, et +0,2 niveau de Vitesse a chaque kill
 #
-# Eventail (un seul palier, trois armes au choix : ses niveaux ne changent rien, c'est voulu)
-#   Ignite Fan, 9 ; actif : Aura de feu 10 s, temps de chargement 20 s
-#   Celestial Fan, 9 ; actif : ruee de 5 blocs, un adversaire touche est ejecte de 10 blocs en l'air, temps de chargement 15 s
-#   Equilibrium Fan, 9 ; passif : tous les 5 coups, Lenteur 5 s a l'adversaire
+# Eventail (un seul palier, trois armes au choix : ses niveaux ne changent rien, c'est voulu) : valeurs revues
+#   Ignite Fan, 10 ; actif : Aura de feu 10 s, temps de chargement 20 s
+#   Celestial Fan, 10 ; actif : ruee de 5 blocs, un adversaire touche est ejecte de 10 blocs en l'air, temps de chargement 15 s
+#   Equilibrium Fan, 10 ; passif : tous les 5 coups, Lenteur 5 s a l'adversaire
 #
 # Marteau et hache (4 paliers, jusqu'au niveau 8)
 #   palier 1 : .Sys Axe, 9 ; passif : tous les 8 coups, Poison 3 s
