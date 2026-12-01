@@ -605,7 +605,7 @@ public final class Quests implements Listener {
     }
 
     /**
-     * Les endroits du lieu ou l'on peut aller a pied depuis le personnage, de 8 a 24 blocs de lui : on part de ses pieds
+     * Les endroits du lieu ou l'on peut aller a pied depuis le personnage, de 12 a 40 blocs de lui : on part de ses pieds
      * et l'on avance de case en case, en montant ou en descendant d'un bloc au plus (jamais dans une cavite fermee).
      */
     private static List<Location> reachable(Location home) {
@@ -617,11 +617,11 @@ public final class Quests implements Listener {
         java.util.ArrayDeque<org.bukkit.block.Block> queue = new java.util.ArrayDeque<>();
         queue.add(start);
         seen.add(start.getBlockKey());
-        while (!queue.isEmpty() && seen.size() < 20000) {
+        while (!queue.isEmpty() && seen.size() < 60000) {
             org.bukkit.block.Block b = queue.poll();
             double d = b.getLocation().distanceSquared(start.getLocation());
-            if (d > 24 * 24) continue;
-            if (d >= 8 * 8) out.add(b.getLocation().add(0.5, 0.1, 0.5));
+            if (d > 40 * 40) continue;
+            if (d >= 12 * 12) out.add(b.getLocation().add(0.5, 0.1, 0.5));
             for (int[] s : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) for (int dy = 1; dy >= -1; dy--) {
                 org.bukkit.block.Block n = b.getRelative(s[0], dy, s[1]);
                 if (!standable(n) || !seen.add(n.getBlockKey())) continue;
@@ -639,7 +639,7 @@ public final class Quests implements Listener {
         List<Location> taken = new ArrayList<>();
         for (Entity h : husks) {
             Location best = null;
-            for (int gap = 10; gap >= 0 && best == null; gap -= 5) for (Location c : spots) {
+            for (int gap = 20; gap >= 0 && best == null; gap -= 5) for (Location c : spots) {
                 boolean free = true;
                 for (Location o : taken) if (o.distanceSquared(c) < gap * gap) { free = false; break; }
                 if (free) { best = c; break; }
