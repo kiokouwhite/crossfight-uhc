@@ -39,6 +39,8 @@ Côté code (`character/unordinary/Unordinary.java`) : le Couteau est l'arme que
 
 Tant qu'un tableau est ouvert (une énigme, le casse-briques, la simulation), rien ne passe devant lui pour ce joueur : les entités qui brillent autour de lui disparaissent (sauf les joueurs), les feux de camp proches s'éteignent (leur fumée) et les bulles de dialogue se cachent ; tout revient à la fermeture (`Puzzles.calm`).
 
+Avec le pack privé, la course est dessinée en pixel art (`tools/build_runner.py`, la police `runner`) : le fond et les briques du sol viennent du pack « 32x32 Castle Tileset », l'ourson qui court, saute et tombe et ses trois obstacles du pack « Pixel Art 2D - Endless Runner », la cage qui pend du premier ; l'éclat est dessiné par l'outil. Ces packs sont à déposer dans `prive/runner/` (`castle/`, `coureur/`) et ne sont pas versionnés. Sans eux, la course garde ses rectangles de couleur.
+
 Côté code : `game/Runner.java` (un tableau `PanelGame`, comme le casse-briques), `WeaponLevels.simulated` (la limite d'un niveau par 20 minutes ; 10 quand le lieu est renforcé, 40 affaibli ; sans limite en mode test). Essai sans le lieu : `/cf arme simulation`.
 
 Pas encore fait : l'expérience des passifs (à définir par personnage), ce qu'un adversaire laisse à sa mort. Armed Blue Gunvolt et les armes à feu de Valorant restent sans niveaux.

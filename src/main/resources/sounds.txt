@@ -788,6 +788,7 @@ font.quete_demi2
 font.quete_jauge
 font.quete_recul
 font.quete_texte
+font.runner
 font.rythme
 font.tetes
 fonticone.aida_bulle.e100

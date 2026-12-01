@@ -776,6 +776,7 @@ font.quete_demi
 font.quete_demi2
 font.quete_jauge
 font.quete_recul
+font.runner
 font.tetes
 fonticone.aida_bulle.e100
 fonticone.aida_clone.e101

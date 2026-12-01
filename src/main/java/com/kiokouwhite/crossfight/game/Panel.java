@@ -119,6 +119,14 @@ abstract class Panel {
         return d;
     }
 
+    /** Change l'image d'un affichage fait par picture() : une autre image de cette police (w x h points), a x b blocs. */
+    void image(TextDisplay d, String font, char glyph, int w, int h, double a, double b) {
+        sizes.put(d.getUniqueId(), new int[]{w, h});
+        images.put(d.getUniqueId(), net.kyori.adventure.text.Component.text(String.valueOf(glyph)).font(net.kyori.adventure.key.Key.key(com.kiokouwhite.crossfight.util.Sounds.NS, font)));
+        resize(d, a, b);
+        paint(d, Color.WHITE);
+    }
+
     /** Change la taille d'un rectangle ou d'une image : a x b blocs. (Il reste pose par le milieu de son bas.) */
     void resize(TextDisplay d, double a, double b) {
         int[] px = sizes.get(d.getUniqueId());

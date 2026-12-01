@@ -16,41 +16,68 @@ import java.util.Random;
 /**
  * La simulation d'Anna (le service "simulation", au Sanctuaire de Lige-Feu) : une course sans fin, vue de cote. Le
  * coureur avance tout seul ; un clic le fait sauter, un second clic en l'air le fait sauter une seconde fois. Il faut
- * passer par-dessus les obstacles au sol et sous ceux qui volent. Chaque eclat ramasse donne de l'experience a l'arme
+ * passer par-dessus les obstacles au sol et sous ceux qui pendent. Chaque eclat ramasse donne de l'experience a l'arme
  * du joueur (WeaponLevels.simulated : un seul niveau toutes les 20 minutes). Un obstacle touche arrete la course ; un
  * clic la relance.
+ *
+ * Avec les images de la course dans le pack (tools/build_runner.py : la police "runner"), tout est dessine : le fond,
+ * le sol, l'ourson qui court, saute et tombe, ses obstacles, la cage qui pend, les eclats. Sans elles : des rectangles.
  */
 final class Runner extends PanelGame {
 
-    private static final double LEFT = -2.2, RIGHT = 2.2, GROUND = -0.95, RUN_U = -1.5, SIZE = 0.24;
+    /** Un pixel des images, en blocs : le fond fait 320 pixels pour 4,4 blocs. */
+    private static final double PX = 4.4 / 320;
+    private static final double LEFT = -2.2, RIGHT = 2.2, BOTTOM = -1.13, GROUND = BOTTOM + 16 * PX, RUN_U = -1.5;
     private static final double GRAVITY = 0.02, JUMP = 0.155;
     private static final int OBSTACLES = 5, SHARDS = 6;
+    private static final String FONT = "runner";
+    /** Les obstacles : {image, largeur et hauteur de l'image en pixels, largeur et hauteur de ce qui touche en pixels}. Le dernier pend. */
+    private static final int[][] KINDS = {{0xE730, 16, 16, 9, 10}, {0xE731, 16, 16, 12, 10}, {0xE732, 16, 16, 15, 14}, {0xE733, 32, 96, 22, 96}};
+    private static final int HANGING = 3;
 
     final Random random;
+    final boolean pixel;
+    /** Le coureur : sa largeur et sa hauteur (ce qui touche), en blocs. */
+    final double bodyW, bodyH;
     final TextDisplay[] blocks = new TextDisplay[OBSTACLES];
-    final double[] blockU = new double[OBSTACLES], blockV = new double[OBSTACLES], blockW = new double[OBSTACLES], blockH = new double[OBSTACLES];
+    final double[] blockU = new double[OBSTACLES], blockV = new double[OBSTACLES], blockW = new double[OBSTACLES], blockH = new double[OBSTACLES], blockDraw = new double[OBSTACLES];
     final boolean[] blockOn = new boolean[OBSTACLES];
     final ItemDisplay[] shards = new ItemDisplay[SHARDS];
+    final TextDisplay[] gems = new TextDisplay[SHARDS];
     final double[] shardU = new double[SHARDS], shardV = new double[SHARDS];
     final boolean[] shardOn = new boolean[SHARDS];
     TextDisplay runner, status, notice;
     double v = GROUND, vel, speed, untilNext;
-    int jumps, picked;
+    int jumps, picked, ticks, fallen = -1, frame = -1;
     boolean running;
     String shown = "";
 
     Runner(CrossfightPlugin plugin, Player player, Location pillar, Random random) {
         super(plugin, player, pillar, 5.0, 3.2, who -> { });
         this.random = random;
+        this.pixel = com.kiokouwhite.crossfight.util.Sounds.has("font." + FONT) && com.kiokouwhite.crossfight.util.Sounds.hasPackLoaded(player);
+        this.bodyW = pixel ? 15 * PX : 0.24;
+        this.bodyH = pixel ? 26 * PX : 0.24;
         backdrop();
-        status = label(0, 1.2, "", 0.7f);
-        notice = label(0, 0.2, "", 0.75f);
+        status = label(0, 1.3, "", 0.7f);
+        notice = label(0, 0.25, "", 0.75f);
         label(0, -height / 2 + 0.06, "<yellow>Clic <gray>: sauter (deux fois de suite en l'air)   <yellow>Accroupi <gray>: fermer", 0.55f);
-        plate(0, 0.0, 4.6, 2.2);
-        rect(0, GROUND - 0.05, RIGHT - LEFT, 0.06, 0.03, drawn ? Color.fromARGB(255, 62, 66, 110) : Color.fromARGB(255, 200, 200, 210));
-        for (int i = 0; i < OBSTACLES; i++) { blocks[i] = rect(0, 0, 0.2, 0.3, 0.04, NONE); blocks[i].setTeleportDuration(1); }
-        for (int i = 0; i < SHARDS; i++) { shards[i] = item(0, 0, 0.2, 0.05, new ItemStack(Material.AIR)); shards[i].setTeleportDuration(1); }
-        runner = rect(RUN_U, GROUND + SIZE / 2, SIZE, SIZE, 0.06, drawn ? Color.fromARGB(255, 176, 44, 60) : Color.fromARGB(255, 240, 90, 90));
+        if (pixel) {
+            double tall = 164 * PX;
+            picture(FONT, (char) 0xE700, 160, 164, -1.1, BOTTOM + tall / 2, 2.2, tall, 0.012, Color.WHITE);
+            picture(FONT, (char) 0xE701, 160, 164, 1.1, BOTTOM + tall / 2, 2.2, tall, 0.012, Color.WHITE);
+            picture(FONT, (char) 0xE702, 160, 16, -1.1, BOTTOM + 8 * PX, 2.2, 16 * PX, 0.02, Color.WHITE);
+            picture(FONT, (char) 0xE703, 160, 16, 1.1, BOTTOM + 8 * PX, 2.2, 16 * PX, 0.02, Color.WHITE);
+            for (int i = 0; i < OBSTACLES; i++) { blocks[i] = picture(FONT, (char) 0xE730, 16, 16, 0, 0, 16 * PX, 16 * PX, 0.04, NONE); blocks[i].setTeleportDuration(1); }
+            for (int i = 0; i < SHARDS; i++) { gems[i] = picture(FONT, (char) 0xE740, 12, 12, 0, 0, 12 * PX, 12 * PX, 0.05, NONE); gems[i].setTeleportDuration(1); }
+            runner = picture(FONT, (char) 0xE710, 32, 32, RUN_U, GROUND + 16 * PX, 32 * PX, 32 * PX, 0.06, Color.WHITE);
+        } else {
+            plate(0, 0.0, 4.6, 2.2);
+            rect(0, GROUND - 0.05, RIGHT - LEFT, 0.06, 0.03, drawn ? Color.fromARGB(255, 62, 66, 110) : Color.fromARGB(255, 200, 200, 210));
+            for (int i = 0; i < OBSTACLES; i++) { blocks[i] = rect(0, 0, 0.2, 0.3, 0.04, NONE); blocks[i].setTeleportDuration(1); }
+            for (int i = 0; i < SHARDS; i++) { shards[i] = item(0, 0, 0.2, 0.05, new ItemStack(Material.AIR)); shards[i].setTeleportDuration(1); }
+            runner = rect(RUN_U, GROUND + bodyH / 2, bodyW, bodyH, 0.06, drawn ? Color.fromARGB(255, 176, 44, 60) : Color.fromARGB(255, 240, 90, 90));
+        }
         runner.setTeleportDuration(1);
         boxes();
         say("<yellow>Clic pour partir");
@@ -61,11 +88,17 @@ final class Runner extends PanelGame {
         notice.text(lettered ? text.font(net.kyori.adventure.key.Key.key(com.kiokouwhite.crossfight.util.Sounds.NS, "quete_texte")) : text);
     }
 
+    private void hideShard(int i) {
+        shardOn[i] = false;
+        if (pixel) paint(gems[i], NONE); else shards[i].setItemStack(new ItemStack(Material.AIR));
+    }
+
     private void start() {
         running = true;
+        fallen = -1;
         v = GROUND; vel = 0; jumps = 0; speed = 0.07; untilNext = 1.2; picked = 0;
         for (int i = 0; i < OBSTACLES; i++) { blockOn[i] = false; paint(blocks[i], NONE); }
-        for (int i = 0; i < SHARDS; i++) { shardOn[i] = false; shards[i].setItemStack(new ItemStack(Material.AIR)); }
+        for (int i = 0; i < SHARDS; i++) hideShard(i);
         say("");
     }
 
@@ -77,33 +110,54 @@ final class Runner extends PanelGame {
         player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 0.7f, jumps == 2 ? 1.8f : 1.4f);
     }
 
-    /** Ce qui arrive par la droite : un obstacle au sol ou en l'air, et des eclats a ramasser. */
+    /** Ce qui arrive par la droite : un obstacle au sol ou qui pend, et des eclats a ramasser. */
     private void spawn() {
         boolean flying = random.nextInt(4) == 0;
         for (int i = 0; i < OBSTACLES; i++) if (!blockOn[i]) {
             blockOn[i] = true;
-            blockW[i] = 0.18 + random.nextInt(3) * 0.07;
-            blockH[i] = flying ? 0.22 : 0.24 + random.nextInt(3) * 0.1;
-            blockU[i] = RIGHT + blockW[i];
-            blockV[i] = flying ? GROUND + 0.5 + blockH[i] / 2 : GROUND + blockH[i] / 2;
-            resize(blocks[i], blockW[i], blockH[i]);
-            paint(blocks[i], flying ? carried : dark);
+            if (pixel) {
+                int[] k = KINDS[flying ? HANGING : random.nextInt(HANGING)];
+                blockW[i] = k[3] * PX;
+                blockH[i] = k[4] * PX;
+                blockDraw[i] = flying ? GROUND + 0.5 : GROUND;                         // le bas de l'image
+                blockV[i] = blockDraw[i] + blockH[i] / 2;
+                image(blocks[i], FONT, (char) k[0], k[1], k[2], k[1] * PX, k[2] * PX);
+            } else {
+                blockW[i] = 0.18 + random.nextInt(3) * 0.07;
+                blockH[i] = flying ? 0.22 : 0.24 + random.nextInt(3) * 0.1;
+                blockV[i] = flying ? GROUND + 0.5 + blockH[i] / 2 : GROUND + blockH[i] / 2;
+                blockDraw[i] = blockV[i] - blockH[i] / 2;
+                resize(blocks[i], blockW[i], blockH[i]);
+                paint(blocks[i], flying ? carried : dark);
+            }
+            blockU[i] = RIGHT + 0.25;
             break;
         }
-        // Les eclats : au-dessus d'un obstacle au sol (il faut sauter), au ras du sol sous un obstacle qui vole, puis entre deux.
+        // Les eclats : au-dessus d'un obstacle au sol (il faut sauter), au ras du sol sous un obstacle qui pend, puis entre deux.
         int n = 1 + random.nextInt(3);
         for (int k = 0; k < n; k++) for (int i = 0; i < SHARDS; i++) if (!shardOn[i]) {
             shardOn[i] = true;
-            shardU[i] = RIGHT + 0.2 + (k == 0 ? 0 : 0.45 + 0.3 * k);
+            shardU[i] = RIGHT + 0.25 + (k == 0 ? 0 : 0.45 + 0.3 * k);
             shardV[i] = k == 0 ? (flying ? GROUND + 0.14 : GROUND + 0.75) : GROUND + 0.14 + random.nextInt(2) * 0.45;
-            shards[i].setItemStack(new ItemStack(Material.PRISMARINE_SHARD));
+            if (pixel) paint(gems[i], Color.WHITE); else shards[i].setItemStack(new ItemStack(Material.PRISMARINE_SHARD));
             break;
         }
         // L'ecart laisse toujours le temps d'un saut ; il se resserre un peu avec la vitesse.
         untilNext = 1.25 + random.nextDouble() * 0.9 + speed * 4;
     }
 
+    /** L'image de l'ourson : il court (trois images), saute, ou tombe (neuf images, puis reste a terre). */
+    private void pose() {
+        if (!pixel) return;
+        int want = fallen >= 0 ? 0xE714 + Math.min(8, fallen / 2) : !running ? 0xE710 : v > GROUND + 0.01 ? 0xE713 : 0xE710 + (ticks / 3) % 3;
+        if (want == frame) return;
+        frame = want;
+        image(runner, FONT, (char) want, 32, 32, 32 * PX, 32 * PX);
+    }
+
     @Override void onTick() {
+        ticks++;
+        if (fallen >= 0 && fallen < 18) fallen++;
         if (running) {
             vel -= GRAVITY;
             v += vel;
@@ -114,25 +168,29 @@ final class Runner extends PanelGame {
             for (int i = 0; i < OBSTACLES; i++) {
                 if (!blockOn[i]) continue;
                 blockU[i] -= speed;
-                if (blockU[i] < LEFT - 0.3) { blockOn[i] = false; paint(blocks[i], NONE); continue; }
-                blocks[i].teleport(spot(blockU[i], blockV[i] - blockH[i] / 2, 0.04));
-                if (Math.abs(blockU[i] - RUN_U) < (blockW[i] + SIZE) / 2 - 0.03 && Math.abs(blockV[i] - (v + SIZE / 2)) < (blockH[i] + SIZE) / 2 - 0.03) { crash(); break; }
+                if (blockU[i] < LEFT - 0.25) { blockOn[i] = false; paint(blocks[i], NONE); continue; }
+                blocks[i].teleport(spot(blockU[i], blockDraw[i], 0.04));
+                if (Math.abs(blockU[i] - RUN_U) < (blockW[i] + bodyW) / 2 - 0.03 && Math.abs(blockV[i] - (v + bodyH / 2)) < (blockH[i] + bodyH) / 2 - 0.03) { crash(); break; }
             }
             for (int i = 0; i < SHARDS; i++) {
                 if (!shardOn[i]) continue;
                 shardU[i] -= speed;
-                if (shardU[i] < LEFT - 0.2) { shardOn[i] = false; shards[i].setItemStack(new ItemStack(Material.AIR)); continue; }
-                shards[i].teleport(spot(shardU[i], shardV[i], 0.05));
-                if (Math.abs(shardU[i] - RUN_U) < SIZE / 2 + 0.12 && Math.abs(shardV[i] - (v + SIZE / 2)) < SIZE / 2 + 0.14) {
-                    shardOn[i] = false;
-                    shards[i].setItemStack(new ItemStack(Material.AIR));
+                if (shardU[i] < LEFT - 0.2) { hideShard(i); continue; }
+                if (pixel) {
+                    gems[i].teleport(spot(shardU[i], shardV[i] - 6 * PX, 0.05));
+                    if (ticks % 8 == 0) image(gems[i], FONT, (char) (0xE740 + (ticks / 8 + i) % 2), 12, 12, 12 * PX, 12 * PX);
+                } else shards[i].teleport(spot(shardU[i], shardV[i], 0.05));
+                if (Math.abs(shardU[i] - RUN_U) < bodyW / 2 + 0.12 && Math.abs(shardV[i] - (v + bodyH / 2)) < bodyH / 2 + 0.14) {
+                    hideShard(i);
                     picked++;
                     double got = plugin.weaponLevels().simulated(player, 1);
                     player.playSound(player.getLocation(), got > 0 ? Sound.ENTITY_EXPERIENCE_ORB_PICKUP : Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, got > 0 ? 1.3f : 0.7f);
                 }
             }
         }
-        runner.teleport(spot(RUN_U, v, 0.06));
+        pose();
+        // L'ourson a deux pixels vides sous ses pieds.
+        runner.teleport(spot(RUN_U, pixel ? v - 2 * PX : v, 0.06));
         WeaponLevels wl = plugin.weaponLevels();
         long wait = wl.simulationWait(player);
         String line = (drawn ? "<#3e426e>" : "<white>") + "Arme niveau " + (drawn ? "<#b02c3c>" : "<gold>") + wl.level(player) + (drawn ? "<#3e426e>" : "<white>") + "/" + wl.max(player)
@@ -148,8 +206,10 @@ final class Runner extends PanelGame {
 
     private void crash() {
         running = false;
+        fallen = 0;
         player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_DIDGERIDOO, 0.7f, 0.7f);
-        say((drawn ? "<#b02c3c>" : "<red>") + picked + " éclat" + (picked > 1 ? "s" : "") + (drawn ? "<#3e426e>" : "<white>") + " : clic pour repartir");
+        String ink = pixel ? "<white>" : drawn ? "<#3e426e>" : "<white>";
+        say((pixel ? "<yellow>" : drawn ? "<#b02c3c>" : "<red>") + picked + " éclat" + (picked > 1 ? "s" : "") + ink + " : clic pour repartir");
     }
 
     @Override String hint() { return "<aqua>La simulation d'Anna : clique pour sauter, ramasse les éclats, évite les obstacles."; }
