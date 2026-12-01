@@ -174,6 +174,11 @@ public final class WeaponLevels implements Listener {
         if (cf == null || cf.character() == null) return;
         String id = cf.character().id();
         int level = level(p);
+        // « Niveau 2/5 (30/100) ». Pendant un combat, la fiche garde ses points d'avant : la reecrire a chaque coup ferait
+        // sauter l'arme dans la main. Elle se met a jour trois secondes apres le dernier coup.
+        String line = "Niveau " + level + "/" + max(p) + (level >= max(p) ? "" : " (" + progress(p) + "/" + PER_LEVEL + ")");
+        Long hit = combat.get(p.getUniqueId());
+        boolean lazy = hit != null && System.currentTimeMillis() - hit < 3000;
         ItemStack[] items = p.getInventory().getContents();
         for (int i = 0; i < items.length; i++) {
             ItemStack it = items[i];
@@ -192,14 +197,14 @@ public final class WeaponLevels implements Listener {
                 double want = top == null ? Weapons.damageOf(it) : damage(p, top);
                 if (Math.abs(Weapons.damageOf(it) - want) > 1e-6) { Weapons.setDamage(it, want); changed = true; }
             }
-            if (label(it, level) || changed) p.getInventory().setItem(i, it);
+            if (label(it, line, lazy) || changed) p.getInventory().setItem(i, it);
         }
     }
 
     /** La fiche de l'arme dit ses degats et son niveau. Vrai si elle a change. */
-    private static boolean label(ItemStack it, int level) {
+    private static boolean label(ItemStack it, String line, boolean lazy) {
         ItemMeta meta = it.getItemMeta();
-        String line = "Niveau " + level + "/" + MAX;
+        String sameLevel = line.split(" \\(")[0];
         List<Component> lore = meta.lore() == null ? new ArrayList<>() : new ArrayList<>(meta.lore());
         var plain = PlainTextComponentSerializer.plainText();
         String shown = String.valueOf(Weapons.damageOf(it)).replaceAll("\\.0$", "");
@@ -207,7 +212,7 @@ public final class WeaponLevels implements Listener {
         for (int i = 0; i < lore.size(); i++) {
             String s = plain.serialize(lore.get(i));
             if (s.startsWith("Niveau ")) {
-                if (s.equals(line)) has = true; else { lore.remove(i--); changed = true; }
+                if (s.equals(line) || (lazy && s.split(" \\(")[0].equals(sameLevel))) has = true; else { lore.remove(i--); changed = true; }
             } else if (Weapons.damageOf(it) >= 2 && DMG.matcher(s).find() && !s.contains(shown + " dmg")) {
                 lore.set(i, lore.get(i).replaceText(TextReplacementConfig.builder().match(DMG).replacement(shown + " dmg").once().build()));
                 changed = true;

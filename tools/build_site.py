@@ -171,7 +171,7 @@ L'Éventail n'a qu'un palier : ses trois armes se choisissent dès le début, et
 
 **unOrdinary.** Chaque joueur commence avec un **Couteau** (6 dégâts, sans niveaux). Il ne peut fabriquer qu'**une seule épée d'Aura** par partie : quand il la fabrique, son Couteau disparaît, et c'est cette épée qui a les niveaux. S'il perd une vie, il retrouve son épée d'Aura à la place du Couteau.
 
-**La simulation d'Anna.** Au Sanctuaire de Lige-Feu, une fois la quête faite, Anna plonge le joueur dans sa simulation : une course vue de côté, où le coureur avance tout seul. Un clic le fait sauter, un second clic en l'air le fait sauter une seconde fois. Il faut passer par-dessus les obstacles au sol et sous ceux qui volent. Chaque éclat ramassé donne 1 point d'expérience à l'arme. Un obstacle touché arrête la course ; un clic la relance, autant de fois qu'on veut. La simulation ne fait gagner qu'**un niveau toutes les 20 minutes** : en attendant, l'arme s'arrête à un point du niveau suivant.
+**La simulation d'Anna.** Au Sanctuaire de Lige-Feu, une fois la quête faite, Anna plonge le joueur dans sa simulation : une course vue de côté, où le coureur avance tout seul. Un clic le fait sauter, un second clic en l'air le fait sauter une seconde fois. Il faut passer par-dessus les obstacles au sol et sous ceux qui volent. Chaque pièce ramassée donne 1 point d'expérience à l'arme. Un obstacle touché arrête la course ; un clic la relance, autant de fois qu'on veut. La simulation ne fait gagner qu'**un niveau toutes les 20 minutes** : en attendant, l'arme s'arrête à un point du niveau suivant.
 
 Ce qui n'est pas encore en jeu : les points gagnés quand un passif se déclenche, et ce qu'un adversaire laisse à sa mort. Les armes d'Armed Blue Gunvolt et les armes à feu de Valorant n'ont pas de niveaux.""",
     "Sac à dos d'équipe": """Pendant la partie, chaque joueur a un sac à dos en haut à droite de son inventaire. Un clic dessus ouvre un coffre de 27 cases **commun à toute son équipe** : ce qu'un joueur y dépose, ses coéquipiers peuvent le prendre, où qu'ils soient sur la map.
@@ -223,7 +223,7 @@ LIEUX = [
     ("hyrule", "Ville du château d'Hyrule", "#3f9a7a", "Améliorations d'armure", "Les rubis du marché : retrouver dix rubis dans les rues de la ville (quête provisoire ; le lieu n'est pas encore installé).",
      "Une Amélioration d'armure de plus à fabriquer tout de suite, puis une nouvelle toutes les 20 minutes."),
     ("firelink", "Sanctuaire de Lige-Feu", "#c07a3a", "Simulation d'Anna", "Les éclats de titanite : abattre les cinq carcasses qui rôdent autour d'Anna, chacune porte un éclat, puis allumer le feu de camp.",
-     "Anna plonge le joueur dans sa simulation : une course vue de côté, où l'arme gagne 1 point d'expérience par éclat ramassé. Un seul niveau d'arme toutes les 20 minutes."),
+     "Anna plonge le joueur dans sa simulation : une course vue de côté, où l'arme gagne 1 point d'expérience par pièce ramassée. Un seul niveau d'arme toutes les 20 minutes."),
     ("quartier-general", "Quartier général", "#6b7280", "Carte et traque", "Pas de quête : Anna le loue à une équipe pour 5 diamants, 10 pommes dorées ou 20 niveaux. Une seule équipe le tient à la fois.",
      "Au centre de la map. Tant qu'un membre de l'équipe y est, sa carte montre tous les ennemis en vie ; on ouvre leur fiche et on les traque à la boussole."),
     ("regna-ferox", "Arène de Regna Ferox", "#9a4f2c", "Duel d'équipes", "Pas de quête : à la 30e minute, deux équipes volontaires s'y affrontent.",

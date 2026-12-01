@@ -365,6 +365,8 @@ ability.ruby_ult
 ability.ruby_ult_rush
 ability.ruby_yeux
 ability.ruby_yeux_pierre
+ability.runner_chute
+ability.runner_saut
 ability.rwby_duo
 ability.sage_barriere
 ability.sage_lenteur
