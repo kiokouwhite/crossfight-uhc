@@ -424,6 +424,7 @@ public final class AbilityEngine implements Listener {
                 String sound = custom.useSoundKey(p, st);
                 if (sound == null) com.kiokouwhite.crossfight.util.Sounds.ability(p, key);
                 else if (!sound.isEmpty()) com.kiokouwhite.crossfight.util.Sounds.ability(p, sound, key);
+                plugin.weaponLevels().onAbility(p, a);
             }
             return;
         }
@@ -439,6 +440,7 @@ public final class AbilityEngine implements Listener {
                     st.startCooldown((int) Math.ceil(active.cooldownSeconds() * cf.cooldownFactor()));
                     p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.4f);
                     com.kiokouwhite.crossfight.util.Sounds.ability(p, a.id());
+                    plugin.weaponLevels().onAbility(p, a);
                 }
             }
             case ToggleAbility toggle -> {
@@ -455,6 +457,7 @@ public final class AbilityEngine implements Listener {
                         st.setEnabled(true);
                         Msg.actionBar(p, "<aqua>" + a.name() + " activee");
                         com.kiokouwhite.crossfight.util.Sounds.ability(p, a.id());
+                        plugin.weaponLevels().onAbility(p, a);
                     }
                 }
             }

@@ -44,6 +44,7 @@ PAGES = [
     ("Mécaniques", "À terre", "À terre"),
     ("Mécaniques", "Combat façon 1.7.10", "Combat façon 1.7.10"),
     ("Mécaniques", "Armures et armes", "Améliorations d'armure et armes en fer"),
+    ("Mécaniques", "Niveaux d'armes", "Niveaux d'armes"),
     ("Mécaniques", "Sac à dos d'équipe", "Sac à dos d'équipe"),
     ("La partie", "Déroulement d'une partie", "Déroulement d'une partie"),
     ("La partie", "Choisir son équipe", "Choisir son équipe"),
@@ -62,7 +63,7 @@ PAGES = [
     ("Événements aléatoires", "L'Ennui de Ryuk", "L'Ennui de Ryuk"),
 ]
 # Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
-WIP = {"Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule"}
+WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule"}
 # Les pages écrites ici (celles que le README ne décrit pas pour un joueur) : le titre de la partie, puis son texte en Markdown.
 # Les quatre voies : (clé, nom, archétype, ce que fait un personnage de cette voie).
 VOIES = [
@@ -99,6 +100,49 @@ Tant qu'il est éveillé, chaque Lootbox ouverte a 25 % de chances (règle `pier
 Le joueur qui réunit les cinq pierres fait un clic droit avec l'une d'elles pour faire son vœu, annoncé à tous.
 
 Les bienfaits du vœu ne sont pas encore définis : pour l'instant, le vœu ne donne rien et le joueur garde ses pierres.""",
+    "Niveaux d'armes": """L'arme de chaque personnage gagne de l'expérience pendant la partie et monte du **niveau 1** au **niveau 5** (règle `niveaux-armes`). Il faut 100 points pour passer un niveau.
+
+- **Les coups.** L'arme gagne 10 points tous les 10 cœurs qu'elle inflige à un joueur.
+- **Les capacités.** Chaque capacité active lancée donne 10 points, mais seulement pendant un combat contre un joueur (un coup donné ou reçu dans les 15 dernières secondes).
+- **Les dégâts.** Toutes les armes font 6 dégâts au niveau 1. Chacune a sa propre valeur au niveau 5, et y monte par quatre gains égaux. Les arcs gagnent un niveau de Puissance par niveau.
+- **Le niveau reste.** L'arme garde son niveau quand son porteur perd une vie. Le niveau est écrit sur l'arme.
+
+| Licence | Personnage | Niveau 5 |
+|---|---|---|
+| Fire Emblem | Marth (Falchion) | 11 (Sainte Falchion : 12) |
+| Fire Emblem | Corrin (Yato) | 10 |
+| Fire Emblem | Takumi (Yumi Fujin) | Puissance I à V (lame de secours : 10) |
+| Fire Emblem | Byleth (Épée du Créateur) | 11,5 |
+| RWBY | Ruby (Crescent Rose) | 13,25 |
+| RWBY | Yang (Ember Celica) | 14 |
+| RWBY | Weiss (Myrtenaster) | 12 |
+| RWBY | Blake (Gambol Shroud) | 11,75 (couperet : 13) |
+| Shingeki no Kyojin | Eren (Lames) | 12 |
+| Shingeki no Kyojin | Mikasa (Lames) | 13,5 |
+| Shingeki no Kyojin | Livaï (Lames) | 13,5 |
+| Shingeki no Kyojin | Armin (Lames) | 10 |
+| unOrdinary | Tous : Épée d'Aura de soin | 11 |
+| unOrdinary | Tous : Épée d'Aura d'immunité | 11,5 |
+| unOrdinary | Tous : Épée d'Aura laser | 13,5 |
+| unOrdinary | Tous : Épée d'Aura de chaleur | 13 |
+| unOrdinary | Tous : Épée d'Aura de glue | 12,5 |
+| Earth Delta | Kishi (Illumilame) | 13,25, plus 0,5 par cône (15,75 au plus) |
+| Earth Delta | Kura (Mourning Knife) | Pas de niveaux : 0,5 par kill, jusqu'à 16 |
+| Earth Delta | Taka | 12 |
+| Earth Delta | Hano (Arc) | Arc nu, puis Puissance I à IV |
+| Shoja's Memories | Hiro | 13 |
+| Shoja's Memories | Pinkou | 10,5 |
+| Shoja's Memories | Aida | 11,5 |
+| Shoja's Memories | Crystal | 13 |
+| Bloody Snow | Netsu | 12,75 |
+| Bloody Snow | Kaze | 13,75 |
+| Bloody Snow | Hannah | 13,5 |
+| Bloody Snow | Eirika | 13,25 |
+| Solitaires | Yuki | 15,5 |
+| Solitaires | Drifter (Épée) | 14,25 |
+| Solitaires | Shoja | 13,75 |
+
+Ce qui n'est pas encore en jeu : les points gagnés quand un passif se déclenche, les armes de mêlée de Valorant (catégorie choisie en début de partie, puis paliers), le Couteau de départ d'unOrdinary, le lieu qui améliore les armes (le Sanctuaire de Lige-Feu) et ce qu'un adversaire laisse à sa mort. Les armes d'Armed Blue Gunvolt et les armes à feu de Valorant n'ont pas de niveaux.""",
     "Sac à dos d'équipe": """Pendant la partie, chaque joueur a un sac à dos en haut à droite de son inventaire. Un clic dessus ouvre un coffre de 27 cases **commun à toute son équipe** : ce qu'un joueur y dépose, ses coéquipiers peuvent le prendre, où qu'ils soient sur la map.
 
 - Le sac ne se déplace pas, ne se jette pas et ne tombe pas à la mort de son porteur.

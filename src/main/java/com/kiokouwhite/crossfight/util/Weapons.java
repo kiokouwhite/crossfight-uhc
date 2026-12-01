@@ -56,8 +56,14 @@ public final class Weapons {
     public static ItemStack special(Material material, double damage, String miniName, List<String> lore) {
         ItemStack item = Items.of(material, miniName, lore);
         setDamage(item, damage);
+        Items.tag(item, FIXED_KEY, "1");
         return Items.unbreakable(item);
     }
+
+    private static final NamespacedKey FIXED_KEY = new NamespacedKey("crossfight", "weapon_fixed");
+
+    /** Vrai pour une arme passagere a valeur fixe (special) : les niveaux d'arme ne la touchent pas. */
+    public static boolean isFixed(ItemStack item) { return Items.tag(item, FIXED_KEY) != null; }
 
     /** Remplace les degats d'une arme de melee existante. */
     public static void setDamage(ItemStack item, double damage) {

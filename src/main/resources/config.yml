@@ -32,6 +32,8 @@ game:
   armor-upgrades: true
   # L'arme de chaque personnage fait les degats d'une epee en fer (6)
   iron-weapons: true
+  # L'arme de chaque personnage gagne de l'experience et monte du niveau 1 au niveau 5 (valeurs : tools/armes_niveaux.txt)
+  weapon-levels: true
   # Le Voeu de Naga (evenement aleatoire) : chances qu'il s'eveille quand Marth obtient l'Embleme de Feu, puis chances
   # qu'une Lootbox contienne une des cinq pierres de l'Embleme
   naga-wish-chance: 10

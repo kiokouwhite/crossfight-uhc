@@ -2,6 +2,10 @@
 # Une arme va du niveau 1 au niveau 5. Elle gagne 10 points d'experience tous les 10 coeurs qu'elle inflige et 10 a chaque
 # capacite active lancee ; un lieu permet aussi de l'ameliorer. Chaque arme part de 6 degats (l'epee en fer) au niveau 1
 # et atteint la valeur ci-dessous au niveau 5, par quatre gains egaux.
+# Une capacite active ne donne ses 10 points que si le joueur est en combat contre un joueur. Les passifs en donneront
+# aussi quand ils s'activent : a definir personnage par personnage. Ce que l'arme devient a la mort de son porteur (et
+# ce que l'adversaire laisse tomber) : a definir. Le lieu : le Sanctuaire de Lige-Feu (Dark Souls III). Les armes a feu de
+# Valorant ne changent pas.
 #   arme                degats au niveau 1   degats au niveau 5   remarque
 #
 # Fire Emblem

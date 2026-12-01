@@ -110,7 +110,8 @@ public final class Kishi extends Character implements Listener {
 
     /** L'Illumilame : 8 dmg + 0.5 par cone, 10.5 max. */
     static void refreshBlade(Player p) {
-        double base = Weapons.flat(8.0);
+        // Les cones s'ajoutent au niveau de l'arme (13,25 au niveau 5).
+        double base = Weapons.flat(8.0) == Weapons.IRON ? EarthDelta.plugin().weaponLevels().damage(p, 13.25) : 8.0;
         double dmg = Math.min(base + 2.5, base + 0.5 * coneCount(p));
         for (ItemStack it : p.getInventory().getContents()) {
             if (it != null && "kishi".equals(Items.tag(it, AbilityEngine.WEAPON_KEY)) && Weapons.damageOf(it) != dmg) Weapons.setDamage(it, dmg);
