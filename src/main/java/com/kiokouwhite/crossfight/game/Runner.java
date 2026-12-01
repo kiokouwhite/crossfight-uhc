@@ -17,8 +17,8 @@ import java.util.Random;
  * La simulation d'Anna (le service "simulation", au Sanctuaire de Lige-Feu) : une course sans fin, vue de cote. Le
  * coureur avance tout seul ; un clic le fait sauter (un seul saut : il faut retoucher le sol pour ressauter). Il faut
  * passer par-dessus les obstacles au sol et sous ceux qui pendent. Chaque eclat ramasse donne de l'experience a l'arme
- * du joueur (WeaponLevels.simulated : 100 points au plus toutes les 20 minutes). Un obstacle touche arrete la course ; un
- * clic la relance.
+ * du joueur (WeaponLevels.simulated : 100 points au plus toutes les 20 minutes). Un obstacle touche arrete la course ; on
+ * la relance d'un clic apres cinq secondes.
  *
  * Avec les images de la course dans le pack (tools/build_runner.py : la police "runner"), tout est dessine : le fond,
  * le sol, Anna qui court, saute et tombe, ses obstacles, la cage qui pend, les pieces qui tournent. Sans elles : des
@@ -57,7 +57,9 @@ final class Runner extends PanelGame {
     final boolean[] sliceJumped = new boolean[SLICES];
     TextDisplay runner, status, notice;
     double v = GROUND, vel, speed, untilNext;
-    int jumps, picked, ticks, fallen = -1, frame = -1;
+    int jumps, picked, ticks, fallen = -1, frame = -1, retryAt, told = -1;
+    /** Apres une chute : le temps a attendre avant de repartir, en ticks. */
+    private static final int RETRY = 100;
     boolean running;
     String shown = "";
 
@@ -78,7 +80,9 @@ final class Runner extends PanelGame {
             for (int i = 0; i < SLICES; i++) {
                 sliceU[i] = LEFT + (i + 0.5) * SLICE;
                 sliceOf[i] = i % STRIP;
-                slices[i] = picture(FONT, (char) (0xE750 + sliceOf[i]), 16, 164, sliceU[i], BOTTOM + tall / 2, SLICE + 0.004, tall, 0.012, Color.WHITE);   // un rien plus large : pas de fente entre deux tranches
+                // Un rien plus large : pas de fente entre deux tranches. Une sur deux un rien plus en avant : la ou elles se
+                // recouvrent, elles ne sont pas dans le meme plan (sinon ce liseré clignote).
+                slices[i] = picture(FONT, (char) (0xE750 + sliceOf[i]), 16, 164, sliceU[i], BOTTOM + tall / 2, SLICE + 0.004, tall, 0.012 + (i % 2) * 0.001, Color.WHITE);
                 slices[i].setTeleportDuration(1);
             }
             Color bezel = Color.fromARGB(255, 9, 10, 20);
@@ -119,13 +123,26 @@ final class Runner extends PanelGame {
     }
 
     @Override void onClick() {
-        if (!running) { start(); return; }
+        if (!running) { if (ticks >= retryAt) start(); return; }
         if (jumps >= 1) return;                                   // un seul saut : il faut retoucher le sol
         jumps++;
         vel = JUMP;
         // Les sons du pack de l'ourson (ability.runner_saut, ability.runner_chute), pour ce joueur seulement ; sinon ceux du jeu.
         if (com.kiokouwhite.crossfight.util.Sounds.has("ability.runner_saut")) player.playSound(player.getLocation(), com.kiokouwhite.crossfight.util.Sounds.NS + ":ability.runner_saut", org.bukkit.SoundCategory.PLAYERS, 0.7f, jumps == 2 ? 1.2f : 1f);
         else player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 0.7f, jumps == 2 ? 1.8f : 1.4f);
+    }
+
+    /** Les affichages poses d'un coup ce tick-ci (arrive) : au tick suivant, ils reprennent leur glissement. */
+    final java.util.List<TextDisplay> placed = new java.util.ArrayList<>();
+
+    /**
+     * Un affichage repris de la reserve arrive a sa place d'un coup : sans cela, il glisserait depuis l'endroit ou il a
+     * servi la derniere fois, et on le verrait traverser l'ecran.
+     */
+    private void arrive(TextDisplay d, Location at) {
+        d.setTeleportDuration(0);
+        d.teleport(at);
+        placed.add(d);
     }
 
     /** Ce qui arrive par la droite : un obstacle au sol ou qui pend, et des eclats a ramasser. */
@@ -171,7 +188,6 @@ final class Runner extends PanelGame {
      */
     private void scroll() {
         if (!pixel) return;
-        double tall = 164 * PX;
         for (int i = 0; i < SLICES; i++) {
             if (sliceJumped[i]) { sliceJumped[i] = false; slices[i].setTeleportDuration(1); }
             sliceU[i] -= speed;
@@ -181,9 +197,9 @@ final class Runner extends PanelGame {
                 sliceOf[i] = (sliceOf[last] + 1) % STRIP;
                 slices[i].setTeleportDuration(0);
                 sliceJumped[i] = true;
-                image(slices[i], FONT, (char) (0xE750 + sliceOf[i]), 16, 164, SLICE + 0.004, tall);
+                glyph(slices[i], FONT, (char) (0xE750 + sliceOf[i]));
             }
-            slices[i].teleport(spot(sliceU[i], BOTTOM, 0.012));
+            slices[i].teleport(spot(sliceU[i], BOTTOM, 0.012 + (i % 2) * 0.001));
         }
     }
 
@@ -193,11 +209,13 @@ final class Runner extends PanelGame {
         int want = fallen >= 0 ? 0xE714 + Math.min(8, fallen / 2) : !running ? 0xE710 : v > GROUND + 0.01 ? 0xE713 : 0xE710 + (ticks / 3) % 3;
         if (want == frame) return;
         frame = want;
-        image(runner, FONT, (char) want, 32, 32, 32 * PX, 32 * PX);
+        glyph(runner, FONT, (char) want);
     }
 
     @Override void onTick() {
         ticks++;
+        for (TextDisplay d : placed) d.setTeleportDuration(1);
+        placed.clear();
         if (fallen >= 0 && fallen < 18) fallen++;
         if (running) {
             vel -= GRAVITY;
@@ -211,11 +229,13 @@ final class Runner extends PanelGame {
                 if (!blockOn[i]) continue;
                 blockU[i] -= speed;
                 // Rien ne depasse du cadre : un obstacle n'apparait qu'une fois entre, et disparait en touchant le bord gauche.
-                double half = (pixel ? KINDS[blockKind[i]][1] * PX : blockW[i]) / 2;
-                if (blockU[i] < LEFT + half) { blockOn[i] = false; paint(blocks[i], NONE); continue; }
+                // Avec les images, il entre et sort en glissant sous les caches ; sans elles, il n'apparait qu'une fois dans le cadre.
+                double half = (pixel ? KINDS[blockKind[i]][1] * PX : blockW[i]) / 2, edge = pixel ? MASK - half : -half;
+                if (blockU[i] < LEFT - edge) { blockOn[i] = false; paint(blocks[i], NONE); continue; }
                 if (!blockSeen[i]) {
-                    if (blockU[i] > RIGHT - half) continue;
+                    if (blockU[i] > RIGHT + edge) continue;
                     blockSeen[i] = true;
+                    arrive(blocks[i], spot(blockU[i], blockDraw[i], 0.04));
                     if (pixel) { int[] k = KINDS[blockKind[i]]; image(blocks[i], FONT, (char) k[0], k[1], k[2], k[1] * PX, k[2] * PX); }
                     else paint(blocks[i], blockKind[i] == 1 ? carried : dark);
                 }
@@ -225,15 +245,17 @@ final class Runner extends PanelGame {
             for (int i = 0; i < SHARDS; i++) {
                 if (!shardOn[i]) continue;
                 shardU[i] -= speed;
-                if (shardU[i] < LEFT + 0.1) { hideShard(i); continue; }
+                double edge = pixel ? MASK - 8 * PX : -0.1;
+                if (shardU[i] < LEFT - edge) { hideShard(i); continue; }
                 if (!shardSeen[i]) {
-                    if (shardU[i] > RIGHT - 0.1) continue;
+                    if (shardU[i] > RIGHT + edge) continue;
                     shardSeen[i] = true;
+                    if (pixel) arrive(gems[i], spot(shardU[i], shardV[i] - 8 * PX, 0.05));
                     if (pixel) paint(gems[i], Color.WHITE); else shards[i].setItemStack(new ItemStack(Material.PRISMARINE_SHARD));
                 }
                 if (pixel) {
                     gems[i].teleport(spot(shardU[i], shardV[i] - 8 * PX, 0.05));
-                    if (ticks % 3 == 0 && shardSeen[i]) image(gems[i], FONT, (char) (0xE740 + (ticks / 3 + i) % 6), 16, 16, 16 * PX, 16 * PX);
+                    if (ticks % 3 == 0 && shardSeen[i]) glyph(gems[i], FONT, (char) (0xE740 + (ticks / 3 + i) % 6));
                 } else shards[i].teleport(spot(shardU[i], shardV[i], 0.05));
                 if (Math.abs(shardU[i] - RUN_U) < bodyW / 2 + 0.12 && Math.abs(shardV[i] - (v + bodyH / 2)) < bodyH / 2 + 0.14) {
                     hideShard(i);
@@ -244,6 +266,7 @@ final class Runner extends PanelGame {
             }
         }
         pose();
+        waiting();
         // L'ourson a deux pixels vides sous ses pieds.
         runner.teleport(spot(RUN_U, pixel ? v - 2 * PX : v, 0.06));
         WeaponLevels wl = plugin.weaponLevels();
@@ -263,8 +286,20 @@ final class Runner extends PanelGame {
         fallen = 0;
         if (com.kiokouwhite.crossfight.util.Sounds.has("ability.runner_chute")) player.playSound(player.getLocation(), com.kiokouwhite.crossfight.util.Sounds.NS + ":ability.runner_chute", org.bukkit.SoundCategory.PLAYERS, 0.8f, 1f);
         else player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_DIDGERIDOO, 0.7f, 0.7f);
+        retryAt = ticks + RETRY;
+        told = -1;
+        waiting();
+    }
+
+    /** Apres une chute : ce qu'on a ramasse, et le compte a rebours avant de pouvoir repartir (cinq secondes). */
+    private void waiting() {
+        if (running || retryAt == 0) return;
+        int left = Math.max(0, (retryAt - ticks + 19) / 20);
+        if (left == told) return;
+        told = left;
         String ink = pixel ? "<white>" : drawn ? "<#3e426e>" : "<white>";
-        say((pixel ? "<yellow>" : drawn ? "<#b02c3c>" : "<red>") + picked + (pixel ? " pièce" : " éclat") + (picked > 1 ? "s" : "") + ink + " : clic pour repartir");
+        say((pixel ? "<yellow>" : drawn ? "<#b02c3c>" : "<red>") + picked + (pixel ? " pièce" : " éclat") + (picked > 1 ? "s" : "") + ink
+                + (left > 0 ? " : nouvel essai dans " + left + " s" : " : clic pour repartir"));
     }
 
     @Override String hint() { return "<aqua>La simulation d'Anna : clique pour sauter, ramasse les pièces, évite les obstacles."; }

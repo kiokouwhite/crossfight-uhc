@@ -119,6 +119,12 @@ abstract class Panel {
         return d;
     }
 
+    /** Change l'image d'un affichage fait par picture() pour une autre de la meme taille : rien d'autre ne bouge. */
+    void glyph(TextDisplay d, String font, char glyph) {
+        images.put(d.getUniqueId(), net.kyori.adventure.text.Component.text(String.valueOf(glyph)).font(net.kyori.adventure.key.Key.key(com.kiokouwhite.crossfight.util.Sounds.NS, font)));
+        paint(d, Color.WHITE);
+    }
+
     /** Change l'image d'un affichage fait par picture() : une autre image de cette police (w x h points), a x b blocs. */
     void image(TextDisplay d, String font, char glyph, int w, int h, double a, double b) {
         sizes.put(d.getUniqueId(), new int[]{w, h});
