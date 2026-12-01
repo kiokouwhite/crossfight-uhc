@@ -36,6 +36,10 @@ RECIPES = {
         "Byleth": [
             ("Emblème de Feu", "byleth_embleme", "Warrior 27 or + Acolyte 3 feu"),
             ("Tutorat", "byleth_tutorat", "Wizard 23 or"),
+            # Les trois domaines du Tutorat (le menu de Byleth).
+            ("Tutorat : maîtrise d'arme", "tutorat_arme", "Warrior 2 or"),
+            ("Tutorat : entraînement physique", "tutorat_physique", "Warrior 31 or"),
+            ("Tutorat : amélioration de capacité", "tutorat_capacite", "Wizard 21 or"),
             ("Déchaînement d'Épine", "byleth_epine", "Warrior 1 or"),
             ("Les Ténèbres se consumeront elles-mêmes", "byleth_ult", "Wizard 21 violet"),
         ],

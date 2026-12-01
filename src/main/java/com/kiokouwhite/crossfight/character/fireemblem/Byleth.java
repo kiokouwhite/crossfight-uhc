@@ -385,7 +385,7 @@ public final class Byleth extends Character implements Listener {
                 for (int k = 0; k < 2; k++) {
                     String card = k < spare.size() ? spare.get(k) : null;
                     var c = card == null ? null : plugin().characters().character(card);
-                    String name = c != null ? c.name() + " (fictif)" : "Eleve fictif " + (k + 1);
+                    String name = c != null ? c.name() : "Eleve " + (k + 1);
                     Progress pr = placeholders.computeIfAbsent(p.getUniqueId() + ":" + k, u -> new Progress());
                     List<String> lore = new ArrayList<>();
                     for (int i = 0; i < 3; i++) lore.add("<gray>" + CATEGORIES[i] + " : <white>" + pr.level[i] + "/4 <dark_gray>(" + (int) pr.xp[i] + " XP)");
@@ -425,15 +425,16 @@ public final class Byleth extends Character implements Listener {
             }
             List<ChoiceMenu.Option> options = new ArrayList<>();
             Material[] icons = {Material.IRON_SWORD, Material.LEATHER_CHESTPLATE, Material.CLOCK};
+            String[] models = {"tutorat_arme", "tutorat_physique", "tutorat_capacite"};
             String[] desc = {"+0.2 degats par niveau", "+0.2 Force, Resistance ou Vitesse par niveau", "-5 % de temps de chargement par niveau"};
             for (int i = 0; i < 3; i++) {
                 final int cat = i;
                 options.add(new ChoiceMenu.Option(icons[i], CATEGORIES[i], List.of(
                         "<gray>" + desc[i],
                         "<white>Niveau " + pr.level[i] + "/4 <gray>(" + (int) pr.xp[i] + " XP)"),
-                        () -> teach(p, ally, name, pr, cat, st)));
+                        () -> teach(p, ally, name, pr, cat, st), models[i]));
             }
-            ChoiceMenu.open(p, "<dark_gray>Tutorat : " + name, options,
+            ChoiceMenu.open(p, "<dark_gray>Quel domaine entraîner ?", options,
                     pl -> { st.clearCooldown(); Msg.actionBar(pl, "<gray>Tutorat annule."); stopReading(pl, 0); });
         }
 
@@ -449,11 +450,14 @@ public final class Byleth extends Character implements Listener {
                 return;
             }
             int gain = ThreadLocalRandom.current().nextInt(50, 91);
+            final double before = pr.xp[cat];
+            int levels = 0;
             pr.xp[cat] += gain;
             String bonusText = "";
             while (pr.xp[cat] >= 100 && pr.level[cat] < 4) {
                 pr.xp[cat] -= 100;
                 pr.level[cat]++;
+                levels++;
                 switch (cat) {
                     case 0 -> { pr.weapon += 0.2; bonusText = "<gold>+0.2 degats"; }
                     case 1 -> {
@@ -483,8 +487,65 @@ public final class Byleth extends Character implements Listener {
             // La lecon recue, la ou est l'eleve : une harpe qui monte en la et des cloches (ability.byleth_tutorat_lecon).
             if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(heard.getLocation().add(0, 1, 0), "ability.byleth_tutorat_lecon");
             else heard.getWorld().playSound(heard.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
+            // La carte d'EXP au bas de l'ecran, pour Byleth et pour son eleve : la barre monte de l'ancienne valeur a la nouvelle.
+            String card = ally != null ? com.kiokouwhite.crossfight.character.duo.Synergy.characterOf(ally) : null;
+            if (card == null) for (Character c : plugin().characters().character("byleth").licence().characters()) if (c.name().equals(name)) card = c.id();
+            card(byleth, card, before, gain, levels);
+            if (ally instanceof Player ap) card(ap, card, before, gain, levels);
             // La lecon est donnee : elle lit encore un instant, puis referme son livre.
             stopReading(byleth, 30);
+        }
+
+        private static final net.kyori.adventure.key.Key CARD_FONT = net.kyori.adventure.key.Key.key("crossfight", "tutorat");
+        private static String back(int n) { return String.valueOf((char) (0xE900 + n)); }
+        private static String ahead(int n) { return String.valueOf((char) (0xEA00 + n)); }
+
+        /**
+         * La carte d'EXP (tools/build_tutorat_exp.py), en sous-titre : la tete de l'eleve, "EXP", la barre et le nombre.
+         * fill : les pixels remplis (0 a 60) ; gold : la barre pleine et doree du passage de niveau.
+         */
+        private static net.kyori.adventure.text.Component cardFrame(Player viewer, String character, int fill, int number, boolean gold) {
+            var c = net.kyori.adventure.text.Component.text();
+            java.util.function.Function<String, net.kyori.adventure.text.Component> own = s ->
+                    net.kyori.adventure.text.Component.text(s).font(CARD_FONT).color(net.kyori.adventure.text.format.NamedTextColor.WHITE);
+            c.append(own.apply("\uE800" + back(131) + ahead(5)));
+            var head = com.kiokouwhite.crossfight.util.Heads.prefix(viewer, character);
+            c.append(head != null ? head : own.apply(ahead(14)));
+            c.append(net.kyori.adventure.text.Component.text("EXP").color(net.kyori.adventure.text.format.NamedTextColor.WHITE));
+            String bar = ahead(3) + "\uE801" + back(61);
+            if (gold) bar += "\uE802" + back(61);
+            else if (fill > 0) bar += (char) (0xE810 + fill) + back(fill + 1);
+            c.append(own.apply(bar + ahead(63)));
+            String digits = String.valueOf(number);
+            c.append(net.kyori.adventure.text.Component.text(digits).color(net.kyori.adventure.text.format.NamedTextColor.GOLD));
+            c.append(own.apply(ahead(Math.max(1, 28 - 6 * digits.length()))));
+            return c.build();
+        }
+
+        /** Joue la carte d'EXP a {@code viewer} : un temps sur l'ancienne valeur, la montee (un eclat dore a chaque niveau passe), puis la valeur finale. */
+        private static void card(Player viewer, String character, double before, int gain, int levels) {
+            if (!com.kiokouwhite.crossfight.util.Sounds.has("font.tutorat") || !com.kiokouwhite.crossfight.util.Sounds.hasPackLoaded(viewer)) return;
+            List<int[]> frames = new ArrayList<>();     // {pixels remplis, nombre, dore}
+            java.util.function.DoubleFunction<int[]> at = v -> new int[]{(int) Math.round(Math.min(100, v) * 0.6), (int) Math.min(100, v), 0};
+            for (int i = 0; i < 6; i++) frames.add(at.apply(before));
+            int passed = 0;
+            for (int i = 1; i <= 30; i++) {
+                double v = before + gain * i / 30.0;
+                int level = Math.min(levels, (int) (v / 100));
+                if (level > passed) { passed = level; for (int k = 0; k < 5; k++) frames.add(new int[]{60, 100, 1}); }
+                frames.add(at.apply(v - 100 * level));
+            }
+            for (int i = 0; i < 30; i++) frames.add(frames.get(frames.size() - 1));
+            var times = net.kyori.adventure.title.Title.Times.times(java.time.Duration.ZERO, java.time.Duration.ofMillis(400), java.time.Duration.ofMillis(350));
+            new BukkitRunnable() {
+                int i = 0;
+                @Override public void run() {
+                    if (!viewer.isOnline() || i >= frames.size()) { cancel(); return; }
+                    int[] f = frames.get(i++);
+                    viewer.showTitle(net.kyori.adventure.title.Title.title(net.kyori.adventure.text.Component.empty(),
+                            cardFrame(viewer, character, f[0], f[1], f[2] == 1), times));
+                }
+            }.runTaskTimer(plugin(), 4L, 1L);
         }
 
         // ------------------------------------------------------------ la lecture
@@ -688,10 +749,19 @@ public final class Byleth extends Character implements Listener {
                     whip.clear();
                     Location c = center.clone().add(0, 1.0, 0);
                     w.spawnParticle(Particle.FLASH, c, 2, 0, 0, 0, 0, org.bukkit.Color.fromRGB(255, 90, 120));
-                    w.spawnParticle(Particle.EXPLOSION, c, 2, 0.6, 0.3, 0.6, 0);
-                    w.spawnParticle(Particle.DUST_COLOR_TRANSITION, c, 120, 2.2, 1.0, 2.2, 0, FLASH);
-                    w.spawnParticle(Particle.DUST, c, 60, 2.5, 1.2, 2.5, 0, MIST);
-                    w.spawnParticle(Particle.CRIT, c, 50, 2.0, 1.0, 2.0, 0.3);
+                    w.spawnParticle(Particle.EXPLOSION_EMITTER, c, 1, 0, 0, 0, 0);
+                    w.spawnParticle(Particle.EXPLOSION, c, 8, 1.6, 0.6, 1.6, 0);
+                    w.spawnParticle(Particle.DUST_COLOR_TRANSITION, c, 260, 2.6, 1.4, 2.6, 0, FLASH);
+                    w.spawnParticle(Particle.DUST, c, 140, 3.0, 1.6, 3.0, 0, MIST);
+                    w.spawnParticle(Particle.CRIT, c, 120, 2.0, 1.0, 2.0, 0.9);
+                    w.spawnParticle(Particle.LAVA, c, 30, 1.8, 0.4, 1.8, 0);
+                    // L'onde de choc : un anneau rouge qui part du coeur de la zone, au ras du sol.
+                    for (int k = 0; k < 48; k++) {
+                        double a = k * Math.PI / 24;
+                        Location ring = new Location(w, center.getX() + Math.cos(a) * 3.2, groundY + 0.3, center.getZ() + Math.sin(a) * 3.2);
+                        w.spawnParticle(Particle.DUST, ring, 2, 0.1, 0.1, 0.1, 0, RED);
+                        w.spawnParticle(Particle.CLOUD, ring, 1, 0, 0, 0, 0.12);
+                    }
                     if (vanilla) {
                         w.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.8f);
                         w.playSound(c, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.6f);

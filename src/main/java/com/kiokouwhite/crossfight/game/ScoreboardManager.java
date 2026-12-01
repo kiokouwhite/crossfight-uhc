@@ -211,17 +211,22 @@ public final class ScoreboardManager {
      * le glyphe. Un joueur sans personnage, ou dont la tete n'est pas dans le pack, quitte son equipe.
      */
     private void nameTags(Player viewer, Scoreboard board) {
-        for (Player q : Bukkit.getOnlinePlayers()) face(viewer, board, q.getName(), characterId(q));
+        for (Player q : Bukkit.getOnlinePlayers()) face(viewer, board, q.getName(), characterId(q), q);
         // Le mannequin du mode test en troisieme personne a la tete de son personnage devant son nom, comme un joueur
         // (une entite qui n'est pas un joueur est inscrite dans une equipe par son uuid).
         for (Player q : com.kiokouwhite.crossfight.util.MannequinPlayer.all()) {
             var body = com.kiokouwhite.crossfight.util.MannequinPlayer.body(q);
-            if (body != null) face(viewer, board, body.getUniqueId().toString(), characterId(q));
+            if (body != null) face(viewer, board, body.getUniqueId().toString(), characterId(q), body instanceof org.bukkit.entity.LivingEntity le ? le : null);
         }
         // L'adversaire de demonstration (/cf demo) : la tete du personnage dont il porte le skin, devant son faux pseudo.
-        for (var e : com.kiokouwhite.crossfight.game.DemoAdversaire.tetes().entrySet()) face(viewer, board, e.getKey(), e.getValue());
+        for (var e : com.kiokouwhite.crossfight.game.DemoAdversaire.tetes().entrySet()) face(viewer, board, e.getKey(), e.getValue(), null);
         // Les mannequins du mode test : la tete du personnage qui leur a ete attribue, devant leur pseudo.
-        for (var e : com.kiokouwhite.crossfight.util.Mannequins.faces(viewer.getWorld()).entrySet()) face(viewer, board, e.getKey(), e.getValue());        // Les creatures a abattre pour une quete brillent en rouge (sans equipe, le contour est blanc et se voit mal).
+        for (var e : com.kiokouwhite.crossfight.util.Mannequins.faces(viewer.getWorld()).entrySet()) {
+            org.bukkit.entity.Entity body = null;
+            try { body = Bukkit.getEntity(java.util.UUID.fromString(e.getKey())); } catch (IllegalArgumentException ignored) { }
+            face(viewer, board, e.getKey(), e.getValue(), body instanceof org.bukkit.entity.LivingEntity le ? le : null);
+        }
+        // Les creatures a abattre pour une quete brillent en rouge (sans equipe, le contour est blanc et se voit mal).
         org.bukkit.scoreboard.Team prey = board.getTeam("cf_proie");
         if (prey == null) { prey = board.registerNewTeam("cf_proie"); prey.color(net.kyori.adventure.text.format.NamedTextColor.RED); }
         for (String entry : plugin.quests().prey(viewer.getWorld())) if (!prey.hasEntry(entry)) prey.addEntry(entry);
@@ -232,19 +237,27 @@ public final class ScoreboardManager {
         return qcf == null || qcf.character() == null ? null : qcf.character().id();
     }
 
-    /** La tete du personnage devant le nom de cette entree (un pseudo, ou l'uuid d'une entite), pour ce joueur. */
-    private void face(Player viewer, Scoreboard board, String entry, String id) {
+    /**
+     * Autour du nom de cette entree (un pseudo, ou l'uuid d'une entite), pour ce joueur : devant, la tete du personnage ;
+     * derriere, les icones de ses effets (EffectTags). Chaque entree a sa propre equipe de tableau, puisque les effets
+     * different d'un joueur a l'autre ; sans tete ni effet, elle la quitte.
+     */
+    private void face(Player viewer, Scoreboard board, String entry, String id, org.bukkit.entity.LivingEntity target) {
         net.kyori.adventure.text.Component face = com.kiokouwhite.crossfight.util.Heads.prefix(viewer, id);
+        net.kyori.adventure.text.Component effects = com.kiokouwhite.crossfight.util.EffectTags.suffix(viewer, target);
         org.bukkit.scoreboard.Team now = board.getEntryTeam(entry);
-        if (face == null) {
+        boolean bare = face == null && effects.equals(net.kyori.adventure.text.Component.empty());
+        if (bare) {
             if (now != null && now.getName().startsWith("tete_")) now.removeEntry(entry);
             return;
         }
-        String name = "tete_" + id;
-        if (now != null && now.getName().equals(name)) return;
-        org.bukkit.scoreboard.Team team = board.getTeam(name);
-        if (team == null) { team = board.registerNewTeam(name); team.prefix(face); }
-        team.addEntry(entry);
+        String name = "tete_" + Integer.toHexString(entry.hashCode());
+        org.bukkit.scoreboard.Team team = now != null && now.getName().equals(name) ? now : board.getTeam(name);
+        if (team == null) team = board.registerNewTeam(name);
+        if (team != now) team.addEntry(entry);
+        net.kyori.adventure.text.Component front = face == null ? net.kyori.adventure.text.Component.empty() : face;
+        if (!front.equals(team.prefix())) team.prefix(front);
+        if (!effects.equals(team.suffix())) team.suffix(effects);
     }
 
     private List<String> buildLines(Player p) {

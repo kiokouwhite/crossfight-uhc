@@ -875,19 +875,19 @@ def epine(variante):
     balayage 8 a 16, explosion a 17) : les segments de l'Epee du Createur qui se deploient et crepitent a la pointe, la
     ruee, le grand fouette au ras du sol ; puis le fouet claque en rafale (des epines qui cinglent) et son claquement fait
     exploser la zone a 0,86 s : un gros coup sature et son grave, des eclats de metal et de verre qui fusent, une decharge,
-    et les epines qui retombent en cliquetant. Tout ce qui precede reste retenu, pour que l'explosion frappe."""
+    et les epines qui retombent en cliquetant. Tout ce qui precede reste tres retenu : l'explosion domine le son."""
     p = piste(2.8)
     poser(p, sceau("harmonie"), 0.05, SCEAU_ACTIF * 0.8)
-    poser(p, fondu(montee(piece(EPINE["chaines"], 0.05 + 0.6 * variante, 0.6 + 0.6 * variante), 0.05), 0.5), 0.0, 0.3)    # les segments
-    poser(p, fondu(montee(filtre(piece(EPINE["etincelles"], 0.2, 0.75), "highpass", 2000), 0.1), 0.5), 0.0, 0.2)          # les etincelles
+    poser(p, fondu(montee(piece(EPINE["chaines"], 0.05 + 0.6 * variante, 0.6 + 0.6 * variante), 0.05), 0.5), 0.0, 0.2)    # les segments
+    poser(p, fondu(montee(filtre(piece(EPINE["etincelles"], 0.2, 0.75), "highpass", 2000), 0.1), 0.5), 0.0, 0.14)         # les etincelles
     poser_crete(p, coupe(filtre(piece(EPINE["cliquetis"]), "lowpass", 7000), 0.1), 0.32, 0.2)
-    poser_crete(p, fondu(piece(EPINE["ruee"]), 0.6), 0.36, 0.42)                                                           # la ruee
+    poser_crete(p, fondu(piece(EPINE["ruee"]), 0.6), 0.36, 0.28)                                                           # la ruee
     poser_crete(p, fondu(piece(MARTH["coup_sourd"], depuis_crete=True), 0.3), 0.36, 0.18)
-    poser_crete(p, fondu(piece(EPINE["fouette"], 3.4, 4.9), 0.8), 0.62, 0.5)                                               # le grand fouette
+    poser_crete(p, fondu(piece(EPINE["fouette"], 3.4, 4.9), 0.8), 0.62, 0.34)                                               # le grand fouette
     poser_crete(p, coupe(piece(EPINE["cliquetis"]), 0.2), 0.6, 0.3)
     # Le fouet claque en rafale : des epines qui cinglent, la derniere fait exploser la zone.
     claque = piece(EPINE["claque"])
-    for t0, a, b, g in ((0.76, 0.15, 0.27, 0.55), (0.8, 0.25, 0.42, 0.65), (0.83, 0.15, 0.27, 0.7)):
+    for t0, a, b, g in ((0.76, 0.15, 0.27, 0.35), (0.8, 0.25, 0.42, 0.42), (0.83, 0.15, 0.27, 0.48)):
         poser_crete(p, coupe(vitesse(claque[n_(a):n_(b)], (1.0, 1.06)[variante]), 0.06), t0, g)
     poser_crete(p, fondu(piece(EPINE["craquement"], 1.55 + 1.9 * variante, 2.4 + 1.9 * variante), 0.5), 0.855, 0.95)
     poser_crete(p, fondu(claque[n_(0.4):], 0.7), 0.86, 1.0)
@@ -896,11 +896,14 @@ def epine(variante):
     poser_crete(e, fondu(piece(EPINE["explosion"]), 1.1), 0.02, 1.0)
     poser_crete(e, fondu(piece(EPINE["boom_sature"], 0.0, 2.4), 1.8), 0.02, 0.9)
     poser_crete(e, fondu(piece(EPINE["metal_broye"]), 1.0), 0.03, 0.7)
-    poser_crete(e, fondu(piece(EPINE["boom"], 0.0, 2.4), 2.0), 0.02, 0.6)
+    poser_crete(e, fondu(piece(EPINE["boom"], 0.0, 2.4), 2.0), 0.02, 0.8)
+    poser_crete(e, fondu(piece(EPINE["boom_metal"], 0.0, 2.4), 2.0), 0.02, 0.8)
+    poser_crete(e, fondu(piece(EPINE["souffle"]), 1.4), 0.03, 0.7)
+    poser_crete(e, fondu(piece(EPINE["decharge"]), 1.0), 0.04, 0.5)
     e = norm(e)
-    e = np.tanh(2.6 * e) / np.tanh(2.6)
-    poser(p, e, 0.84, 0.85)
-    poser_crete(p, fondu(piece(EPINE["sub"]), 1.4), 0.86, 0.8)                                                             # le grave
+    e = np.tanh(4.0 * e) / np.tanh(4.0)
+    poser(p, e, 0.84, 1.3)
+    poser_crete(p, fondu(piece(EPINE["sub"]), 1.8), 0.86, 1.2)                                                             # le grave
     # Les epines qui fusent, puis retombent.
     poser_crete(p, fondu(filtre(piece(EPINE["eclats_metal"]), "highpass", 1500), 1.4), 0.88, 0.55)
     poser_crete(p, fondu(filtre(piece(EPINE["eclats_verre"], 0.0, 1.5), "highpass", 2500), 1.2), 0.87, 0.45)
