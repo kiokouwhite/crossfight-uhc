@@ -220,6 +220,8 @@ public final class ScoreboardManager {
         }
         // L'adversaire de demonstration (/cf demo) : la tete du personnage dont il porte le skin, devant son faux pseudo.
         for (var e : com.kiokouwhite.crossfight.game.DemoAdversaire.tetes().entrySet()) face(viewer, board, e.getKey(), e.getValue());
+        // Les mannequins du mode test : la tete du personnage qui leur a ete attribue, devant leur pseudo.
+        for (var e : com.kiokouwhite.crossfight.util.Mannequins.faces(viewer.getWorld()).entrySet()) face(viewer, board, e.getKey(), e.getValue());
     }
 
     private String characterId(Player q) {

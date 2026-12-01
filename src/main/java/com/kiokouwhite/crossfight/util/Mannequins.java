@@ -246,24 +246,46 @@ public final class Mannequins implements Listener {
         return e == null ? null : e.getPersistentDataContainer().get(NAME_KEY, org.bukkit.persistence.PersistentDataType.STRING);
     }
 
-    /** Un skin tire au sort parmi ceux des personnages (les skins de formes et de PNJ sont ecartes). */
-    private static io.papermc.paper.datacomponent.item.ResolvableProfile randomSkin() {
+    private static final org.bukkit.NamespacedKey LOOK_KEY = new org.bukkit.NamespacedKey("crossfight", "mannequin_look");
+
+    /** Un personnage tire au sort parmi ceux qui ont un skin (les skins de formes et de PNJ sont ecartes), ou null. */
+    private static String randomCharacter() {
         java.util.List<String> ids = new java.util.ArrayList<>();
         for (String id : Skins.characters()) if (CrossfightPlugin.get().characters().character(id) != null) ids.add(id);
-        if (ids.isEmpty()) return null;
-        return Skins.profile(ids.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(ids.size())));
+        return ids.isEmpty() ? null : ids.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(ids.size()));
+    }
+
+    /** Le personnage dont un mannequin a l'apparence (tire au sort, ou celui qu'il incarne), ou null. */
+    public static String lookOf(Entity e) {
+        if (e == null) return null;
+        String c = characterOf(e);
+        return c != null ? c : e.getPersistentDataContainer().get(LOOK_KEY, org.bukkit.persistence.PersistentDataType.STRING);
+    }
+
+    /** Les mannequins de ce monde qui ont l'apparence d'un personnage : leur uuid (leur entree d'equipe), et ce personnage. */
+    public static java.util.Map<String, String> faces(World w) {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        for (org.bukkit.entity.Mannequin m : w.getEntitiesByClass(org.bukkit.entity.Mannequin.class)) {
+            if (!m.getScoreboardTags().contains(TAG) || isPartner(m) || isPilot(m)) continue;
+            String id = lookOf(m);
+            if (id != null) out.put(m.getUniqueId().toString(), id);
+        }
+        return out;
     }
 
     /**
-     * Un mannequin qui ne bouge pas (cible, allie) : il a l'air d'un joueur. Un skin et un pseudo tires au sort, le
-     * pseudo au-dessus de la tete comme pour un joueur, sa vie sur la ligne du dessous.
+     * Un mannequin qui ne bouge pas (cible, allie) : il a l'air d'un joueur. Un personnage et un pseudo tires au sort :
+     * il porte le skin du personnage, sa tete precede son pseudo au-dessus de lui comme pour un joueur (le tableau,
+     * ScoreboardManager), et sa vie est sur la ligne du dessous.
      */
     private static LivingEntity spawnDummy(Location loc, boolean ally) {
         org.bukkit.entity.Mannequin m = (org.bukkit.entity.Mannequin) loc.getWorld().spawnEntity(loc, EntityType.MANNEQUIN);
         m.addScoreboardTag(TAG);
         if (ally) m.addScoreboardTag(ALLY_TAG);
         m.getPersistentDataContainer().set(NAME_KEY, org.bukkit.persistence.PersistentDataType.STRING, randomName());
-        var skin = randomSkin();
+        String look = randomCharacter();
+        if (look != null) m.getPersistentDataContainer().set(LOOK_KEY, org.bukkit.persistence.PersistentDataType.STRING, look);
+        var skin = look == null ? null : Skins.profile(look);
         m.setProfile(skin != null ? skin : org.bukkit.entity.Mannequin.defaultProfile());
         // Il subit la gravite et les projections, mais ne se deplace jamais seul.
         m.setImmovable(false);
@@ -282,6 +304,12 @@ public final class Mannequins implements Listener {
             eq.setChestplate(armor(org.bukkit.Material.DIAMOND_CHESTPLATE, 2));
             eq.setLeggings(armor(org.bukkit.Material.DIAMOND_LEGGINGS, 2));
             eq.setBoots(armor(org.bukkit.Material.IRON_BOOTS, 3));
+            // Comme pour un joueur, l'armure protege mais ne se voit pas : on voit le skin du personnage.
+            for (org.bukkit.inventory.EquipmentSlot slot : new org.bukkit.inventory.EquipmentSlot[]{org.bukkit.inventory.EquipmentSlot.HEAD,
+                    org.bukkit.inventory.EquipmentSlot.CHEST, org.bukkit.inventory.EquipmentSlot.LEGS, org.bukkit.inventory.EquipmentSlot.FEET}) {
+                var piece = eq.getItem(slot);
+                if (com.kiokouwhite.crossfight.listener.ArmorHider.hide(piece)) eq.setItem(slot, piece);
+            }
         }
         updateName(m);
         return m;

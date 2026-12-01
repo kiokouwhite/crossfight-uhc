@@ -44,6 +44,7 @@ PAGES = [
     ("Mécaniques", "À terre", "À terre"),
     ("Mécaniques", "Combat façon 1.7.10", "Combat façon 1.7.10"),
     ("Mécaniques", "Armures et armes", "Améliorations d'armure et armes en fer"),
+    ("Mécaniques", "Sac à dos d'équipe", "Sac à dos d'équipe"),
     ("La partie", "Déroulement d'une partie", "Déroulement d'une partie"),
     ("La partie", "Choisir son équipe", "Choisir son équipe"),
     ("La partie", "Licences et formats", "Personnages, licences, formats, doublons"),
@@ -68,6 +69,12 @@ VOIES = [
     ("destruction", "Voie de la Destruction", "Combattant", "Il tient la mêlée : solide, il encaisse et frappe au corps à corps."),
 ]
 EXTRA = {
+    "Sac à dos d'équipe": """Pendant la partie, chaque joueur a un sac à dos en haut à droite de son inventaire. Un clic dessus ouvre un coffre de 27 cases **commun à toute son équipe** : ce qu'un joueur y dépose, ses coéquipiers peuvent le prendre, où qu'ils soient sur la map.
+
+- Le sac ne se déplace pas, ne se jette pas et ne tombe pas à la mort de son porteur.
+- Les objets de capacité et les armes des personnages n'y entrent pas.
+- Les sacs sont vidés à chaque nouvelle partie.
+- En mode test, chaque testeur a son propre sac.""",
     "Les voies des personnages": """Chaque personnage suit une des quatre voies. La voie ne change rien en jeu par elle-même : c'est un indicateur de son archétype, c'est-à-dire du rôle qu'il tient dans une équipe. Elle est écrite sur sa fiche et son signe figure sur sa carte.""",
     "Événement Match Found": """À la 40e minute de la partie (règle `match-found`), l'événement Match Found se tient dans un lieu de la map.
 
