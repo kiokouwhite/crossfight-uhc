@@ -34,11 +34,11 @@ blake_couperet          6                    13                   Gambol Shroud,
 #              Magepunk Knife, 12.5 ; actif : Force II 15 s, temps de chargement 30 s
 #              Glitchpop Knife, 11 ; actif : 15 s, les ennemis a 50 blocs brillent et Force II, temps de chargement 30 s
 #
-# Balisong (4 paliers, jusqu'au niveau 8)
-#   palier 1 : Recon Balisong, 8 ; passif : Vitesse I
+# Balisong (4 paliers, jusqu'au niveau 8) : valeurs revues
+#   palier 1 : Recon Balisong, 6 ; passif : Vitesse I
 #   palier 2 : Yoru's Stylish Butterfly Comb, 8 ; passif : Vitesse I ; actif : Vitesse II 10 s, temps de chargement 20 s
-#   palier 3 : RGX 11Z Pro Firefly, 9 ; passif : Vitesse II
-#   palier 4 : Champions 2022 VALORANT Butterfly Knife, 9 ; passif : Vitesse II, et +0,2 niveau de Vitesse a chaque kill
+#   palier 3 : RGX 11Z Pro Firefly, 10 ; passif : Vitesse II
+#   palier 4 : Champions 2022 VALORANT Butterfly Knife, 12 ; passif : Vitesse II, et +0,2 niveau de Vitesse a chaque kill
 #
 # Eventail (un seul palier, trois armes au choix : ses niveaux ne changent rien, c'est voulu)
 #   Ignite Fan, 9 ; actif : Aura de feu 10 s, temps de chargement 20 s
