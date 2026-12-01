@@ -96,16 +96,16 @@ final class Runner extends PanelGame {
             // La salle : des tranches cote a cote, qui defilent. Deux caches sombres, devant tout le reste, couvrent ce
             // qui depasse du cadre a gauche et a droite (une tranche qui entre ou qui sort, un obstacle, une piece).
             // Derriere les tranches, un fond du noir de la salle : s'il reste un cheveu entre deux d'entre elles, il ne se voit pas.
-            rect(0, BOTTOM + tall / 2, RIGHT - LEFT, tall, D_BACK, Color.fromARGB(255, 9, 10, 20));
+            // (Des images, pas des fonds de couleur : sur certains clients, un fond de couleur ne cache pas ce qui est derriere.)
+            picture(FONT, (char) 0xE7C0, 16, 16, 0, BOTTOM + tall / 2, RIGHT - LEFT + 2 * MASK, tall, D_BACK, Color.WHITE);
             for (int i = 0; i < SLICES; i++) {
                 sliceU[i] = LEFT + (i + 0.5) * SLICE;
                 sliceOf[i] = i % STRIP;
                 slices[i] = picture(FONT, (char) (0xE750 + sliceOf[i]), 16, 164, sliceU[i], BOTTOM + tall / 2, SLICE, tall, D_ROOM, Color.WHITE);
                 slices[i].setTeleportDuration(1);
             }
-            Color bezel = Color.fromARGB(255, 9, 10, 20);
-            rect(LEFT - MASK / 2, BOTTOM + tall / 2, MASK, tall, D_MASK, bezel);
-            rect(RIGHT + MASK / 2, BOTTOM + tall / 2, MASK, tall, D_MASK, bezel);
+            picture(FONT, (char) 0xE7C0, 16, 16, LEFT - MASK / 2, BOTTOM + tall / 2, MASK, tall, D_MASK, Color.WHITE);
+            picture(FONT, (char) 0xE7C0, 16, 16, RIGHT + MASK / 2, BOTTOM + tall / 2, MASK, tall, D_MASK, Color.WHITE);
             for (int i = 0; i < OBSTACLES; i++) { blocks[i] = picture(FONT, (char) 0xE7A0, 64, 50, 0, 0, 64 * PX, 50 * PX, D_BLOCK, NONE); blocks[i].setTeleportDuration(1); }
             for (int i = 0; i < SHARDS; i++) { gems[i] = picture(FONT, (char) 0xE740, 16, 16, 0, 0, 16 * PX, 16 * PX, D_COIN, NONE); gems[i].setTeleportDuration(1); }
             runner = picture(FONT, (char) 0xE710, 32, 32, RUN_U, GROUND + 16 * PX, 32 * PX, 32 * PX, D_RUN, Color.WHITE);
@@ -213,7 +213,9 @@ final class Runner extends PanelGame {
         for (int i = 0; i < SLICES; i++) {
             if (sliceJumped[i]) { sliceJumped[i] = false; slices[i].setTeleportDuration(1); }
             sliceU[i] -= speed;
-            if (sliceU[i] < LEFT - SLICE / 2) {
+            // Elle ne repart qu'une fois bien sortie : a l'ecran, les tranches glissent avec un tick de retard, et repartir
+            // des que la tranche touche le bord laisserait un instant une fente au bord gauche.
+            if (sliceU[i] < LEFT - SLICE / 2 - Math.min(speed * 1.2, MASK - SLICE)) {
                 int last = (i + SLICES - 1) % SLICES;             // la tranche la plus a droite : celle d'avant, dans le cercle
                 sliceU[i] = sliceU[last] + SLICE - (last > i ? speed : 0);
                 sliceOf[i] = (sliceOf[last] + 1) % STRIP;

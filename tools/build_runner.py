@@ -18,6 +18,7 @@ Les images (un point de police par pixel ; game/Runner.java a les memes numeros)
   E7A0..E7A6   la flamme au sol (7 images de 64 x 50)
   E7B0, E7B1   les pieges du plafond : la cage et le pilier de briques, des piques dessous (32 x 91, 32 x 79)
   E7B2         le trou dans le sol (32 x 16)
+  E7C0         un carre du noir de la salle (16 x 16) : le fond derriere les tranches, les caches des bords
   E740..E745   la piece a ramasser, qui tourne (6 images de 16 x 16)
 Un pixel presque invisible dans le coin en bas a droite fixe la largeur de chaque image : sans lui, le jeu la mesure a
 son dernier pixel plein, et l'ourson tremblerait d'une image a l'autre.
@@ -192,6 +193,9 @@ def main() -> int:
         hole.putpixel((0, y), (38, 50, 78, 255))
         hole.putpixel((31, y), (38, 50, 78, 255))
     add(hole, 0xE7B2, "trou")
+    # Un carre du noir de la salle : etire, il fait le fond derriere les tranches et les caches des bords. (Une image, et
+    # non le fond de couleur d'un affichage de texte : sur certains clients, ce fond-la ne cache pas ce qui est derriere.)
+    add(Image.new("RGBA", (16, 16), (9, 10, 20, 255)), 0xE7C0, "noir")
     for k in range(6):                                           # la piece qui tourne : six images de 16 x 16
         add(anims.crop((k * 16, 144, k * 16 + 16, 160)), 0xE740 + k, f"piece_{k}")
     (BASE / "font" / "runner.json").write_text(json.dumps({"providers": providers}, ensure_ascii=True, indent=1), encoding="utf-8")
