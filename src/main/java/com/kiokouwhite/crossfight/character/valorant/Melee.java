@@ -92,13 +92,13 @@ public final class Melee implements Listener {
     private static final Set<UUID> ARMED = new HashSet<>();
 
     static void reset() {
-        CATEGORY.clear(); ARM.clear(); COOLDOWN.clear(); FIRE.clear(); HITS.clear(); KILLS.clear(); PREY.clear(); ARMED.clear();
+        CATEGORY.clear(); ARM.clear(); COOLDOWN.clear(); FIRE.clear(); HITS.clear(); KILLS.clear(); PREY.clear(); ARMED.clear(); WARNED.clear(); PROMPTED.clear();
     }
 
     /** Pour les essais : le joueur rechoisit sa categorie. */
     public static void forget(Player p) {
         UUID u = p.getUniqueId();
-        CATEGORY.remove(u); ARM.remove(u); COOLDOWN.remove(u); FIRE.remove(u); HITS.remove(u); KILLS.remove(u); PREY.remove(u); ARMED.remove(u);
+        CATEGORY.remove(u); ARM.remove(u); COOLDOWN.remove(u); FIRE.remove(u); HITS.remove(u); KILLS.remove(u); PREY.remove(u); ARMED.remove(u); WARNED.remove(u); PROMPTED.remove(u);
         Boosts.remove(p, "valo_melee"); Boosts.remove(p, "valo_melee_actif");
         refresh(p);
     }
@@ -161,6 +161,17 @@ public final class Melee implements Listener {
     static void refresh(Player p) {
         CfPlayer cf = CrossfightPlugin.get().players().get(p);
         if (cf == null || cf.character() == null) return;
+        // Le choix de la categorie s'ouvre tout seul au debut : le joueur commence avec le palier 1 de l'arme qu'il choisit.
+        if (!CATEGORY.containsKey(p.getUniqueId()) && PROMPTED.add(p.getUniqueId())) {
+            Bukkit.getScheduler().runTaskLater(CrossfightPlugin.get(), () -> {
+                if (!p.isOnline() || CATEGORY.containsKey(p.getUniqueId())) return;
+                CfPlayer now = CrossfightPlugin.get().players().get(p);
+                if (now == null || now.character() == null || now.character().licence() == null || !"valorant".equals(now.character().licence().id())) { PROMPTED.remove(p.getUniqueId()); return; }
+                // Un autre menu est ouvert : on reessaiera.
+                if (p.getOpenInventory().getTopInventory().getType() != org.bukkit.event.inventory.InventoryType.CRAFTING) { PROMPTED.remove(p.getUniqueId()); return; }
+                chooseCategory(p);
+            }, 40L);
+        }
         List<Arm> ch = choices(p);
         while (ch.size() == 1) {
             Arm a = ch.get(0);
@@ -200,7 +211,7 @@ public final class Melee implements Listener {
         else if (b == null || Math.abs(b.speed - speed) > 1e-6) Boosts.set(p, "valo_melee", new Boosts.Boost(0, speed, 0, 0));
     }
 
-    private static final Set<UUID> WARNED = new HashSet<>();
+    private static final Set<UUID> WARNED = new HashSet<>(), PROMPTED = new HashSet<>();
 
     private static void announce(Player p, Arm a) {
         Msg.send(p, "<red>Ton arme blanche passe au palier " + a.tier() + " : <white>" + a.name());
