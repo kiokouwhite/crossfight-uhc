@@ -66,14 +66,66 @@ public final class Puzzles implements Listener {
         Msg.actionBar(p, g.hint());
     }
 
-    /** Ouvre la simulation d'Anna (la course) a ce joueur. */
+    /** Les salles de la simulation : dans le monde des salles de forge (Rhythm, qui les protege), loin de ses enclumes. */
+    private static final int ROOM_FLOOR = 100, ROOM_GAP = 64, ROOM_Z = 1000;
+    private final Map<UUID, Location> origins = new HashMap<>();
+    private final Map<UUID, Integer> rooms = new HashMap<>();
+    private final java.util.Set<Integer> built = new java.util.HashSet<>();
+
+    /** La salle d'un numero : une boite fermee de beton noir ; le sol s'abaisse devant le joueur, sous le tableau. */
+    private Location room(org.bukkit.World w, int slot) {
+        int cx = slot * ROOM_GAP;
+        if (built.add(slot)) {
+            for (int x = cx - 6; x <= cx + 6; x++) for (int y = ROOM_FLOOR - 3; y <= ROOM_FLOOR + 9; y++) for (int z = ROOM_Z - 3; z <= ROOM_Z + 10; z++) {
+                boolean wall = x == cx - 6 || x == cx + 6 || y == ROOM_FLOOR + 9 || z == ROOM_Z - 3 || z == ROOM_Z + 10;
+                boolean floor = y <= (z >= ROOM_Z + 3 ? ROOM_FLOOR - 3 : ROOM_FLOOR - 1);
+                w.getBlockAt(x, y, z).setType(wall || floor ? org.bukkit.Material.BLACK_CONCRETE : org.bukkit.Material.AIR, false);
+            }
+        }
+        return new Location(w, cx + 0.5, ROOM_FLOOR, ROOM_Z + 0.5, 0f, 0f);
+    }
+
+    /**
+     * Ouvre la simulation d'Anna (la course) a ce joueur. Comme a la forge, il est emmene dans une salle noire, seul
+     * devant le tableau, et revient d'ou il venait quand il le ferme. Sans le monde des salles, elle s'ouvre sur place,
+     * devant ce pilier.
+     */
     public void openRunner(Player p, Location pillar) {
         close(p);
-        // Plus haut que les autres tableaux : au Sanctuaire, Anna est dans une fosse, et le bas du tableau s'enfoncait dans ses marches.
-        PanelGame g = new Runner(plugin, p, pillar.clone().add(0, 1.2, 0), new Random());
-        games.put(p.getUniqueId(), g);
-        calm(p, g);
-        Msg.actionBar(p, g.hint());
+        org.bukkit.World w = plugin.rhythm().rooms();
+        if (w == null) {
+            // Plus haut que les autres tableaux : au Sanctuaire, Anna est dans une fosse, et le bas du tableau s'enfoncait dans ses marches.
+            PanelGame g = new Runner(plugin, p, pillar.clone().add(0, 1.2, 0), new Random());
+            games.put(p.getUniqueId(), g);
+            calm(p, g);
+            Msg.actionBar(p, g.hint());
+            return;
+        }
+        UUID id = p.getUniqueId();
+        origins.put(id, p.getLocation());
+        int slot = 0;
+        while (rooms.containsValue(slot)) slot++;
+        rooms.put(id, slot);
+        Location seat = room(w, slot);
+        p.teleport(seat);
+        p.playSound(seat, org.bukkit.Sound.BLOCK_PORTAL_TRAVEL, 0.25f, 1.6f);
+        // Le tableau se dresse une fois le joueur arrive (il ne le verrait pas d'un autre monde).
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!p.isOnline() || !p.getWorld().equals(w) || !origins.containsKey(id) || games.containsKey(id)) return;
+            PanelGame g = new Runner(plugin, p, seat.clone().add(0, 0, 4.2), new Random());
+            games.put(id, g);
+            Msg.actionBar(p, g.hint());
+        }, 10L);
+    }
+
+    /** Le joueur quitte sa salle de simulation : il retourne d'ou il venait. */
+    private void leave(Player p) {
+        UUID id = p.getUniqueId();
+        rooms.remove(id);
+        Location back = origins.remove(id);
+        if (back == null || p.isDead()) return;
+        if (back.getWorld() == null || Bukkit.getWorld(back.getWorld().getUID()) == null) back = Bukkit.getWorlds().get(0).getSpawnLocation();
+        p.teleport(back);
     }
 
     public boolean isOpen(Player p) {
@@ -84,6 +136,7 @@ public final class Puzzles implements Listener {
         PanelGame g = games.remove(p.getUniqueId());
         if (g != null) g.remove();
         restore(p);
+        leave(p);
     }
 
     /** Par joueur : ce qu'on lui cache tant que son tableau est ouvert (les entites qui brillent, les feux de camp allumes). */
@@ -126,6 +179,9 @@ public final class Puzzles implements Listener {
     public void reset() {
         for (PanelGame g : games.values()) g.remove();
         for (UUID u : new ArrayList<>(hidden.keySet())) { Player p = Bukkit.getPlayer(u); if (p != null) restore(p); }
+        for (UUID u : new ArrayList<>(origins.keySet())) { Player p = Bukkit.getPlayer(u); if (p != null) leave(p); }
+        origins.clear();
+        rooms.clear();
         games.clear();
     }
 

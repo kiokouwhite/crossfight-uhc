@@ -12,8 +12,8 @@ Ecrit, dans resourcepack-prive/assets/crossfight/ : font/runner.json et textures
 n'est ecrit et la course garde ses rectangles de couleur.
 
 Les images (un point de police par pixel ; game/Runner.java a les memes numeros) :
-  E700, E701   le fond, en deux moities de 160 x 164 (Minecraft refuse une image de plus de 256 pixels)
-  E702, E703   le sol, en deux moities de 160 x 16
+  E750..E779   la salle du chateau (le fond et le sol), 672 x 164, en 42 tranches de 16 pixels de large : la course les
+               fait defiler en boucle, a la vitesse des obstacles
   E710..E712   la course d'Anna (3 images de 32 x 32)     E713  le saut     E714..E722  la chute (9 images)
   E730..E732   les obstacles au sol (16 x 16)      E733  la cage qui pend (32 x 96)
   E740..E745   la piece a ramasser, qui tourne (6 images de 16 x 16)
@@ -101,15 +101,19 @@ def anna(frame: Image.Image) -> Image.Image:
     return out
 
 
+STRIP = 672                                                      # la salle : 7 fois le motif des briques (96), 42 tranches de 16
+
+
 def castle(sky: Image.Image, tiles: Image.Image, anims: Image.Image) -> Image.Image:
-    """Le fond : l'interieur d'un chateau, 320 x 164. Un mur sombre, un plafond de briques, une fenetre gothique par
-    laquelle on voit le ciel du pack, le pan de mur aux yeux rouges et sa torche, une herse au bout de la salle."""
-    bg = Image.new("RGBA", (320, 164), (9, 10, 20, 255))
-    brick = tiles.crop((353, 0, 448, 16))
-    for x in range(-40, 320, brick.width):                       # le plafond
-        bg.alpha_composite(brick, (max(0, x), 0), (0 if x >= 0 else -x, 0, brick.width, 16))
-    wall = tiles.crop((0, 256, 160, 384))                        # le pan de mur sombre, ses yeux rouges et sa torche
-    bg.alpha_composite(wall, (76, 20))
+    """Le fond : une longue salle de chateau, 672 x 164, qui se raccorde a elle-meme (elle defile en boucle). Un mur
+    sombre, un plafond et un sol de briques, des fenetres gothiques par lesquelles on voit le ciel du pack, des pans de
+    mur aux yeux rouges, des torches, des herses."""
+    bg = Image.new("RGBA", (STRIP, 164), (9, 10, 20, 255))
+    brick = Image.new("RGBA", (96, 16), (9, 10, 20, 255))
+    brick.alpha_composite(tiles.crop((352, 0, 448, 16)))
+    for x in range(0, STRIP, 96):                                # le plafond et le sol
+        bg.alpha_composite(brick, (x, 0))
+        bg.alpha_composite(brick, (x, 148))
     window = tiles.crop((352, 384, 416, 512))
     # Les carreaux sont les trous de la fenetre qui ne touchent pas son bord : on y voit le ciel du pack.
     outside, todo = set(), [(x, y) for x in range(64) for y in range(128) if x in (0, 63) or y in (0, 127)]
@@ -119,14 +123,24 @@ def castle(sky: Image.Image, tiles: Image.Image, anims: Image.Image) -> Image.Im
             continue
         outside.add((x, y))
         todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
-    view = sky.crop((120, 30, 184, 158))
-    for y in range(128):
-        for x in range(64):
-            if not window.getpixel((x, y))[3] and (x, y) not in outside:
-                window.putpixel((x, y), view.getpixel((x, y)))
-    bg.alpha_composite(window, (6, 18))
-    bg.alpha_composite(tiles.crop((672, 544, 704, 576)), (244, 72))  # une torche
-    bg.alpha_composite(anims.crop((0, 0, 32, 64)), (284, 84))        # la herse, fermee
+
+    def glazed(at: int) -> Image.Image:
+        pane, view = window.copy(), sky.crop((at, 30, at + 64, 158))
+        for y in range(128):
+            for x in range(64):
+                if not pane.getpixel((x, y))[3] and (x, y) not in outside:
+                    pane.putpixel((x, y), view.getpixel((x, y)))
+        return pane
+
+    wall, torch, gate = tiles.crop((0, 256, 160, 384)), tiles.crop((672, 544, 704, 576)), anims.crop((0, 0, 32, 64))
+    bg.alpha_composite(glazed(120), (6, 18))
+    bg.alpha_composite(wall, (76, 20))
+    bg.alpha_composite(torch, (244, 72))
+    bg.alpha_composite(gate, (284, 84))
+    bg.alpha_composite(torch, (326, 72))
+    bg.alpha_composite(glazed(20), (366, 18))
+    bg.alpha_composite(wall.transpose(Image.FLIP_LEFT_RIGHT), (438, 20))
+    bg.alpha_composite(glazed(230), (602, 18))
     return bg
 
 
@@ -150,14 +164,8 @@ def main() -> int:
 
     tiles = Image.open(need[1]).convert("RGBA")
     bg = castle(Image.open(need[0]).convert("RGBA"), tiles, Image.open(SRC / "castle" / "CastleAnimationSheet.png").convert("RGBA"))
-    add(bg.crop((0, 0, 160, 164)), 0xE700, "fond_0")
-    add(bg.crop((160, 0, 320, 164)), 0xE701, "fond_1")
-    row = tiles.crop((353, 0, 448, 16))                                          # le haut d'un mur de briques, 95 pixels
-    ground = Image.new("RGBA", (320, 16), (0, 0, 0, 0))
-    for x in range(0, 320, row.width):
-        ground.alpha_composite(row, (x, 0))
-    add(ground.crop((0, 0, 160, 16)), 0xE702, "sol_0")
-    add(ground.crop((160, 0, 320, 16)), 0xE703, "sol_1")
+    for k in range(STRIP // 16):                                 # la salle, en tranches de 16 pixels : elle defile
+        add(bg.crop((k * 16, 0, k * 16 + 16, 164)), 0xE750 + k, f"salle_{k:02d}")
     anim = SRC / "coureur" / "Package" / "Animations"
     run = Image.open(anim / "Run.png").convert("RGBA")
     for k in range(run.width // 32):

@@ -832,6 +832,9 @@ public final class Rhythm implements Listener {
     private final Map<UUID, Integer> rooms = new HashMap<>();
     private final java.util.Set<Integer> built = new java.util.HashSet<>();
 
+    /** Le monde des salles, pour la simulation d'Anna (Puzzles), qui y a les siennes plus loin. */
+    public org.bukkit.World rooms() { return roomWorld(); }
+
     private org.bukkit.World roomWorld() {
         org.bukkit.World w = Bukkit.getWorld(ROOM_WORLD);
         if (w != null) return w;
