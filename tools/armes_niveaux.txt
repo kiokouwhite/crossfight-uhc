@@ -1,0 +1,13 @@
+# Les niveaux des armes des personnages (a venir : le plugin les lira).
+# Une arme va du niveau 1 au niveau 5. Elle gagne 10 points d'experience tous les 10 coeurs qu'elle inflige et 10 a chaque
+# capacite active lancee ; un lieu permet aussi de l'ameliorer. Chaque arme part de 6 degats (l'epee en fer) au niveau 1
+# et atteint la valeur ci-dessous au niveau 5, par quatre gains egaux.
+#   arme                degats au niveau 1   degats au niveau 5   remarque
+#
+# Fire Emblem
+marth                   6                    11                   Falchion
+marth_sainte            6                    12                   Sainte-Falchion : garde le niveau de la Falchion
+corrin                  6                    10                   Yato
+takumi                  puissance 1          puissance 5          Yumi Fujin : un niveau de Puissance par niveau d'arme
+takumi_lame             6                    10                   la lame de secours, au meme niveau que l'arc
+byleth                  6                    11.5                 Epee du Createur
