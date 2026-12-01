@@ -34,6 +34,7 @@ PRIVATE = ROOT / "resourcepack-prive"
 
 # Les pages de mécaniques : (groupe, titre du bouton, titre de la partie du README).
 PAGES = [
+    ("Mécaniques", "Concept", "Concept"),
     ("Mécaniques", "Charge de l'Ultime", "Charge de l'Ultime"),
     ("Mécaniques", "Force", "Force"),
     ("Mécaniques", "Bonus fractionnaires", "Bonus fractionnaires"),

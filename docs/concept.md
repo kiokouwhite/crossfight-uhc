@@ -1,0 +1,24 @@
+# Concept
+
+Crossfight UHC est un UHC par équipes où l'on ne joue pas un simple joueur de Minecraft, mais un personnage venu d'une autre œuvre. Chaque équipe reçoit une licence (Fire Emblem, RWBY, Valorant, Shingeki no Kyojin, unOrdinary, ou des univers originaux comme Earth Delta, Bloody Snow et Shoja's Memories) et ses membres se partagent les personnages de cette licence. Le jeu fait donc s'affronter des univers qui n'auraient jamais dû se croiser : c'est le « crossfight ».
+
+**La base reste un UHC.** La vie ne remonte pas toute seule, la map se resserre derrière une bordure, le PvP s'ouvre à la 30e minute, et la dernière équipe en vie gagne. Chaque joueur a trois vies : après une mort, il réapparaît ailleurs sur la map tant qu'il lui en reste. En équipe, un coup mortel met d'abord à terre : un allié peut relever son coéquipier, un ennemi peut l'achever.
+
+**Un personnage, pas un équipement.** Ce qui fait la différence entre deux joueurs, c'est le personnage qu'ils incarnent :
+
+- **son arme**, qu'il reçoit au début et qu'il garde toute la partie ; toutes les armes frappent comme une épée en fer, c'est leur effet qui les distingue ;
+- **ses capacités actives**, des objets à utiliser, chacune avec son temps de chargement ;
+- **ses passifs**, toujours actifs, affichés en haut à gauche de l'écran ;
+- **son ultime**, qui se charge avec les dégâts infligés et reçus, et qui peut retourner un combat.
+
+Chaque personnage suit aussi une des quatre voies (Destruction, Chasse, Harmonie, Nihilité), indiquée sur sa fiche.
+
+**Une licence, une façon de jouer en équipe.** Les personnages d'une même licence sont faits pour jouer ensemble. Chaque licence a sa particularité : le Soutien de Fire Emblem renforce les alliés qui combattent côte à côte, RWBY a un ultime en duo différent pour chaque paire, les licences en duo ont des Synergies entre leurs deux personnages. Les licences se jouent en trio ou en duo selon leur format ; trois personnages se jouent seuls.
+
+**On s'équipe autrement.** Tout le monde commence avec une armure en fer complète, Protection II. Les armures ne se fabriquent pas : on fabrique des Améliorations d'armure (8 diamants autour d'un bloc d'or), qui changent une pièce en fer en diamant. Chaque joueur n'en fabrique qu'une, sauf si son équipe tient le lieu qui en débloque d'autres.
+
+**Une map faite de morceaux d'autres mondes.** La map n'est pas un monde ordinaire : des lieux venus de séries différentes y sont posés, comme arrachés à leur univers (un monastère, une ville fortifiée, une académie…). Dans chaque lieu, Anna, une marchande venue par la Fissure Temporelle, propose une quête : une partie de pêche, un Titan à abattre, des énigmes, un casse-briques. L'équipe qui la termine gagne l'avantage du lieu jusqu'à la fin de la partie : enchantements, forge, potions, marchand, pommes dorées, expérience. Deux équipes au plus tiennent un même lieu, ce qui pousse à se croiser et à se battre pour eux.
+
+**Des événements qui rythment la partie.** À heures fixes, un événement change la donne : des Lootbox tombent sur la map à la 20e minute, deux équipes peuvent s'affronter en duel dans l'arène de Regna Ferox à la 30e, et un boss, Omori, arrive à la 60e.
+
+Une partie se gagne donc autant par le choix de son personnage, l'entente dans l'équipe et les lieux que l'on tient que par l'équipement que l'on a miné.
