@@ -87,3 +87,8 @@ netsu                   6                    12.75                Crawnatus
 kaze                    6                    13.75                Home Run (hache)
 hannah                  6                    13.5                 Aldifae Blade (Resistance II tant qu'elle est en main)
 eirika                  6                    13.25                Bloody Rain
+#
+# Solitaires
+yuki                    6                    15.5                 Bleeding Snow
+drifter                 6                    14.25                Hard Light ; ses pistolets restent comme aujourd'hui
+shoja                   6                    13.75                Epee de l'Ego ; les armes qu'elle fabrique n'ont pas de niveaux
