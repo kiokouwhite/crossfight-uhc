@@ -84,6 +84,7 @@ public final class Quests implements Listener {
         /** Les objets a ramasser (ou le repere du sommet) : ou ils sont, et ce qui les montre quand un joueur est pres. */
         final Map<Location, Entity> spots = new java.util.LinkedHashMap<>();
         Location target, home;
+        int wait;
         UUID carrier;
         Location carriedFrom;
         /** Le bord de l'etang (peche) : les cases d'eau qui touchent la berge. Cherche une fois, pres d'Anna. */
@@ -244,9 +245,15 @@ public final class Quests implements Listener {
                 if (r.spots.isEmpty()) { finish(r, q); return true; }
             }
             case KILL -> {
+                if ("firelink".equals(place)) {
+                    Location fire = campfire(r.home, 5);
+                    if (fire != null && fire.getBlock().getBlockData() instanceof org.bukkit.block.data.type.Campfire c) { c.setLit(false); fire.getBlock().setBlockData(c, false); }
+                }
                 for (int i = 0; i < q.count(); i++) {
                     double a = Math.PI * 2 * i / q.count();
                     Location at = r.home.clone().add(Math.cos(a) * 5, 0.2, Math.sin(a) * 5);
+                    // Jamais dans un mur : on monte jusqu'a trouver deux blocs libres (Anna peut se tenir dans un creux).
+                    for (int up = 0; up < 4 && !(at.getBlock().isPassable() && at.clone().add(0, 1, 0).getBlock().isPassable()); up++) at.add(0, 1, 0);
                     r.things.add(w.spawn(at, Husk.class, h -> {
                         h.setPersistent(false);
                         h.setRemoveWhenFarAway(false);
@@ -549,7 +556,8 @@ public final class Quests implements Listener {
      */
     private void bonfire(Run r, Quest q, java.util.Collection<Player> team) {
         if (r.target == null) {
-            Location at = null;
+            // Le feu de camp du lieu, devant lequel Anna se tient : c'est lui qu'on rallume. Sinon, on en pose un pres d'elle.
+            Location at = campfire(r.home, 5);
             for (int dx = 2; dx <= 4 && at == null; dx++) for (int[] d : new int[][]{{dx, 0}, {-dx, 0}, {0, dx}, {0, -dx}}) {
                 org.bukkit.block.Block b = r.home.getBlock().getRelative(d[0], 0, d[1]);
                 for (int dy = 1; dy >= -1 && at == null; dy--) {
@@ -560,15 +568,17 @@ public final class Quests implements Listener {
             }
             if (at == null) at = r.home.getBlock().getLocation();
             org.bukkit.block.data.type.Campfire fire = (org.bukkit.block.data.type.Campfire) Material.CAMPFIRE.createBlockData();
+            if (at.getBlock().getBlockData() instanceof org.bukkit.block.data.type.Campfire own) fire = own;
             fire.setLit(false);
             at.getBlock().setBlockData(fire, false);
             r.target = at.clone().add(0.5, 0, 0.5);
             for (Player m : team) Msg.send(m, "<yellow>" + q.giver() + " <gray>: <white>Les cinq éclats sont là ! Va allumer le feu de camp, juste à côté de moi.");
+            r.wait = beat + 12;                                   // trois secondes : le temps de voir le feu eteint
             return;
         }
         if (beat % 8 == 0) r.target.getWorld().spawnParticle(Particle.END_ROD, r.target.clone().add(0, 0.8, 0), 5, 0.3, 0.5, 0.3, 0.01);
         for (Player m : team) {
-            if (!m.getWorld().equals(r.target.getWorld()) || m.getLocation().distanceSquared(r.target) > 2.5 * 2.5) continue;
+            if (beat < r.wait || !m.getWorld().equals(r.target.getWorld()) || m.getLocation().distanceSquared(r.target) > 2.5 * 2.5) continue;
             if (r.target.getBlock().getBlockData() instanceof org.bukkit.block.data.type.Campfire fire) { fire.setLit(true); r.target.getBlock().setBlockData(fire, false); }
             r.target.getWorld().playSound(r.target, Sound.ITEM_FIRECHARGE_USE, 1f, 0.8f);
             r.target.getWorld().spawnParticle(Particle.FLAME, r.target.clone().add(0, 0.6, 0), 30, 0.3, 0.4, 0.3, 0.03);
@@ -576,6 +586,17 @@ public final class Quests implements Listener {
             finish(r, q);
             return;
         }
+    }
+
+    /** Le feu de camp le plus proche de ce point, a moins de `radius` blocs, ou null. */
+    private static Location campfire(Location around, int radius) {
+        Location best = null;
+        for (int dx = -radius; dx <= radius; dx++) for (int dy = -2; dy <= 2; dy++) for (int dz = -radius; dz <= radius; dz++) {
+            org.bukkit.block.Block b = around.getBlock().getRelative(dx, dy, dz);
+            if (b.getType() != Material.CAMPFIRE) continue;
+            if (best == null || b.getLocation().distanceSquared(around) < best.distanceSquared(around)) best = b.getLocation();
+        }
+        return best;
     }
 
     private void finish(Run r, Quest q) {

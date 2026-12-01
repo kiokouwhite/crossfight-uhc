@@ -91,7 +91,9 @@ public final class Places implements Listener {
      * Ou se tient Anna dans les lieux ou sa place est choisie : coordonnees dans la map d'origine du lieu (x, y, z), et
      * le sens ou elle regarde. Garreg Mach : sur le quai, devant le ponton de l'etang, face a l'eau.
      */
-    private static final Map<String, double[]> GUIDES = Map.of("garreg_mach", new double[]{43.5, 41, 62.5, 180});
+    private static final Map<String, double[]> GUIDES = Map.of("garreg_mach", new double[]{43.5, 41, 62.5, 180},
+            // Le Sanctuaire de Lige-Feu : dans la fosse du feu de camp, au pied du sanctuaire, face au feu.
+            "firelink", new double[]{64.5, 73, 71.5, 180});
 
     private final CrossfightPlugin plugin;
     private final NamespacedKey mark, guide;
