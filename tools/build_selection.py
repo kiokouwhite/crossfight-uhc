@@ -262,7 +262,8 @@ def card(art, name, color, voie_img, framing, plate_only=False, scale=1.0):
         out.alpha_composite(disc.resize((w, h), Image.NEAREST))
         if voie_img is not None:
             ic = voie_img.resize((round(r * Z * 1.5), round(r * Z * 1.5)), Image.LANCZOS)
-            out.alpha_composite(ic, (cx * Z - ic.width // 2, cy * Z - ic.height // 2))
+            # Le rond couvre les pixels de dessin cx - r à cx + r compris : son milieu est celui du pixel cx, pas son bord.
+            out.alpha_composite(ic, (round((cx + 0.5) * Z - ic.width / 2), round((cy + 0.5) * Z - ic.height / 2)))
     if fancy:
         frame = ui_frame(lw, lh)
         # Ce qui depasse du cadre (ses marges, ses coins coupes) disparait : la carte a la forme du cadre.
