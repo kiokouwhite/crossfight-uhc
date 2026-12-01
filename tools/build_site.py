@@ -13,9 +13,10 @@ Sources : tools/guide_capacites.json (l'export du plugin, plugins/CrossfightUHC/
 les capacités changent), tools/descriptions.txt (les descriptions accentuées), resourcepack/selection.txt (noms et
 couleurs), resourcepack/selection_cartes.txt (cadrage des illustrations), README.md.
 
-Sans option : site/index.html, sans aucune image d'un tiers (chaque personnage est une tuile à sa couleur), que l'on
-peut versionner et publier. Avec --prive : prive/site/index.html, avec les illustrations des personnages et les icônes
-des capacités du pack complet (resourcepack-prive/), incluses dans la page ; ce fichier reste hors du dépôt.
+Sans option : site/index.html, que l'on versionne et que GitHub Pages publie (.github/workflows/pages.yml). Il inclut
+les illustrations des personnages (recadrées sur le visage, depuis resourcepack-prive/selection/art/ ; un personnage
+sans illustration est une tuile à sa couleur), mais pas les icônes des capacités, qui viennent d'un pack acheté.
+Avec --prive : prive/site/index.html, avec en plus ces icônes ; ce fichier reste hors du dépôt.
 Le site se navigue par l'ancre de l'adresse (#p-marth, #l-rwby, #m-force) : une seule page à héberger.
 """
 import base64
@@ -402,7 +403,7 @@ def build(private):
     guide = json.loads((ROOT / "tools" / "guide_capacites.json").read_text(encoding="utf-8"))
     desc, colors, frames, sections = descriptions(), roster_colors(), framings(), readme_sections()
     thumbs, talls = {}, {}
-    if private:
+    if True:      # les illustrations sont dans les deux versions ; les icônes, dans la version privée seulement
         for lic in guide:
             for c in lic["characters"]:
                 t, b = portraits(c["id"], frames)
@@ -464,7 +465,7 @@ def main():
     (out / "page.html").write_text(page, encoding="utf-8")
     (out / "index.html").write_text('<!doctype html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n'
                                     '<meta name="viewport" content="width=device-width,initial-scale=1">\n</head>\n<body>\n' + page + "</body>\n</html>\n", encoding="utf-8")
-    print(f"{out.relative_to(ROOT)}/index.html : {count} personnages, {len(page) // 1024} Ko" + (" (avec les illustrations et les icônes)" if private else ""))
+    print(f"{out.relative_to(ROOT)}/index.html : {count} personnages, {len(page) // 1024} Ko" + (" (avec les icônes des capacités)" if private else ""))
     return 0
 
 
