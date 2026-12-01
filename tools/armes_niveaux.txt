@@ -51,3 +51,9 @@ blake_couperet          6                    13                   Gambol Shroud,
 #              Cryostasis Impact Drill, 8 ; actif : le prochain coup donne Lenteur et Faiblesse 7 s, temps de chargement 10 s
 #   palier 3 (les deux branches s'y rejoignent) : Glitchpop Axe, 11.5 ; actif : le prochain coup donne Lenteur et Faiblesse 7 s et Poison 3 s, temps de chargement 10 s
 #   palier 4 : Doombringer Battleaxe, 12.5 ; actif : le prochain coup donne Lenteur et Faiblesse 8 s et Poison 5 s, temps de chargement 10 s
+#
+# Shingeki no Kyojin
+eren                    6                    12                   Lames (Style Haine) ; l'epee et la lance du Marteau d'Armes gardent leurs valeurs fixes
+mikasa                  6                    13.5                 Lames (Style Force)
+livai                   6                    13.5                 Lames (Style Toupie)
+armin                   6                    10                   Lames (Style Soutien)
