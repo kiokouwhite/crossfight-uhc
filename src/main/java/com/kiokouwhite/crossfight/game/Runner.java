@@ -41,6 +41,12 @@ final class Runner extends PanelGame {
     private static final int[][] KINDS = {{0xE7A0, 64, 50, 18, 20}, {0xE7B0, 32, 91, 22, 91}, {0xE7B1, 32, 79, 26, 79}, {0xE7B2, 32, 16, 20, 16}};
     /** La chute : celles des neuf images du pack ou on la voit (les autres sont vides : elle clignotait). */
     private static final int[] FALL = {0, 1, 4, 5, 8};
+    /**
+     * Les plans du tableau, du fond vers le joueur : un fond sombre, la salle, les trous, les obstacles, les pieces, la
+     * coureuse, les caches des bords, les textes. Trois centimetres au moins entre deux plans : plus pres, ce qui se
+     * recouvre scintille sur certains clients (les plans se disputent le devant).
+     */
+    private static final double D_BACK = 0.006, D_ROOM = 0.03, D_HOLE = 0.06, D_BLOCK = 0.09, D_COIN = 0.12, D_RUN = 0.15, D_MASK = 0.18, D_TEXT = 0.21;
     private static final int FLAME = 0, CAGE = 1, PILLAR = 2, HOLE = 3;
     /** Le dessous du plafond de briques. */
     private static final double CEILING = BOTTOM + (164 - 16) * PX;
@@ -79,28 +85,30 @@ final class Runner extends PanelGame {
         this.pixel = com.kiokouwhite.crossfight.util.Sounds.has("font." + FONT) && com.kiokouwhite.crossfight.util.Sounds.hasPackLoaded(player);
         this.bodyW = pixel ? 15 * PX : 0.24;
         this.bodyH = pixel ? 26 * PX : 0.24;
+        hand = false;                                              // on ne vise rien : pas de main sur le tableau
+        labelDepth = pixel ? D_TEXT : 0.03;
         backdrop();
-        status = label(0, 1.2, "", 0.7f);
+        status = label(0, 1.2 - 1 / 32.0, "", 0.7f);          // (un pixel de la fenetre : 1/32 de bloc)
         notice = label(0, 0.25, "", 0.75f);
         label(0, -height / 2 + 0.06, "<yellow>Clic <gray>: sauter   <yellow>Accroupi <gray>: fermer", 0.55f);
         if (pixel) {
             double tall = 164 * PX;
             // La salle : des tranches cote a cote, qui defilent. Deux caches sombres, devant tout le reste, couvrent ce
             // qui depasse du cadre a gauche et a droite (une tranche qui entre ou qui sort, un obstacle, une piece).
+            // Derriere les tranches, un fond du noir de la salle : s'il reste un cheveu entre deux d'entre elles, il ne se voit pas.
+            rect(0, BOTTOM + tall / 2, RIGHT - LEFT, tall, D_BACK, Color.fromARGB(255, 9, 10, 20));
             for (int i = 0; i < SLICES; i++) {
                 sliceU[i] = LEFT + (i + 0.5) * SLICE;
                 sliceOf[i] = i % STRIP;
-                // Un rien plus large : pas de fente entre deux tranches. Une sur deux un rien plus en avant : la ou elles se
-                // recouvrent, elles ne sont pas dans le meme plan (sinon ce liseré clignote).
-                slices[i] = picture(FONT, (char) (0xE750 + sliceOf[i]), 16, 164, sliceU[i], BOTTOM + tall / 2, SLICE + 0.004, tall, 0.012 + (i % 2) * 0.001, Color.WHITE);
+                slices[i] = picture(FONT, (char) (0xE750 + sliceOf[i]), 16, 164, sliceU[i], BOTTOM + tall / 2, SLICE, tall, D_ROOM, Color.WHITE);
                 slices[i].setTeleportDuration(1);
             }
             Color bezel = Color.fromARGB(255, 9, 10, 20);
-            rect(LEFT - MASK / 2, BOTTOM + tall / 2, MASK, tall, 0.075, bezel);
-            rect(RIGHT + MASK / 2, BOTTOM + tall / 2, MASK, tall, 0.075, bezel);
-            for (int i = 0; i < OBSTACLES; i++) { blocks[i] = picture(FONT, (char) 0xE7A0, 64, 50, 0, 0, 64 * PX, 50 * PX, 0.04, NONE); blocks[i].setTeleportDuration(1); }
-            for (int i = 0; i < SHARDS; i++) { gems[i] = picture(FONT, (char) 0xE740, 16, 16, 0, 0, 16 * PX, 16 * PX, 0.05, NONE); gems[i].setTeleportDuration(1); }
-            runner = picture(FONT, (char) 0xE710, 32, 32, RUN_U, GROUND + 16 * PX, 32 * PX, 32 * PX, 0.06, Color.WHITE);
+            rect(LEFT - MASK / 2, BOTTOM + tall / 2, MASK, tall, D_MASK, bezel);
+            rect(RIGHT + MASK / 2, BOTTOM + tall / 2, MASK, tall, D_MASK, bezel);
+            for (int i = 0; i < OBSTACLES; i++) { blocks[i] = picture(FONT, (char) 0xE7A0, 64, 50, 0, 0, 64 * PX, 50 * PX, D_BLOCK, NONE); blocks[i].setTeleportDuration(1); }
+            for (int i = 0; i < SHARDS; i++) { gems[i] = picture(FONT, (char) 0xE740, 16, 16, 0, 0, 16 * PX, 16 * PX, D_COIN, NONE); gems[i].setTeleportDuration(1); }
+            runner = picture(FONT, (char) 0xE710, 32, 32, RUN_U, GROUND + 16 * PX, 32 * PX, 32 * PX, D_RUN, Color.WHITE);
         } else {
             plate(0, 0.0, 4.6, 2.2);
             rect(0, GROUND - 0.05, RIGHT - LEFT, 0.06, 0.03, drawn ? Color.fromARGB(255, 62, 66, 110) : Color.fromARGB(255, 200, 200, 210));
@@ -213,7 +221,7 @@ final class Runner extends PanelGame {
                 sliceJumped[i] = true;
                 glyph(slices[i], FONT, (char) (0xE750 + sliceOf[i]));
             }
-            slices[i].teleport(spot(sliceU[i], BOTTOM, 0.012 + (i % 2) * 0.001));
+            slices[i].teleport(spot(sliceU[i], BOTTOM, D_ROOM));
         }
     }
 
@@ -255,12 +263,12 @@ final class Runner extends PanelGame {
                 if (!blockSeen[i]) {
                     if (blockU[i] > RIGHT + edge) continue;
                     blockSeen[i] = true;
-                    arrive(blocks[i], spot(blockU[i], blockDraw[i], 0.04));
+                    arrive(blocks[i], spot(blockU[i], blockDraw[i], blockKind[i] == HOLE && pixel ? D_HOLE : D_BLOCK));
                     if (pixel) { int[] k = KINDS[blockKind[i]]; image(blocks[i], FONT, (char) k[0], k[1], k[2], k[1] * PX, k[2] * PX); }
                     else paint(blocks[i], blockKind[i] == CAGE ? carried : dark);
                 }
                 // Le trou est dans le sol, derriere tout le reste ; la flamme danse.
-                blocks[i].teleport(spot(blockU[i], blockDraw[i], blockKind[i] == HOLE && pixel ? 0.03 : 0.04));
+                blocks[i].teleport(spot(blockU[i], blockDraw[i], blockKind[i] == HOLE && pixel ? D_HOLE : D_BLOCK));
                 if (pixel && blockKind[i] == FLAME && ticks % 2 == 0) glyph(blocks[i], FONT, (char) (0xE7A0 + (ticks / 2 + i) % 7));
                 if (pixel && blockKind[i] == HOLE) {
                     // On y tombe si l'on a les pieds au sol au-dessus de lui.
@@ -277,13 +285,13 @@ final class Runner extends PanelGame {
                 if (!shardSeen[i]) {
                     if (shardU[i] > RIGHT + edge) continue;
                     shardSeen[i] = true;
-                    if (pixel) arrive(gems[i], spot(shardU[i], shardV[i] - 8 * PX, 0.05));
+                    if (pixel) arrive(gems[i], spot(shardU[i], shardV[i] - 8 * PX, D_COIN));
                     if (pixel) paint(gems[i], Color.WHITE); else shards[i].setItemStack(new ItemStack(Material.PRISMARINE_SHARD));
                 }
                 if (pixel) {
-                    gems[i].teleport(spot(shardU[i], shardV[i] - 8 * PX, 0.05));
+                    gems[i].teleport(spot(shardU[i], shardV[i] - 8 * PX, D_COIN));
                     if (ticks % 3 == 0 && shardSeen[i]) glyph(gems[i], FONT, (char) (0xE740 + (ticks / 3 + i) % 6));
-                } else shards[i].teleport(spot(shardU[i], shardV[i], 0.05));
+                } else shards[i].teleport(spot(shardU[i], shardV[i], D_COIN));
                 if (Math.abs(shardU[i] - RUN_U) < bodyW / 2 + 0.12 && Math.abs(shardV[i] - (v + bodyH / 2)) < bodyH / 2 + 0.14) {
                     hideShard(i);
                     picked++;
@@ -295,7 +303,7 @@ final class Runner extends PanelGame {
         pose();
         waiting();
         // L'ourson a deux pixels vides sous ses pieds.
-        runner.teleport(spot(RUN_U, pixel ? v - 2 * PX : v, 0.06));
+        runner.teleport(spot(RUN_U, pixel ? v - 2 * PX : v, D_RUN));
         WeaponLevels wl = plugin.weaponLevels();
         long wait = wl.simulationWait(player);
         String ink = drawn ? "<#3e426e>" : "<white>", red = drawn ? "<#b02c3c>" : "<gold>";

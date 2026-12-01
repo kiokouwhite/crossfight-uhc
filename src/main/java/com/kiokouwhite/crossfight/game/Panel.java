@@ -48,6 +48,10 @@ abstract class Panel {
     final float yaw;
     final double width, height;
     final List<Entity> all = new ArrayList<>();
+    /** La main qui suit le viseur (point()) : un tableau ou l'on ne vise rien s'en passe. */
+    boolean hand = true;
+    /** A quelle distance du fond du tableau se posent les textes (label()). */
+    double labelDepth = 0.03;
     double cu, cv;
     boolean aimed;
 
@@ -160,7 +164,7 @@ abstract class Panel {
 
     /** Avec le pack : une main qui suit le viseur sur le tableau (son doigt est a l'endroit vise). A appeler apres aim(). */
     void point() {
-        if (!drawn) return;
+        if (!drawn || !hand) return;
         if (pointer == null) {
             pointer = picture("enigme", '\uE612', 16, 16, 0, 0, 0.3, 0.3, 0.09, Color.WHITE);
             pointer.setTeleportDuration(1);
@@ -224,7 +228,7 @@ abstract class Panel {
         // la police du pack n'a ni fleche ni carre plein : ces textes-la gardent celle du jeu ; ses lettres sont plus grosses, on les reduit
         boolean own = lettered && mini.indexOf('←') < 0 && mini.indexOf('■') < 0;
         float size = own ? scale * 0.82f : scale;
-        TextDisplay d = centre.getWorld().spawn(spot(u, v + up, 0.03), TextDisplay.class, t -> {
+        TextDisplay d = centre.getWorld().spawn(spot(u, v + up, labelDepth), TextDisplay.class, t -> {
             t.setPersistent(false);
             t.setVisibleByDefault(false);
             t.setBillboard(Display.Billboard.FIXED);
