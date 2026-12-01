@@ -27,8 +27,7 @@ jobs:
           if not hook:
               print("Pas de secret DISCORD_WEBHOOK : rien à envoyer.")
               sys.exit(1)
-          embed = {"title": os.environ["TITRE"][:250], "description": os.environ.get("TEXTE", "").replace("\\n", "\n")[:3500], "color": 0xEB5863,
-                   "footer": {"text": "Crossfight UHC · le guide : kiokouwhite.github.io/crossfight-uhc"}}
+          embed = {"title": os.environ["TITRE"][:250], "description": os.environ.get("TEXTE", "").replace("\\n", "\n")[:3500], "color": 0xEB5863}
           data = json.dumps({"username": "Crossfight UHC", "embeds": [embed]}).encode()
           req = urllib.request.Request(hook, data=data, headers={"Content-Type": "application/json", "User-Agent": "crossfight-annonces"})
           with urllib.request.urlopen(req, timeout=20) as r:
