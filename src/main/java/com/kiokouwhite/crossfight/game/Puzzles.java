@@ -64,6 +64,14 @@ public final class Puzzles implements Listener {
         Msg.actionBar(p, g.hint());
     }
 
+    /** Ouvre la simulation d'Anna (la course) a ce joueur. */
+    public void openRunner(Player p, Location pillar) {
+        close(p);
+        PanelGame g = new Runner(plugin, p, pillar, new Random());
+        games.put(p.getUniqueId(), g);
+        Msg.actionBar(p, g.hint());
+    }
+
     public boolean isOpen(Player p) {
         return games.containsKey(p.getUniqueId());
     }

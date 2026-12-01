@@ -23,17 +23,18 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class PlaceEvents {
 
     /** Par service : ce que donne le bonus, ce que coute le malus (les phrases des annonces). */
-    private static final Map<String, String[]> EFFECTS = Map.of(
-            "potions", new String[]{"toutes les potions d'Anna : une de chaque", "une seule potion toutes les 20 minutes"},
-            "rythme", new String[]{"matériaux doublés, et de la netherite pour un A en difficile", "matériaux divisés par deux"},
-            "enchantement", new String[]{"enchantements gratuits", "enchantements deux fois plus chers"},
-            "forge", new String[]{"réparations gratuites", "réparations deux fois plus chères"},
-            "marchand", new String[]{"le marchand vend à moitié prix", "le marchand vend au double"},
-            "nourriture", new String[]{"la roulette donne de 6 à 10 pommes dorées", "la roulette ne donne que 3 à 6 pommes dorées"},
-            "experience", new String[]{"expérience doublée", "expérience divisée par deux"},
-            "lootbox", new String[]{"deux lootbox garanties au lieu d'une", "plus de lootbox garantie"},
-            "amelioration", new String[]{"une Amélioration d'armure toutes les 10 minutes", "une Amélioration d'armure toutes les 40 minutes seulement"},
-            "chasse", new String[]{"4 diamants par pièce trouvée", "1 seul diamant par pièce trouvée"});
+    private static final Map<String, String[]> EFFECTS = Map.ofEntries(
+            Map.entry("potions", new String[]{"toutes les potions d'Anna : une de chaque", "une seule potion toutes les 20 minutes"}),
+            Map.entry("rythme", new String[]{"matériaux doublés, et de la netherite pour un A en difficile", "matériaux divisés par deux"}),
+            Map.entry("enchantement", new String[]{"enchantements gratuits", "enchantements deux fois plus chers"}),
+            Map.entry("forge", new String[]{"réparations gratuites", "réparations deux fois plus chères"}),
+            Map.entry("marchand", new String[]{"le marchand vend à moitié prix", "le marchand vend au double"}),
+            Map.entry("nourriture", new String[]{"la roulette donne de 6 à 10 pommes dorées", "la roulette ne donne que 3 à 6 pommes dorées"}),
+            Map.entry("experience", new String[]{"expérience doublée", "expérience divisée par deux"}),
+            Map.entry("lootbox", new String[]{"deux lootbox garanties au lieu d'une", "plus de lootbox garantie"}),
+            Map.entry("amelioration", new String[]{"une Amélioration d'armure toutes les 10 minutes", "une Amélioration d'armure toutes les 40 minutes seulement"}),
+            Map.entry("chasse", new String[]{"4 diamants par pièce trouvée", "1 seul diamant par pièce trouvée"}),
+            Map.entry("simulation", new String[]{"un niveau d'arme toutes les 10 minutes dans la simulation", "un niveau d'arme toutes les 40 minutes seulement dans la simulation"}));
 
     private final CrossfightPlugin plugin;
     private String boosted, nerfed;

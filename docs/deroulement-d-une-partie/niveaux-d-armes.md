@@ -35,4 +35,8 @@ Côté code (`character/valorant/Melee.java`) : la catégorie et l'arme sont gar
 
 Côté code (`character/unordinary/Unordinary.java`) : le Couteau est l'arme que rendent Arlo, John, Remi et Seraphina ; la fabrication d'une épée d'Aura est refusée à qui en a déjà fabriqué une (sauf en mode test), ne se prend que d'un clic simple, et retire le Couteau ; à la réapparition, le joueur qui a déjà fabriqué la sienne la retrouve à la place du Couteau s'il ne l'a plus. `/cf aura <type>` compte comme une fabrication.
 
-Pas encore fait : l'expérience des passifs (à définir par personnage), le lieu du Sanctuaire de Lige-Feu, ce qu'un adversaire laisse à sa mort. Armed Blue Gunvolt et les armes à feu de Valorant restent sans niveaux.
+**La simulation d'Anna.** Au Sanctuaire de Lige-Feu, une fois la quête faite, Anna plonge le joueur dans sa simulation : une course vue de côté, où le coureur avance tout seul. Un clic le fait sauter, un second clic en l'air le fait sauter une seconde fois. Il faut passer par-dessus les obstacles au sol et sous ceux qui volent. Chaque éclat ramassé donne 1 point d'expérience à l'arme. Un obstacle touché arrête la course ; un clic la relance, autant de fois qu'on veut. La simulation ne fait gagner qu'**un niveau toutes les 20 minutes** : en attendant, l'arme s'arrête à un point du niveau suivant.
+
+Côté code : `game/Runner.java` (un tableau `PanelGame`, comme le casse-briques), `WeaponLevels.simulated` (la limite d'un niveau par 20 minutes ; 10 quand le lieu est renforcé, 40 affaibli ; sans limite en mode test). Essai sans le lieu : `/cf arme simulation`.
+
+Pas encore fait : l'expérience des passifs (à définir par personnage), la map du Sanctuaire de Lige-Feu, ce qu'un adversaire laisse à sa mort. Armed Blue Gunvolt et les armes à feu de Valorant restent sans niveaux.

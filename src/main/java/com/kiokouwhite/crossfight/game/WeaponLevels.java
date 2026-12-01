@@ -73,7 +73,7 @@ public final class WeaponLevels implements Listener {
 
     private final CrossfightPlugin plugin;
     private final Map<UUID, Double> xp = new HashMap<>();
-    private final Map<UUID, Long> combat = new HashMap<>();
+    private final Map<UUID, Long> combat = new HashMap<>(), simulated = new HashMap<>();
 
     public WeaponLevels(CrossfightPlugin plugin) {
         this.plugin = plugin;
@@ -83,7 +83,37 @@ public final class WeaponLevels implements Listener {
     private boolean on() { return plugin.game().rules().on("niveaux-armes"); }
 
     /** Une nouvelle partie : toutes les armes repartent du niveau 1. */
-    public void reset() { xp.clear(); combat.clear(); }
+    public void reset() { xp.clear(); combat.clear(); simulated.clear(); }
+
+    /** Le temps entre deux niveaux gagnes dans la simulation d'Anna : 20 minutes (10 quand le lieu est renforce, 40 affaibli). */
+    private long simulationDelay() {
+        int mood = plugin.placeEvents().mood("simulation");
+        return (mood > 0 ? 10 : mood < 0 ? 40 : 20) * 60_000L;
+    }
+
+    /** Combien de temps ce joueur doit encore attendre avant de gagner un niveau dans la simulation (0 : il peut). */
+    public long simulationWait(Player p) {
+        Long at = simulated.get(p.getUniqueId());
+        if (at == null || plugin.game().isTest()) return 0;
+        return Math.max(0, at + simulationDelay() - System.currentTimeMillis());
+    }
+
+    /**
+     * De l'experience gagnee dans la simulation d'Anna : elle ne fait passer qu'un niveau toutes les 20 minutes. Tant
+     * que le joueur doit attendre, son arme s'arrete un point avant le niveau suivant. Rend ce qui a ete gagne.
+     */
+    public double simulated(Player p, double points) {
+        if (!on() || level(p) >= max(p)) return 0;
+        double have = xp.getOrDefault(p.getUniqueId(), 0.0);
+        double next = level(p) * (double) PER_LEVEL;
+        double room = simulationWait(p) > 0 ? next - 1 - have : next - have;
+        double got = Math.max(0, Math.min(points, room));
+        if (got <= 0) return 0;
+        int before = level(p);
+        add(p, got);
+        if (level(p) > before) simulated.put(p.getUniqueId(), System.currentTimeMillis());
+        return got;
+    }
 
     /** Le niveau le plus haut de l'arme de ce joueur : MAX, sauf a VALORANT (2 niveaux par palier de sa categorie). */
     public int max(Player p) {

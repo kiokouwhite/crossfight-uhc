@@ -69,6 +69,7 @@ public final class Quests implements Listener {
             Map.entry("beacon", new Quest("L'initiation", "Anna", "Bonjour, Héros ! Je suis Anna. L'académie cache quatre reliques, et sans elles ses caisses de ravitaillement restent fermées. Retrouve-les, et la prochaine livraison tombera ici même !", Kind.COLLECT, 4, Material.GOLDEN_HORSE_ARMOR, "reliques", "Les quatre reliques, bravo ! Les caisses de ravitaillement sont rouvertes : à chaque vague, une caisse tombera ici même, à l'académie !")),
             Map.entry("forest_of_hope", new Quest("Les pièces du vaisseau", "Anna", "Bonjour, Héros ! Je suis Anna. Mon vaisseau s'est disloqué en traversant la Fissure, et trois de ses pièces sont tombées dans la forêt. Elles sont lourdes : rapporte-les-moi une par une, et les trésors de ce bois seront à toi !", Kind.CARRY, 3, Material.NETHERITE_SCRAP, "pièces", "Mon vaisseau est sauvé, merci ! En échange, les trésors de ce bois sont à ton équipe : cinq pièces y sont cachées, trouve-les pour gagner tes récompenses !")),
             Map.entry("hyrule", new Quest("Les rubis du marché", "Anna", "Bonjour, Héros ! Je suis Anna. Le forgeron du château ne travaille que pour qui paie comptant, et ma bourse s'est déchirée en traversant la Fissure : dix rubis ont roulé dans les rues de la ville. Retrouve-les, et il travaillera pour ton équipe !", Kind.COLLECT, 10, Material.EMERALD, "rubis", "Dix rubis, le compte y est ! Le forgeron est payé : tu peux fabriquer une Amélioration d'armure de plus dès maintenant, puis une nouvelle toutes les vingt minutes, jusqu'à la fin de la partie !")),
+            Map.entry("firelink", new Quest("Les éclats de titanite", "Anna", "Bonjour, Héros ! Je suis Anna. La forge de ce sanctuaire est froide, et il me faut de la titanite pour la rallumer. Des carcasses rôdent autour de moi, et chacune en porte un éclat : abats-les toutes les cinq, puis va allumer le feu de camp. Je m'occupe du reste !", Kind.KILL, 5, Material.PRISMARINE_SHARD, "éclats", "Le feu brûle, la forge chante ! Reparle-moi quand tu veux : je te plonge dans ma simulation, une course où ton arme gagne de l'expérience à chaque éclat ramassé. Un seul niveau toutes les vingt minutes, jusqu'à la fin de la partie !")),
             Map.entry("jouki", new Quest("Quartier général", "Anna", "Bonjour, Héros ! Je suis Anna. Ce quartier général est à louer : 5 diamants, 10 pommes dorées ou 20 niveaux, et il est à ton équipe. D'ici, ta carte montre tous les joueurs, tu ouvres leur fiche et tu les traques à la boussole. Une seule équipe le tient à la fois !", Kind.OFFER, 1, Material.FILLED_MAP, "", "")));
 
     /** Ou en est une equipe dans la quete d'un lieu. */
@@ -96,6 +97,7 @@ public final class Quests implements Listener {
     private final Map<UUID, Catch> catches = new HashMap<>();
     private final Tablet tablet;
     private final Puzzles puzzles;
+    public Puzzles puzzles() { return puzzles; }
     /** Le pilier que chaque joueur ne voit plus, le temps de son epreuve. */
     private final Map<UUID, List<Entity>> hiddenPillars = new HashMap<>();
     /** Par equipe (ou par joueur sans equipe) puis par lieu. */
@@ -205,6 +207,7 @@ public final class Quests implements Listener {
             else if ("rythme".equals(plugin.places().useOf(place))) plugin.rhythm().open(p);
             else if ("marchand".equals(plugin.places().useOf(place))) plugin.places().openShop(p);
             else if ("nourriture".equals(plugin.places().useOf(place))) plugin.places().openWheel(p);
+            else if ("simulation".equals(plugin.places().useOf(place))) puzzles.openRunner(p, npc != null ? npc : r.home);
             else Msg.send(p, "<yellow>" + q.giver() + " <gray>: <white>" + q.thanks());
             return;
         }
@@ -416,7 +419,8 @@ public final class Quests implements Listener {
                     r.things.removeIf(e -> !e.isValid());
                     int now = q.count() - r.things.size();
                     if (now != r.done) { r.done = now; tell(r, q); }
-                    if (r.things.isEmpty()) finish(r, q);
+                    if (r.things.isEmpty() && !"firelink".equals(r.place)) finish(r, q);
+                    else if (r.things.isEmpty()) bonfire(r, q, team);
                 }
                 case TITAN -> {
                     // Le Titan vit tick par tick (bosses()) ; ici, on ne fait que le remettre s'il a disparu (monde decharge).
@@ -537,6 +541,41 @@ public final class Quests implements Listener {
 
     private void tell(Run r, Quest q) {
         for (Player m : members(r.team)) Msg.actionBar(m, "<gold>" + q.title() + " <white>" + r.done + " / " + q.count());
+    }
+
+    /**
+     * Le Sanctuaire de Lige-Feu : les cinq eclats reunis, il reste a allumer le feu de camp, pose eteint pres d'Anna.
+     * Un membre de l'equipe qui s'en approche l'allume, et la quete est faite.
+     */
+    private void bonfire(Run r, Quest q, java.util.Collection<Player> team) {
+        if (r.target == null) {
+            Location at = null;
+            for (int dx = 2; dx <= 4 && at == null; dx++) for (int[] d : new int[][]{{dx, 0}, {-dx, 0}, {0, dx}, {0, -dx}}) {
+                org.bukkit.block.Block b = r.home.getBlock().getRelative(d[0], 0, d[1]);
+                for (int dy = 1; dy >= -1 && at == null; dy--) {
+                    org.bukkit.block.Block c = b.getRelative(0, dy, 0);
+                    if (c.getType().isAir() && c.getRelative(0, -1, 0).getType().isSolid()) at = c.getLocation();
+                }
+                if (at != null) break;
+            }
+            if (at == null) at = r.home.getBlock().getLocation();
+            org.bukkit.block.data.type.Campfire fire = (org.bukkit.block.data.type.Campfire) Material.CAMPFIRE.createBlockData();
+            fire.setLit(false);
+            at.getBlock().setBlockData(fire, false);
+            r.target = at.clone().add(0.5, 0, 0.5);
+            for (Player m : team) Msg.send(m, "<yellow>" + q.giver() + " <gray>: <white>Les cinq éclats sont là ! Va allumer le feu de camp, juste à côté de moi.");
+            return;
+        }
+        if (beat % 8 == 0) r.target.getWorld().spawnParticle(Particle.END_ROD, r.target.clone().add(0, 0.8, 0), 5, 0.3, 0.5, 0.3, 0.01);
+        for (Player m : team) {
+            if (!m.getWorld().equals(r.target.getWorld()) || m.getLocation().distanceSquared(r.target) > 2.5 * 2.5) continue;
+            if (r.target.getBlock().getBlockData() instanceof org.bukkit.block.data.type.Campfire fire) { fire.setLit(true); r.target.getBlock().setBlockData(fire, false); }
+            r.target.getWorld().playSound(r.target, Sound.ITEM_FIRECHARGE_USE, 1f, 0.8f);
+            r.target.getWorld().spawnParticle(Particle.FLAME, r.target.clone().add(0, 0.6, 0), 30, 0.3, 0.4, 0.3, 0.03);
+            r.target = null;
+            finish(r, q);
+            return;
+        }
     }
 
     private void finish(Run r, Quest q) {

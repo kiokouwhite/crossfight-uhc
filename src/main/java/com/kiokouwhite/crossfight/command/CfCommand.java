@@ -431,6 +431,13 @@ public final class CfCommand implements TabExecutor {
                         if (!(sender instanceof Player p)) return true;
                         var wl = plugin.weaponLevels();
                         try {
+                            if (args.length > 1 && args[1].equalsIgnoreCase("simulation")) {
+                                // La simulation d'Anna, sans le lieu : le tableau s'ouvre devant soi.
+                                org.bukkit.util.Vector ahead = p.getLocation().getDirection().setY(0);
+                                if (ahead.lengthSquared() < 0.01) ahead = new org.bukkit.util.Vector(0, 0, 1);
+                                plugin.quests().puzzles().openRunner(p, p.getLocation().add(ahead.normalize().multiply(4.2)));
+                                return true;
+                            }
                             if (args.length > 1 && args[1].equalsIgnoreCase("categorie")) com.kiokouwhite.crossfight.character.valorant.Melee.forget(p);
                             else if (args.length > 2 && args[1].equalsIgnoreCase("niveau")) wl.setLevel(p, Integer.parseInt(args[2]));
                             else if (args.length > 2 && args[1].equalsIgnoreCase("xp")) wl.add(p, Double.parseDouble(args[2]));
