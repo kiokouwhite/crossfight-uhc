@@ -81,3 +81,9 @@ hiro                    6                    13                   Pyra-Mira (Aur
 pinkou                  6                    10.5                 Rapiere Curative
 aida                    6                    11.5                 Lacerateurs Aqueux
 crystal                 6                    13                   Lance Adamante
+#
+# Bloody Snow
+netsu                   6                    12.75                Crawnatus
+kaze                    6                    13.75                Home Run (hache)
+hannah                  6                    13.5                 Aldifae Blade (Resistance II tant qu'elle est en main)
+eirika                  6                    13.25                Bloody Rain
