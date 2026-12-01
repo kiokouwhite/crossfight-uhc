@@ -13,7 +13,8 @@ takumi_lame             6                    10                   la lame de sec
 byleth                  6                    11.5                 Epee du Createur
 #
 # RWBY
-ruby                    6                    13.25                Crescent Rose (le coup de faux)
+ruby                    6                    13.25                Crescent Rose, le coup de faux ; son tir reste un tir Puissance III
 yang                    6                    14                   Ember Celica
 weiss                   6                    12                   Myrtenaster
-blake                   6                    11.75                Gambol Shroud (a preciser : la meme valeur pour ses trois formes ?)
+blake                   6                    11.75                Gambol Shroud, le katana
+blake_couperet          6                    13                   Gambol Shroud, le couperet : le meme niveau que le katana
