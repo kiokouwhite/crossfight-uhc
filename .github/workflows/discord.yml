@@ -1,5 +1,6 @@
 # Poste une annonce dans un salon Discord, par un webhook. Rien n'est annoncé tout seul : l'annonce est lancée à la
-# demande (onglet Actions, « Annonces Discord », Run workflow, ou l'API de GitHub), avec son titre et son texte.
+# demande (onglet Actions, « Annonces Discord », Run workflow, ou l'API de GitHub), avec son titre, son texte et, au
+# besoin, des images ou des vidéos du dossier annonces/ (tools/annonce_discord.py).
 # Le secret DISCORD_WEBHOOK (réglages du dépôt, Secrets and variables, Actions) porte l'adresse du webhook.
 name: Annonces Discord
 on:
@@ -11,25 +12,23 @@ on:
       texte:
         description: Le texte de l'annonce
         required: false
+      medias:
+        description: Des images ou des vidéos du dossier annonces/, séparées par des espaces (la première image s'affiche en grand)
+        required: false
 jobs:
   annonce:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/annonce_discord.py
+            annonces
+          sparse-checkout-cone-mode: false
       - name: Poster l'annonce
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           TITRE: ${{ inputs.titre }}
           TEXTE: ${{ inputs.texte }}
-        run: |
-          python3 - <<'PY'
-          import json, os, sys, urllib.request
-          hook = os.environ.get("DISCORD_WEBHOOK", "").strip()
-          if not hook:
-              print("Pas de secret DISCORD_WEBHOOK : rien à envoyer.")
-              sys.exit(1)
-          embed = {"title": os.environ["TITRE"][:250], "description": os.environ.get("TEXTE", "").replace("\\n", "\n")[:3500], "color": 0xEB5863}
-          data = json.dumps({"username": "Crossfight UHC", "embeds": [embed]}).encode()
-          req = urllib.request.Request(hook, data=data, headers={"Content-Type": "application/json", "User-Agent": "crossfight-annonces"})
-          with urllib.request.urlopen(req, timeout=20) as r:
-              print("annonce envoyée :", r.status)
-          PY
+          MEDIAS: ${{ inputs.medias }}
+        run: python3 tools/annonce_discord.py
