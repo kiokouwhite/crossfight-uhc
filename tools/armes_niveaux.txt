@@ -60,7 +60,7 @@ armin                   6                    10                   Lames (Style S
 #
 # unOrdinary : chaque joueur commence avec un "Couteau" (une epee en fer, 6 degats, sans niveaux) et ne peut fabriquer
 # qu'une seule epee d'Aura, qui a ses niveaux. Une valeur par type d'epee.
-aura_couteau            6                    6                    Couteau : l'arme de depart, sans niveaux
+aura_couteau            6                    6                    Couteau : l'arme de depart, sans niveaux ; il disparait quand le joueur fabrique son epee d'Aura
 aura_soin               6                    11                   Epee d'Aura - Soin
 aura_immunite           6                    11.5                 Epee d'Aura - Immunite
 aura_laser              6                    13.5                 Epee d'Aura - Laser
