@@ -22,6 +22,8 @@ Crossfight UHC est un UHC par équipes où l'on ne joue pas un simple joueur de 
 
 Chaque personnage suit aussi une des quatre voies (Destruction, Chasse, Harmonie, Nihilité), indiquée sur sa fiche.
 
+**Des équipes de tailles différentes.** Les équipes ne font pas toutes la même taille : selon sa licence, on joue en trio, en duo ou seul, et une même partie oppose ces formats entre eux. Pour que le combat reste équitable, la force d'un personnage dépend de la taille de son équipe. Moins une équipe compte de joueurs, plus ses personnages sont forts et plus ils ont d'avantages : les personnages des duos sont plus puissants que ceux des trios et disposent de Synergies à deux, et les solitaires, seuls contre des équipes entières, sont les plus forts de tous, avec des atouts qui leur sont propres comme le Burst.
+
 **Une licence, une façon de jouer en équipe.** Les personnages d'une même licence sont faits pour jouer ensemble. Chaque licence a sa particularité : le Soutien de Fire Emblem renforce les alliés qui combattent côte à côte, RWBY a un ultime en duo différent pour chaque paire, les licences en duo ont des Synergies entre leurs deux personnages. Les licences se jouent en trio ou en duo selon leur format ; trois personnages se jouent seuls.
 
 **On s'équipe autrement.** Tout le monde commence avec une armure en fer complète, Protection II. Les armures ne se fabriquent pas : on fabrique des Améliorations d'armure (8 diamants autour d'un bloc d'or), qui changent une pièce en fer en diamant. Chaque joueur n'en fabrique qu'une, sauf si son équipe tient le lieu qui en débloque d'autres.
