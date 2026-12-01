@@ -264,6 +264,7 @@ public final class Quests implements Listener {
                         if (h.getEquipment() != null) { h.getEquipment().setHelmet(new ItemStack(Material.IRON_HELMET)); h.getEquipment().setItemInMainHand(new ItemStack(Material.STONE_SWORD)); }
                     }));
                 }
+                scatter(r.things, r.home);
             }
             case TITAN -> {
                 Location at = r.home.clone().add(8, 0.2, 0);
@@ -597,6 +598,56 @@ public final class Quests implements Listener {
             if (best == null || b.getLocation().distanceSquared(around) < best.distanceSquared(around)) best = b.getLocation();
         }
         return best;
+    }
+
+    private static boolean standable(org.bukkit.block.Block b) {
+        return b.isPassable() && !b.isLiquid() && b.getRelative(0, 1, 0).isPassable() && b.getRelative(0, -1, 0).getType().isSolid();
+    }
+
+    /**
+     * Les endroits du lieu ou l'on peut aller a pied depuis le personnage, de 8 a 24 blocs de lui : on part de ses pieds
+     * et l'on avance de case en case, en montant ou en descendant d'un bloc au plus (jamais dans une cavite fermee).
+     */
+    private static List<Location> reachable(Location home) {
+        List<Location> out = new ArrayList<>();
+        org.bukkit.block.Block start = home.getBlock();
+        for (int up = 0; up < 3 && !standable(start); up++) start = start.getRelative(0, 1, 0);
+        if (!standable(start)) return out;
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        java.util.ArrayDeque<org.bukkit.block.Block> queue = new java.util.ArrayDeque<>();
+        queue.add(start);
+        seen.add(start.getBlockKey());
+        while (!queue.isEmpty() && seen.size() < 20000) {
+            org.bukkit.block.Block b = queue.poll();
+            double d = b.getLocation().distanceSquared(start.getLocation());
+            if (d > 24 * 24) continue;
+            if (d >= 8 * 8) out.add(b.getLocation().add(0.5, 0.1, 0.5));
+            for (int[] s : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) for (int dy = 1; dy >= -1; dy--) {
+                org.bukkit.block.Block n = b.getRelative(s[0], dy, s[1]);
+                if (!standable(n) || !seen.add(n.getBlockKey())) continue;
+                queue.add(n);
+                break;
+            }
+        }
+        return out;
+    }
+
+    /** Eparpille les carcasses dans le lieu, loin les unes des autres quand c'est possible. Sans endroit ou aller, elles restent pres du personnage. */
+    private void scatter(List<Entity> husks, Location home) {
+        List<Location> spots = reachable(home);
+        java.util.Collections.shuffle(spots);
+        List<Location> taken = new ArrayList<>();
+        for (Entity h : husks) {
+            Location best = null;
+            for (int gap = 10; gap >= 0 && best == null; gap -= 5) for (Location c : spots) {
+                boolean free = true;
+                for (Location o : taken) if (o.distanceSquared(c) < gap * gap) { free = false; break; }
+                if (free) { best = c; break; }
+            }
+            if (best == null) continue;
+            taken.add(best);
+            h.teleport(best);
+        }
     }
 
     /** Les creatures a abattre des quetes en cours dans ce monde (les carcasses), par leur uuid : pour leur contour rouge. */
