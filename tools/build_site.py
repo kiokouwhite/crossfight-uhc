@@ -51,6 +51,31 @@ PAGES = [
     ("Événements et lieux", "Omori", "Événement Omori"),
     ("Événements et lieux", "Les lieux de la map", "Lieux posés sur la map"),
 ]
+# Les lieux de la map : (identifiant, nom, couleur, ce qu'on y gagne en un mot, la quête d'Anna, ce que le lieu rapporte).
+LIEUX = [
+    ("garreg-mach", "Garreg Mach", "#3f6fb5", "Enchantement", "La partie de pêche : prendre dix poissons à l'étang du monastère, au jeu des cercles.",
+     "Anna enchante un objet : niveau I pour 1 niveau d'expérience, II pour 2, III pour 5. Protection pour l'armure, Puissance pour l'arc, Efficacité pour les outils."),
+    ("shiganshina", "Shiganshina", "#8a5a3c", "Forge en musique", "La chasse au Titan : abattre un Titan de douze blocs de haut en cent coups, en esquivant ses cinq attaques.",
+     "La forge d'Anna : un jeu de rythme à quatre touches qui donne du fer, de l'or et des diamants selon la note (C, B, A) et la difficulté."),
+    ("pearl", "Pearl", "#4aa7b8", "Potions", "Les perles englouties : retrouver les cinq perles d'Anna au cœur du lieu.",
+     "Une potion gratuite au choix toutes les 10 minutes : Force ou Vitesse à boire, Poison, Faiblesse ou Lenteur à lancer."),
+    ("central-town", "Central Town", "#7a6cc4", "Marchand", "Les quatre piliers : rallumer quatre piliers, chacun avec son énigme (tablette, circuit, établi, puzzle).",
+     "L'étalage d'Anna : quatre objets de Lootbox à acheter en diamants (2 à 8 selon le tier), changés toutes les 10 minutes."),
+    ("arcadia", "Blossoming Arcadia", "#c9699a", "Pommes dorées", "La récolte : un casse-briques, où il faut rattraper quinze pommes.",
+     "La roulette d'Anna : de 3 à 10 pommes dorées, une fois toutes les 10 minutes."),
+    ("terrace", "Sun-Speckled Terrace", "#c9a23a", "Expérience", "L'ascension : passer par cinq drapeaux, jusqu'à celui du sommet.",
+     "2 points d'expérience par seconde tant que l'on reste dans le lieu."),
+    ("beacon", "Beacon Academy", "#b84a4a", "Lootbox", "L'initiation : retrouver les quatre reliques de l'académie.",
+     "À chaque événement Lootbox, une Lootbox de plus tombe à coup sûr à l'académie."),
+    ("forest-of-hope", "Forest of Hope", "#4f9a55", "Chasse aux pièces", "Les pièces du vaisseau : rapporter trois pièces à Anna, une par une ; qui en porte une est ralenti.",
+     "Cinq pièces cachées dans le lieu : 2 diamants et de l'expérience par pièce trouvée, le contenu d'une Lootbox à la troisième."),
+    ("hyrule", "Ville du château d'Hyrule", "#3f9a7a", "Améliorations d'armure", "Les rubis du marché : retrouver dix rubis dans les rues de la ville (quête provisoire ; le lieu n'est pas encore installé).",
+     "Une Amélioration d'armure de plus à fabriquer tout de suite, puis une nouvelle toutes les 20 minutes."),
+    ("quartier-general", "Quartier général", "#6b7280", "Carte et traque", "Pas de quête : Anna le loue à une équipe pour 5 diamants, 10 pommes dorées ou 20 niveaux. Une seule équipe le tient à la fois.",
+     "Au centre de la map. Tant qu'un membre de l'équipe y est, sa carte montre tous les ennemis en vie ; on ouvre leur fiche et on les traque à la boussole."),
+    ("regna-ferox", "Arène de Regna Ferox", "#9a4f2c", "Duel d'équipes", "Pas de quête : à la 30e minute, deux équipes volontaires s'y affrontent.",
+     "L'équipe gagnante reçoit le contenu d'une Lootbox de tier IV ; chaque joueur de l'équipe battue perd une vie."),
+]
 TEAM = {"TRIO": "Trio", "DUO": "Duo", "SOLO": "Solitaire"}
 VOIE_COLOR = {"destruction": "#e0564f", "chasse": "#4fb86a", "harmonie": "#45b5c9", "nihilite": "#9a6fd8"}
 TYPE_ORDER = ["Actif", "Passif", "Ultime"]
@@ -287,6 +312,15 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
             f'<h3>Même licence</h3><div class="grid">{mates}</div></div></div></section>')
 
 
+def place_page(pid, name, color, label, quest, gain):
+    return (f'<section class="view" id="lieu-{pid}" data-title="{esc(name)}" hidden style="--c:{color}">'
+            f'<nav class="crumbs"><a href="#accueil">Accueil</a> › Lieux › {esc(name)}</nav>'
+            f'<h2>{esc(name)} <span class="tag">{esc(label)}</span></h2>'
+            f'<div class="panel place"><h3>La quête</h3><p>{esc(quest)}</p><h3>Ce que le lieu rapporte</h3><p>{esc(gain)}</p></div>'
+            f'<p class="note">Deux équipes au plus gardent l\'avantage d\'un lieu, et toutes les 20 minutes un lieu est renforcé et un autre affaibli. '
+            f'Le détail est dans <a href="#m-les-lieux-de-la-map">Les lieux de la map</a>.</p></section>')
+
+
 def licence_page(lic, colors, thumbs, desc):
     names = {c["id"]: c["name"] for c in lic["characters"]}
     duos = ""
@@ -344,6 +378,14 @@ h3{font-size:1.35rem;color:var(--dim);font-weight:600;margin:22px 0 10px;text-tr
 .tile .initial{position:absolute;inset:0;display:grid;place-items:center;font:700 2.6rem var(--display);color:#fff;opacity:.9}
 .tile .tname{position:absolute;inset:auto 0 0;padding:14px 4px 3px;font:600 .82rem/1.1 var(--display);letter-spacing:.04em;text-align:center;text-transform:uppercase;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.82))}
 .tile:hover{border-color:var(--accent);transform:translateY(-1px)}
+.info{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 28px;align-items:start}
+.info>div{min-width:0}.info h3{margin-top:0}
+.places{display:grid;gap:8px}
+.place-link{display:flex;flex-direction:column;gap:1px;padding:8px 12px;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:6px;background:var(--panel2);color:var(--fg)}
+.place-link:hover{border-color:var(--accent);border-left-color:var(--c);text-decoration:none}
+.place-link .tname{font:600 1.1rem var(--display);letter-spacing:.04em;text-transform:uppercase}
+.place-link small{color:var(--dim)}
+.place{max-width:820px;border-top:4px solid var(--c)}
 .info dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
 .info dt{color:var(--dim)}.info dd{margin:0;text-align:right;font-weight:600}
 .log{list-style:none;margin:0;padding:0;display:grid;gap:10px}
@@ -379,7 +421,7 @@ span.aicon.t-actif{background:var(--actif)}span.aicon.t-passif{background:var(--
 .doc th,.doc td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
 .doc th{background:var(--panel2);font:600 1rem var(--display);letter-spacing:.04em;text-transform:uppercase}
 .none{color:var(--dim);padding:20px 0}
-@media (max-width:1050px){.home{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.home .info{grid-column:1/-1}}
+@media (max-width:1050px){.home{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.home>.panel:nth-child(3){grid-column:1/-1}}
 @media (max-width:720px){.home,.char{grid-template-columns:minmax(0,1fr)}.infobox{max-width:340px}#find{width:100%;margin-left:0}}
 @media (prefers-reduced-motion:reduce){.tile:hover{transform:none}}
 """
@@ -392,8 +434,8 @@ addEventListener('hashchange',show);show();
 find.addEventListener('input',()=>{const q=find.value.trim().toLowerCase();const res=document.getElementById('resultats');
  if(!q){if(location.hash==='#recherche')location.hash='#accueil';return;}
  const hits=[];document.querySelectorAll('[data-find]').forEach(el=>{if(el.dataset.find.includes(q)){const v=el.closest('.view');
-  const label=el.classList.contains('tile')?el.querySelector('.tname').textContent:el.querySelector('h4').textContent+' ('+v.dataset.title+')';
-  const href=el.classList.contains('tile')?el.getAttribute('href'):'#'+v.id;if(!hits.some(h=>h[0]===label))hits.push([label,href]);}});
+  const direct=el.matches('.tile,.place-link');const label=direct?el.querySelector('.tname').textContent:el.querySelector('h4').textContent+' ('+v.dataset.title+')';
+  const href=direct?el.getAttribute('href'):'#'+v.id;if(!hits.some(h=>h[0]===label))hits.push([label,href]);}});
  res.innerHTML=hits.length?hits.slice(0,60).map(h=>'<a class="btn" href="'+h[1]+'">'+h[0].replace(/</g,'&lt;')+'</a>').join(''):'<p class="none">Rien ne correspond.</p>';
  if(location.hash!=='#recherche')location.hash='#recherche';});
 """
@@ -425,22 +467,27 @@ def build(private):
     logo = ROOT / "tools" / "logo" / "crossfight_uhc.svg"
     logo_html = f'<div class="logo">{re.sub(r"<\\?xml[^>]*\\?>", "", logo.read_text(encoding="utf-8"))}</div>' if logo.exists() else ""
     log = "".join(f"<li><time>{esc(d)}</time>{esc(s)}</li>" for d, s in updates())
-    right = (f'{logo_html}<h3>Le jeu</h3><dl><dt>Genre</dt><dd>UHC par équipes</dd><dt>Serveur</dt><dd>Paper 1.21.10</dd>'
-             f'<dt>Licences</dt><dd>{len(guide)}</dd><dt>Personnages</dt><dd>{count}</dd><dt>Formats</dt><dd>Trio, duo, solitaire</dd></dl>'
-             f'<h3>Liens</h3><div class="btns"><a class="btn" href="https://github.com/kiokouwhite/crossfight-uhc" rel="noopener">Dépôt GitHub</a>'
-             f'<a class="btn" href="https://github.com/kiokouwhite/crossfight-uhc/raw/main/dist/CrossfightUHC.jar" rel="noopener">Télécharger le plugin</a></div>'
-             + (f'<h3>Dernières mises à jour</h3><ul class="log">{log}</ul>' if log else ""))
+    right = (f'<div>{logo_html}</div><div><h3>Le jeu</h3><dl><dt>Genre</dt><dd>UHC par équipes</dd><dt>Serveur</dt><dd>Paper 1.21.10</dd>'
+             f'<dt>Licences</dt><dd>{len(guide)}</dd><dt>Personnages</dt><dd>{count}</dd><dt>Formats</dt><dd>Trio, duo, solitaire</dd></dl></div>'
+             f'<div><h3>Liens</h3><div class="btns"><a class="btn" href="https://github.com/kiokouwhite/crossfight-uhc" rel="noopener">Dépôt GitHub</a>'
+             f'<a class="btn" href="https://github.com/kiokouwhite/crossfight-uhc/raw/main/dist/CrossfightUHC.jar" rel="noopener">Télécharger le plugin</a></div></div>'
+             + (f'<div><h3>Dernières mises à jour</h3><ul class="log">{log}</ul></div>' if log else ""))
+    places = "".join(f'<a class="place-link" href="#lieu-{pid}" style="--c:{color}" data-find="{esc(name.lower())}"><span class="tname">{esc(name)}</span>'
+                     f'<small>{esc(label)}</small></a>' for pid, name, color, label, _, _ in LIEUX)
     home = (f'<section class="view" id="accueil" data-title=""><div class="hero"><h1>Crossfight <b>UHC</b></h1>'
             f'<p>Un UHC où chaque équipe incarne les personnages d\'une licence : {count} personnages, chacun avec son arme, ses capacités, '
             f'ses passifs et son ultime. Ce guide explique les règles du jeu et détaille chaque personnage.</p></div>'
             f'<div class="home"><div class="panel">{left}</div><div class="panel"><h3>Personnages</h3>{middle}</div>'
-            f'<div class="panel info">{right}</div></div></section>')
+            f'<div class="panel"><h3>Lieux</h3><div class="places">{places}</div></div></div>'
+            f'<div class="panel info">{right}</div></section>')
     pages = [home, '<section class="view" id="recherche" data-title="Recherche" hidden><h2>Recherche</h2><div class="btns doc" id="resultats"></div></section>']
     for group, label, section in PAGES:
         if section in sections:
             pages.append(f'<section class="view doc" id="m-{slug(label)}" data-title="{esc(label)}" hidden>'
                          f'<nav class="crumbs"><a href="#accueil">Accueil</a> › {esc(group)} › {esc(label)}</nav><h2>{esc(section)}</h2>'
                          f'{markdown(sections[section])}</section>')
+    for place in LIEUX:
+        pages.append(place_page(*place))
     for lic in guide:
         pages.append(licence_page(lic, colors, thumbs, desc))
         for c in lic["characters"]:
