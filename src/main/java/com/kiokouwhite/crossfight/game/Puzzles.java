@@ -53,6 +53,7 @@ public final class Puzzles implements Listener {
             default -> new Circuit(plugin, p, pillar, r, solved);
         };
         games.put(p.getUniqueId(), g);
+        calm(p, g);
         Msg.actionBar(p, g.hint());
     }
 
@@ -61,6 +62,7 @@ public final class Puzzles implements Listener {
         close(p);
         PanelGame g = new Breakout(plugin, p, pillar, new Random(), total, goal, caught);
         games.put(p.getUniqueId(), g);
+        calm(p, g);
         Msg.actionBar(p, g.hint());
     }
 
@@ -69,6 +71,7 @@ public final class Puzzles implements Listener {
         close(p);
         PanelGame g = new Runner(plugin, p, pillar, new Random());
         games.put(p.getUniqueId(), g);
+        calm(p, g);
         Msg.actionBar(p, g.hint());
     }
 
@@ -79,10 +82,49 @@ public final class Puzzles implements Listener {
     public void close(Player p) {
         PanelGame g = games.remove(p.getUniqueId());
         if (g != null) g.remove();
+        restore(p);
+    }
+
+    /** Par joueur : ce qu'on lui cache tant que son tableau est ouvert (les entites qui brillent, les feux de camp allumes). */
+    private final Map<UUID, List<org.bukkit.entity.Entity>> hidden = new HashMap<>();
+    private final Map<UUID, List<Location>> doused = new HashMap<>();
+
+    /**
+     * Un tableau s'ouvre : rien ne doit passer devant. Pour ce joueur seulement, les entites qui brillent autour de lui
+     * (leur contour se voit a travers le tableau) disparaissent, sauf les joueurs, et les feux de camp proches
+     * s'eteignent (leur fumee monte devant le tableau). Tout revient a la fermeture. Les bulles de dialogue : Places.
+     */
+    private void calm(Player p, PanelGame g) {
+        List<org.bukkit.entity.Entity> gone = new ArrayList<>();
+        for (org.bukkit.entity.Entity e : p.getNearbyEntities(48, 48, 48)) {
+            if (!e.isGlowing() || e instanceof Player || g.all.contains(e)) continue;
+            p.hideEntity(plugin, e);
+            gone.add(e);
+        }
+        hidden.put(p.getUniqueId(), gone);
+        List<Location> fires = new ArrayList<>();
+        org.bukkit.block.Block c = g.centre.getBlock();
+        for (int dx = -8; dx <= 8; dx++) for (int dy = -5; dy <= 3; dy++) for (int dz = -8; dz <= 8; dz++) {
+            org.bukkit.block.Block b = c.getRelative(dx, dy, dz);
+            if (!(b.getBlockData() instanceof org.bukkit.block.data.type.Campfire fire) || !fire.isLit()) continue;
+            org.bukkit.block.data.type.Campfire out = (org.bukkit.block.data.type.Campfire) fire.clone();
+            out.setLit(false);
+            p.sendBlockChange(b.getLocation(), out);
+            fires.add(b.getLocation());
+        }
+        doused.put(p.getUniqueId(), fires);
+    }
+
+    private void restore(Player p) {
+        List<org.bukkit.entity.Entity> gone = hidden.remove(p.getUniqueId());
+        if (gone != null) for (org.bukkit.entity.Entity e : gone) if (e.isValid()) p.showEntity(plugin, e);
+        List<Location> fires = doused.remove(p.getUniqueId());
+        if (fires != null && p.isOnline()) for (Location l : fires) if (l.getWorld().equals(p.getWorld())) p.sendBlockChange(l, l.getBlock().getBlockData());
     }
 
     public void reset() {
         for (PanelGame g : games.values()) g.remove();
+        for (UUID u : new ArrayList<>(hidden.keySet())) { Player p = Bukkit.getPlayer(u); if (p != null) restore(p); }
         games.clear();
     }
 

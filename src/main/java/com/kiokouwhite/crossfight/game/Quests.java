@@ -662,6 +662,11 @@ public final class Quests implements Listener {
 
     private void finish(Run r, Quest q) {
         r.finished = true;
+        if ("firelink".equals(r.place) && r.home != null) {
+            // Le feu de camp du Sanctuaire brule de nouveau, meme quand la quete est terminee par commande.
+            Location fire = campfire(r.home, 5);
+            if (fire != null && fire.getBlock().getBlockData() instanceof org.bukkit.block.data.type.Campfire c && !c.isLit()) { c.setLit(true); fire.getBlock().setBlockData(c, false); }
+        }
         clear(r);
         if (q.kind() == Kind.FISH) for (Player m : members(r.team)) { takeRod(m); Catch c = catches.remove(m.getUniqueId()); if (c != null) drop(m, c); }
         // Le lieu est-il complet ? Alors l'equipe doit d'abord choisir qui en perd le privilege.

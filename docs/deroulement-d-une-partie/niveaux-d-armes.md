@@ -37,6 +37,8 @@ Côté code (`character/unordinary/Unordinary.java`) : le Couteau est l'arme que
 
 **La simulation d'Anna.** Au Sanctuaire de Lige-Feu, une fois la quête faite, Anna plonge le joueur dans sa simulation : une course vue de côté, où le coureur avance tout seul. Un clic le fait sauter, un second clic en l'air le fait sauter une seconde fois. Il faut passer par-dessus les obstacles au sol et sous ceux qui volent. Chaque éclat ramassé donne 1 point d'expérience à l'arme. Un obstacle touché arrête la course ; un clic la relance, autant de fois qu'on veut. La simulation ne fait gagner qu'**un niveau toutes les 20 minutes** : en attendant, l'arme s'arrête à un point du niveau suivant.
 
+Tant qu'un tableau est ouvert (une énigme, le casse-briques, la simulation), rien ne passe devant lui pour ce joueur : les entités qui brillent autour de lui disparaissent (sauf les joueurs), les feux de camp proches s'éteignent (leur fumée) et les bulles de dialogue se cachent ; tout revient à la fermeture (`Puzzles.calm`).
+
 Côté code : `game/Runner.java` (un tableau `PanelGame`, comme le casse-briques), `WeaponLevels.simulated` (la limite d'un niveau par 20 minutes ; 10 quand le lieu est renforcé, 40 affaibli ; sans limite en mode test). Essai sans le lieu : `/cf arme simulation`.
 
 Pas encore fait : l'expérience des passifs (à définir par personnage), ce qu'un adversaire laisse à sa mort. Armed Blue Gunvolt et les armes à feu de Valorant restent sans niveaux.

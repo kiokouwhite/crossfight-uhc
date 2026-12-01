@@ -262,6 +262,8 @@ public final class Places implements Listener {
                 boolean done = plugin.quests().finished(pl, p.name());
                 boolean drawn = com.kiokouwhite.crossfight.util.Sounds.has("font.bulle") && com.kiokouwhite.crossfight.util.Sounds.hasPackLoaded(pl);
                 boolean[] seen = {!drawn && !done, !drawn, !drawn && done, drawn && !done, drawn && done, drawn && !done, drawn && done};
+                // Un tableau ouvert (une enigme, la simulation) : aucune bulle devant lui.
+                if (plugin.quests().puzzles().isOpen(pl)) java.util.Arrays.fill(seen, false);
                 for (int k = 0; k < 7; k++) { if (seen[k]) pl.showEntity(plugin, said.get(k)); else pl.hideEntity(plugin, said.get(k)); }
             }
             Entity have = guides.get(key);
