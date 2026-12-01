@@ -59,6 +59,7 @@ PAGES = [
     ("Événements aléatoires", "Renforcement des lieux", "Renforcement des lieux"),
     ("Événements aléatoires", "Le Vœu de Naga", "Le Vœu de Naga"),
     ("Événements aléatoires", "Le Grand Terrassement", "Le Grand Terrassement"),
+    ("Événements aléatoires", "L'Ennui de Ryuk", "L'Ennui de Ryuk"),
 ]
 # Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
 WIP = {"Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule"}
@@ -70,7 +71,19 @@ VOIES = [
     ("chasse", "Voie de la Chasse", "Dégâts", "Il fait le plus de dégâts : c'est lui qui élimine les cibles."),
     ("destruction", "Voie de la Destruction", "Combattant", "Il tient la mêlée : solide, il encaisse et frappe au corps à corps."),
 ]
+VOIE_DETAIL = {
+    "harmonie": "Dans une équipe, c'est celui autour duquel on se regroupe : ses bonus profitent surtout aux alliés qui restent près de lui, et il vaut d'autant plus que l'équipe est nombreuse.",
+    "nihilite": "Il prépare le terrain : une cible ralentie, immobilisée ou affaiblie est une cible que ses alliés achèvent. Il brille quand il ouvre le combat.",
+    "chasse": "Il compte sur ses coéquipiers pour être protégé et renforcé, et en échange c'est lui qui fait tomber les adversaires. Il est souvent plus fragile ou plus exigeant à jouer.",
+    "destruction": "Il va au contact et y reste : il tient la ligne, occupe l'adversaire et encaisse à la place des autres, tout en frappant fort de près.",
+}
 EXTRA = {
+    "L'Ennui de Ryuk": """À la 30e minute de chaque partie (règle `ennui-de-ryuk-minute`), il y a 10 % de chances (règle `ennui-de-ryuk`) que le serveur annonce : « Un carnet est tombé dans » un lieu de la map. Le Death Note apparaît alors à un endroit tiré au sort dans ce lieu : un carnet posé au sol, qui brille.
+
+- **Écrire un nom.** Le joueur qui ramasse le carnet fait un clic droit avec lui : un menu lui propose les joueurs adverses en vie à moins de 100 blocs. Il en choisit un.
+- **L'effet.** Ce joueur perd 5 cœurs de vie maximale.
+- **Le retour.** Il retrouve un cœur toutes les 20 minutes (règle `ennui-de-ryuk-retour`), et les retrouve tous d'un coup dès qu'il perd une vie.
+- **Une seule fois.** Le carnet disparaît une fois le nom écrit. Un joueur déjà maudit ne peut pas être choisi une seconde fois.""",
     "Le Grand Terrassement": """Quand un joueur élimine Eren pour de bon (sa dernière vie), il y a 10 % de chances que le Grand Terrassement se déclenche (règle `grand-terrassement`). Le serveur l'annonce à tous.
 
 - **Les Titans.** Des Titans colossaux se dressent aux quatre coins de la map.
@@ -377,7 +390,7 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     tall = talls.get(c["id"])
     picture = f'<img src="{tall}" alt="Illustration de {esc(c["name"])}">' if tall else f'<span class="initial">{esc(c["name"][0])}</span>'
     rows = [("Licence", f'<a href="#l-{lic["id"]}">{esc(lic["name"].title())}</a>'), ("Format", TEAM.get(lic["team"], lic["team"])),
-            ("Voie", f'<span class="voie" style="--v:{VOIE_COLOR.get(vkey, "#888")}">{esc(voie)}</span>'), ("Arme", esc(c.get("weapon", "")))]
+            ("Voie", f'<a class="voie" href="#v-{vkey}" style="--v:{VOIE_COLOR.get(vkey, "#888")}">{esc(voie)}</a>' if vkey else esc(voie)), ("Arme", esc(c.get("weapon", "")))]
     box = "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in rows if v)
     # Deux catégories : l'arme (ce qui se lance avec elle, ou à défaut son nom), puis toutes les capacités ensemble.
     groups = []
@@ -413,8 +426,24 @@ def voies_html(guide, colors, thumbs):
     out = ""
     for key, name, role, text in VOIES:
         chars = [c for lic in guide for c in lic["characters"] if key in slug(c.get("voie") or "")]
-        out += (f'<div class="panel voie-box" style="--v:{VOIE_COLOR[key]}"><h3><span class="voie">{esc(name)}</span> <span class="tag">{esc(role)}</span></h3>'
+        out += (f'<div class="panel voie-box" style="--v:{VOIE_COLOR[key]}"><h3><a class="voie" href="#v-{key}">{esc(name)}</a> <span class="tag">{esc(role)}</span></h3>'
                 f'<p>{esc(text)}</p><div class="grid">{"".join(tile(c, colors, thumbs) for c in chars)}</div></div>')
+    return out
+
+
+def voie_pages(guide, colors, thumbs):
+    """Une page par voie : son archétype, ce qu'on attend d'un personnage de cette voie, et ceux qui la suivent."""
+    out = []
+    for key, name, role, text in VOIES:
+        chars = [c for lic in guide for c in lic["characters"] if key in slug(c.get("voie") or "")]
+        others = " · ".join(f'<a class="voie" href="#v-{k}" style="--v:{VOIE_COLOR[k]}">{esc(n)}</a>' for k, n, _, _ in VOIES if k != key)
+        out.append(f'<section class="view" id="v-{key}" data-title="{esc(name)}" hidden style="--v:{VOIE_COLOR[key]}">'
+                   f'<nav class="crumbs"><a href="#accueil">Accueil</a> › <a href="#m-les-voies-des-personnages">Voies</a> › {esc(name)}</nav>'
+                   f'<h2><span class="voie">{esc(name)}</span> <span class="tag">{esc(role)}</span></h2>'
+                   f'<div class="panel voie-box"><p>{esc(text)}</p><p>{esc(VOIE_DETAIL[key])}</p>'
+                   f'<p class="note">La voie ne change rien en jeu par elle-même : c\'est un indicateur de l\'archétype du personnage.</p></div>'
+                   f'<h3>Personnages de cette voie ({len(chars)})</h3><div class="grid">{"".join(tile(c, colors, thumbs, big=True) for c in chars)}</div>'
+                   f'<h3>Les autres voies</h3><p>{others}</p></section>')
     return out
 
 
@@ -500,6 +529,8 @@ h3{font-size:1.35rem;color:var(--dim);font-weight:600;margin:22px 0 10px;text-tr
 .infobox th,.infobox td{padding:7px 16px;text-align:left;border-top:1px solid var(--line);vertical-align:top}
 .infobox th{color:var(--dim);font-weight:500;width:38%}
 .voie{font-weight:600;color:var(--v)}
+a.voie:hover{text-decoration:underline}
+h2 .voie{font:inherit}
 .voie-box{margin:14px 0;border-left:5px solid var(--v);max-width:none}.voie-box h3{margin-top:0}.voie-box .voie{font:700 1.35rem var(--display)}
 .moves{min-width:0}.moves>h3:first-child{margin-top:0}
 .move{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;padding:14px 16px;margin-bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
@@ -585,6 +616,7 @@ def build(private):
             pages.append(f'<section class="view doc" id="m-{slug(label)}" data-title="{esc(label)}" hidden>'
                          f'<nav class="crumbs"><a href="#accueil">Accueil</a> › {esc(group)} › {esc(label)}</nav><h2>{esc(section)}{WIP_TAG if label in WIP else ""}</h2>'
                          f'{markdown(sections[section])}{voies_html(guide, colors, thumbs) if section == "Les voies des personnages" else ""}</section>')
+    pages += voie_pages(guide, colors, thumbs)
     for place in LIEUX:
         pages.append(place_page(*place))
     for lic in guide:

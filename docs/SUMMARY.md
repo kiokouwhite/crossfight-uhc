@@ -12,6 +12,7 @@
   * [Événement Lootbox](deroulement-d-une-partie/evenement-lootbox.md)
   * [Le Vœu de Naga](deroulement-d-une-partie/le-vu-de-naga.md)
   * [Le Grand Terrassement](deroulement-d-une-partie/le-grand-terrassement.md)
+  * [L'Ennui de Ryuk](deroulement-d-une-partie/l-ennui-de-ryuk.md)
   * [Événement Regna Ferox](deroulement-d-une-partie/evenement-regna-ferox.md)
   * [Événement Omori](deroulement-d-une-partie/evenement-omori.md)
   * [Scénarios](deroulement-d-une-partie/scenarios.md)
