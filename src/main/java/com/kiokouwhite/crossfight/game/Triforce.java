@@ -27,12 +27,16 @@ import java.util.concurrent.ThreadLocalRandom;
  * Personne n'est prevenu au debut. C'est Anna qui le dit, a l'equipe qui finit la quete de la ville (Quests.grant).
  * Des qu'un joueur touche la Triforce, elle se brise en trois : la Force, la Sagesse et le Courage partent chacune dans
  * un lieu different de la map, ce qui est annonce a tous avec le nom des lieux. Chaque fragment flotte dans son lieu ;
- * le premier joueur qui s'en approche le prend. Ce que donne chaque fragment n'est pas encore defini.
+ * le premier joueur qui s'en approche le prend, et en a le bienfait tant qu'il le porte :
+ *   la Force    Force I, et un niveau d'arme de plus ;
+ *   la Sagesse  temps de chargement reduits de 25 %, et les ennemis a moins de 30 blocs brillent ;
+ *   le Courage  2 coeurs de vie maximale de plus, et une fois par partie il survit a un coup mortel, avec 3 coeurs.
+ * Le bienfait est au porteur seul. S'il meurt, le fragment tombe la ou il est mort : il y flotte, a qui le prendra.
  *
  * Le temple fait partie du lieu "hyrule" : il est copie avec lui. A chaque debut de partie, on le recopie depuis le
  * monde d'origine du lieu (l'evenement a lieu) ou on le vide (il n'a pas lieu), quelques milliers de blocs par tick.
  */
-public final class Triforce {
+public final class Triforce implements org.bukkit.event.Listener {
 
     private static final String PLACE = "hyrule";
     /** Le temple, dans le monde d'origine du lieu : sa boite au-dessus du terre-plein, et ou flotte la Triforce. */
@@ -48,12 +52,94 @@ public final class Triforce {
 
     /** Un fragment : son nom, sa couleur, ou il flotte, dans quel lieu, son affichage (quand un joueur est pres), qui l'a pris. */
     private static final class Piece {
-        final String name, colour, the, of, place; final Location at; TextDisplay display; String holder;
+        final String name, colour, the, of; String place; Location at; TextDisplay display; String holder; java.util.UUID owner;
         Piece(String[] kind, String place, Location at) { this.name = kind[0]; this.colour = kind[1]; this.the = kind[2]; this.of = kind[3]; this.place = place; this.at = at; }
     }
     /** Les trois fragments : leur nom, leur couleur, « la » ou « le », « de la » ou « du ». */
     private static final String[][] PIECES = {{"Force", "<red>", "la", "de la"}, {"Sagesse", "<aqua>", "la", "de la"}, {"Courage", "<green>", "le", "du"}};
     private final java.util.List<Piece> pieces = new java.util.ArrayList<>();
+    /** Ce que donne chaque fragment, dit sur l'objet. */
+    private static final java.util.Map<String, String> BOONS = java.util.Map.of(
+            "Force", "Force I, et un niveau d'arme de plus.",
+            "Sagesse", "Temps de chargement réduits de 25 %, les ennemis à 30 blocs brillent.",
+            "Courage", "2 cœurs de plus ; une fois par partie, tu survis à un coup mortel.");
+    private static final NamespacedKey HEARTS = new NamespacedKey("crossfight", "triforce_courage");
+    /** Les joueurs que le Courage a deja sauves dans cette partie. */
+    private final java.util.Set<java.util.UUID> saved = new java.util.HashSet<>();
+
+    private Piece held(Player p, String name) {
+        for (Piece piece : pieces) if (piece.name.equals(name) && p.getUniqueId().equals(piece.owner)) return piece;
+        return null;
+    }
+
+    /** Le niveau d'arme que donne la Triforce de la Force a son porteur (WeaponLevels). */
+    public int weaponBonus(Player p) { return active && held(p, "Force") != null ? 1 : 0; }
+
+    /** Le bienfait de chaque fragment, pour son porteur ; il s'en va des que le fragment n'est plus a lui. */
+    private void boons() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            var cf = plugin.players().get(p);
+            boolean force = held(p, "Force") != null, wisdom = held(p, "Sagesse") != null, courage = held(p, "Courage") != null;
+            var boost = com.kiokouwhite.crossfight.util.Boosts.get(p, "triforce_force");
+            if (force && boost == null) com.kiokouwhite.crossfight.util.Boosts.set(p, "triforce_force", new com.kiokouwhite.crossfight.util.Boosts.Boost(1, 0, 0, 0));
+            else if (!force && boost != null) com.kiokouwhite.crossfight.util.Boosts.remove(p, "triforce_force");
+            if (cf != null) cf.setBoonCooldown(wisdom ? 0.75 : 1.0);
+            if (wisdom && !p.isDead()) for (org.bukkit.entity.LivingEntity e : com.kiokouwhite.crossfight.util.Effects.enemiesWithin(p, 30))
+                com.kiokouwhite.crossfight.util.Effects.give(e, org.bukkit.potion.PotionEffectType.GLOWING, 0, 30);
+            var health = p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+            if (health != null) {
+                boolean has = health.getModifier(HEARTS) != null;
+                if (courage && !has) health.addTransientModifier(new org.bukkit.attribute.AttributeModifier(HEARTS, 4.0, org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER));
+                else if (!courage && has) health.removeModifier(HEARTS);
+            }
+        }
+    }
+
+    /** Le Courage : une fois par partie, son porteur survit a un coup mortel, avec 3 coeurs. */
+    @org.bukkit.event.EventHandler(priority = org.bukkit.event.EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onLethal(org.bukkit.event.entity.EntityDamageEvent e) {
+        if (!active || !(e.getEntity() instanceof Player p) || held(p, "Courage") == null || saved.contains(p.getUniqueId())) return;
+        if (e.getFinalDamage() < p.getHealth()) return;
+        saved.add(p.getUniqueId());
+        e.setCancelled(true);
+        p.setHealth(Math.min(6.0, p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue()));
+        p.setFireTicks(0);
+        p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 80, 0.5, 0.8, 0.5, 0.4);
+        p.getWorld().playSound(p.getLocation(), Sound.ITEM_TOTEM_USE, 1f, 1.2f);
+        Msg.send(p, "<green>La Triforce du Courage te garde en vie. <gray>Elle ne le fera plus de cette partie.");
+    }
+
+    /** Le porteur meurt : ses fragments tombent la ou il est mort, et y flottent. */
+    @org.bukkit.event.EventHandler(priority = org.bukkit.event.EventPriority.HIGH)
+    public void onDeath(org.bukkit.event.entity.PlayerDeathEvent e) {
+        Player p = e.getPlayer();
+        e.getDrops().removeIf(it -> Items.tag(it, KEY) != null);
+        for (Piece piece : pieces) {
+            if (!p.getUniqueId().equals(piece.owner)) continue;
+            piece.owner = null;
+            piece.holder = null;
+            piece.at = p.getLocation().add(0, 1.6, 0);
+            Structures.Placed here = plugin.structures().at(p.getLocation());
+            piece.place = here == null ? null : here.name();
+            for (ItemStack it : p.getInventory().getContents()) if (it != null && piece.name.toLowerCase().equals(Items.tag(it, KEY))) p.getInventory().remove(it);
+            for (Player o : Bukkit.getOnlinePlayers()) {
+                Msg.send(o, "<gold><bold>" + p.getName() + "</bold> <yellow>est tombé : " + piece.colour + "la Triforce " + piece.of + " " + piece.name + " <yellow>flotte " + spot(piece) + ".");
+                o.playSound(o.getLocation(), Sound.BLOCK_BELL_RESONATE, 0.8f, 0.8f);
+            }
+        }
+        boons();
+    }
+
+    /** On ne jette pas un fragment : il ne quitte son porteur qu'a sa mort. */
+    @org.bukkit.event.EventHandler
+    public void onDrop(org.bukkit.event.player.PlayerDropItemEvent e) {
+        if (Items.tag(e.getItemDrop().getItemStack(), KEY) != null) { e.setCancelled(true); Msg.actionBar(e.getPlayer(), "<red>Un fragment de la Triforce ne se jette pas."); }
+    }
+
+    /** Ou flotte un fragment, en mots : « à <lieu> », ou ses coordonnees hors de tout lieu. */
+    private String spot(Piece piece) {
+        return piece.place != null ? "<white>à " + plugin.structures().title(piece.place) : "<white>en " + piece.at.getBlockX() + ", " + piece.at.getBlockZ();
+    }
     private BukkitRunnable work;
 
     public Triforce(CrossfightPlugin plugin) {
@@ -65,7 +151,7 @@ public final class Triforce {
 
     /** Un fragment de la Triforce : un objet qu'on garde sur soi (il ne donne encore rien). */
     public static ItemStack item(String name, String colour, String of) {
-        ItemStack it = Items.of(Material.GOLD_NUGGET, colour + "<bold>Triforce " + of + " " + name, List.of("<gray>Un fragment de la relique des Déesses.", "<dark_gray>Son pouvoir n'est pas encore défini."));
+        ItemStack it = Items.of(Material.GOLD_NUGGET, colour + "<bold>Triforce " + of + " " + name, List.of("<gray>Un fragment de la relique des Déesses.", "<white>" + BOONS.get(name), "<dark_gray>Il tombe là où tu meurs."));
         Items.tag(it, KEY, name.toLowerCase());
         return it;
     }
@@ -82,6 +168,8 @@ public final class Triforce {
         if (relic != null) { relic.remove(); relic = null; }
         for (Piece piece : pieces) if (piece.display != null) piece.display.remove();
         pieces.clear();
+        saved.clear();
+        boons();
         World w = plugin.game().world();
         Structures.Placed town = town(w);
         if (town == null) { active = false; return false; }
@@ -188,7 +276,7 @@ public final class Triforce {
         if (!active) return null;
         if (holder == null) return "Ah, et tends l'oreille… Le Temple du Temps s'est dressé à l'est de la ville, cette fois. On dit que la Triforce y repose, dans la dernière salle !";
         StringBuilder left = new StringBuilder();
-        for (Piece piece : pieces) if (piece.holder == null) left.append(left.length() == 0 ? "" : ", ").append(piece.the).append(" ").append(piece.name).append(" à ").append(plugin.structures().title(piece.place));
+        for (Piece piece : pieces) if (piece.holder == null) left.append(left.length() == 0 ? "" : ", ").append(piece.the).append(" ").append(piece.name).append(" ").append(spot(piece).replaceAll("<[a-z_]+>", ""));
         return "Le Temple du Temps s'est dressé à l'est de la ville, cette fois… mais " + holder + " a touché la Triforce, et elle s'est brisée en trois. "
                 + (left.length() == 0 ? "Les trois fragments ont déjà été pris." : "Il reste " + left + ".");
     }
@@ -196,7 +284,7 @@ public final class Triforce {
     /** Pour les essais : ou sont les fragments, et qui les a pris. */
     public java.util.List<String> where() {
         java.util.List<String> out = new java.util.ArrayList<>();
-        for (Piece piece : pieces) out.add(piece.colour + piece.name + " <gray>: " + plugin.structures().title(piece.place) + " <white>" + piece.at.getBlockX() + " " + piece.at.getBlockY() + " " + piece.at.getBlockZ()
+        for (Piece piece : pieces) out.add(piece.colour + piece.name + " <gray>: " + (piece.place == null ? "hors des lieux" : plugin.structures().title(piece.place)) + " <white>" + piece.at.getBlockX() + " " + piece.at.getBlockY() + " " + piece.at.getBlockZ()
                 + (piece.holder == null ? "" : " <gray>(pris par " + piece.holder + ")"));
         return out;
     }
@@ -209,6 +297,7 @@ public final class Triforce {
 
     private void tick() {
         if (!active) return;
+        boons();
         // La Triforce entiere, dans le temple : le premier qui la touche la brise.
         if (relic != null && relic.isValid() && holder == null) {
             Location at = relic.getLocation();
@@ -233,14 +322,17 @@ public final class Triforce {
             for (Player p : piece.at.getWorld().getPlayers()) {
                 if (!takes(p, piece.at, 2.5)) continue;
                 piece.holder = p.getName();
+                piece.owner = p.getUniqueId();
                 piece.display.remove();
                 piece.display = null;
                 for (ItemStack rest : p.getInventory().addItem(item(piece.name, piece.colour, piece.of)).values()) p.getWorld().dropItem(p.getLocation(), rest);
                 piece.at.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, piece.at, 60, 0.6, 0.6, 0.6, 0.3);
                 for (Player o : Bukkit.getOnlinePlayers()) {
-                    Msg.send(o, "<gold><bold>" + p.getName() + "</bold> <yellow>a pris " + piece.colour + "la Triforce " + piece.of + " " + piece.name + " <yellow>à " + plugin.structures().title(piece.place) + ".");
+                    Msg.send(o, "<gold><bold>" + p.getName() + "</bold> <yellow>a pris " + piece.colour + "la Triforce " + piece.of + " " + piece.name + " <yellow>" + spot(piece) + "<yellow>.");
                     o.playSound(o.getLocation(), Sound.BLOCK_BELL_RESONATE, 0.8f, 1.2f);
                 }
+                Msg.send(p, piece.colour + "Triforce " + piece.of + " " + piece.name + " <gray>: <white>" + BOONS.get(piece.name));
+                boons();
                 break;
             }
         }

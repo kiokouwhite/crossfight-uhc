@@ -465,7 +465,7 @@ public final class Byleth extends Character implements Listener {
                     default -> {
                         if (ally instanceof Player ap) {
                             CfPlayer acf = plugin().players().get(ap);
-                            acf.setCooldownFactor(acf.cooldownFactor() * 0.95);
+                            acf.scaleCooldown(0.95);
                         }
                         bonusText = "<yellow>-5 % de temps de chargement";
                     }

@@ -141,7 +141,8 @@ public final class WeaponLevels implements Listener {
     }
 
     public int level(Player p) {
-        return Math.min(max(p), 1 + (int) (xp.getOrDefault(p.getUniqueId(), 0.0) / PER_LEVEL));
+        // La Triforce de la Force donne un niveau de plus a l'arme de son porteur, tant qu'il la porte.
+        return Math.min(max(p), 1 + (int) (xp.getOrDefault(p.getUniqueId(), 0.0) / PER_LEVEL) + plugin.triforce().weaponBonus(p));
     }
 
     /** Les points gagnes dans le niveau en cours. */

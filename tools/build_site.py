@@ -64,7 +64,7 @@ PAGES = [
     ("Événements aléatoires", "La Triforce", "La Triforce"),
 ]
 # Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
-WIP = {"Niveaux d'armes", "La Triforce", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule"}
+WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule"}
 # Les pages écrites ici (celles que le README ne décrit pas pour un joueur) : le titre de la partie, puis son texte en Markdown.
 # Les quatre voies : (clé, nom, archétype, ce que fait un personnage de cette voie).
 VOIES = [
@@ -85,10 +85,16 @@ EXTRA = {
 - **Personne n'est prévenu.** Rien n'est annoncé au début de la partie. C'est Anna qui le dit, à l'équipe qui termine sa quête dans la ville.
 - **La Triforce.** Elle flotte dans la dernière salle du temple, au-dessus du piédestal.
 - **Elle se brise.** Dès qu'un joueur la touche, elle se brise en trois fragments : la **Force**, la **Sagesse** et le **Courage**. Chacun part dans un lieu différent de la map, et le serveur annonce à tous qui l'a touchée et où sont les trois fragments.
-- **Les fragments.** Chaque fragment flotte dans son lieu. Le premier joueur qui s'en approche le prend, ce qui est annoncé aussi.
-- **Après.** Si une autre équipe finit la quête de la ville plus tard, Anna lui dit qui a touché la Triforce et quels fragments restent à prendre.
+- **Les fragments.** Chaque fragment flotte dans son lieu. Le premier joueur qui s'en approche le prend, ce qui est annoncé aussi. Son bienfait est pour lui seul, tant qu'il le porte :
 
-Ce que donne chaque fragment n'est pas encore défini : pour l'instant, ce sont des objets que l'on garde sur soi.""",
+| Fragment | Bienfait |
+|---|---|
+| La Force | Force I, et son arme gagne un niveau |
+| La Sagesse | Temps de chargement des capacités réduits de 25 %, et les ennemis à moins de 30 blocs brillent |
+| Le Courage | 2 cœurs de vie maximale en plus ; une fois par partie, il survit à un coup mortel et garde 3 cœurs |
+
+- **À la mort.** Si le porteur meurt, son fragment tombe là où il est mort et y flotte : le premier qui s'en approche le prend. Un fragment ne se jette pas.
+- **Après.** Si une autre équipe finit la quête de la ville plus tard, Anna lui dit qui a touché la Triforce et quels fragments restent à prendre.""",
     "L'Ennui de Ryuk": """À la 30e minute de chaque partie (règle `ennui-de-ryuk-minute`), il y a 10 % de chances (règle `ennui-de-ryuk`) que le serveur annonce : « Un carnet est tombé dans » un lieu de la map. Le Death Note apparaît alors à un endroit tiré au sort dans ce lieu : un carnet posé au sol, qui brille.
 
 - **Écrire un nom.** Le joueur qui ramasse le carnet fait un clic droit avec lui : un menu lui propose les joueurs adverses en vie à moins de 100 blocs. Il en choisit un.

@@ -108,6 +108,7 @@ public final class CrossfightPlugin extends JavaPlugin {
         rumbling = new com.kiokouwhite.crossfight.game.Rumbling(this);
         ryuk = new com.kiokouwhite.crossfight.game.RyukBoredom(this);
         triforce = new com.kiokouwhite.crossfight.game.Triforce(this);
+        pm.registerEvents(triforce, this);
         weaponLevels = new com.kiokouwhite.crossfight.game.WeaponLevels(this);
         pm.registerEvents(weaponLevels, this);
         pm.registerEvents(ryuk, this);

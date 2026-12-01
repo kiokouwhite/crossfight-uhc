@@ -89,7 +89,12 @@ public final class CfPlayer {
     public void addDamageDealt(double percent) { damageDealtPercent += percent; }
     public void addDamageTaken(double percent) { damageTakenPercent += percent; }
 
-    public double cooldownFactor() { return cooldownFactor; }
+    /** Le facteur des temps de chargement : celui du joueur, fois celui d'un bienfait passager (la Triforce de la Sagesse). */
+    public double cooldownFactor() { return cooldownFactor * boonCooldown; }
+    private double boonCooldown = 1.0;
+    public void setBoonCooldown(double f) { this.boonCooldown = f; }
+    /** Reduit pour de bon les temps de chargement du joueur (sans compter le bienfait passager). */
+    public void scaleCooldown(double f) { setCooldownFactor(cooldownFactor * f); }
     public void setCooldownFactor(double f) { this.cooldownFactor = Math.max(0.1, f); }
 
     public int kills() { return kills; }
