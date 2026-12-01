@@ -143,15 +143,16 @@ public final class Melee implements Listener {
     static ItemStack item(Arm a) {
         List<String> lore = new ArrayList<>();
         if (a == null) {
-            lore.add("<gray>6 dmg");
+            lore.add("<gray>7 dmg <dark_gray>- Couteau, palier 1/3");
             lore.add("<yellow>Clic droit : choisis ta categorie d'arme blanche.");
             lore.add("<dark_gray>Le choix vaut pour toute la partie.");
         } else {
             lore.add("<gray>" + String.valueOf(a.damage()).replaceAll("\\.0$", "") + " dmg <dark_gray>- " + CATEGORIES.get(a.category()) + ", palier " + a.tier() + "/" + tiers(a.category()));
             if (a.effect() != null) lore.add("<aqua>" + a.effect());
         }
-        ItemStack it = Items.of(Material.IRON_SWORD, "<red><bold>" + (a == null ? "Arme blanche" : a.name()), lore);
-        Weapons.setDamage(it, a == null ? Weapons.IRON : a.damage());
+        ItemStack it = Items.of(Material.IRON_SWORD, "<red><bold>" + (a == null ? "Tactical Knife" : a.name()), lore);
+        // Avant le choix de la categorie, le joueur a deja le palier 1 du Couteau.
+        Weapons.setDamage(it, a == null ? ARMS.get("tactical").damage() : a.damage());
         Items.tag(it, KEY, a == null ? "aucune" : a.id());
         return Items.unbreakable(it);
     }

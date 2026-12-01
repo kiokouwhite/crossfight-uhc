@@ -142,7 +142,7 @@ Les bienfaits du vœu ne sont pas encore définis : pour l'instant, le vœu ne d
 | Solitaires | Drifter (Épée) | 14,25 |
 | Solitaires | Shoja | 13,75 |
 
-**Armes blanches de Valorant.** Elles ne suivent pas cette courbe. Au début de la partie, un clic droit avec son arme blanche fait choisir une **catégorie**, pour toute la partie. L'arme monte ensuite d'un **palier tous les 2 niveaux d'arme** (niveaux 1-2 : palier 1, 3-4 : palier 2, 5-6 : palier 3, 7-8 : palier 4), et chaque arme a ses dégâts fixes. Quand un palier propose plusieurs armes, un clic droit avec l'arme ouvre le choix, et ce choix décide des armes suivantes. Sinon, le clic droit lance l'effet de l'arme.
+**Armes blanches de Valorant.** Elles ne suivent pas cette courbe. Le joueur commence avec le Tactical Knife (le palier 1 du Couteau, 7 dégâts). Un clic droit avec lui fait choisir une **catégorie**, pour toute la partie ; tant qu'il n'a pas choisi, il garde ce couteau. L'arme monte ensuite d'un **palier tous les 2 niveaux d'arme** (niveaux 1-2 : palier 1, 3-4 : palier 2, 5-6 : palier 3, 7-8 : palier 4), et chaque arme a ses dégâts fixes. Quand un palier propose plusieurs armes, un clic droit avec l'arme ouvre le choix, et ce choix décide des armes suivantes. Sinon, le clic droit lance l'effet de l'arme.
 
 | Catégorie | Palier | Arme | Dégâts | Effet |
 |---|---|---|---|---|
