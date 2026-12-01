@@ -50,8 +50,8 @@ final class Runner extends PanelGame {
     private static final int FLAME = 0, CAGE = 1, PILLAR = 2, HOLE = 3;
     /** Le dessous du plafond de briques. */
     private static final double CEILING = BOTTOM + (164 - 16) * PX;
-    /** La salle qui defile : 42 tranches de 16 pixels en boucle, dont 22 a l'ecran ; les caches font 0,3 bloc de large (jusqu'au bord de la fenetre). */
-    private static final int STRIP = 42, SLICES = 22;
+    /** La salle qui defile : 42 tranches de 16 pixels en boucle, dont 24 en cercle (une ou deux, hors du cadre, sont cachees) ; les caches font 0,3 bloc de large (jusqu'au bord de la fenetre). */
+    private static final int STRIP = 42, SLICES = 24;
     private static final double SLICE = 16 * PX, MASK = 0.3;
 
     final Random random;
@@ -69,7 +69,7 @@ final class Runner extends PanelGame {
     final TextDisplay[] slices = new TextDisplay[SLICES];
     final double[] sliceU = new double[SLICES];
     final int[] sliceOf = new int[SLICES];
-    final boolean[] sliceJumped = new boolean[SLICES];
+    final boolean[] sliceShown = new boolean[SLICES];
     TextDisplay runner, status, notice;
     double v = GROUND, vel, speed, untilNext;
     int jumps, picked, ticks, fallen = -1, frame = -1, retryAt, told = -1, sinking = -1;
@@ -99,13 +99,15 @@ final class Runner extends PanelGame {
             // (Des images, pas des fonds de couleur : sur certains clients, un fond de couleur ne cache pas ce qui est derriere.)
             picture(FONT, (char) 0xE7C0, 16, 16, 0, BOTTOM + tall / 2, RIGHT - LEFT + 2 * MASK, tall, D_BACK, Color.WHITE);
             for (int i = 0; i < SLICES; i++) {
-                sliceU[i] = LEFT + (i + 0.5) * SLICE;
+                sliceU[i] = LEFT - MASK + (i + 0.5) * SLICE;
                 sliceOf[i] = i % STRIP;
-                slices[i] = picture(FONT, (char) (0xE750 + sliceOf[i]), 16, 164, sliceU[i], BOTTOM + tall / 2, SLICE, tall, D_ROOM, Color.WHITE);
+                sliceShown[i] = inFrame(sliceU[i], SLICE / 2);
+                slices[i] = picture(FONT, (char) (0xE750 + sliceOf[i]), 16, 164, sliceU[i], BOTTOM + tall / 2, SLICE, tall, D_ROOM, sliceShown[i] ? Color.WHITE : NONE);
                 slices[i].setTeleportDuration(1);
             }
-            picture(FONT, (char) 0xE7C0, 16, 16, LEFT - MASK / 2, BOTTOM + tall / 2, MASK, tall, D_MASK, Color.WHITE);
-            picture(FONT, (char) 0xE7C0, 16, 16, RIGHT + MASK / 2, BOTTOM + tall / 2, MASK, tall, D_MASK, Color.WHITE);
+            // Les caches mordent de quatre centimetres sur le cadre : le bord d'une tranche qui arrive n'est jamais a nu.
+            picture(FONT, (char) 0xE7C0, 16, 16, LEFT - MASK / 2 + 0.02, BOTTOM + tall / 2, MASK + 0.04, tall, D_MASK, Color.WHITE);
+            picture(FONT, (char) 0xE7C0, 16, 16, RIGHT + MASK / 2 - 0.02, BOTTOM + tall / 2, MASK + 0.04, tall, D_MASK, Color.WHITE);
             for (int i = 0; i < OBSTACLES; i++) { blocks[i] = picture(FONT, (char) 0xE7A0, 64, 50, 0, 0, 64 * PX, 50 * PX, D_BLOCK, NONE); blocks[i].setTeleportDuration(1); }
             for (int i = 0; i < SHARDS; i++) { gems[i] = picture(FONT, (char) 0xE740, 16, 16, 0, 0, 16 * PX, 16 * PX, D_COIN, NONE); gems[i].setTeleportDuration(1); }
             runner = picture(FONT, (char) 0xE710, 32, 32, RUN_U, GROUND + 16 * PX, 32 * PX, 32 * PX, D_RUN, Color.WHITE);
@@ -153,17 +155,14 @@ final class Runner extends PanelGame {
         else player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 0.7f, jumps == 2 ? 1.8f : 1.4f);
     }
 
-    /** Les affichages poses d'un coup ce tick-ci (arrive) : au tick suivant, ils reprennent leur glissement. */
-    final java.util.List<TextDisplay> placed = new java.util.ArrayList<>();
-
     /**
-     * Un affichage repris de la reserve arrive a sa place d'un coup : sans cela, il glisserait depuis l'endroit ou il a
-     * servi la derniere fois, et on le verrait traverser l'ecran.
+     * Vrai si une image de cette demi-largeur, centree en u, tient entre les bords de la fenetre (sous les caches). Hors
+     * de la, elle est cachee. Une image n'est jamais deplacee d'un coup tant qu'on la voit : le client la ferait glisser
+     * a travers tout l'ecran pendant un tick (la position lui arrive avant tout autre reglage). On la cache, on la
+     * deplace, et elle ne reparait qu'une fois a sa place, quelques ticks plus tard.
      */
-    private void arrive(TextDisplay d, Location at) {
-        d.setTeleportDuration(0);
-        d.teleport(at);
-        placed.add(d);
+    private static boolean inFrame(double u, double half) {
+        return u - half >= LEFT - MASK && u + half <= RIGHT + MASK;
     }
 
     /** Ce qui arrive par la droite : une flamme, un piege du plafond ou un trou, et des pieces a ramasser. */
@@ -205,23 +204,22 @@ final class Runner extends PanelGame {
     }
 
     /**
-     * La salle defile a la vitesse des obstacles. Une tranche sortie a gauche (sous le cache) repasse tout a droite, avec
-     * l'image qui suit la derniere ; ce tick-la, elle se pose d'un coup, sans glisser a travers l'ecran.
+     * La salle defile a la vitesse des obstacles : 24 tranches en cercle. Une tranche qui sort du cadre a gauche est
+     * cachee, puis, un tick plus tard au moins, repasse tout a droite (toujours cachee) avec l'image qui suit ; elle ne
+     * reparait qu'une fois entree sous le cache de droite.
      */
     private void scroll() {
         if (!pixel) return;
         for (int i = 0; i < SLICES; i++) {
-            if (sliceJumped[i]) { sliceJumped[i] = false; slices[i].setTeleportDuration(1); }
             sliceU[i] -= speed;
-            // Elle ne repart qu'une fois bien sortie : a l'ecran, les tranches glissent avec un tick de retard, et repartir
-            // des que la tranche touche le bord laisserait un instant une fente au bord gauche.
-            if (sliceU[i] < LEFT - SLICE / 2 - Math.min(speed * 1.2, MASK - SLICE)) {
-                int last = (i + SLICES - 1) % SLICES;             // la tranche la plus a droite : celle d'avant, dans le cercle
-                sliceU[i] = sliceU[last] + SLICE - (last > i ? speed : 0);
-                sliceOf[i] = (sliceOf[last] + 1) % STRIP;
-                slices[i].setTeleportDuration(0);
-                sliceJumped[i] = true;
-                glyph(slices[i], FONT, (char) (0xE750 + sliceOf[i]));
+            if (sliceU[i] < LEFT - MASK - 0.02 && !sliceShown[i]) {
+                sliceU[i] += SLICES * SLICE;
+                sliceOf[i] = (sliceOf[i] + SLICES) % STRIP;
+            }
+            boolean show = inFrame(sliceU[i], SLICE / 2);
+            if (show != sliceShown[i]) {
+                sliceShown[i] = show;
+                if (show) glyph(slices[i], FONT, (char) (0xE750 + sliceOf[i])); else paint(slices[i], NONE);
             }
             slices[i].teleport(spot(sliceU[i], BOTTOM, D_ROOM));
         }
@@ -238,8 +236,6 @@ final class Runner extends PanelGame {
 
     @Override void onTick() {
         ticks++;
-        for (TextDisplay d : placed) d.setTeleportDuration(1);
-        placed.clear();
         if (fallen >= 0 && fallen < 18) fallen++;
         if (sinking >= 0) {
             // Elle tombe dans le trou : huit ticks de chute, puis elle a disparu et la course est finie.
@@ -257,20 +253,20 @@ final class Runner extends PanelGame {
             for (int i = 0; i < OBSTACLES; i++) {
                 if (!blockOn[i]) continue;
                 blockU[i] -= speed;
-                // Rien ne depasse du cadre : un obstacle n'apparait qu'une fois entre, et disparait en touchant le bord gauche.
-                // Avec les images, il entre et sort en glissant sous les caches ; sans elles, il n'apparait qu'une fois dans le cadre.
-                double half = (pixel ? Math.min(40, KINDS[blockKind[i]][1]) * PX : blockW[i]) / 2, edge   // (la flamme : sa partie pleine, 40 pixels sur 64)
-                        = pixel ? MASK - half : -half;
-                if (blockU[i] < LEFT - edge) { blockOn[i] = false; paint(blocks[i], NONE); continue; }
-                if (!blockSeen[i]) {
-                    if (blockU[i] > RIGHT + edge) continue;
+                // Rien ne depasse du cadre : un obstacle est cache tant qu'il ne tient pas entre les bords de la fenetre (avec
+                // les images, il entre et sort en glissant sous les caches). Cache, il avance quand meme : il est a sa place
+                // depuis plusieurs ticks quand il apparait. (La flamme : sa partie pleine, 40 pixels sur 64.)
+                double half = (pixel ? Math.min(40, KINDS[blockKind[i]][1]) * PX : blockW[i]) / 2;
+                boolean framed = pixel ? inFrame(blockU[i], half) : blockU[i] <= RIGHT - half && blockU[i] >= LEFT + half;
+                if (blockSeen[i] && !framed) { blockOn[i] = false; paint(blocks[i], NONE); continue; }
+                if (!blockSeen[i] && framed) {
                     blockSeen[i] = true;
-                    arrive(blocks[i], spot(blockU[i], blockDraw[i], blockKind[i] == HOLE && pixel ? D_HOLE : D_BLOCK));
                     if (pixel) { int[] k = KINDS[blockKind[i]]; image(blocks[i], FONT, (char) k[0], k[1], k[2], k[1] * PX, k[2] * PX); }
                     else paint(blocks[i], blockKind[i] == CAGE ? carried : dark);
                 }
                 // Le trou est dans le sol, derriere tout le reste ; la flamme danse.
                 blocks[i].teleport(spot(blockU[i], blockDraw[i], blockKind[i] == HOLE && pixel ? D_HOLE : D_BLOCK));
+                if (!blockSeen[i]) continue;
                 if (pixel && blockKind[i] == FLAME && ticks % 2 == 0) glyph(blocks[i], FONT, (char) (0xE7A0 + (ticks / 2 + i) % 7));
                 if (pixel && blockKind[i] == HOLE) {
                     // On y tombe si l'on a les pieds au sol au-dessus de lui.
@@ -282,12 +278,10 @@ final class Runner extends PanelGame {
             for (int i = 0; i < SHARDS; i++) {
                 if (!shardOn[i]) continue;
                 shardU[i] -= speed;
-                double edge = pixel ? MASK - 8 * PX : -0.1;
-                if (shardU[i] < LEFT - edge) { hideShard(i); continue; }
-                if (!shardSeen[i]) {
-                    if (shardU[i] > RIGHT + edge) continue;
+                boolean framed = pixel ? inFrame(shardU[i], 8 * PX) : shardU[i] <= RIGHT - 0.1 && shardU[i] >= LEFT + 0.1;
+                if (shardSeen[i] && !framed) { hideShard(i); continue; }
+                if (!shardSeen[i] && framed) {
                     shardSeen[i] = true;
-                    if (pixel) arrive(gems[i], spot(shardU[i], shardV[i] - 8 * PX, D_COIN));
                     if (pixel) paint(gems[i], Color.WHITE); else shards[i].setItemStack(new ItemStack(Material.PRISMARINE_SHARD));
                 }
                 if (pixel) {
