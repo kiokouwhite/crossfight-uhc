@@ -929,7 +929,7 @@ Le site versionné inclut les illustrations des personnages, recadrées sur le v
 
 ## Annonces sur Discord
 
-Chaque mise à jour poussée sur `main` est annoncée dans un salon Discord (`.github/workflows/discord.yml`) : un message par envoi, avec son titre, son texte (sans les lignes de signature) et un lien vers le changement. L'adresse du webhook du salon est le secret `DISCORD_WEBHOOK` du dépôt (Settings, Secrets and variables, Actions) ; sans lui, rien n'est envoyé. Un envoi dont le message contient `[silence]` n'est pas annoncé.
+Une annonce se poste dans un salon Discord à la demande, jamais toute seule (`.github/workflows/discord.yml`) : onglet Actions du dépôt, « Annonces Discord », Run workflow, avec un titre et un texte. L'adresse du webhook du salon est le secret `DISCORD_WEBHOOK` du dépôt (Settings, Secrets and variables, Actions).
 
 ## Télécharger le plugin sans compiler
 
