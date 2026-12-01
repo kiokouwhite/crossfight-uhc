@@ -248,10 +248,19 @@ public final class Mannequins implements Listener {
 
     private static final org.bukkit.NamespacedKey LOOK_KEY = new org.bukkit.NamespacedKey("crossfight", "mannequin_look");
 
-    /** Un personnage tire au sort parmi ceux qui ont un skin (les skins de formes et de PNJ sont ecartes), ou null. */
+    /**
+     * Un personnage tire au sort parmi ceux qui ont un skin et une tete dans le pack (pour que son carre s'affiche
+     * devant le pseudo) ; a defaut, parmi ceux qui ont un skin (les skins de formes et de PNJ sont ecartes). Ou null.
+     */
     private static String randomCharacter() {
-        java.util.List<String> ids = new java.util.ArrayList<>();
-        for (String id : Skins.characters()) if (CrossfightPlugin.get().characters().character(id) != null) ids.add(id);
+        java.util.List<String> ids = new java.util.ArrayList<>(), all = new java.util.ArrayList<>();
+        java.util.List<String> heads = Heads.known();
+        for (String id : Skins.characters()) {
+            if (CrossfightPlugin.get().characters().character(id) == null) continue;
+            all.add(id);
+            if (heads.contains(id)) ids.add(id);
+        }
+        if (ids.isEmpty()) ids = all;
         return ids.isEmpty() ? null : ids.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(ids.size()));
     }
 

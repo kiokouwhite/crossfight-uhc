@@ -32,7 +32,41 @@ def head(src: Path) -> Image.Image:
     return out
 
 
+def derive():
+    """Les portraits qui manquent, tires de ce qu'on a deja : le visage de l'illustration du personnage (cadree par
+    resourcepack/selection_cartes.txt), sinon le visage de son skin (prive/skins/<personnage>_crossfight.png, avec
+    sa couche de cheveux). Un portrait fourni n'est jamais remplace."""
+    SRC.mkdir(parents=True, exist_ok=True)
+    have = {f.stem.lower() for f in SRC.glob("*")}
+    made = []
+    for line in (ROOT / "resourcepack" / "selection_cartes.txt").read_text(encoding="utf-8").splitlines():
+        p = line.split()
+        art = ROOT / "resourcepack-prive" / "selection" / "art" / f"{p[0]}.webp" if len(p) >= 5 and not line.startswith("#") else None
+        if art is None or p[0] in have or not art.exists():
+            continue
+        im = Image.open(art).convert("RGBA")
+        fx, fy, zoom = float(p[2]), float(p[3]), float(p[4])
+        side = im.height / zoom * 0.30
+        box = (fx * im.width - side / 2, fy * im.height - side * 0.5, fx * im.width + side / 2, fy * im.height + side * 0.5)
+        face = Image.new("RGBA", (128, 128), (40, 44, 66, 255))
+        face.alpha_composite(im.crop(tuple(round(v) for v in box)).resize((128, 128), Image.LANCZOS))
+        face.save(SRC / f"{p[0]}.png")
+        have.add(p[0]); made.append(p[0])
+    for skin in sorted((ROOT / "prive" / "skins").glob("*_crossfight.png")) if (ROOT / "prive" / "skins").is_dir() else []:
+        cid = skin.stem[:-len("_crossfight")]
+        if cid in have:
+            continue
+        im = Image.open(skin).convert("RGBA")
+        face = im.crop((8, 8, 16, 16))
+        face.alpha_composite(im.crop((40, 8, 48, 16)))
+        face.resize((128, 128), Image.NEAREST).save(SRC / f"{cid}.png")
+        have.add(cid); made.append(cid)
+    if made:
+        print("portraits tires des illustrations et des skins : " + ", ".join(made))
+
+
 def main() -> int:
+    derive()
     sources = sorted(f for f in SRC.glob("*") if f.suffix.lower() in (".png", ".webp", ".jpg", ".jpeg")) if SRC.is_dir() else []
     if not sources:
         print("aucun portrait dans resourcepack-prive/tetes/ : rien a faire")
