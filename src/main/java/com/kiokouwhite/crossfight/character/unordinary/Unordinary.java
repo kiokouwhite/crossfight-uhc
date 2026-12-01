@@ -68,7 +68,8 @@ public final class Unordinary {
 
     public static Licence create() {
         Licence l = new Licence("unordinary", "UNORDINARY", TeamSize.TRIO,
-                "Pas d'arme attitree : chacun craft une epee d'Aura (ingredient, ingredient, baton en colonne) dont l'actif et les degats dependent du craft.");
+                "Chacun commence avec un Couteau et fabrique une seule epee d'Aura (ingredient, ingredient, baton en colonne), dont l'actif et les degats dependent de la recette ; le Couteau disparait alors.");
+        l.mechanic(new Blades());
         Arlo arlo = new Arlo();
         John john = new John();
         Remi remi = new Remi();
@@ -92,6 +93,55 @@ public final class Unordinary {
             r.setIngredient('M', a.middle);
             r.setIngredient('S', Material.STICK);
             Bukkit.addRecipe(r);
+        }
+    }
+
+    static final NamespacedKey KNIFE_KEY = new NamespacedKey("crossfight", "uno_couteau");
+    /** Par joueur : le type de l'epee d'Aura qu'il a fabriquee dans cette partie (une seule). */
+    private static final java.util.Map<java.util.UUID, String> CRAFTED = new java.util.HashMap<>();
+
+    /** Le Couteau : l'arme de depart, 6 degats, sans niveaux. Il disparait quand le joueur fabrique son epee d'Aura. */
+    static ItemStack knife() {
+        ItemStack it = Items.of(Material.IRON_SWORD, "<light_purple><bold>Couteau",
+                List.of("<gray>6 dmg.", "<gray>Il disparait quand tu fabriques ton epee d'Aura.", "<dark_gray>Une seule epee d'Aura par partie."));
+        Weapons.setDamage(it, Weapons.IRON);
+        Items.tag(it, KNIFE_KEY, "1");
+        return Items.unbreakable(it);
+    }
+
+    private static void removeKnife(Player p) {
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getSize(); i++) if (Items.tag(inv.getItem(i), KNIFE_KEY) != null) inv.setItem(i, null);
+        if (Items.tag(p.getItemOnCursor(), KNIFE_KEY) != null) p.setItemOnCursor(null);
+    }
+
+    private static boolean hasAura(Player p) {
+        for (ItemStack it : p.getInventory().getContents()) if (isAura(it)) return true;
+        return false;
+    }
+
+    /** Le joueur vient d'obtenir son epee d'Aura : son Couteau disparait. */
+    static void crafted(Player p, Aura a) {
+        CRAFTED.put(p.getUniqueId(), a.id);
+        removeKnife(p);
+    }
+
+    /** Le Couteau et l'epee d'Aura unique, d'une vie a l'autre. */
+    static final class Blades implements com.kiokouwhite.crossfight.character.LicenceMechanic {
+        @Override public void reset() { CRAFTED.clear(); }
+
+        /** A la reapparition : qui a deja fabrique son epee d'Aura la retrouve a la place du Couteau. */
+        @Override public void onEquip(Player p) {
+            Aura a = Aura.byId(String.valueOf(CRAFTED.get(p.getUniqueId())));
+            if (a == null) return;
+            CfPlayer cf = plugin().players().get(p);
+            var inv = p.getInventory();
+            boolean has = hasAura(p);
+            for (int i = 0; i < inv.getSize(); i++) {
+                if (Items.tag(inv.getItem(i), KNIFE_KEY) == null) continue;
+                inv.setItem(i, has || cf.character() == null ? null : sword(a, cf.character()));
+                has = true;
+            }
         }
     }
 
@@ -130,6 +180,7 @@ public final class Unordinary {
         Aura a = Aura.byId(type);
         CfPlayer cf = plugin().players().get(p);
         if (a == null || cf.character() == null) return false;
+        crafted(p, a);
         var left = p.getInventory().addItem(sword(a, cf.character()));
         for (ItemStack rest : left.values()) p.getWorld().dropItem(p.getLocation(), rest);
         return true;
@@ -284,7 +335,31 @@ public final class Unordinary {
                 Msg.actionBar(p, "<red>Seuls les personnages unOrdinary craftent les epees d'Aura.");
                 return;
             }
+            // Une seule epee d'Aura par joueur et par partie (libre en mode test).
+            if (CRAFTED.containsKey(p.getUniqueId()) && !plugin().game().isTest()) {
+                e.getInventory().setResult(null);
+                Msg.actionBar(p, "<red>Tu as deja fabrique ton epee d'Aura : une seule par partie.");
+                return;
+            }
             e.getInventory().setResult(sword(a, plugin().players().get(p).character()));
+        }
+
+        /** L'epee d'Aura est fabriquee : le Couteau disparait. */
+        @EventHandler(ignoreCancelled = true)
+        public void onCraft(org.bukkit.event.inventory.CraftItemEvent e) {
+            if (!(e.getRecipe() instanceof org.bukkit.Keyed k) || !k.getKey().getNamespace().equals("crossfight") || !k.getKey().getKey().startsWith("aura_")) return;
+            if (!(e.getWhoClicked() instanceof Player p)) return;
+            Aura a = Aura.byId(k.getKey().getKey().substring("aura_".length()));
+            if (a == null) return;
+            // Un clic simple seulement : un Maj-clic en fabriquerait plusieurs d'un coup.
+            if (e.getClick() != org.bukkit.event.inventory.ClickType.LEFT && e.getClick() != org.bukkit.event.inventory.ClickType.RIGHT) {
+                e.setCancelled(true);
+                Msg.actionBar(p, "<red>Prends ton epee d'Aura d'un clic simple.");
+                return;
+            }
+            if (e.getCursor() != null && !e.getCursor().getType().isAir()) { e.setCancelled(true); return; }
+            crafted(p, a);
+            Msg.send(p, "<light_purple>Tu as fabrique ton epee d'Aura - " + a.label + " <gray>: ton Couteau disparait. Tu ne pourras pas en fabriquer d'autre.");
         }
 
         @EventHandler

@@ -45,7 +45,7 @@ public final class Remi extends Character {
         setUltimate(new DomeElectrique());
     }
 
-    @Override public ItemStack createWeapon() { return null; }
+    @Override public ItemStack createWeapon() { return Unordinary.knife(); }
 
     /** Les sons refaits selon la bible (pack prive : ability.remi_zone n'existe que la) remplacent ceux de Minecraft. */
     static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.remi_zone"); }

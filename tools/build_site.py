@@ -169,7 +169,9 @@ Les bienfaits du vœu ne sont pas encore définis : pour l'instant, le vœu ne d
 
 L'Éventail n'a qu'un palier : ses trois armes se choisissent dès le début, et les niveaux ne lui apportent rien.
 
-Ce qui n'est pas encore en jeu : les points gagnés quand un passif se déclenche, le Couteau de départ d'unOrdinary, le lieu qui améliore les armes (le Sanctuaire de Lige-Feu) et ce qu'un adversaire laisse à sa mort. Les armes d'Armed Blue Gunvolt et les armes à feu de Valorant n'ont pas de niveaux.""",
+**unOrdinary.** Chaque joueur commence avec un **Couteau** (6 dégâts, sans niveaux). Il ne peut fabriquer qu'**une seule épée d'Aura** par partie : quand il la fabrique, son Couteau disparaît, et c'est cette épée qui a les niveaux. S'il perd une vie, il retrouve son épée d'Aura à la place du Couteau.
+
+Ce qui n'est pas encore en jeu : les points gagnés quand un passif se déclenche, le lieu qui améliore les armes (le Sanctuaire de Lige-Feu) et ce qu'un adversaire laisse à sa mort. Les armes d'Armed Blue Gunvolt et les armes à feu de Valorant n'ont pas de niveaux.""",
     "Sac à dos d'équipe": """Pendant la partie, chaque joueur a un sac à dos en haut à droite de son inventaire. Un clic dessus ouvre un coffre de 27 cases **commun à toute son équipe** : ce qu'un joueur y dépose, ses coéquipiers peuvent le prendre, où qu'ils soient sur la map.
 
 - Le sac ne se déplace pas, ne se jette pas et ne tombe pas à la mort de son porteur.

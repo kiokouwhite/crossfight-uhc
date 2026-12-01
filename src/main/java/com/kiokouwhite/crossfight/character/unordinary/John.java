@@ -50,7 +50,7 @@ public final class John extends Character {
         setUltimate(new AllezVousFaireFoutre());
     }
 
-    @Override public ItemStack createWeapon() { return null; }
+    @Override public ItemStack createWeapon() { return Unordinary.knife(); }
 
     @Override
     public List<String> summary() {

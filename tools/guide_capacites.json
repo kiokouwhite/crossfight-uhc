@@ -123,7 +123,7 @@
   {"id":"armin_soutien","name":"Soutien","type":"Passif","description":"Quand un allie passe sous 5 coeurs, Armin gagne Force.","cooldown":0,"weapon":false,"item":false,"icon":"paper"},
   {"id":"armin_annulation","name":"Annulation Tactique","type":"Passif","description":"Tous les 5 coups infliges, Armin annule toutes les capacites de l'adversaire touche pendant 5 secondes.","cooldown":0,"weapon":false,"item":false,"icon":"paper"},
   {"id":"armin_ult","name":"Abnegation","type":"Ultime","description":"Armin renforce toute l'equipe pendant 1 minute : Speed II, Resistance ou Force, au choix (cumulable).","cooldown":0,"weapon":false,"item":true,"icon":"golden_apple"}]}]},
-{"id":"unordinary","name":"UNORDINARY","team":"TRIO","particularite":"Pas d'arme attitree : chacun craft une epee d'Aura (ingredient, ingredient, baton en colonne) dont l'actif et les degats dependent du craft.","characters":[
+{"id":"unordinary","name":"UNORDINARY","team":"TRIO","particularite":"Chacun commence avec un Couteau et fabrique une seule epee d'Aura (ingredient, ingredient, baton en colonne), dont l'actif et les degats dependent de la recette ; le Couteau disparait alors.","characters":[
  {"id":"arlo","name":"Arlo","voie":"Voie de la Destruction","weapon":null,"weaponNote":"","weaponIcon":"","abilities":[
   {"id":"uno_aura","name":"Epee d'Aura","type":"Actif","description":"Clic droit avec l'epee d'Aura : son actif depend du craft (Soin, Immunite, Laser, Chaleur Augmentee, Glue).","cooldown":0,"weapon":true,"item":false,"icon":"iron_sword"},
   {"id":"arlo_jauge","name":"Aura","type":"Activable","description":"La jauge d'Arlo : 100 points, +3 par seconde. Les barrieres et les cages la consomment.","cooldown":0,"weapon":false,"item":false,"icon":"gold_nugget"},

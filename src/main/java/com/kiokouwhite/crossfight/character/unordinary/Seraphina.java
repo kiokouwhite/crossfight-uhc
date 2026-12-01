@@ -47,7 +47,7 @@ public final class Seraphina extends Character {
         setUltimate(new ExplosionTemporelle());
     }
 
-    @Override public ItemStack createWeapon() { return null; }
+    @Override public ItemStack createWeapon() { return Unordinary.knife(); }
 
     /** Les sons refaits selon la bible (pack prive : ability.seraphina_ult_fin n'existe que la) remplacent ceux de Minecraft. */
     static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.seraphina_ult_fin"); }

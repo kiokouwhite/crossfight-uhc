@@ -56,7 +56,7 @@ public final class Arlo extends Character implements Listener {
         setUltimate(new BulleGeante());
     }
 
-    @Override public ItemStack createWeapon() { return null; }
+    @Override public ItemStack createWeapon() { return Unordinary.knife(); }
 
     /** Les sons refaits selon la bible (pack prive : ability.arlo_cage n'existe que la) remplacent ceux de Minecraft. */
     static boolean reworked() { return com.kiokouwhite.crossfight.util.Sounds.has("ability.arlo_cage"); }

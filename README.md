@@ -352,7 +352,11 @@ L'Éventail n'a qu'un palier : ses trois armes se choisissent dès le début, et
 
 Côté code (`character/valorant/Melee.java`) : la catégorie et l'arme sont gardées par joueur pour toute la partie (elles survivent à la perte d'une vie) ; le niveau le plus haut d'un joueur de Valorant vaut deux fois le nombre de paliers de sa catégorie (6 ou 8 ; 1 pour l'Éventail). Force II et les Vitesses passent par `Boosts` (Force II : +2 points d'attaque avec la règle `force` à 1). Toutes ces armes sont pour l'instant des épées en fer renommées, sans modèle. Essai : `/cf arme categorie` fait rechoisir la catégorie.
 
-Pas encore fait : l'expérience des passifs (à définir par personnage), le Couteau de départ et l'épée d'Aura unique d'unOrdinary, le lieu du Sanctuaire de Lige-Feu, ce qu'un adversaire laisse à sa mort. Armed Blue Gunvolt et les armes à feu de Valorant restent sans niveaux.
+**unOrdinary.** Chaque joueur commence avec un **Couteau** (6 dégâts, sans niveaux). Il ne peut fabriquer qu'**une seule épée d'Aura** par partie : quand il la fabrique, son Couteau disparaît, et c'est cette épée qui a les niveaux. S'il perd une vie, il retrouve son épée d'Aura à la place du Couteau.
+
+Côté code (`character/unordinary/Unordinary.java`) : le Couteau est l'arme que rendent Arlo, John, Remi et Seraphina ; la fabrication d'une épée d'Aura est refusée à qui en a déjà fabriqué une (sauf en mode test), ne se prend que d'un clic simple, et retire le Couteau ; à la réapparition, le joueur qui a déjà fabriqué la sienne la retrouve à la place du Couteau s'il ne l'a plus. `/cf aura <type>` compte comme une fabrication.
+
+Pas encore fait : l'expérience des passifs (à définir par personnage), le lieu du Sanctuaire de Lige-Feu, ce qu'un adversaire laisse à sa mort. Armed Blue Gunvolt et les armes à feu de Valorant restent sans niveaux.
 
 ### Lieux posés sur la map
 
