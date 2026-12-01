@@ -258,11 +258,11 @@ public final class Places implements Listener {
             // Qui a fini la quete voit la bulle de la recompense a la place de celle de l'accueil.
             List<Entity> said = bubbles.get(key);
             // Avec le pack, c'est la bulle dessinee (tools/build_bulle.py) ; sans lui, le texte sur fond blanc et sa pointe.
-            if (said != null && said.size() == 5) for (Player pl : w.getPlayers()) {
+            if (said != null && said.size() == 7) for (Player pl : w.getPlayers()) {
                 boolean done = plugin.quests().finished(pl, p.name());
                 boolean drawn = com.kiokouwhite.crossfight.util.Sounds.has("font.bulle") && com.kiokouwhite.crossfight.util.Sounds.hasPackLoaded(pl);
-                boolean[] seen = {!drawn && !done, !drawn, !drawn && done, drawn && !done, drawn && done};
-                for (int k = 0; k < 5; k++) { if (seen[k]) pl.showEntity(plugin, said.get(k)); else pl.hideEntity(plugin, said.get(k)); }
+                boolean[] seen = {!drawn && !done, !drawn, !drawn && done, drawn && !done, drawn && done, drawn && !done, drawn && done};
+                for (int k = 0; k < 7; k++) { if (seen[k]) pl.showEntity(plugin, said.get(k)); else pl.hideEntity(plugin, said.get(k)); }
             }
             Entity have = guides.get(key);
             if (have != null && (!near || !have.isValid())) { have.remove(); guides.remove(key); have = null; List<Entity> b = bubbles.remove(key); if (b != null) b.forEach(Entity::remove); }
@@ -305,8 +305,10 @@ public final class Places implements Listener {
                 d.setViewRange(0.2f);
                 d.text(Msg.mm("<black>" + q.thanks()));
             }));
-            // Les deux memes, en bulle dessinee, pour qui a le pack.
-            for (String words : new String[]{q.says(), q.thanks()}) bubble.add(w.spawn(over.clone().add(0, 3.25, 0), TextDisplay.class, d -> {
+            // Les deux memes, en bulle dessinee, pour qui a le pack : d'abord les deux images, puis les deux textes. L'image
+            // et son texte sont deux affichages, le texte un rien devant : dans un seul, ils sont dans le meme plan et le
+            // texte clignote (l'image passe devant lui par moments).
+            for (int layer = 0; layer < 2; layer++) for (String words : new String[]{q.says(), q.thanks()}) { final boolean text = layer == 1; bubble.add(w.spawn(over.clone().add(0, 3.25, 0), TextDisplay.class, d -> {
                 d.setPersistent(false);
                 d.setVisibleByDefault(false);
                 d.setBillboard(Display.Billboard.CENTER);
@@ -315,8 +317,10 @@ public final class Places implements Listener {
                 d.setBackgroundColor(org.bukkit.Color.fromARGB(0, 0, 0, 0));
                 d.setShadowed(false);
                 d.setViewRange(0.2f);
-                d.text(speech(words));
-            }));
+                d.text(speech(words, text));
+                // Vers le joueur : un affichage qui lui fait face a son axe z tourne vers lui.
+                if (text) d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(0, 0, 0.04f), new org.joml.Quaternionf(), new org.joml.Vector3f(1, 1, 1), new org.joml.Quaternionf()));
+            })); }
             bubbles.put(key, bubble);
             // Un mannequin a l'image d'un joueur, au skin des personnages de quete ("pnj" dans skins.txt).
             guides.put(key, w.spawn(at, org.bukkit.entity.Mannequin.class, v -> {
@@ -445,13 +449,16 @@ public final class Places implements Listener {
      * Ce que dit un personnage, en bulle dessinee (tools/build_bulle.py) : sur la premiere ligne, l'image de la bulle qui
      * a la hauteur du texte ; dessous, le texte, centre. L'image est la ligne la plus large : tout se centre sur elle.
      */
-    private static Component speech(String text) {
+    private static Component speech(String text, boolean words) {
         List<String> lines = wrap(text, 176);
         while (lines.size() > 14) { lines.remove(lines.size() - 1); lines.set(13, lines.get(13) + "…"); }
-        return Component.text(String.valueOf((char) (0xE300 + lines.size()))).font(net.kyori.adventure.key.Key.key(com.kiokouwhite.crossfight.util.Sounds.NS, "bulle"))
+        // Deux affichages de meme forme (une premiere ligne pour l'image, puis les lignes du texte) : l'un ne porte que
+        // l'image, l'autre que le texte, et ils se superposent exactement.
+        if (!words) return Component.text(String.valueOf((char) (0xE300 + lines.size()))).font(net.kyori.adventure.key.Key.key(com.kiokouwhite.crossfight.util.Sounds.NS, "bulle"))
                 .color(net.kyori.adventure.text.format.NamedTextColor.WHITE)
-                .append(Component.text("\n" + String.join("\n", lines)).font(net.kyori.adventure.key.Key.key("minecraft", "default"))
-                        .color(net.kyori.adventure.text.format.TextColor.fromHexString("#33283c")));
+                .append(Component.text("\n ".repeat(lines.size())).font(net.kyori.adventure.key.Key.key("minecraft", "default")));
+        return Component.text(" \n" + String.join("\n", lines)).font(net.kyori.adventure.key.Key.key("minecraft", "default"))
+                .color(net.kyori.adventure.text.format.TextColor.fromHexString("#33283c"));
     }
 
     @EventHandler
