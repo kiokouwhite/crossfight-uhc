@@ -79,7 +79,7 @@ public final class Places implements Listener {
             Map.entry("nourriture", new Use("Roulette", Material.GOLDEN_APPLE, "la roulette d'Anna : 3 a 10 pommes dorees, toutes les 10 minutes")),
             Map.entry("experience", new Use("Experience", Material.EXPERIENCE_BOTTLE, "de l'experience tant qu'on y reste")),
             Map.entry("amelioration", new Use("Améliorations d'armure", Material.DIAMOND_CHESTPLATE, "une Amélioration d'armure de plus à fabriquer, puis une toutes les 20 minutes")),
-            Map.entry("simulation", new Use("Simulation", Material.PRISMARINE_SHARD, "la simulation d'Anna : une course ou l'arme gagne de l'experience, un niveau toutes les 20 minutes au plus")),
+            Map.entry("simulation", new Use("Simulation", Material.PRISMARINE_SHARD, "la simulation d'Anna : une course ou l'arme gagne de l'experience, 100 points toutes les 20 minutes au plus")),
             Map.entry("lootbox", new Use("Lootbox", Material.ENDER_CHEST, "une lootbox garantie a l'evenement")));
 
     /** Les echanges du marchand : {ce qu'on donne, combien, ce qu'on recoit, combien}. */

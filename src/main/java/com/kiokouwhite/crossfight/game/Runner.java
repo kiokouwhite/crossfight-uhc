@@ -17,7 +17,7 @@ import java.util.Random;
  * La simulation d'Anna (le service "simulation", au Sanctuaire de Lige-Feu) : une course sans fin, vue de cote. Le
  * coureur avance tout seul ; un clic le fait sauter (un seul saut : il faut retoucher le sol pour ressauter). Il faut
  * passer par-dessus les obstacles au sol et sous ceux qui pendent. Chaque eclat ramasse donne de l'experience a l'arme
- * du joueur (WeaponLevels.simulated : un seul niveau toutes les 20 minutes). Un obstacle touche arrete la course ; un
+ * du joueur (WeaponLevels.simulated : 100 points au plus toutes les 20 minutes). Un obstacle touche arrete la course ; un
  * clic la relance.
  *
  * Avec les images de la course dans le pack (tools/build_runner.py : la police "runner"), tout est dessine : le fond,
@@ -248,10 +248,9 @@ final class Runner extends PanelGame {
         runner.teleport(spot(RUN_U, pixel ? v - 2 * PX : v, 0.06));
         WeaponLevels wl = plugin.weaponLevels();
         long wait = wl.simulationWait(player);
-        String line = (drawn ? "<#3e426e>" : "<white>") + "Arme niveau " + (drawn ? "<#b02c3c>" : "<gold>") + wl.level(player) + (drawn ? "<#3e426e>" : "<white>") + "/" + wl.max(player)
-                + "   " + (wl.level(player) >= wl.max(player) ? "niveau maximum"
-                : wait > 0 && wl.progress(player) >= WeaponLevels.PER_LEVEL - 1 ? "prochain niveau dans " + Msg.time((int) Math.ceil(wait / 1000.0))
-                : wl.progress(player) + " / " + WeaponLevels.PER_LEVEL);
+        String ink = drawn ? "<#3e426e>" : "<white>", red = drawn ? "<#b02c3c>" : "<gold>";
+        String line = wl.level(player) >= wl.max(player) ? ink + "Arme au niveau maximum"
+                : ink + "Exp " + red + wl.simulationPoints(player) + ink + "/" + WeaponLevels.SIMULATED + (wait > 0 ? "   retour dans " + Msg.time((int) Math.ceil(wait / 1000.0)) : "");
         if (!line.equals(shown)) {
             shown = line;
             net.kyori.adventure.text.Component text = Msg.mm(line);

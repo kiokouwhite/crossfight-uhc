@@ -34,7 +34,7 @@ public final class PlaceEvents {
             Map.entry("lootbox", new String[]{"deux lootbox garanties au lieu d'une", "plus de lootbox garantie"}),
             Map.entry("amelioration", new String[]{"une Amélioration d'armure toutes les 10 minutes", "une Amélioration d'armure toutes les 40 minutes seulement"}),
             Map.entry("chasse", new String[]{"4 diamants par pièce trouvée", "1 seul diamant par pièce trouvée"}),
-            Map.entry("simulation", new String[]{"un niveau d'arme toutes les 10 minutes dans la simulation", "un niveau d'arme toutes les 40 minutes seulement dans la simulation"}));
+            Map.entry("simulation", new String[]{"100 points d'arme toutes les 10 minutes dans la simulation", "100 points d'arme toutes les 40 minutes seulement dans la simulation"}));
 
     private final CrossfightPlugin plugin;
     private String boosted, nerfed;
