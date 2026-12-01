@@ -32,6 +32,10 @@ game:
   armor-upgrades: true
   # L'arme de chaque personnage fait les degats d'une epee en fer (6)
   iron-weapons: true
+  # Le Voeu de Naga (evenement aleatoire) : chances qu'il s'eveille quand Marth obtient l'Embleme de Feu, puis chances
+  # qu'une Lootbox contienne une des cinq pierres de l'Embleme
+  naga-wish-chance: 10
+  naga-stone-chance: 25
   # Les morts ne sont plus dites dans le chat : toutes les N minutes, le bilan des vies perdues s'ecrit dans le ciel
   life-report-minutes: 20
   # En equipe, un coup mortel met a terre au lieu de tuer (regle a-terre ; reglages dans downs:)

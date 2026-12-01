@@ -57,9 +57,10 @@ PAGES = [
     ("Événements ponctuels", "Judgement", "Événement Judgement"),
     ("Événements ponctuels", "Omori", "Événement Omori"),
     ("Événements aléatoires", "Renforcement des lieux", "Renforcement des lieux"),
+    ("Événements aléatoires", "Le Vœu de Naga", "Le Vœu de Naga"),
 ]
 # Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
-WIP = {"Match Found", "Judgement", "Ville du château d'Hyrule"}
+WIP = {"Match Found", "Judgement", "Le Vœu de Naga", "Ville du château d'Hyrule"}
 # Les pages écrites ici (celles que le README ne décrit pas pour un joueur) : le titre de la partie, puis son texte en Markdown.
 # Les quatre voies : (clé, nom, archétype, ce que fait un personnage de cette voie).
 VOIES = [
@@ -69,6 +70,13 @@ VOIES = [
     ("destruction", "Voie de la Destruction", "Combattant", "Il tient la mêlée : solide, il encaisse et frappe au corps à corps."),
 ]
 EXTRA = {
+    "Le Vœu de Naga": """Quand Marth obtient l'Emblème de Feu dans une Lootbox, il y a 10 % de chances que le Vœu de Naga s'éveille (règle `voeu-de-naga`). Le serveur l'annonce à tous, et l'événement dure jusqu'à la fin de la partie.
+
+Tant qu'il est éveillé, chaque Lootbox ouverte a 25 % de chances (règle `pierre-de-naga`) de contenir en plus une des cinq pierres de l'Emblème : **Azur**, **Argent**, **Gueules**, **Sable** et **Sinople**. La pierre est de préférence une de celles que le joueur qui ouvre la Lootbox n'a pas encore.
+
+Le joueur qui réunit les cinq pierres fait un clic droit avec l'une d'elles pour faire son vœu, annoncé à tous.
+
+Les bienfaits du vœu ne sont pas encore définis : pour l'instant, le vœu ne donne rien et le joueur garde ses pierres.""",
     "Sac à dos d'équipe": """Pendant la partie, chaque joueur a un sac à dos en haut à droite de son inventaire. Un clic dessus ouvre un coffre de 27 cases **commun à toute son équipe** : ce qu'un joueur y dépose, ses coéquipiers peuvent le prendre, où qu'ils soient sur la map.
 
 - Le sac ne se déplace pas, ne se jette pas et ne tombe pas à la mort de son porteur.
@@ -83,8 +91,6 @@ Cet événement n'est pas encore conçu : pour l'instant, le jeu se contente de 
 
 Cet événement n'est pas encore conçu : pour l'instant, le jeu se contente de l'annoncer.""",
     "Renforcement des lieux": """Toutes les 20 minutes de partie, deux lieux de la map sont tirés au sort : l'un est **renforcé**, l'autre **affaibli**, jusqu'au tirage suivant. Le premier tirage a lieu à la 20e minute, et un même lieu n'est pas renforcé deux fois de suite quand un autre est possible. Le serveur annonce chaque tirage.
-
-Pour l'instant, c'est le seul événement aléatoire du jeu.
 
 | Lieu | Renforcé | Affaibli |
 |---|---|---|

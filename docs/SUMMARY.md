@@ -10,6 +10,7 @@
   * [Personnages, licences, formats, doublons](deroulement-d-une-partie/personnages-licences-formats-doublons.md)
   * [Administrateurs de partie et règles](deroulement-d-une-partie/administrateurs-de-partie-et-regles.md)
   * [Événement Lootbox](deroulement-d-une-partie/evenement-lootbox.md)
+  * [Le Vœu de Naga](deroulement-d-une-partie/le-vu-de-naga.md)
   * [Événement Regna Ferox](deroulement-d-une-partie/evenement-regna-ferox.md)
   * [Événement Omori](deroulement-d-une-partie/evenement-omori.md)
   * [Scénarios](deroulement-d-une-partie/scenarios.md)

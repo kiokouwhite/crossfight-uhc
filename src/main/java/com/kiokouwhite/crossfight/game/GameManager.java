@@ -372,6 +372,7 @@ public final class GameManager {
         state = GameState.RUNNING;
         elapsed = 0;
         plugin.armorUpgrades().reset();
+        plugin.nagaWish().reset();
         int spread = plugin.getConfig().getInt("world.spread-radius", 800);
         for (Team t : plugin.teams().all()) {
             Location loc = randomGroundLocation(spread);

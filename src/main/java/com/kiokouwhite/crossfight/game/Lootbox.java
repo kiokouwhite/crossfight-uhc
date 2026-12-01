@@ -206,7 +206,7 @@ public final class Lootbox implements Listener {
      * Sainte-Falchion ni deja un Embleme. Utilise par Marth, il change sa Falchion en Sainte-Falchion.
      */
     private static final String EMBLEME = "embleme";
-    private static final int CASE_EMBLEME = 4;
+    private static final int CASE_EMBLEME = 4, CASE_PIERRE = 22;
 
     /** Les lootbox posees, par bloc. */
     private final Map<Block, Box> boxes = new HashMap<>();
@@ -1105,6 +1105,9 @@ public final class Lootbox implements Listener {
                 && ThreadLocalRandom.current().nextInt(100) < plugin.game().rules().value("embleme-de-feu")) {
             box.prix.put(CASE_EMBLEME, embleme());
         }
+        // Le Voeu de Naga, s'il est eveille : une des cinq pierres de l'Embleme, sous l'objet.
+        ItemStack pierre = plugin.nagaWish().roll(p);
+        if (pierre != null) box.prix.put(CASE_PIERRE, pierre);
         Bukkit.getScheduler().runTask(plugin, () -> roulette(box));
     }
 
@@ -1244,6 +1247,10 @@ public final class Lootbox implements Listener {
             if (!(v instanceof Player pl)) continue;
             if (box.tier >= 3) pl.playSound(pl, Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1f);
             if (box.tier == 4) pl.playSound(pl, Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 1f, 1f);
+            if (box.prix.containsKey(CASE_PIERRE)) {
+                pl.playSound(pl, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.2f);
+                Msg.send(pl, "<aqua>Une pierre de l'Emblème de Feu brille dans la Lootbox !");
+            }
             if (embleme) {
                 pl.playSound(pl, Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.3f);
                 Msg.send(pl, "<gold><bold>L'Embleme de Feu brille dans la Lootbox !");
@@ -1265,7 +1272,8 @@ public final class Lootbox implements Listener {
             return;
         }
         List<ItemStack> butin = new ArrayList<>();
-        List<Integer> cases = new ArrayList<>(List.of(CENTRE, CASE_EMBLEME, 14, DIAMANTS, OR));
+        List<Integer> cases = new ArrayList<>(List.of(CENTRE, CASE_EMBLEME, CASE_PIERRE, 14, DIAMANTS, OR));
+        boolean emblemeObtenu = estMarth(p) && estEmbleme(box.inv.getItem(CASE_EMBLEME));
         for (int i = 0; i < box.inv.getSize(); i++) if (!cases.contains(i)) cases.add(i);
         for (int i : cases) {
             ItemStack it = box.inv.getItem(i);
@@ -1278,6 +1286,8 @@ public final class Lootbox implements Listener {
         p.playSound(p, Sound.ENTITY_ITEM_PICKUP, 0.8f, 1.1f);
         remove(box);
         eveiller(p);
+        // Marth a obtenu l'Embleme de Feu : le Voeu de Naga s'eveille peut-etre.
+        if (emblemeObtenu) plugin.nagaWish().onEmblem(p);
     }
 
     /** Pendant la roulette (et la seconde ou l'on voit la ligne gagnante), on ne prend ni ne pose rien. */
