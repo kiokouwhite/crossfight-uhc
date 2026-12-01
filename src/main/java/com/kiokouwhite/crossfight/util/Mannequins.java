@@ -74,10 +74,11 @@ public final class Mannequins implements Listener {
         LivingEntity m = spawn(loc, false, false);
         m.addScoreboardTag(ADVERSARY_TAG);
         m.getPersistentDataContainer().set(CHARACTER_KEY, org.bukkit.persistence.PersistentDataType.STRING, character.id());
+        if (m instanceof org.bukkit.entity.Mannequin body && Skins.profile(character.id()) != null) body.setProfile(Skins.profile(character.id()));
         var weapon = character.createWeapon();
         if (weapon != null && m.getEquipment() != null) {
             m.getEquipment().setItemInMainHand(weapon);
-            m.getEquipment().setItemInMainHandDropChance(0f);
+            if (m instanceof org.bukkit.entity.Mob) m.getEquipment().setItemInMainHandDropChance(0f);
         }
         updateName(m);
         giveAdversaryItems(tester, character);
@@ -233,6 +234,59 @@ public final class Mannequins implements Listener {
         updateName(e);
     }
 
+    private static final org.bukkit.NamespacedKey NAME_KEY = new org.bukkit.NamespacedKey("crossfight", "mannequin_name");
+    private static final String[] NAMES = {"Nyx", "Kaito", "Liora", "Zephyr", "Mika", "Orion", "Selene", "Riven", "Taro", "Elio", "Yuna", "Dante", "Ivy", "Soren",
+            "Hana", "Lucian", "Aria", "Kenji", "Noa", "Milo", "Freya", "Ezra", "Lyra", "Jun", "Cleo", "Ren", "Maelle", "Axel", "Sora", "Thea",
+            "Ilan", "Rhea", "Kiro", "Lune", "Nolan", "Aiko", "Silas", "Mira", "Leif", "Zoe"};
+
+    private static String randomName() { return NAMES[java.util.concurrent.ThreadLocalRandom.current().nextInt(NAMES.length)]; }
+
+    /** Le pseudo tire au sort d'un mannequin (null s'il n'en a pas). */
+    public static String nameOf(Entity e) {
+        return e == null ? null : e.getPersistentDataContainer().get(NAME_KEY, org.bukkit.persistence.PersistentDataType.STRING);
+    }
+
+    /** Un skin tire au sort parmi ceux des personnages (les skins de formes et de PNJ sont ecartes). */
+    private static io.papermc.paper.datacomponent.item.ResolvableProfile randomSkin() {
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        for (String id : Skins.characters()) if (CrossfightPlugin.get().characters().character(id) != null) ids.add(id);
+        if (ids.isEmpty()) return null;
+        return Skins.profile(ids.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(ids.size())));
+    }
+
+    /**
+     * Un mannequin qui ne bouge pas (cible, allie) : il a l'air d'un joueur. Un skin et un pseudo tires au sort, le
+     * pseudo au-dessus de la tete comme pour un joueur, sa vie sur la ligne du dessous.
+     */
+    private static LivingEntity spawnDummy(Location loc, boolean ally) {
+        org.bukkit.entity.Mannequin m = (org.bukkit.entity.Mannequin) loc.getWorld().spawnEntity(loc, EntityType.MANNEQUIN);
+        m.addScoreboardTag(TAG);
+        if (ally) m.addScoreboardTag(ALLY_TAG);
+        m.getPersistentDataContainer().set(NAME_KEY, org.bukkit.persistence.PersistentDataType.STRING, randomName());
+        var skin = randomSkin();
+        m.setProfile(skin != null ? skin : org.bukkit.entity.Mannequin.defaultProfile());
+        // Il subit la gravite et les projections, mais ne se deplace jamais seul.
+        m.setImmovable(false);
+        m.setSilent(true);
+        m.setPersistent(true);
+        m.setCustomNameVisible(true);
+        var mh = m.getAttribute(Attribute.MAX_HEALTH);
+        if (mh != null) mh.setBaseValue(MAX_HEALTH);
+        m.setHealth(mh != null ? MAX_HEALTH : m.getHealth());
+        var kb = m.getAttribute(Attribute.KNOCKBACK_RESISTANCE);
+        if (kb != null) kb.setBaseValue(0.0);
+        // Equipement standard de Crossfight : 2 pieces diamant Protection 2, 2 pieces fer Protection 3.
+        var eq = m.getEquipment();
+        if (eq != null) {
+            eq.setHelmet(armor(org.bukkit.Material.IRON_HELMET, 3));
+            eq.setChestplate(armor(org.bukkit.Material.DIAMOND_CHESTPLATE, 2));
+            eq.setLeggings(armor(org.bukkit.Material.DIAMOND_LEGGINGS, 2));
+            eq.setBoots(armor(org.bukkit.Material.IRON_BOOTS, 3));
+        }
+        updateName(m);
+        return m;
+    }
+
     public static LivingEntity spawn(Location loc, boolean aggressive) {
         return spawn(loc, aggressive, false);
     }
@@ -243,7 +297,9 @@ public final class Mannequins implements Listener {
      */
     public static LivingEntity spawn(Location loc, boolean aggressive, boolean ally) {
         World w = loc.getWorld();
+        if (!aggressive || ally) return spawnDummy(loc, ally);
         Zombie z = (Zombie) w.spawnEntity(loc, EntityType.ZOMBIE);
+        z.getPersistentDataContainer().set(NAME_KEY, org.bukkit.persistence.PersistentDataType.STRING, randomName());
         z.addScoreboardTag(TAG);
         if (ally) { z.addScoreboardTag(ALLY_TAG); aggressive = false; }
         if (aggressive) z.addScoreboardTag(AGGRO_TAG);
@@ -330,8 +386,19 @@ public final class Mannequins implements Listener {
             var c = cf == null ? null : cf.character();
             e.customName(net.kyori.adventure.text.Component.text(c == null ? "Mannequin" : c.name()));
             return;
-        } else label = isAggressive(e) ? "<dark_red>Mannequin agressif" : isAlly(e) ? "<green>Mannequin allie" : "<gold>Mannequin";
+        } else {
+            // Un mannequin ordinaire a l'air d'un joueur : son pseudo tire au sort (rouge s'il attaque, vert s'il est allie).
+            String name = nameOf(e);
+            if (name == null) name = "Mannequin";
+            label = isAggressive(e) ? "<red>" + name : isAlly(e) ? "<green>" + name : "<white>" + name;
+        }
         int pct = (int) Math.round(hp / maxHealthOf(e) * 100);
+        if (e instanceof org.bukkit.entity.Mannequin m && !isPartner(e)) {
+            // Comme un joueur : le nom seul au-dessus de la tete, la vie sur la ligne du dessous.
+            e.customName(Msg.mm(label));
+            m.setDescription(Msg.mm("<red>❤ " + pct + "%"));
+            return;
+        }
         e.customName(Msg.mm(label + " <red>❤ " + pct + "%"));
     }
 
