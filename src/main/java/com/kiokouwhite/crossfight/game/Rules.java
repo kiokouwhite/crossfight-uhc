@@ -65,6 +65,8 @@ public final class Rules {
         add("embleme-de-feu", "game.fire-emblem-chance", 10, 0, 100, "%", "Chances que Marth trouve l'Embleme de Feu (sa Falchion devient la Sainte-Falchion) dans une Lootbox qu'il ouvre le premier");
         add("voeu-de-naga", "game.naga-wish-chance", 10, 0, 100, "%", "Chances que le Voeu de Naga s'eveille quand Marth obtient l'Embleme de Feu (les Lootbox peuvent alors contenir une pierre de l'Embleme)");
         add("pierre-de-naga", "game.naga-stone-chance", 25, 0, 100, "%", "Pendant le Voeu de Naga : chances qu'une Lootbox contienne une des cinq pierres de l'Embleme");
+        add("grand-terrassement", "game.rumbling-chance", 10, 0, 100, "%", "Chances que le Grand Terrassement se declenche quand un joueur elimine Eren pour de bon");
+        add("terrassement-intervalle", "game.rumbling-minutes", 10, 1, 60, "min", "Pendant le Grand Terrassement : minutes entre deux lieux detruits");
         add("regna-ferox", "game.events.regna-ferox", 30, 0, 600, "min", "Minute de l'evenement Regna Ferox");
         add("match-found", "game.events.match-found", 40, 0, 600, "min", "Minute de l'evenement Match Found");
         add("judgement", "game.events.judgement", 50, 0, 600, "min", "Minute de l'evenement Judgement");

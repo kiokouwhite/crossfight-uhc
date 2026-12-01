@@ -49,6 +49,7 @@ public final class LivesManager {
         // Rien dans le chat pour les autres : le bilan des vies le dira dans le ciel (game.LifeReport).
         if (cf.lives() <= 0) {
             Msg.send(p, "<red>Tu as perdu ta derniere vie.");
+            plugin.rumbling().onEliminated(p, p.getKiller());
             p.setGameMode(GameMode.SPECTATOR);
             cf.setWaitingRespawn(false);
             if (team != null && plugin.teams().checkElimination(team)) {

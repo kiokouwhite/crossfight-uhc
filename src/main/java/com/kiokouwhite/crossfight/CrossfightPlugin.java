@@ -105,6 +105,8 @@ public final class CrossfightPlugin extends JavaPlugin {
         pm.registerEvents(places, this);
         armorUpgrades = new com.kiokouwhite.crossfight.game.ArmorUpgrades(this);
         nagaWish = new com.kiokouwhite.crossfight.game.NagaWish(this);
+        rumbling = new com.kiokouwhite.crossfight.game.Rumbling(this);
+        pm.registerEvents(rumbling, this);
         pm.registerEvents(nagaWish, this);
         pm.registerEvents(armorUpgrades, this);
         getServer().getScheduler().runTask(this, () -> { ferox.build(); structures.scatter(gameManager.world()); structures.shine(gameManager.world()); worldMap.attach(); });
@@ -210,6 +212,8 @@ public final class CrossfightPlugin extends JavaPlugin {
     private com.kiokouwhite.crossfight.game.PlaceEvents placeEvents;
     private com.kiokouwhite.crossfight.game.ArmorUpgrades armorUpgrades;
     private com.kiokouwhite.crossfight.game.NagaWish nagaWish;
+    private com.kiokouwhite.crossfight.game.Rumbling rumbling;
+    public com.kiokouwhite.crossfight.game.Rumbling rumbling() { return rumbling; }
     public com.kiokouwhite.crossfight.game.NagaWish nagaWish() { return nagaWish; }
     public com.kiokouwhite.crossfight.game.ArmorUpgrades armorUpgrades() { return armorUpgrades; }
     public com.kiokouwhite.crossfight.game.Places places() { return places; }

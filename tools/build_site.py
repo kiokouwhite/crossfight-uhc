@@ -58,9 +58,10 @@ PAGES = [
     ("Événements ponctuels", "Omori", "Événement Omori"),
     ("Événements aléatoires", "Renforcement des lieux", "Renforcement des lieux"),
     ("Événements aléatoires", "Le Vœu de Naga", "Le Vœu de Naga"),
+    ("Événements aléatoires", "Le Grand Terrassement", "Le Grand Terrassement"),
 ]
 # Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
-WIP = {"Match Found", "Judgement", "Le Vœu de Naga", "Ville du château d'Hyrule"}
+WIP = {"Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule"}
 # Les pages écrites ici (celles que le README ne décrit pas pour un joueur) : le titre de la partie, puis son texte en Markdown.
 # Les quatre voies : (clé, nom, archétype, ce que fait un personnage de cette voie).
 VOIES = [
@@ -70,6 +71,14 @@ VOIES = [
     ("destruction", "Voie de la Destruction", "Combattant", "Il tient la mêlée : solide, il encaisse et frappe au corps à corps."),
 ]
 EXTRA = {
+    "Le Grand Terrassement": """Quand un joueur élimine Eren pour de bon (sa dernière vie), il y a 10 % de chances que le Grand Terrassement se déclenche (règle `grand-terrassement`). Le serveur l'annonce à tous.
+
+- **Les Titans.** Des Titans colossaux se dressent aux quatre coins de la map.
+- **Les lieux tombent un par un.** Toutes les 10 minutes (règle `terrassement-intervalle`), un lieu de la map tiré au sort est détruit : un Titan s'y dresse, et l'avantage du lieu est perdu pour tout le monde jusqu'à la fin de la partie. Une barre en haut de l'écran donne le temps avant le prochain lieu.
+- **Le boss.** Quand tous les lieux sont détruits, Eren arrive au centre de la map sous sa forme du Grand Terrassement. Il tombe en 300 coups (un coup par joueur toutes les demi-secondes).
+- **La récompense.** Le joueur qui lui porte le dernier coup a, jusqu'à la fin de la partie, l'avantage de tous les lieux de la map, y compris ceux qui ont été détruits.
+
+Les attaques du boss ne sont pas encore définies : pour l'instant, il ne fait qu'encaisser les coups.""",
     "Le Vœu de Naga": """Quand Marth obtient l'Emblème de Feu dans une Lootbox, il y a 10 % de chances que le Vœu de Naga s'éveille (règle `voeu-de-naga`). Le serveur l'annonce à tous, et l'événement dure jusqu'à la fin de la partie.
 
 Tant qu'il est éveillé, chaque Lootbox ouverte a 25 % de chances (règle `pierre-de-naga`) de contenir en plus une des cinq pierres de l'Emblème : **Azur**, **Argent**, **Gueules**, **Sable** et **Sinople**. La pierre est de préférence une de celles que le joueur qui ouvre la Lootbox n'a pas encore.

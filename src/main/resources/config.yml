@@ -36,6 +36,10 @@ game:
   # qu'une Lootbox contienne une des cinq pierres de l'Embleme
   naga-wish-chance: 10
   naga-stone-chance: 25
+  # Le Grand Terrassement (evenement aleatoire) : chances qu'il se declenche quand un joueur elimine Eren pour de bon,
+  # puis minutes entre deux lieux detruits
+  rumbling-chance: 10
+  rumbling-minutes: 10
   # Les morts ne sont plus dites dans le chat : toutes les N minutes, le bilan des vies perdues s'ecrit dans le ciel
   life-report-minutes: 20
   # En equipe, un coup mortel met a terre au lieu de tuer (regle a-terre ; reglages dans downs:)

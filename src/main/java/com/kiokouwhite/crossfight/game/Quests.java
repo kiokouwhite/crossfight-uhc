@@ -142,6 +142,9 @@ public final class Quests implements Listener {
 
     /** Vrai si l'equipe de ce joueur peut se servir de ce lieu : pas de quete, quetes coupees, ou quete finie. */
     public boolean unlocked(Player p, String place) {
+        // Le Grand Terrassement : qui a terrasse Eren a l'avantage de tous les lieux ; un lieu detruit n'en donne plus a personne d'autre.
+        if (plugin.rumbling().allAccess(p)) return true;
+        if (plugin.rumbling().destroyed(place)) return false;
         if (!on() || !QUESTS.containsKey(place)) return true;
         Run r = run(p, place);
         return r != null && r.finished && !r.pending;
@@ -149,6 +152,7 @@ public final class Quests implements Listener {
 
     /** Vrai si une equipe au moins a fini la quete de ce lieu (pour ce qui profite a tous, comme la caisse garantie). */
     public boolean anyUnlocked(String place) {
+        if (plugin.rumbling().destroyed(place)) return false;
         if (!on() || !QUESTS.containsKey(place)) return true;
         for (Map<String, Run> m : runs.values()) { Run r = m.get(place); if (r != null && r.finished && !r.pending) return true; }
         return false;
