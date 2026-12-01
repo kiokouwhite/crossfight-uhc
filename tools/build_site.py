@@ -27,6 +27,8 @@ import re
 import subprocess
 import sys
 import unicodedata
+
+sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -47,11 +49,39 @@ PAGES = [
     ("La partie", "Règles", "Administrateurs de partie et règles"),
     ("La partie", "Scénarios", "Scénarios"),
     ("La partie", "Commandes", "Commandes"),
-    ("Événements et lieux", "Lootbox", "Événement Lootbox"),
-    ("Événements et lieux", "Regna Ferox", "Événement Regna Ferox"),
-    ("Événements et lieux", "Omori", "Événement Omori"),
-    ("Événements et lieux", "Les lieux de la map", "Lieux posés sur la map"),
+    ("Événements ponctuels", "Lootbox", "Événement Lootbox"),
+    ("Événements ponctuels", "Regna Ferox", "Événement Regna Ferox"),
+    ("Événements ponctuels", "Match Found", "Événement Match Found"),
+    ("Événements ponctuels", "Judgement", "Événement Judgement"),
+    ("Événements ponctuels", "Omori", "Événement Omori"),
+    ("Événements aléatoires", "Renforcement des lieux", "Renforcement des lieux"),
 ]
+# Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
+WIP = {"Match Found", "Judgement", "Ville du château d'Hyrule"}
+# Les pages écrites ici (celles que le README ne décrit pas pour un joueur) : le titre de la partie, puis son texte en Markdown.
+EXTRA = {
+    "Événement Match Found": """À la 40e minute de la partie (règle `match-found`), l'événement Match Found se tient dans un lieu de la map.
+
+Cet événement n'est pas encore conçu : pour l'instant, le jeu se contente de l'annoncer.""",
+    "Événement Judgement": """À la 50e minute de la partie (règle `judgement`), l'antre de Judgement s'ouvre au centre de la map.
+
+Cet événement n'est pas encore conçu : pour l'instant, le jeu se contente de l'annoncer.""",
+    "Renforcement des lieux": """Toutes les 20 minutes de partie, deux lieux de la map sont tirés au sort : l'un est **renforcé**, l'autre **affaibli**, jusqu'au tirage suivant. Le premier tirage a lieu à la 20e minute, et un même lieu n'est pas renforcé deux fois de suite quand un autre est possible. Le serveur annonce chaque tirage.
+
+Pour l'instant, c'est le seul événement aléatoire du jeu.
+
+| Lieu | Renforcé | Affaibli |
+|---|---|---|
+| Garreg Mach | Enchantements gratuits | Enchantements deux fois plus chers |
+| Shiganshina | Matériaux doublés à la forge, et de la netherite pour un A en difficile | Matériaux divisés par deux |
+| Pearl | Toutes les potions d'Anna : une de chaque | Une seule potion toutes les 20 minutes |
+| Central Town | Le marchand vend à moitié prix | Le marchand vend au double |
+| Blossoming Arcadia | La roulette donne de 6 à 10 pommes dorées | La roulette ne donne que 3 à 6 pommes dorées |
+| Sun-Speckled Terrace | Expérience doublée | Expérience divisée par deux |
+| Beacon Academy | Deux Lootbox garanties au lieu d'une | Plus de Lootbox garantie |
+| Forest of Hope | 4 diamants par pièce trouvée | 1 seul diamant par pièce trouvée |
+| Ville du château d'Hyrule | Une Amélioration d'armure toutes les 10 minutes | Une Amélioration d'armure toutes les 40 minutes seulement |""",
+}
 # Les lieux de la map : (identifiant, nom, couleur, ce qu'on y gagne en un mot, la quête d'Anna, ce que le lieu rapporte).
 LIEUX = [
     ("garreg-mach", "Garreg Mach", "#3f6fb5", "Enchantement", "La partie de pêche : prendre dix poissons à l'étang du monastère, au jeu des cercles.",
@@ -77,6 +107,7 @@ LIEUX = [
     ("regna-ferox", "Arène de Regna Ferox", "#9a4f2c", "Duel d'équipes", "Pas de quête : à la 30e minute, deux équipes volontaires s'y affrontent.",
      "L'équipe gagnante reçoit le contenu d'une Lootbox de tier IV ; chaque joueur de l'équipe battue perd une vie."),
 ]
+WIP_TAG = ' <span class="tag wip">WIP</span>'
 TEAM = {"TRIO": "Trio", "DUO": "Duo", "SOLO": "Solitaire"}
 VOIE_COLOR = {"destruction": "#e0564f", "chasse": "#4fb86a", "harmonie": "#45b5c9", "nihilite": "#9a6fd8"}
 TYPE_ORDER = ["Actif", "Passif", "Ultime"]
@@ -240,10 +271,29 @@ def portraits(cid, frames):
     side = seen * 0.42
     box = (fx * art.width - side / 2, fy * art.height - side * 0.42, fx * art.width + side / 2, fy * art.height + side * 0.58)
     thumb = art.crop(tuple(round(v) for v in box)).resize((176, 176), Image.LANCZOS)
-    w, h = seen * 0.62, seen * 0.86
-    box = (fx * art.width - w / 2, fy * art.height - 0.2 * seen, fx * art.width + w / 2, fy * art.height - 0.2 * seen + h)
-    tall = art.crop(tuple(round(v) for v in box)).resize((372, 516), Image.LANCZOS)
-    return data_uri(thumb, "WEBP", quality=82), data_uri(tall, "WEBP", quality=82)
+    return data_uri(thumb, "WEBP", quality=82), data_uri(game_card(cid, art, frames[cid]), "WEBP", quality=86)
+
+
+_CARDS = {}
+
+
+def game_card(cid, art, framing):
+    """La carte du personnage telle qu'on la voit à l'écran de sélection du jeu (tools/build_selection.py) : son
+    illustration dans le cadre, son nom, le signe de sa voie, sur le portail teinté à sa couleur."""
+    import build_selection as bs
+    from PIL import Image
+    if not _CARDS:
+        sheet, meta = bs.portal()
+        _CARDS["portal"] = sheet.crop((0, 0, meta["animation"]["width"], meta["animation"]["height"]))
+        _CARDS["voies"] = {f.stem: bs.icon(bs.load(f)) for f in bs.sources("voie")}
+        _CARDS["names"] = {i: (name, bs.hexrgb(color)) for i, name, color in bs.roster()}
+    name, color = _CARDS["names"].get(cid, (cid.capitalize(), (200, 200, 200)))
+    voie, fx, fy, zoom = framing
+    front = bs.card(bs.load(PRIVATE / "selection" / "art" / f"{cid}.webp"), name, color, _CARDS["voies"].get(voie), (fx, fy, zoom))
+    r, g, b, a = _CARDS["portal"].convert("RGBA").split()
+    back = Image.merge("RGBA", [ch.point(lambda v, k=k: v * k // 255) for ch, k in zip((r, g, b), color)] + [a]).resize(front.size, Image.NEAREST)
+    back.alpha_composite(front)
+    return back.crop(back.getchannel("A").getbbox())
 
 
 def icon(aid):
@@ -321,10 +371,10 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
 def place_page(pid, name, color, label, quest, gain):
     return (f'<section class="view" id="lieu-{pid}" data-title="{esc(name)}" hidden style="--c:{color}">'
             f'<nav class="crumbs"><a href="#accueil">Accueil</a> › Lieux › {esc(name)}</nav>'
-            f'<h2>{esc(name)} <span class="tag">{esc(label)}</span></h2>'
+            f'<h2>{esc(name)} <span class="tag">{esc(label)}</span>{WIP_TAG if name in WIP else ""}</h2>'
             f'<div class="panel place"><h3>La quête</h3><p>{esc(quest)}</p><h3>Ce que le lieu rapporte</h3><p>{esc(gain)}</p></div>'
-            f'<p class="note">Deux équipes au plus gardent l\'avantage d\'un lieu, et toutes les 20 minutes un lieu est renforcé et un autre affaibli. '
-            f'Le détail est dans <a href="#m-les-lieux-de-la-map">Les lieux de la map</a>.</p></section>')
+            f'<p class="note">Deux équipes au plus gardent l\'avantage d\'un lieu. Toutes les 20 minutes, un lieu est renforcé et un autre affaibli : '
+            f'voir <a href="#m-renforcement-des-lieux">Renforcement des lieux</a>.</p></section>')
 
 
 def licence_page(lic, colors, thumbs, desc):
@@ -397,12 +447,13 @@ h3{font-size:1.35rem;color:var(--dim);font-weight:600;margin:22px 0 10px;text-tr
 .log{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .log time{display:block;font:600 .95rem var(--display);color:var(--accent);letter-spacing:.04em;font-variant-numeric:tabular-nums}
 .logo{display:block;max-width:240px;margin:0 auto 14px}.logo svg{width:100%;height:auto;display:block}
+.view{scroll-margin-top:110px}
 .crumbs{color:var(--dim);margin-bottom:12px;font-size:.92rem}
 .char{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;align-items:start}
 .infobox{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;overflow:hidden}
 .infobox h2{padding:12px 16px 0;margin:0}
-.portrait{aspect-ratio:372/516;background:color-mix(in srgb,var(--c) 45%,#10131a);display:grid;place-items:center}
-.portrait img{width:100%;height:100%;object-fit:cover;display:block}
+.portrait{aspect-ratio:412/764;background:color-mix(in srgb,var(--c) 45%,#10131a);display:grid;place-items:center}
+.portrait img{width:100%;height:100%;object-fit:contain;display:block;image-rendering:auto}
 .portrait .initial{font:700 7rem var(--display);color:#fff;opacity:.85}
 .infobox table{width:100%;border-collapse:collapse;margin:8px 0 6px}
 .infobox th,.infobox td{padding:7px 16px;text-align:left;border-top:1px solid var(--line);vertical-align:top}
@@ -416,6 +467,7 @@ span.aicon.t-arme{background:#6b7280}span.aicon.t-actif{background:var(--actif)}
 .move p{margin:8px 0 0;max-width:75ch}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .tag{display:inline-block;padding:1px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);font:600 .8rem/1.6 var(--body);color:var(--dim);letter-spacing:.02em;vertical-align:middle}
+.tag.wip{color:#10131a;background:var(--accent);border-color:var(--accent);margin-left:6px}
 .tag.t-actif{color:#fff;background:var(--actif);border-color:var(--actif)}.tag.t-passif{color:#fff;background:var(--passif);border-color:var(--passif)}.tag.t-ultime{color:#fff;background:var(--ultime);border-color:var(--ultime)}
 .note{color:var(--dim);margin:0 0 12px}
 .doc{max-width:980px}
@@ -450,6 +502,7 @@ find.addEventListener('input',()=>{const q=find.value.trim().toLowerCase();const
 def build(private):
     guide = json.loads((ROOT / "tools" / "guide_capacites.json").read_text(encoding="utf-8"))
     desc, colors, frames, sections = descriptions(), roster_colors(), framings(), readme_sections()
+    sections.update({title: text.splitlines() for title, text in EXTRA.items()})
     thumbs, talls = {}, {}
     if True:      # les illustrations sont dans les deux versions ; les icônes, dans la version privée seulement
         for lic in guide:
@@ -465,7 +518,7 @@ def build(private):
             groups.setdefault(group, []).append((label, "m-" + slug(label)))
     left = ""
     for group, items in groups.items():
-        left += f"<h3>{esc(group)}</h3><div class=\"btns\">" + "".join(f'<a class="btn" href="#{pid}">{esc(label)}</a>' for label, pid in items) + "</div>"
+        left += f"<h3>{esc(group)}</h3><div class=\"btns\">" + "".join(f'<a class="btn" href="#{pid}">{esc(label)}{WIP_TAG if label in WIP else ""}</a>' for label, pid in items) + "</div>"
     middle = ""
     for lic in guide:
         middle += (f'<div class="lic"><a href="#l-{lic["id"]}">{esc(lic["name"].title())}</a><small>{TEAM.get(lic["team"], lic["team"])}</small></div>'
@@ -478,7 +531,7 @@ def build(private):
              f'<div><h3>Liens</h3><div class="btns"><a class="btn" href="https://github.com/kiokouwhite/crossfight-uhc" rel="noopener">Dépôt GitHub</a>'
              f'<a class="btn" href="https://github.com/kiokouwhite/crossfight-uhc/raw/main/dist/CrossfightUHC.jar" rel="noopener">Télécharger le plugin</a></div></div>'
              + (f'<div><h3>Dernières mises à jour</h3><ul class="log">{log}</ul></div>' if log else ""))
-    places = "".join(f'<a class="place-link" href="#lieu-{pid}" style="--c:{color}" data-find="{esc(name.lower())}"><span class="tname">{esc(name)}</span>'
+    places = "".join(f'<a class="place-link" href="#lieu-{pid}" style="--c:{color}" data-find="{esc(name.lower())}"><span class="tname">{esc(name)}{WIP_TAG if name in WIP else ""}</span>'
                      f'<small>{esc(label)}</small></a>' for pid, name, color, label, _, _ in LIEUX)
     home = (f'<section class="view" id="accueil" data-title="">'
             f'<div class="home"><div class="panel">{left}</div><div class="panel"><h3>Personnages</h3>{middle}</div>'
@@ -488,7 +541,7 @@ def build(private):
     for group, label, section in PAGES:
         if section in sections:
             pages.append(f'<section class="view doc" id="m-{slug(label)}" data-title="{esc(label)}" hidden>'
-                         f'<nav class="crumbs"><a href="#accueil">Accueil</a> › {esc(group)} › {esc(label)}</nav><h2>{esc(section)}</h2>'
+                         f'<nav class="crumbs"><a href="#accueil">Accueil</a> › {esc(group)} › {esc(label)}</nav><h2>{esc(section)}{WIP_TAG if label in WIP else ""}</h2>'
                          f'{markdown(sections[section])}</section>')
     for place in LIEUX:
         pages.append(place_page(*place))
