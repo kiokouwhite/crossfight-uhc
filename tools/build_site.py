@@ -13,10 +13,10 @@ Sources : tools/guide_capacites.json (l'export du plugin, plugins/CrossfightUHC/
 les capacités changent), tools/descriptions.txt (les descriptions accentuées), resourcepack/selection.txt (noms et
 couleurs), resourcepack/selection_cartes.txt (cadrage des illustrations), README.md.
 
-Sans option : site/index.html, que l'on versionne et que GitHub Pages publie (.github/workflows/pages.yml). Il inclut
-les illustrations des personnages (recadrées sur le visage, depuis resourcepack-prive/selection/art/ ; un personnage
-sans illustration est une tuile à sa couleur), mais pas les icônes des capacités, qui viennent d'un pack acheté.
-Avec --prive : prive/site/index.html, avec en plus ces icônes ; ce fichier reste hors du dépôt.
+site/index.html se versionne et GitHub Pages le publie (.github/workflows/pages.yml). Il inclut les illustrations des
+personnages (recadrées sur le visage, depuis resourcepack-prive/selection/art/ ; un personnage sans illustration est
+une tuile à sa couleur) et les icônes des capacités (resourcepack-prive/, textures/item/icone/ ; une capacité sans
+icône porte l'initiale de son type). --prive écrit la même page dans prive/site/.
 Le site se navigue par l'ancre de l'adresse (#p-marth, #l-rwby, #m-force) : une seule page à héberger.
 """
 import base64
@@ -275,7 +275,7 @@ def ability(a, desc, private):
     # (le temps de chargement a son étiquette : la phrase qui le redit en fin de description est retirée)
     text = re.sub(r"\s*Temps de chargement\s*:[^.]*\.?\s*$", "", desc.get(a["id"], a["description"]))
     name = desc.get(a["id"] + ".nom", a["name"])
-    ic = icon(a["id"]) if private else None
+    ic = icon(a["id"])
     kind = a["type"]
     tags = [f'<span class="tag t-{slug(kind)}">{esc(kind)}</span>']
     if a.get("cooldown"):
@@ -298,13 +298,18 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     rows = [("Licence", f'<a href="#l-{lic["id"]}">{esc(lic["name"].title())}</a>'), ("Format", TEAM.get(lic["team"], lic["team"])),
             ("Voie", f'<span class="voie" style="--v:{VOIE_COLOR.get(vkey, "#888")}">{esc(voie)}</span>'), ("Arme", esc(c.get("weapon", "")))]
     box = "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in rows if v)
+    # Deux catégories : l'arme (ce qui se lance avec elle, ou à défaut son nom), puis toutes les capacités ensemble.
     groups = []
-    for kind in TYPE_ORDER:
-        moves = [a for a in c["abilities"] if a["type"] == kind]
-        if moves:
-            title = {"Actif": "Capacités actives", "Passif": "Passifs", "Ultime": "Ultime"}[kind]
-            groups.append(f"<h3>{title}</h3>" + "".join(ability(a, desc, private) for a in moves))
-    note = f'<p class="note">{esc(c["weaponNote"])}</p>' if c.get("weaponNote") else ""
+    armed = [a for a in c["abilities"] if a.get("weapon")]
+    if armed:
+        groups.append("<h3>Arme</h3>" + "".join(ability(a, desc, private) for a in armed))
+    elif c.get("weapon"):
+        groups.append(f'<h3>Arme</h3><article class="move"><span class="aicon t-arme">⚔</span><div class="mbody"><h4>{esc(c["weapon"])}</h4>'
+                      f'<p>{esc(c.get("weaponNote") or "L&#39;arme du personnage, sans capacité propre.")}</p></div></article>'.replace("&amp;#39;", "'"))
+    others = sorted((a for a in c["abilities"] if not a.get("weapon")), key=lambda a: TYPE_ORDER.index(a["type"]) if a["type"] in TYPE_ORDER else 9)
+    if others:
+        groups.append("<h3>Capacités</h3>" + "".join(ability(a, desc, private) for a in others))
+    note = f'<p class="note">{esc(c["weaponNote"])}</p>' if c.get("weaponNote") and armed else ""
     mates = "".join(tile(o, colors, thumbs) for o in lic["characters"] if o["id"] != c["id"])
     return (f'<section class="view" id="p-{c["id"]}" data-title="{esc(c["name"])}" hidden style="--c:{color}">'
             f'<nav class="crumbs"><a href="#accueil">Accueil</a> › <a href="#l-{lic["id"]}">{esc(lic["name"].title())}</a> › {esc(c["name"])}</nav>'
@@ -406,7 +411,7 @@ h3{font-size:1.35rem;color:var(--dim);font-weight:600;margin:22px 0 10px;text-tr
 .moves{min-width:0}.moves>h3:first-child{margin-top:0}
 .move{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;padding:14px 16px;margin-bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
 .aicon{width:56px;height:56px;border-radius:6px;image-rendering:pixelated;background:var(--panel2);display:grid;place-items:center;font:700 1.6rem var(--display);color:#fff}
-span.aicon.t-actif{background:var(--actif)}span.aicon.t-passif{background:var(--passif)}span.aicon.t-ultime{background:var(--ultime)}
+span.aicon.t-arme{background:#6b7280}span.aicon.t-actif{background:var(--actif)}span.aicon.t-passif{background:var(--passif)}span.aicon.t-ultime{background:var(--ultime)}
 .move h4{font-size:1.4rem;line-height:1.15}
 .move p{margin:8px 0 0;max-width:75ch}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -511,7 +516,7 @@ def main():
     (out / "page.html").write_text(page, encoding="utf-8")
     (out / "index.html").write_text('<!doctype html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n'
                                     '<meta name="viewport" content="width=device-width,initial-scale=1">\n</head>\n<body>\n' + page + "</body>\n</html>\n", encoding="utf-8")
-    print(f"{out.relative_to(ROOT)}/index.html : {count} personnages, {len(page) // 1024} Ko" + (" (avec les icônes des capacités)" if private else ""))
+    print(f"{out.relative_to(ROOT)}/index.html : {count} personnages, {len(page) // 1024} Ko" + "")
     return 0
 
 
