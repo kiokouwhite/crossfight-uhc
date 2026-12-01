@@ -11,3 +11,9 @@ corrin                  6                    10                   Yato
 takumi                  puissance 1          puissance 5          Yumi Fujin : un niveau de Puissance par niveau d'arme
 takumi_lame             6                    10                   la lame de secours, au meme niveau que l'arc
 byleth                  6                    11.5                 Epee du Createur
+#
+# RWBY
+ruby                    6                    13.25                Crescent Rose (le coup de faux)
+yang                    6                    14                   Ember Celica
+weiss                   6                    12                   Myrtenaster
+blake                   6                    11.75                Gambol Shroud (a preciser : la meme valeur pour ses trois formes ?)
