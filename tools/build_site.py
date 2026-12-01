@@ -1,0 +1,472 @@
+#!/usr/bin/env python3
+"""Fabrique le site du guide de Crossfight : une seule page HTML, à la manière d'un wiki de jeu de combat.
+
+Usage :  python3 tools/build_site.py [--prive]
+
+L'accueil tient en trois colonnes : les mécaniques (des boutons vers leurs pages), les personnages (une grille de
+portraits rangée par licence) et les informations de version. Chaque personnage a sa fiche (portrait, licence, voie,
+arme, puis ses capacités une à une : icône, type, temps de chargement, description), chaque licence la sienne
+(particularité, personnages, ultimes en duo ou synergies). Les pages de mécaniques viennent du README, comme le
+GitBook (tools/build_docs.py) : le README reste la source.
+
+Sources : tools/guide_capacites.json (l'export du plugin, plugins/CrossfightUHC/capacites.json, à recopier ici quand
+les capacités changent), tools/descriptions.txt (les descriptions accentuées), resourcepack/selection.txt (noms et
+couleurs), resourcepack/selection_cartes.txt (cadrage des illustrations), README.md.
+
+Sans option : site/index.html, sans aucune image d'un tiers (chaque personnage est une tuile à sa couleur), que l'on
+peut versionner et publier. Avec --prive : prive/site/index.html, avec les illustrations des personnages et les icônes
+des capacités du pack complet (resourcepack-prive/), incluses dans la page ; ce fichier reste hors du dépôt.
+Le site se navigue par l'ancre de l'adresse (#p-marth, #l-rwby, #m-force) : une seule page à héberger.
+"""
+import base64
+import html
+import io
+import json
+import re
+import subprocess
+import sys
+import unicodedata
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PRIVATE = ROOT / "resourcepack-prive"
+
+# Les pages de mécaniques : (groupe, titre du bouton, titre de la partie du README).
+PAGES = [
+    ("Mécaniques", "Charge de l'Ultime", "Charge de l'Ultime"),
+    ("Mécaniques", "Force", "Force"),
+    ("Mécaniques", "Bonus fractionnaires", "Bonus fractionnaires"),
+    ("Mécaniques", "À terre", "À terre"),
+    ("Mécaniques", "Combat façon 1.7.10", "Combat façon 1.7.10"),
+    ("Mécaniques", "Armures et armes", "Améliorations d'armure et armes en fer"),
+    ("La partie", "Déroulement d'une partie", "Déroulement d'une partie"),
+    ("La partie", "Choisir son équipe", "Choisir son équipe"),
+    ("La partie", "Licences et formats", "Personnages, licences, formats, doublons"),
+    ("La partie", "Règles", "Administrateurs de partie et règles"),
+    ("La partie", "Scénarios", "Scénarios"),
+    ("La partie", "Commandes", "Commandes"),
+    ("Événements et lieux", "Lootbox", "Événement Lootbox"),
+    ("Événements et lieux", "Regna Ferox", "Événement Regna Ferox"),
+    ("Événements et lieux", "Omori", "Événement Omori"),
+    ("Événements et lieux", "Les lieux de la map", "Lieux posés sur la map"),
+]
+TEAM = {"TRIO": "Trio", "DUO": "Duo", "SOLO": "Solitaire"}
+VOIE_COLOR = {"destruction": "#e0564f", "chasse": "#4fb86a", "harmonie": "#45b5c9", "nihilite": "#9a6fd8"}
+TYPE_ORDER = ["Actif", "Passif", "Ultime"]
+
+
+def slug(text):
+    t = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-") or "page"
+
+
+def esc(text):
+    return html.escape(text or "", quote=True)
+
+
+# ---------------------------------------------------------------- le README en HTML
+
+def inline(text):
+    """Le gras, le code et les liens d'une ligne de Markdown."""
+    out, parts = [], re.split(r"(`[^`]+`)", text)
+    for part in parts:
+        if part.startswith("`") and part.endswith("`") and len(part) > 1:
+            out.append("<code>" + esc(part[1:-1]) + "</code>")
+            continue
+        s = esc(part)
+        s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r'<a href="\2" rel="noopener">\1</a>', s)
+        s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
+        s = re.sub(r"(?<![\w*])\*([^*\s][^*]*)\*(?![\w*])", r"<em>\1</em>", s)
+        out.append(s)
+    return "".join(out).replace("\\|", "|")
+
+
+def cells(row):
+    return [c.strip() for c in re.split(r"(?<!\\)\|", row.strip().strip("|"))]
+
+
+def markdown(lines):
+    """Ce qu'il faut de Markdown pour le README : paragraphes, listes imbriquées, tableaux, blocs de code, intertitres."""
+    out, i, n = [], 0, len(lines)
+
+    def bullets(start, indent):
+        items, k = [], start
+        while k < n:
+            m = re.match(r"^(\s*)[-*] (.*)$", lines[k])
+            if not m or len(m.group(1)) < indent:
+                break
+            if len(m.group(1)) > indent:
+                sub, k = bullets(k, len(m.group(1)))
+                if items:
+                    items[-1] += sub
+                continue
+            items.append(inline(m.group(2)))
+            k += 1
+            # un tableau glissé sous un point de liste
+            while k < n and lines[k].strip().startswith("|"):
+                rows = []
+                while k < n and lines[k].strip().startswith("|"):
+                    rows.append(lines[k])
+                    k += 1
+                items[-1] += table(rows)
+            while k < n and not lines[k].strip() and k + 1 < n and (re.match(r"^\s*[-*] ", lines[k + 1]) or lines[k + 1].strip().startswith("|")):
+                k += 1
+        return "<ul>" + "".join(f"<li>{it}</li>" for it in items) + "</ul>", k
+
+    def table(rows):
+        head, body = cells(rows[0]), [cells(r) for r in rows[2:]]
+        t = "<div class=\"scroll\"><table><thead><tr>" + "".join(f"<th>{inline(c)}</th>" for c in head) + "</tr></thead><tbody>"
+        for r in body:
+            t += "<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>"
+        return t + "</tbody></table></div>"
+
+    while i < n:
+        line = lines[i]
+        if not line.strip():
+            i += 1
+        elif line.startswith("```"):
+            j = i + 1
+            while j < n and not lines[j].startswith("```"):
+                j += 1
+            out.append("<pre><code>" + esc("\n".join(lines[i + 1:j])) + "</code></pre>")
+            i = j + 1
+        elif re.match(r"^#{3,6} ", line):
+            out.append("<h3>" + inline(line.lstrip("#").strip()) + "</h3>")
+            i += 1
+        elif line.strip().startswith("|"):
+            rows = []
+            while i < n and lines[i].strip().startswith("|"):
+                rows.append(lines[i])
+                i += 1
+            out.append(table(rows))
+        elif re.match(r"^\s*[-*] ", line):
+            block, i = bullets(i, len(line) - len(line.lstrip()))
+            out.append(block)
+        else:
+            para = []
+            while i < n and lines[i].strip() and not lines[i].startswith(("```", "#", "|")) and not re.match(r"^\s*[-*] ", lines[i]):
+                para.append(lines[i].strip())
+                i += 1
+            out.append("<p>" + inline(" ".join(para)) + "</p>")
+    return "\n".join(out)
+
+
+def readme_sections():
+    """Chaque partie du README (## ou ###), son titre et ses lignes ; une partie ## s'arrête à sa première sous-partie."""
+    sections, current, fence = {}, None, False
+    for line in (ROOT / "README.md").read_text(encoding="utf-8").splitlines():
+        if line.startswith("```"):
+            fence = not fence
+        m = None if fence else re.match(r"^(#{2,3}) (.+)$", line)
+        if m:
+            current = m.group(2).strip()
+            sections[current] = []
+        elif current:
+            sections[current].append(line)
+    return sections
+
+
+# ---------------------------------------------------------------- les données
+
+def descriptions():
+    out, f = {}, ROOT / "tools" / "descriptions.txt"
+    for line in f.read_text(encoding="utf-8").splitlines() if f.exists() else []:
+        if "\t" in line and not line.startswith("#"):
+            key, text = line.split("\t", 1)
+            out[key.strip()] = text.replace("\\n", " ").strip()
+    return out
+
+
+def roster_colors():
+    out = {}
+    for line in (ROOT / "resourcepack" / "selection.txt").read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^(\w+)\s+(.+?)\s+(#[0-9a-fA-F]{6})\s*$", line)
+        if m:
+            out[m.group(1)] = m.group(3)
+    return out
+
+
+def framings():
+    out, f = {}, ROOT / "resourcepack" / "selection_cartes.txt"
+    for line in f.read_text(encoding="utf-8").splitlines():
+        p = line.split()
+        if len(p) >= 5 and not line.startswith("#"):
+            out[p[0]] = (p[1], float(p[2]), float(p[3]), float(p[4]))
+    return out
+
+
+def data_uri(img, fmt, **kw):
+    buf = io.BytesIO()
+    img.save(buf, fmt, **kw)
+    return f"data:image/{fmt.lower()};base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def portraits(cid, frames):
+    """L'illustration d'un personnage (pack privé), recadrée sur son visage : une vignette carrée et un portrait en pied."""
+    src = PRIVATE / "selection" / "art" / f"{cid}.webp"
+    if not src.exists() or cid not in frames:
+        return None, None
+    from PIL import Image
+    art = Image.open(src).convert("RGBA")
+    _, fx, fy, zoom = frames[cid]
+    seen = art.height / zoom                       # la hauteur d'illustration que montre une carte
+    side = seen * 0.42
+    box = (fx * art.width - side / 2, fy * art.height - side * 0.42, fx * art.width + side / 2, fy * art.height + side * 0.58)
+    thumb = art.crop(tuple(round(v) for v in box)).resize((176, 176), Image.LANCZOS)
+    w, h = seen * 0.62, seen * 0.86
+    box = (fx * art.width - w / 2, fy * art.height - 0.2 * seen, fx * art.width + w / 2, fy * art.height - 0.2 * seen + h)
+    tall = art.crop(tuple(round(v) for v in box)).resize((372, 516), Image.LANCZOS)
+    return data_uri(thumb, "WEBP", quality=82), data_uri(tall, "WEBP", quality=82)
+
+
+def icon(aid):
+    f = PRIVATE / "assets" / "crossfight" / "textures" / "item" / "icone" / f"{aid}.png"
+    return "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode() if f.exists() else None
+
+
+def updates():
+    """Les dernières mises à jour : les titres des derniers envois sur le dépôt."""
+    try:
+        log = subprocess.run(["git", "-C", str(ROOT), "log", "-8", "--pretty=%ad\t%s", "--date=format:%Y-%m-%d"],
+                             capture_output=True, text=True, check=True).stdout
+        return [tuple(l.split("\t", 1)) for l in log.splitlines() if "\t" in l]
+    except (OSError, subprocess.CalledProcessError):
+        return []
+
+
+# ---------------------------------------------------------------- les pages
+
+def tile(c, colors, thumbs, big=False):
+    color = colors.get(c["id"], "#6b7280")
+    img = thumbs.get(c["id"])
+    face = f'<img src="{img}" alt="" loading="lazy">' if img else f'<span class="initial">{esc(c["name"][0])}</span>'
+    return (f'<a class="tile{" big" if big else ""}" href="#p-{c["id"]}" style="--c:{color}" data-find="{esc(c["name"].lower())}">'
+            f'{face}<span class="tname">{esc(c["name"].split()[0])}</span></a>')
+
+
+def ability(a, desc, private):
+    # (le temps de chargement a son étiquette : la phrase qui le redit en fin de description est retirée)
+    text = re.sub(r"\s*Temps de chargement\s*:[^.]*\.?\s*$", "", desc.get(a["id"], a["description"]))
+    name = desc.get(a["id"] + ".nom", a["name"])
+    ic = icon(a["id"]) if private else None
+    kind = a["type"]
+    tags = [f'<span class="tag t-{slug(kind)}">{esc(kind)}</span>']
+    if a.get("cooldown"):
+        tags.append(f'<span class="tag">Temps de chargement : {a["cooldown"]} s</span>')
+    if a.get("weapon"):
+        tags.append('<span class="tag">Sur l\'arme</span>')
+    elif a.get("item"):
+        tags.append('<span class="tag">Objet</span>')
+    pic = f'<img class="aicon" src="{ic}" alt="">' if ic else f'<span class="aicon t-{slug(kind)}">{esc(kind[0])}</span>'
+    return (f'<article class="move" data-find="{esc(name.lower())}">{pic}<div class="mbody"><h4>{esc(name)}</h4>'
+            f'<div class="tags">{"".join(tags)}</div><p>{esc(text)}</p></div></article>')
+
+
+def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
+    color = colors.get(c["id"], "#6b7280")
+    voie = c.get("voie", "")
+    vkey = next((k for k in VOIE_COLOR if k in slug(voie)), "")
+    tall = talls.get(c["id"])
+    picture = f'<img src="{tall}" alt="Illustration de {esc(c["name"])}">' if tall else f'<span class="initial">{esc(c["name"][0])}</span>'
+    rows = [("Licence", f'<a href="#l-{lic["id"]}">{esc(lic["name"].title())}</a>'), ("Format", TEAM.get(lic["team"], lic["team"])),
+            ("Voie", f'<span class="voie" style="--v:{VOIE_COLOR.get(vkey, "#888")}">{esc(voie)}</span>'), ("Arme", esc(c.get("weapon", "")))]
+    box = "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in rows if v)
+    groups = []
+    for kind in TYPE_ORDER:
+        moves = [a for a in c["abilities"] if a["type"] == kind]
+        if moves:
+            title = {"Actif": "Capacités actives", "Passif": "Passifs", "Ultime": "Ultime"}[kind]
+            groups.append(f"<h3>{title}</h3>" + "".join(ability(a, desc, private) for a in moves))
+    note = f'<p class="note">{esc(c["weaponNote"])}</p>' if c.get("weaponNote") else ""
+    mates = "".join(tile(o, colors, thumbs) for o in lic["characters"] if o["id"] != c["id"])
+    return (f'<section class="view" id="p-{c["id"]}" data-title="{esc(c["name"])}" hidden style="--c:{color}">'
+            f'<nav class="crumbs"><a href="#accueil">Accueil</a> › <a href="#l-{lic["id"]}">{esc(lic["name"].title())}</a> › {esc(c["name"])}</nav>'
+            f'<div class="char"><aside class="infobox"><div class="portrait">{picture}</div><h2>{esc(c["name"])}</h2><table>{box}</table></aside>'
+            f'<div class="moves">{note}{"".join(groups)}'
+            f'<h3>Même licence</h3><div class="grid">{mates}</div></div></div></section>')
+
+
+def licence_page(lic, colors, thumbs, desc):
+    names = {c["id"]: c["name"] for c in lic["characters"]}
+    duos = ""
+    if lic.get("duos"):
+        title = "Ultimes en duo" if lic["id"] == "rwby" else "Synergies"
+        items = "".join(
+            f'<article class="move"><span class="aicon t-ultime">2</span><div class="mbody"><h4>{esc(desc.get(d["id"] + ".nom", d["name"]))}</h4>'
+            f'<div class="tags"><span class="tag">{esc(names.get(d["a"], d["a"]))} + {esc(names.get(d["b"], d["b"]))}</span></div>'
+            f'<p>{esc(desc.get(d["id"], d["description"]))}</p></div></article>' for d in lic["duos"])
+        duos = f"<h3>{title}</h3>{items}"
+    tiles = "".join(tile(c, colors, thumbs, big=True) for c in lic["characters"])
+    return (f'<section class="view" id="l-{lic["id"]}" data-title="{esc(lic["name"].title())}" hidden>'
+            f'<nav class="crumbs"><a href="#accueil">Accueil</a> › {esc(lic["name"].title())}</nav>'
+            f'<h2>{esc(lic["name"].title())} <span class="tag">{TEAM.get(lic["team"], lic["team"])}</span></h2>'
+            f'<div class="panel"><h3>Particularité</h3><p>{esc(lic.get("particularite", ""))}</p></div>'
+            f'<h3>Personnages</h3><div class="grid">{tiles}</div>{duos}</section>')
+
+
+CSS = """
+/* Trois colonnes à l'accueil (mécaniques, personnages, informations), des fiches à deux colonnes ensuite. Un seul habillage, sombre. */
+:root{--bg:#0e1118;--panel:#161b26;--panel2:#1d2433;--line:#2a3345;--fg:#e8ecf3;--dim:#9aa6ba;--accent:#f0b03c;--link:#6fb1ff;
+ --actif:#4f8fe6;--passif:#4fb86a;--ultime:#e0a02c;--display:"Barlow Condensed","Arial Narrow",sans-serif;--body:"Barlow",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--body)}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+.top .in,.wrap{max-width:1500px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top .in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding-block:10px}
+.brand{font:700 1.5rem/1 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--fg)}
+.brand b{color:var(--accent)}
+.top nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-weight:600}
+#find{margin-left:auto;min-width:0;width:230px;max-width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
+.wrap{padding-block:22px 60px}
+h1,h2,h3,h4{font-family:var(--display);letter-spacing:.02em;text-wrap:balance;margin:0}
+h2{font-size:2.1rem;line-height:1.1;margin-bottom:14px}
+h3{font-size:1.35rem;color:var(--dim);font-weight:600;margin:22px 0 10px;text-transform:uppercase;letter-spacing:.06em}
+.hero{border-radius:10px;padding:26px 24px;margin-bottom:18px;background:linear-gradient(110deg,var(--panel2),var(--panel) 60%);border:1px solid var(--line)}
+.hero h1{font-size:clamp(2.2rem,5vw,3.4rem);line-height:1;text-transform:uppercase}
+.hero h1 b{color:var(--accent)}
+.hero p{margin:8px 0 0;color:var(--dim);max-width:65ch}
+.home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0}
+.panel>h3:first-child{margin-top:0}
+.btns{display:grid;gap:8px}
+.btn{display:block;text-align:center;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--fg);font-weight:600}
+.btn:hover{border-color:var(--accent);text-decoration:none}
+.lic{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:16px 0 8px;font:600 1.15rem var(--display);letter-spacing:.05em;text-transform:uppercase}
+.lic:first-of-type{margin-top:0}
+.lic small{font:500 .8rem var(--body);color:var(--dim);text-transform:none;letter-spacing:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.tile{position:relative;display:block;aspect-ratio:1;border-radius:6px;overflow:hidden;background:color-mix(in srgb,var(--c) 55%,#10131a);border:2px solid color-mix(in srgb,var(--c) 70%,#000)}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .initial{position:absolute;inset:0;display:grid;place-items:center;font:700 2.6rem var(--display);color:#fff;opacity:.9}
+.tile .tname{position:absolute;inset:auto 0 0;padding:14px 4px 3px;font:600 .82rem/1.1 var(--display);letter-spacing:.04em;text-align:center;text-transform:uppercase;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.82))}
+.tile:hover{border-color:var(--accent);transform:translateY(-1px)}
+.info dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+.info dt{color:var(--dim)}.info dd{margin:0;text-align:right;font-weight:600}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.log time{display:block;font:600 .95rem var(--display);color:var(--accent);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.logo{display:block;max-width:240px;margin:0 auto 14px}.logo svg{width:100%;height:auto;display:block}
+.crumbs{color:var(--dim);margin-bottom:12px;font-size:.92rem}
+.char{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;align-items:start}
+.infobox{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;overflow:hidden}
+.infobox h2{padding:12px 16px 0;margin:0}
+.portrait{aspect-ratio:372/516;background:color-mix(in srgb,var(--c) 45%,#10131a);display:grid;place-items:center}
+.portrait img{width:100%;height:100%;object-fit:cover;display:block}
+.portrait .initial{font:700 7rem var(--display);color:#fff;opacity:.85}
+.infobox table{width:100%;border-collapse:collapse;margin:8px 0 6px}
+.infobox th,.infobox td{padding:7px 16px;text-align:left;border-top:1px solid var(--line);vertical-align:top}
+.infobox th{color:var(--dim);font-weight:500;width:38%}
+.voie{font-weight:600;color:var(--v)}
+.moves{min-width:0}.moves>h3:first-child{margin-top:0}
+.move{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;padding:14px 16px;margin-bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.aicon{width:56px;height:56px;border-radius:6px;image-rendering:pixelated;background:var(--panel2);display:grid;place-items:center;font:700 1.6rem var(--display);color:#fff}
+span.aicon.t-actif{background:var(--actif)}span.aicon.t-passif{background:var(--passif)}span.aicon.t-ultime{background:var(--ultime)}
+.move h4{font-size:1.4rem;line-height:1.15}
+.move p{margin:8px 0 0;max-width:75ch}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);font:600 .8rem/1.6 var(--body);color:var(--dim);letter-spacing:.02em;vertical-align:middle}
+.tag.t-actif{color:#fff;background:var(--actif);border-color:var(--actif)}.tag.t-passif{color:#fff;background:var(--passif);border-color:var(--passif)}.tag.t-ultime{color:#fff;background:var(--ultime);border-color:var(--ultime)}
+.note{color:var(--dim);margin:0 0 12px}
+.doc{max-width:980px}
+.doc p,.doc li{max-width:78ch}.doc li{margin:6px 0}.doc ul{padding-left:22px}
+.doc code,.move code{font:.88em ui-monospace,Menlo,Consolas,monospace;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 4px;overflow-wrap:anywhere}
+.doc pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto}.doc pre code{border:0;background:none;padding:0}
+.scroll{overflow-x:auto;margin:12px 0}
+.doc table{border-collapse:collapse;min-width:100%}
+.doc th,.doc td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+.doc th{background:var(--panel2);font:600 1rem var(--display);letter-spacing:.04em;text-transform:uppercase}
+.none{color:var(--dim);padding:20px 0}
+@media (max-width:1050px){.home{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.home .info{grid-column:1/-1}}
+@media (max-width:720px){.home,.char{grid-template-columns:minmax(0,1fr)}.infobox{max-width:340px}#find{width:100%;margin-left:0}}
+@media (prefers-reduced-motion:reduce){.tile:hover{transform:none}}
+"""
+
+JS = """
+const views=[...document.querySelectorAll('.view')],find=document.getElementById('find');
+function show(){const id=(location.hash||'#accueil').slice(1);const v=document.getElementById(id)||document.getElementById('accueil');
+ views.forEach(x=>x.hidden=x!==v);document.title=(v.dataset.title?v.dataset.title+' · ':'')+'Crossfight UHC';requestAnimationFrame(()=>window.scrollTo(0,0));}
+addEventListener('hashchange',show);show();
+find.addEventListener('input',()=>{const q=find.value.trim().toLowerCase();const res=document.getElementById('resultats');
+ if(!q){if(location.hash==='#recherche')location.hash='#accueil';return;}
+ const hits=[];document.querySelectorAll('[data-find]').forEach(el=>{if(el.dataset.find.includes(q)){const v=el.closest('.view');
+  const label=el.classList.contains('tile')?el.querySelector('.tname').textContent:el.querySelector('h4').textContent+' ('+v.dataset.title+')';
+  const href=el.classList.contains('tile')?el.getAttribute('href'):'#'+v.id;if(!hits.some(h=>h[0]===label))hits.push([label,href]);}});
+ res.innerHTML=hits.length?hits.slice(0,60).map(h=>'<a class="btn" href="'+h[1]+'">'+h[0].replace(/</g,'&lt;')+'</a>').join(''):'<p class="none">Rien ne correspond.</p>';
+ if(location.hash!=='#recherche')location.hash='#recherche';});
+"""
+
+
+def build(private):
+    guide = json.loads((ROOT / "tools" / "guide_capacites.json").read_text(encoding="utf-8"))
+    desc, colors, frames, sections = descriptions(), roster_colors(), framings(), readme_sections()
+    thumbs, talls = {}, {}
+    if private:
+        for lic in guide:
+            for c in lic["characters"]:
+                t, b = portraits(c["id"], frames)
+                if t:
+                    thumbs[c["id"]], talls[c["id"]] = t, b
+    count = sum(len(l["characters"]) for l in guide)
+    # l'accueil
+    groups = {}
+    for group, label, section in PAGES:
+        if section in sections:
+            groups.setdefault(group, []).append((label, "m-" + slug(label)))
+    left = ""
+    for group, items in groups.items():
+        left += f"<h3>{esc(group)}</h3><div class=\"btns\">" + "".join(f'<a class="btn" href="#{pid}">{esc(label)}</a>' for label, pid in items) + "</div>"
+    middle = ""
+    for lic in guide:
+        middle += (f'<div class="lic"><a href="#l-{lic["id"]}">{esc(lic["name"].title())}</a><small>{TEAM.get(lic["team"], lic["team"])}</small></div>'
+                   f'<div class="grid">' + "".join(tile(c, colors, thumbs) for c in lic["characters"]) + "</div>")
+    logo = ROOT / "tools" / "logo" / "crossfight_uhc.svg"
+    logo_html = f'<div class="logo">{re.sub(r"<\\?xml[^>]*\\?>", "", logo.read_text(encoding="utf-8"))}</div>' if logo.exists() else ""
+    log = "".join(f"<li><time>{esc(d)}</time>{esc(s)}</li>" for d, s in updates())
+    right = (f'{logo_html}<h3>Le jeu</h3><dl><dt>Genre</dt><dd>UHC par équipes</dd><dt>Serveur</dt><dd>Paper 1.21.10</dd>'
+             f'<dt>Licences</dt><dd>{len(guide)}</dd><dt>Personnages</dt><dd>{count}</dd><dt>Formats</dt><dd>Trio, duo, solitaire</dd></dl>'
+             f'<h3>Liens</h3><div class="btns"><a class="btn" href="https://github.com/kiokouwhite/crossfight-uhc" rel="noopener">Dépôt GitHub</a>'
+             f'<a class="btn" href="https://github.com/kiokouwhite/crossfight-uhc/raw/main/dist/CrossfightUHC.jar" rel="noopener">Télécharger le plugin</a></div>'
+             + (f'<h3>Dernières mises à jour</h3><ul class="log">{log}</ul>' if log else ""))
+    home = (f'<section class="view" id="accueil" data-title=""><div class="hero"><h1>Crossfight <b>UHC</b></h1>'
+            f'<p>Un UHC où chaque équipe incarne les personnages d\'une licence : {count} personnages, chacun avec son arme, ses capacités, '
+            f'ses passifs et son ultime. Ce guide explique les règles du jeu et détaille chaque personnage.</p></div>'
+            f'<div class="home"><div class="panel">{left}</div><div class="panel"><h3>Personnages</h3>{middle}</div>'
+            f'<div class="panel info">{right}</div></div></section>')
+    pages = [home, '<section class="view" id="recherche" data-title="Recherche" hidden><h2>Recherche</h2><div class="btns doc" id="resultats"></div></section>']
+    for group, label, section in PAGES:
+        if section in sections:
+            pages.append(f'<section class="view doc" id="m-{slug(label)}" data-title="{esc(label)}" hidden>'
+                         f'<nav class="crumbs"><a href="#accueil">Accueil</a> › {esc(group)} › {esc(label)}</nav><h2>{esc(section)}</h2>'
+                         f'{markdown(sections[section])}</section>')
+    for lic in guide:
+        pages.append(licence_page(lic, colors, thumbs, desc))
+        for c in lic["characters"]:
+            pages.append(character_page(c, lic, colors, thumbs, talls, desc, frames, private))
+    first = next(iter(groups.values()))[0][1] if groups else "accueil"
+    page = (f'<title>Crossfight UHC</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n'
+            f'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">\n'
+            f'<style>{CSS}</style>\n'
+            f'<header class="top"><div class="in"><a class="brand" href="#accueil">Crossfight <b>UHC</b></a>'
+            f'<nav><a href="#accueil">Accueil</a><a href="#{first}">Mécaniques</a><a href="#l-{guide[0]["id"]}">Licences</a></nav>'
+            f'<input id="find" type="search" placeholder="Chercher un personnage, une capacité" aria-label="Chercher"></div></header>\n'
+            f'<main class="wrap">\n' + "\n".join(pages) + f'\n</main>\n<script>{JS}</script>\n')
+    return page, count
+
+
+def main():
+    private = "--prive" in sys.argv
+    page, count = build(private)
+    out = ROOT / ("prive" if private else "") / "site"
+    out.mkdir(parents=True, exist_ok=True)
+    # La page seule, pour un hébergeur de pages ; index.html, la même dans un document complet.
+    (out / "page.html").write_text(page, encoding="utf-8")
+    (out / "index.html").write_text('<!doctype html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n'
+                                    '<meta name="viewport" content="width=device-width,initial-scale=1">\n</head>\n<body>\n' + page + "</body>\n</html>\n", encoding="utf-8")
+    print(f"{out.relative_to(ROOT)}/index.html : {count} personnages, {len(page) // 1024} Ko" + (" (avec les illustrations et les icônes)" if private else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

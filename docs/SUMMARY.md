@@ -55,4 +55,5 @@
   * [Combat façon 1.7.10](feuille-de-route/combat-facon-1-7-10.md)
   * [Mannequins adversaires](feuille-de-route/mannequins-adversaires.md)
 * [Documentation GitBook](documentation-gitbook.md)
+* [Site du guide](site-du-guide.md)
 * [Télécharger le plugin sans compiler](telecharger-le-plugin-sans-compiler.md)
