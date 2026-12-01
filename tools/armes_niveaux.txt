@@ -72,3 +72,12 @@ kishi                   6                    13.25                Illumilame ; l
 kura                    6                    16                   Mourning Knife : pas de niveaux ; +0,5 par kill, jusqu'a 16
 taka                    6                    12                   Multi-Arme
 hano                    arc sans Puissance   puissance 4          Henkama : un niveau de Puissance par niveau d'arme (aucune au niveau 1)
+#
+# Armed Blue Gunvolt : mis de cote pour l'instant (Cerbere, Lola Combat Pod, Shadow Yakumo Sword, fusil antichar restent
+# comme aujourd'hui, sans niveaux, tant que leurs valeurs ne sont pas donnees)
+#
+# Shoja's Memories
+hiro                    6                    13                   Pyra-Mira (Aura de feu)
+pinkou                  6                    10.5                 Rapiere Curative
+aida                    6                    11.5                 Lacerateurs Aqueux
+crystal                 6                    13                   Lance Adamante
