@@ -34,7 +34,7 @@ PRIVATE = ROOT / "resourcepack-prive"
 
 # Les pages de mécaniques : (groupe, titre du bouton, titre de la partie du README).
 PAGES = [
-    ("Mécaniques", "Concept", "Concept"),
+    ("Concept", "Le concept du jeu", "Concept"),
     ("Mécaniques", "Charge de l'Ultime", "Charge de l'Ultime"),
     ("Mécaniques", "Force", "Force"),
     ("Mécaniques", "Bonus fractionnaires", "Bonus fractionnaires"),
@@ -475,9 +475,7 @@ def build(private):
              + (f'<div><h3>Dernières mises à jour</h3><ul class="log">{log}</ul></div>' if log else ""))
     places = "".join(f'<a class="place-link" href="#lieu-{pid}" style="--c:{color}" data-find="{esc(name.lower())}"><span class="tname">{esc(name)}</span>'
                      f'<small>{esc(label)}</small></a>' for pid, name, color, label, _, _ in LIEUX)
-    home = (f'<section class="view" id="accueil" data-title=""><div class="hero"><h1>Crossfight <b>UHC</b></h1>'
-            f'<p>Un UHC où chaque équipe incarne les personnages d\'une licence : {count} personnages, chacun avec son arme, ses capacités, '
-            f'ses passifs et son ultime. Ce guide explique les règles du jeu et détaille chaque personnage.</p></div>'
+    home = (f'<section class="view" id="accueil" data-title="">'
             f'<div class="home"><div class="panel">{left}</div><div class="panel"><h3>Personnages</h3>{middle}</div>'
             f'<div class="panel"><h3>Lieux</h3><div class="places">{places}</div></div></div>'
             f'</section>')
@@ -493,7 +491,7 @@ def build(private):
         pages.append(licence_page(lic, colors, thumbs, desc))
         for c in lic["characters"]:
             pages.append(character_page(c, lic, colors, thumbs, talls, desc, frames, private))
-    first = next(iter(groups.values()))[0][1] if groups else "accueil"
+    first = (groups.get("Mécaniques") or next(iter(groups.values()), [("", "accueil")]))[0][1]
     page = (f'<title>Crossfight UHC</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n'
             f'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">\n'
             f'<style>{CSS}</style>\n'
