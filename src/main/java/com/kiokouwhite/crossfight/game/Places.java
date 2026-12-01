@@ -93,7 +93,9 @@ public final class Places implements Listener {
      */
     private static final Map<String, double[]> GUIDES = Map.of("garreg_mach", new double[]{43.5, 41, 62.5, 180},
             // Le Sanctuaire de Lige-Feu : dans la fosse du feu de camp, au pied du sanctuaire, face au feu.
-            "firelink", new double[]{64.5, 73, 71.5, 180});
+            "firelink", new double[]{64.5, 73, 71.5, 180},
+            // La ville du chateau d'Hyrule : sur la place du marche, devant la fontaine, face a la porte de la ville.
+            "hyrule", new double[]{3382.5, 57, 945.5, 0});
 
     private final CrossfightPlugin plugin;
     private final NamespacedKey mark, guide;

@@ -220,7 +220,7 @@ LIEUX = [
      "À chaque événement Lootbox, une Lootbox de plus tombe à coup sûr à l'académie."),
     ("forest-of-hope", "Forest of Hope", "#4f9a55", "Chasse aux pièces", "Les pièces du vaisseau : rapporter trois pièces à Anna, une par une ; qui en porte une est ralenti.",
      "Cinq pièces cachées dans le lieu : 2 diamants et de l'expérience par pièce trouvée, le contenu d'une Lootbox à la troisième."),
-    ("hyrule", "Ville du château d'Hyrule", "#3f9a7a", "Améliorations d'armure", "Les rubis du marché : retrouver dix rubis dans les rues de la ville (quête provisoire ; le lieu n'est pas encore installé).",
+    ("hyrule", "Ville du château d'Hyrule", "#3f9a7a", "Améliorations d'armure", "Les rubis du marché : retrouver dix rubis dans les rues de la ville (quête provisoire). Anna attend sur la place du marché, devant la fontaine.",
      "Une Amélioration d'armure de plus à fabriquer tout de suite, puis une nouvelle toutes les 20 minutes."),
     ("firelink", "Sanctuaire de Lige-Feu", "#c07a3a", "Simulation d'Anna", "Les éclats de titanite : abattre les cinq carcasses qui rôdent autour d'Anna, chacune porte un éclat, puis allumer le feu de camp.",
      "Anna plonge le joueur dans sa simulation : une course vue de côté, où l'arme gagne 1 point d'expérience par pièce ramassée. 100 points au plus toutes les 20 minutes."),
