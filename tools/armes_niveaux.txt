@@ -66,3 +66,9 @@ aura_immunite           6                    11.5                 Epee d'Aura - 
 aura_laser              6                    13.5                 Epee d'Aura - Laser
 aura_chaleur            6                    13                   Epee d'Aura - Chaleur Augmentee
 aura_glue               6                    12.5                 Epee d'Aura - Glue
+#
+# Earth Delta
+kishi                   6                    13.25                Illumilame (a preciser : le bonus de +0,5 par cone de lumiere s'ajoute-t-il ?)
+kura                    6                    16                   Mourning Knife : pas de niveaux ; +0,5 par kill, jusqu'a 16
+taka                    6                    12                   Multi-Arme
+hano                    arc sans Puissance   puissance 4          Henkama : un niveau de Puissance par niveau d'arme (aucune au niveau 1)
