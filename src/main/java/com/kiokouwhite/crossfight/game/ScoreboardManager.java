@@ -221,7 +221,10 @@ public final class ScoreboardManager {
         // L'adversaire de demonstration (/cf demo) : la tete du personnage dont il porte le skin, devant son faux pseudo.
         for (var e : com.kiokouwhite.crossfight.game.DemoAdversaire.tetes().entrySet()) face(viewer, board, e.getKey(), e.getValue());
         // Les mannequins du mode test : la tete du personnage qui leur a ete attribue, devant leur pseudo.
-        for (var e : com.kiokouwhite.crossfight.util.Mannequins.faces(viewer.getWorld()).entrySet()) face(viewer, board, e.getKey(), e.getValue());
+        for (var e : com.kiokouwhite.crossfight.util.Mannequins.faces(viewer.getWorld()).entrySet()) face(viewer, board, e.getKey(), e.getValue());        // Les creatures a abattre pour une quete brillent en rouge (sans equipe, le contour est blanc et se voit mal).
+        org.bukkit.scoreboard.Team prey = board.getTeam("cf_proie");
+        if (prey == null) { prey = board.registerNewTeam("cf_proie"); prey.color(net.kyori.adventure.text.format.NamedTextColor.RED); }
+        for (String entry : plugin.quests().prey(viewer.getWorld())) if (!prey.hasEntry(entry)) prey.addEntry(entry);
     }
 
     private String characterId(Player q) {

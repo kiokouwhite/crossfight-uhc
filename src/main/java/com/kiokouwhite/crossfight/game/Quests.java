@@ -599,6 +599,16 @@ public final class Quests implements Listener {
         return best;
     }
 
+    /** Les creatures a abattre des quetes en cours dans ce monde (les carcasses), par leur uuid : pour leur contour rouge. */
+    public List<String> prey(World w) {
+        List<String> out = new ArrayList<>();
+        for (Map<String, Run> byPlace : runs.values()) for (Run r : byPlace.values()) {
+            if (r.finished) continue;
+            for (Entity e : r.things) if (e instanceof Husk && e.isValid() && e.getWorld().equals(w)) out.add(e.getUniqueId().toString());
+        }
+        return out;
+    }
+
     private void finish(Run r, Quest q) {
         r.finished = true;
         clear(r);
