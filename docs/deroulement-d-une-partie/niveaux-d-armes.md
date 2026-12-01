@@ -2,4 +2,33 @@
 
 Règle `niveaux-armes`, active par défaut (`game/WeaponLevels.java` ; les valeurs voulues, arme par arme, sont dans `tools/armes_niveaux.txt`). L'arme de chaque personnage va du niveau 1 au niveau 5, 100 points d'expérience par niveau. Elle gagne 10 points tous les 10 cœurs infligés à un joueur (un demi-point par point de dégâts reçu par la cible, armure déduite ; un mannequin compte en mode test), et 10 points à chaque capacité active lancée pendant un combat contre un joueur (un coup donné ou reçu depuis moins de 15 secondes ; ni les passifs ni l'ultime ne comptent). Toutes les armes font 6 dégâts au niveau 1 et montent par quatre gains égaux jusqu'à leur valeur du niveau 5 ; les arcs gagnent un niveau de Puissance par niveau (Takumi de I à V, Hano de l'arc nu à IV). Le niveau est par joueur, pas par objet : il survit à la perte d'une vie, la Sainte Falchion, le couperet de Blake et la lame de secours de Takumi suivent le niveau de l'arme principale, et une tâche remet toutes les demi-secondes les armes du joueur à leur niveau (dégâts, Puissance, ligne « Niveau n/5 » de la fiche). À part : le Mourning Knife de Kura n'a pas de niveaux (0,5 par kill, jusqu'à 16), les cônes de Kishi s'ajoutent au niveau (15,75 au plus), les armes passagères des capacités (`Weapons.special`) gardent leur valeur. Essai : `/cf arme`, `/cf arme niveau <n>`, `/cf arme xp <points>`.
 
-Pas encore fait : l'expérience des passifs (à définir par personnage), les armes de mêlée de Valorant (catégories et paliers), le Couteau de départ et l'épée d'Aura unique d'unOrdinary, le lieu du Sanctuaire de Lige-Feu, ce qu'un adversaire laisse à sa mort. Armed Blue Gunvolt et les armes à feu de Valorant restent sans niveaux.
+**Armes blanches de Valorant.** Elles ne suivent pas cette courbe. Au début de la partie, un clic droit avec son arme blanche fait choisir une **catégorie**, pour toute la partie. L'arme monte ensuite d'un **palier tous les 2 niveaux d'arme** (niveaux 1-2 : palier 1, 3-4 : palier 2, 5-6 : palier 3, 7-8 : palier 4), et chaque arme a ses dégâts fixes. Quand un palier propose plusieurs armes, un clic droit avec l'arme ouvre le choix, et ce choix décide des armes suivantes. Sinon, le clic droit lance l'effet de l'arme.
+
+| Catégorie | Palier | Arme | Dégâts | Effet |
+|---|---|---|---|---|
+| Couteau | 1 | Tactical Knife | 7 | |
+| Couteau | 2 | Luxe Knife | 10 | |
+| Couteau | 2 | Smite Knife | 8,5 | Clic droit : Force II 5 s (recharge 30 s) |
+| Couteau | 3, après Luxe | Karambit Knife | 13,5 | |
+| Couteau | 3, après Luxe | Xenohunter Knife | 12,5 | Clic droit : choisir un ennemi ; Force II contre lui seul, cible changeable à volonté |
+| Couteau | 3, après Smite | Magepunk Knife | 12,5 | Clic droit : Force II 15 s (recharge 30 s) |
+| Couteau | 3, après Smite | Glitchpop Knife | 11 | Clic droit : 15 s, les ennemis à 50 blocs brillent et Force II (recharge 30 s) |
+| Balisong | 1 | Recon Balisong | 6 | Vitesse I |
+| Balisong | 2 | Yoru's Stylish Butterfly Comb | 8 | Vitesse I ; clic droit : Vitesse II 10 s (recharge 20 s) |
+| Balisong | 3 | RGX 11Z Pro Firefly | 10 | Vitesse II |
+| Balisong | 4 | Champions 2022 Butterfly Knife | 12 | Vitesse II, et 0,2 niveau de Vitesse de plus à chaque kill |
+| Éventail | 1 | Ignite Fan | 10 | Clic droit : Aura de feu 10 s (recharge 20 s) |
+| Éventail | 1 | Celestial Fan | 10 | Clic droit : ruée de 5 blocs, un adversaire touché est éjecté de 10 blocs en l'air (recharge 15 s) |
+| Éventail | 1 | Equilibrium Fan | 10 | Tous les 5 coups, Lenteur 5 s |
+| Marteau et hache | 1 | .Sys Axe | 6 | Tous les 8 coups, Poison 3 s |
+| Marteau et hache | 1 | Crimson Beast Hammer | 6 | Clic droit : le prochain coup donne Lenteur et Faiblesse 4 s (recharge 10 s) |
+| Marteau et hache | 2, après .Sys Axe | Prime Axe | 8 | Tous les 10 coups, Poison 5 s |
+| Marteau et hache | 2, après Crimson | Cryostasis Impact Drill | 8 | Clic droit : le prochain coup donne Lenteur et Faiblesse 7 s (recharge 10 s) |
+| Marteau et hache | 3 | Glitchpop Axe | 11,5 | Clic droit : le prochain coup donne Lenteur et Faiblesse 7 s et Poison 3 s (recharge 10 s) |
+| Marteau et hache | 4 | Doombringer Battleaxe | 12,5 | Clic droit : le prochain coup donne Lenteur et Faiblesse 8 s et Poison 5 s (recharge 10 s) |
+
+L'Éventail n'a qu'un palier : ses trois armes se choisissent dès le début, et les niveaux ne lui apportent rien.
+
+Côté code (`character/valorant/Melee.java`) : la catégorie et l'arme sont gardées par joueur pour toute la partie (elles survivent à la perte d'une vie) ; le niveau le plus haut d'un joueur de Valorant vaut deux fois le nombre de paliers de sa catégorie (6 ou 8 ; 1 pour l'Éventail). Force II et les Vitesses passent par `Boosts` (Force II : +2 points d'attaque avec la règle `force` à 1). Toutes ces armes sont pour l'instant des épées en fer renommées, sans modèle. Essai : `/cf arme categorie` fait rechoisir la catégorie.
+
+Pas encore fait : l'expérience des passifs (à définir par personnage), le Couteau de départ et l'épée d'Aura unique d'unOrdinary, le lieu du Sanctuaire de Lige-Feu, ce qu'un adversaire laisse à sa mort. Armed Blue Gunvolt et les armes à feu de Valorant restent sans niveaux.

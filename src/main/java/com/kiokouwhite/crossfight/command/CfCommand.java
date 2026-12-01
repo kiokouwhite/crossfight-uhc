@@ -431,10 +431,11 @@ public final class CfCommand implements TabExecutor {
                         if (!(sender instanceof Player p)) return true;
                         var wl = plugin.weaponLevels();
                         try {
-                            if (args.length > 2 && args[1].equalsIgnoreCase("niveau")) wl.setLevel(p, Integer.parseInt(args[2]));
+                            if (args.length > 1 && args[1].equalsIgnoreCase("categorie")) com.kiokouwhite.crossfight.character.valorant.Melee.forget(p);
+                            else if (args.length > 2 && args[1].equalsIgnoreCase("niveau")) wl.setLevel(p, Integer.parseInt(args[2]));
                             else if (args.length > 2 && args[1].equalsIgnoreCase("xp")) wl.add(p, Double.parseDouble(args[2]));
                         } catch (NumberFormatException ignored) { }
-                        Msg.send(p, "<yellow>Arme : niveau <white>" + wl.level(p) + "<yellow>/" + com.kiokouwhite.crossfight.game.WeaponLevels.MAX + ", <white>" + wl.progress(p)
+                        Msg.send(p, "<yellow>Arme : niveau <white>" + wl.level(p) + "<yellow>/" + wl.max(p) + ", <white>" + wl.progress(p)
                                 + "<yellow>/" + com.kiokouwhite.crossfight.game.WeaponLevels.PER_LEVEL + " points <dark_gray>(/cf arme niveau <n> | xp <points>)");
                     }
                     case "ryuk" -> {

@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Licence VALORANT : pas d'arme attitree. Armes blanches par paliers de kills,
+ * Licence VALORANT : pas d'arme attitree. Armes blanches par categories et paliers (Melee),
  * armes a feu achetees avec des credits.
  */
 public final class Valorant {
@@ -36,7 +36,7 @@ public final class Valorant {
 
     public static Licence create() {
         Licence l = new Licence("valorant", "VALORANT", TeamSize.TRIO,
-                "Pas d'arme attitree : armes blanches par paliers (tous les 3 kills) et armes a feu achetees avec des credits.");
+                "Pas d'arme attitree : une categorie d'arme blanche choisie en debut de partie, qui monte d'un palier tous les 2 niveaux d'arme, et des armes a feu achetees avec des credits.");
         l.mechanic(new Economy());
         Neon neon = new Neon();
         Sage sage = new Sage();
@@ -44,6 +44,7 @@ public final class Valorant {
         Jett jett = new Jett();
         l.add(neon); l.add(sage); l.add(sova); l.add(jett);
         l.listener(new Guns());
+        l.listener(new Melee());
         l.listener(neon);
         l.listener(sage);
         l.listener(sova);
@@ -52,43 +53,10 @@ public final class Valorant {
 
     // ------------------------------------------------------------ armes blanches
 
-    /**
-     * Paliers d'armes blanches. Le doc ne detaille pas encore les categories et leurs
-     * embranchements : on monte d'un palier tous les 3 kills, en attendant.
-     */
-    static final double[] MELEE_DAMAGE = {6.0, 7.5, 9.0};
-    static final Material[] MELEE_MATERIAL = {Material.IRON_SWORD, Material.DIAMOND_SWORD, Material.NETHERITE_SWORD};
-    static final String[] MELEE_NAME = {"Couteau tactique", "Lame d'agent", "Lame d'elite"};
+    /** L'arme blanche avant le choix de la categorie (Melee). */
+    static ItemStack meleeWeapon(int tier) { return Melee.item(null); }
 
-    static int tierFor(int kills) {
-        return Math.min(MELEE_DAMAGE.length - 1, kills / 3);
-    }
-
-    static ItemStack meleeWeapon(int tier) {
-        return Weapons.melee(MELEE_MATERIAL[tier], MELEE_DAMAGE[tier], "<red><bold>" + MELEE_NAME[tier],
-                List.of("<gray>Palier " + (tier + 1) + "/" + MELEE_DAMAGE.length + " <dark_gray>- un palier tous les 3 kills"));
-    }
-
-    static void refreshMelee(Player p) {
-        CfPlayer cf = CrossfightPlugin.get().players().get(p);
-        if (cf.character() == null) return;
-        int tier = tierFor(cf.kills());
-        var inv = p.getInventory();
-        for (int i = 0; i < inv.getSize(); i++) {
-            ItemStack it = inv.getItem(i);
-            if (cf.character().id().equals(Items.tag(it, AbilityEngine.WEAPON_KEY)) && Items.tag(it, Guns.GUN_KEY) == null) {
-                int current = it.getType() == MELEE_MATERIAL[0] ? 0 : it.getType() == MELEE_MATERIAL[1] ? 1 : 2;
-                if (current != tier) {
-                    ItemStack w = meleeWeapon(tier);
-                    AbilityEngine.decorateWeapon(w, cf.character());
-                    inv.setItem(i, w);
-                    Msg.send(p, "<red>Ton arme blanche passe au palier " + (tier + 1) + " : <white>" + MELEE_NAME[tier]);
-                    p.playSound(p.getLocation(), Sound.BLOCK_ANVIL_USE, 1f, 1.5f);
-                }
-                return;
-            }
-        }
-    }
+    static void refreshMelee(Player p) { Melee.refresh(p); }
 
     // ------------------------------------------------------------------ credits
 
@@ -121,6 +89,7 @@ public final class Valorant {
         @Override
         public void reset() {
             credits.clear(); killCredits.clear(); teamCredits.clear(); lastPaidMinute = 0;
+            Melee.reset();
         }
 
         @Override
@@ -130,6 +99,7 @@ public final class Valorant {
 
         @Override
         public void tick(Player p) {
+            refreshMelee(p);
             int minute = CrossfightPlugin.get().game().elapsedMinutes();
             // +100 credits toutes les 10 minutes, verses une fois par palier a chaque joueur Valorant.
             int paid = CrossfightPlugin.get().abilities().state(p, SHOP).get("paidMinute", 0);
@@ -140,8 +110,13 @@ public final class Valorant {
         }
 
         @Override
+        public void onDealDamage(Player attacker, org.bukkit.entity.LivingEntity victim, org.bukkit.event.entity.EntityDamageByEntityEvent e) {
+            Melee.onHit(attacker, victim, e);
+        }
+
+        @Override
         public void onKill(Player killer, Player victim) {
-            refreshMelee(killer);
+            Melee.onKill(killer);
             int got = killCredits.getOrDefault(killer.getUniqueId(), 0);
             if (got < KILL_CAP) {
                 killCredits.put(killer.getUniqueId(), got + PER_KILL);

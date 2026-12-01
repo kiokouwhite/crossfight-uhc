@@ -85,13 +85,21 @@ public final class WeaponLevels implements Listener {
     /** Une nouvelle partie : toutes les armes repartent du niveau 1. */
     public void reset() { xp.clear(); combat.clear(); }
 
+    /** Le niveau le plus haut de l'arme de ce joueur : MAX, sauf a VALORANT (2 niveaux par palier de sa categorie). */
+    public int max(Player p) {
+        CfPlayer cf = plugin.players().get(p);
+        if (cf != null && cf.character() != null && cf.character().licence() != null && "valorant".equals(cf.character().licence().id()))
+            return com.kiokouwhite.crossfight.character.valorant.Melee.maxLevel(p);
+        return MAX;
+    }
+
     public int level(Player p) {
-        return Math.min(MAX, 1 + (int) (xp.getOrDefault(p.getUniqueId(), 0.0) / PER_LEVEL));
+        return Math.min(max(p), 1 + (int) (xp.getOrDefault(p.getUniqueId(), 0.0) / PER_LEVEL));
     }
 
     /** Les points gagnes dans le niveau en cours. */
     public int progress(Player p) {
-        return level(p) >= MAX ? PER_LEVEL : (int) (xp.getOrDefault(p.getUniqueId(), 0.0) % PER_LEVEL);
+        return level(p) >= max(p) ? PER_LEVEL : (int) (xp.getOrDefault(p.getUniqueId(), 0.0) % PER_LEVEL);
     }
 
     /** Les degats, au niveau de ce joueur, d'une arme qui vaut top au niveau MAX (6 au niveau 1). */
@@ -106,7 +114,7 @@ public final class WeaponLevels implements Listener {
         xp.merge(p.getUniqueId(), points, Double::sum);
         int now = level(p);
         if (now > before) {
-            Msg.send(p, "<gold>Ton arme passe au <bold>niveau " + now + "</bold>" + (now >= MAX ? " <yellow>(le maximum)." : "."));
+            Msg.send(p, "<gold>Ton arme passe au <bold>niveau " + now + "</bold>" + (now >= max(p) ? " <yellow>(le maximum)." : "."));
             p.playSound(p, Sound.BLOCK_ANVIL_USE, 0.8f, 1.3f);
             p.playSound(p, Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.2f);
             refresh(p);
@@ -115,7 +123,7 @@ public final class WeaponLevels implements Listener {
 
     /** Pour les essais : fixe le niveau de l'arme. */
     public void setLevel(Player p, int level) {
-        xp.put(p.getUniqueId(), (double) (Math.max(1, Math.min(MAX, level)) - 1) * PER_LEVEL);
+        xp.put(p.getUniqueId(), (double) (Math.max(1, Math.min(max(p), level)) - 1) * PER_LEVEL);
         refresh(p);
     }
 

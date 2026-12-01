@@ -142,7 +142,34 @@ Les bienfaits du vœu ne sont pas encore définis : pour l'instant, le vœu ne d
 | Solitaires | Drifter (Épée) | 14,25 |
 | Solitaires | Shoja | 13,75 |
 
-Ce qui n'est pas encore en jeu : les points gagnés quand un passif se déclenche, les armes de mêlée de Valorant (catégorie choisie en début de partie, puis paliers), le Couteau de départ d'unOrdinary, le lieu qui améliore les armes (le Sanctuaire de Lige-Feu) et ce qu'un adversaire laisse à sa mort. Les armes d'Armed Blue Gunvolt et les armes à feu de Valorant n'ont pas de niveaux.""",
+**Armes blanches de Valorant.** Elles ne suivent pas cette courbe. Au début de la partie, un clic droit avec son arme blanche fait choisir une **catégorie**, pour toute la partie. L'arme monte ensuite d'un **palier tous les 2 niveaux d'arme** (niveaux 1-2 : palier 1, 3-4 : palier 2, 5-6 : palier 3, 7-8 : palier 4), et chaque arme a ses dégâts fixes. Quand un palier propose plusieurs armes, un clic droit avec l'arme ouvre le choix, et ce choix décide des armes suivantes. Sinon, le clic droit lance l'effet de l'arme.
+
+| Catégorie | Palier | Arme | Dégâts | Effet |
+|---|---|---|---|---|
+| Couteau | 1 | Tactical Knife | 7 | |
+| Couteau | 2 | Luxe Knife | 10 | |
+| Couteau | 2 | Smite Knife | 8,5 | Clic droit : Force II 5 s (recharge 30 s) |
+| Couteau | 3, après Luxe | Karambit Knife | 13,5 | |
+| Couteau | 3, après Luxe | Xenohunter Knife | 12,5 | Clic droit : choisir un ennemi ; Force II contre lui seul, cible changeable à volonté |
+| Couteau | 3, après Smite | Magepunk Knife | 12,5 | Clic droit : Force II 15 s (recharge 30 s) |
+| Couteau | 3, après Smite | Glitchpop Knife | 11 | Clic droit : 15 s, les ennemis à 50 blocs brillent et Force II (recharge 30 s) |
+| Balisong | 1 | Recon Balisong | 6 | Vitesse I |
+| Balisong | 2 | Yoru's Stylish Butterfly Comb | 8 | Vitesse I ; clic droit : Vitesse II 10 s (recharge 20 s) |
+| Balisong | 3 | RGX 11Z Pro Firefly | 10 | Vitesse II |
+| Balisong | 4 | Champions 2022 Butterfly Knife | 12 | Vitesse II, et 0,2 niveau de Vitesse de plus à chaque kill |
+| Éventail | 1 | Ignite Fan | 10 | Clic droit : Aura de feu 10 s (recharge 20 s) |
+| Éventail | 1 | Celestial Fan | 10 | Clic droit : ruée de 5 blocs, un adversaire touché est éjecté de 10 blocs en l'air (recharge 15 s) |
+| Éventail | 1 | Equilibrium Fan | 10 | Tous les 5 coups, Lenteur 5 s |
+| Marteau et hache | 1 | .Sys Axe | 6 | Tous les 8 coups, Poison 3 s |
+| Marteau et hache | 1 | Crimson Beast Hammer | 6 | Clic droit : le prochain coup donne Lenteur et Faiblesse 4 s (recharge 10 s) |
+| Marteau et hache | 2, après .Sys Axe | Prime Axe | 8 | Tous les 10 coups, Poison 5 s |
+| Marteau et hache | 2, après Crimson | Cryostasis Impact Drill | 8 | Clic droit : le prochain coup donne Lenteur et Faiblesse 7 s (recharge 10 s) |
+| Marteau et hache | 3 | Glitchpop Axe | 11,5 | Clic droit : le prochain coup donne Lenteur et Faiblesse 7 s et Poison 3 s (recharge 10 s) |
+| Marteau et hache | 4 | Doombringer Battleaxe | 12,5 | Clic droit : le prochain coup donne Lenteur et Faiblesse 8 s et Poison 5 s (recharge 10 s) |
+
+L'Éventail n'a qu'un palier : ses trois armes se choisissent dès le début, et les niveaux ne lui apportent rien.
+
+Ce qui n'est pas encore en jeu : les points gagnés quand un passif se déclenche, le Couteau de départ d'unOrdinary, le lieu qui améliore les armes (le Sanctuaire de Lige-Feu) et ce qu'un adversaire laisse à sa mort. Les armes d'Armed Blue Gunvolt et les armes à feu de Valorant n'ont pas de niveaux.""",
     "Sac à dos d'équipe": """Pendant la partie, chaque joueur a un sac à dos en haut à droite de son inventaire. Un clic dessus ouvre un coffre de 27 cases **commun à toute son équipe** : ce qu'un joueur y dépose, ses coéquipiers peuvent le prendre, où qu'ils soient sur la map.
 
 - Le sac ne se déplace pas, ne se jette pas et ne tombe pas à la mort de son porteur.
