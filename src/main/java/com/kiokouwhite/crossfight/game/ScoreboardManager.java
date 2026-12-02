@@ -59,6 +59,8 @@ public final class ScoreboardManager {
         Objective old = board.getObjective("cf");
         if (old != null) old.unregister();
         Objective obj = board.registerNewObjective("cf", Criteria.DUMMY, title(p));
+        // Sans les numeros de ligne rouges a droite (le score de chaque ligne, que le jeu affiche par defaut).
+        obj.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank());
         // Pendant le choix du personnage, le tableau laisse l'ecran aux cartes (la barre du haut donne le temps). Un joueur
         // peut aussi le cacher (/cf scoreboard hide, ou /cf hud) : le tableau reste a jour (les pseudos colores), sans s'afficher.
         boolean visible = com.kiokouwhite.crossfight.hud.HudPrefs.Pref.TABLEAU.of(p);
@@ -307,7 +309,6 @@ public final class ScoreboardManager {
                         allies.add(allyLine(faces.isEmpty() ? "" : com.kiokouwhite.crossfight.util.Heads.tag(p, faces.get((i - 1) % faces.size())), "Allie" + i, 20.0, 20.0, true)
                                 + com.kiokouwhite.crossfight.character.fireemblem.FireEmblem.tag(p, null));
                 }
-                lines.add("<white>Allies :");
                 lines.addAll(allies);
             }
             case SELECTING, STARTING -> {
@@ -335,7 +336,7 @@ public final class ScoreboardManager {
                         allies.add(allyLine(com.kiokouwhite.crossfight.util.Heads.tag(p, ally), ally.getName(), ally.getHealth(), maxHealth(ally), acf.isAlive() && !ally.isDead(), plugin.downs().isDown(ally))
                                 + com.kiokouwhite.crossfight.character.fireemblem.FireEmblem.tag(p, ally));
                     }
-                    if (!allies.isEmpty()) { lines.add("<white>Allies :"); lines.addAll(allies); }
+                    lines.addAll(allies);
                 } else {
                     lines.add("<gray>Spectateur");
                 }
