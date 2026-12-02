@@ -59,8 +59,6 @@ public final class ScoreboardManager {
         Objective old = board.getObjective("cf");
         if (old != null) old.unregister();
         Objective obj = board.registerNewObjective("cf", Criteria.DUMMY, title(p));
-        // Sans les numeros de ligne rouges a droite (le score de chaque ligne, que le jeu affiche par defaut).
-        obj.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank());
         // Pendant le choix du personnage, le tableau laisse l'ecran aux cartes (la barre du haut donne le temps). Un joueur
         // peut aussi le cacher (/cf scoreboard hide, ou /cf hud) : le tableau reste a jour (les pseudos colores), sans s'afficher.
         boolean visible = com.kiokouwhite.crossfight.hud.HudPrefs.Pref.TABLEAU.of(p);
@@ -74,15 +72,14 @@ public final class ScoreboardManager {
         if (lines.size() > 15) {
             for (int i = 0; i < lines.size() - 1; i++) if (lines.get(i).contains("\u2501\u2501\u2501")) { lines.remove(i); break; }
         }
+        // Le texte est justifie a droite : chaque ligne s'ecrit dans la colonne du score, que le jeu aligne a droite
+        // (un format de nombre fixe par ligne), et son entree, faite de codes de couleur seuls, n'affiche rien.
         int score = lines.size();
         for (String line : lines) {
-            // Chaque entree doit etre unique : on ajoute des codes couleur invisibles au besoin
-            String entry = unique(line, lines, score);
+            String entry = "\u00A7" + Integer.toHexString(score / 16) + "\u00A7" + Integer.toHexString(score % 16);
             org.bukkit.scoreboard.Score sc = obj.getScore(entry);
             sc.setScore(score--);
-            // Une ligne qui porte un glyphe du pack (la tete d'un personnage) : son entree, du texte simple, perdrait la
-            // police ; on lui donne donc son vrai texte comme nom affiche.
-            if (line.contains("<font:")) sc.customName(Msg.mm(line));
+            sc.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.fixed(Msg.mm(line)));
         }
         if (p.getScoreboard() != board) p.setScoreboard(board);
     }
