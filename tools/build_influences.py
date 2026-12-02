@@ -331,7 +331,7 @@ def main():
     data = json.loads(bp.DATA.read_text(encoding="utf-8"))
     rec = bp.recipes()
     font = ImageFont.truetype(str(bp.FONT), 24)
-    small = ImageFont.truetype(str(bp.FONT), 16)
+    small = ImageFont.truetype(str(bp.FONT), 12)
     timed = timed_on_others() | DUO_TIMED
     pairs = [(a, c["name"]) for l in data for c in l["characters"] for a in c["abilities"]] + duo_items(data)
     seen, items = set(), []

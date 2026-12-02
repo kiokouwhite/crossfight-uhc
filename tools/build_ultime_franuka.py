@@ -75,7 +75,7 @@ YATO = {"l": (2, 5), "t": (1, 5)}       # voie -> paliers de kills
 
 def yato_badge(im, kills, path):
     from PIL import ImageDraw, ImageFont
-    font = ImageFont.truetype(str(SRC / "Fonts" / "FantasyRPGtext (size 12).ttf"), 16)
+    font = ImageFont.truetype(str(Path(__file__).resolve().parent / "police" / "crossfight_texte.ttf"), 12)
     first, last = YATO[path]
     label = f"{min(kills, last)}/{first if kills < first else last}"
     d = ImageDraw.Draw(im)
@@ -98,7 +98,7 @@ MORALE_MAX = 12
 def morale_badge(im, kills):
     from PIL import ImageDraw, ImageFont
     import build_passifs as bp
-    font = ImageFont.truetype(str(SRC / "Fonts" / "FantasyRPGtext (size 12).ttf"), 16)
+    font = ImageFont.truetype(str(Path(__file__).resolve().parent / "police" / "crossfight_texte.ttf"), 12)
     label = "+" + f"{0.2 * kills:.1f}".replace(".", ",")
     d = ImageDraw.Draw(im)
     d.fontmode = "1"

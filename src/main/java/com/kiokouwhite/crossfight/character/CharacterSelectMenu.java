@@ -56,7 +56,7 @@ public final class CharacterSelectMenu implements Listener {
         }
         Holder holder = new Holder();
         int rows = Math.max(1, (playable.size() + 8) / 9);
-        Inventory inv = Bukkit.createInventory(holder, rows * 9, Msg.mm("<dark_gray>Choix : <gold>" + licence.name()));
+        Inventory inv = Bukkit.createInventory(holder, rows * 9, com.kiokouwhite.crossfight.util.ChoiceMenu.window(p, "Choix : " + licence.name(), rows));
         holder.inv = inv;
 
         List<String> taken = takenIn(team);

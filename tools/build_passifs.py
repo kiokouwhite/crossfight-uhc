@@ -40,7 +40,8 @@ ALLY_PASSIVES = {"marth_charisme", "marth_leader", "byleth_embleme"}
 FRAMES = [(9, 0.35, 0, False), (4, 0.8, 70, False), (-3, 1.0, 150, True), (-5, 1.0, 120, True), (-2, 1.0, 60, False), (0, 1.0, 0, False)]
 # La croix quand un passif s'eteint (etapes "x1".."x6") : (taille, decalage horizontal, halo rouge).
 CROSS = [(0.35, 0, 0), (0.75, 0, 70), (1.3, 0, 150), (1.15, -2, 110), (1.0, 2, 50), (1.0, 0, 0)]
-FONT = SRC / "Fonts" / "FantasyRPGtext (size 12).ttf"
+# La police de texte du jeu (tools/build_police.py --ttf), a la place de celle du pack achete.
+FONT = Path(__file__).resolve().parent / "police" / "crossfight_texte.ttf"
 GOLD, WHITE, SHADOW = (255, 214, 120, 255), (245, 240, 230, 255), (30, 20, 25, 255)
 
 

@@ -214,7 +214,7 @@ public final class HostTools implements Listener {
 
     private void openRules(Player p) {
         Menu menu = new Menu();
-        menu.inv = Bukkit.createInventory(menu, MENU_SIZE, Msg.mm("<dark_gray>Regles de la partie"));
+        menu.inv = Bukkit.createInventory(menu, MENU_SIZE, com.kiokouwhite.crossfight.util.ChoiceMenu.window(p, "Règles de la partie", MENU_SIZE / 9));
         Rules rules = plugin.game().rules();
         for (Rules.Rule r : Rules.all()) menu.before.put(r.name(), rules.shown(r));
         ItemStack pane = Items.of(Material.GRAY_STAINED_GLASS_PANE, "<gray> ", null);
@@ -269,7 +269,7 @@ public final class HostTools implements Listener {
     private void openTeams(Player p) {
         TeamMenu menu = new TeamMenu();
         menu.owner = p;
-        menu.inv = Bukkit.createInventory(menu, TEAM_MENU_SIZE, Msg.mm("<dark_gray>Choisir son equipe"));
+        menu.inv = Bukkit.createInventory(menu, TEAM_MENU_SIZE, com.kiokouwhite.crossfight.util.ChoiceMenu.window(p, "Choisir son équipe", TEAM_MENU_SIZE / 9));
         fill(menu);
         p.openInventory(menu.inv);
         p.playSound(p.getLocation(), Sound.BLOCK_CHEST_OPEN, 0.5f, 1.3f);
@@ -423,7 +423,7 @@ public final class HostTools implements Listener {
 
     private void openRoster(Player p) {
         RosterMenu menu = new RosterMenu();
-        menu.inv = Bukkit.createInventory(menu, 45, Msg.mm("<dark_gray>Personnages et licences"));
+        menu.inv = Bukkit.createInventory(menu, 45, com.kiokouwhite.crossfight.util.ChoiceMenu.window(p, "Personnages et licences", 5));
         fill(menu);
         p.openInventory(menu.inv);
         p.playSound(p.getLocation(), Sound.BLOCK_CHEST_OPEN, 0.5f, 1.3f);
@@ -432,7 +432,7 @@ public final class HostTools implements Listener {
     private void openLicence(Player p, com.kiokouwhite.crossfight.character.Licence licence) {
         RosterMenu menu = new RosterMenu();
         menu.licence = licence;
-        menu.inv = Bukkit.createInventory(menu, 27, Msg.mm("<dark_gray>" + licence.name()));
+        menu.inv = Bukkit.createInventory(menu, 27, com.kiokouwhite.crossfight.util.ChoiceMenu.window(p, licence.name(), 3));
         fill(menu);
         p.openInventory(menu.inv);
     }
@@ -582,7 +582,7 @@ public final class HostTools implements Listener {
 
     private void openScenarios(Player p) {
         ScenarioMenu menu = new ScenarioMenu();
-        menu.inv = Bukkit.createInventory(menu, 27, Msg.mm("<dark_gray>Scenarios"));
+        menu.inv = Bukkit.createInventory(menu, 27, com.kiokouwhite.crossfight.util.ChoiceMenu.window(p, "Scénarios", 3));
         menu.before = plugin.scenarios().active();
         ItemStack pane = Items.of(Material.GRAY_STAINED_GLASS_PANE, "<gray> ", null);
         for (int i = 0; i < 27; i++) if (i < 9 || i >= 18 || i % 9 == 0 || i % 9 == 8) menu.inv.setItem(i, pane);

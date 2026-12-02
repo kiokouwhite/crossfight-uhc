@@ -139,7 +139,7 @@ def main():
     data = json.loads(bp.DATA.read_text(encoding="utf-8"))
     rec = bp.recipes()
     font = ImageFont.truetype(str(bp.FONT), 24)
-    small = ImageFont.truetype(str(bp.FONT), 16)
+    small = ImageFont.truetype(str(bp.FONT), 12)      # la police du jeu a sa taille : nette dans une pastille
     chars = [c for l in data for c in l["characters"] if bp.actives(c)]
     timed = self_buffers()
     if len(sys.argv) >= 3 and sys.argv[1] == "--apercu":

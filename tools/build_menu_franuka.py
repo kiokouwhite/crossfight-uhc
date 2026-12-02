@@ -116,8 +116,8 @@ def main():
         print("pack de Franuka absent (resourcepack-prive/ui-franuka/) : rien a faire, le pack garde les cartes publiques")
         return 0
     title = ImageFont.truetype(str(SRC / "Fonts" / "FantasyRPGtitle (size 17).ttf"), 17)
-    text = ImageFont.truetype(str(SRC / "Fonts" / "FantasyRPGtext (size 12).ttf"), 12)
-    bold = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 10)       # une police libre, grasse : le mot de la carte
+    text = ImageFont.truetype(str(Path(__file__).resolve().parent / "police" / "crossfight_texte.ttf"), 12)     # la police de texte du jeu
+    bold = text                                                                                    # le mot de la carte : la meme police
     slot, mine = sprite("Item slots", "Slot_01_Empty"), sprite("Item slots", "Slot_02_Empty")
     OUT.parent.mkdir(parents=True, exist_ok=True)
 

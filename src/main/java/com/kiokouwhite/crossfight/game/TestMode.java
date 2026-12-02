@@ -808,8 +808,8 @@ public final class TestMode implements Listener {
     }
 
     public void openMenu(Player p) {
-        if (thirdPerson.isActive(p)) openMenu(p, c -> true, "<dark_aqua>Troisieme personne : quel personnage pour le mannequin ?");
-        else openMenu(p, c -> true, "<dark_gray>Mode test : choisis un personnage");
+        if (thirdPerson.isActive(p)) openMenu(p, c -> true, "Quel personnage pour le mannequin ?");
+        else openMenu(p, c -> true, "Choisis un personnage");
     }
 
     public void openMenu(Player p, java.util.function.Predicate<Character> filter, String title) {
@@ -817,7 +817,7 @@ public final class TestMode implements Listener {
         for (Licence l : plugin.characters().licences()) for (Character c : l.characters()) if (filter.test(c)) all.add(c);
         int rows = Math.max(1, Math.min(6, (all.size() + 8) / 9));
         Holder holder = new Holder();
-        Inventory inv = Bukkit.createInventory(holder, rows * 9, Msg.mm(title));
+        Inventory inv = Bukkit.createInventory(holder, rows * 9, com.kiokouwhite.crossfight.util.ChoiceMenu.window(p, title, rows));
         holder.inv = inv;
         int slot = 0;
         for (Character c : all) {

@@ -15,12 +15,13 @@ public final class Msg {
 
     private Msg() {}
 
+    /** Le texte MiniMessage en composant, ses accents rendus (util/Accents). */
     public static Component mm(String text) {
-        return MM.deserialize(text);
+        return MM.deserialize(Accents.fix(text));
     }
 
     public static Component prefixed(String text) {
-        return MM.deserialize(PREFIX + text);
+        return MM.deserialize(PREFIX + Accents.fix(text));
     }
 
     /** Dernier message de refus (rouge) recu par chaque joueur : une capacite qui echoue en envoie un. */

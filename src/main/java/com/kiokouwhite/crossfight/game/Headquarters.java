@@ -138,9 +138,10 @@ public final class Headquarters implements Listener {
     }
 
     private final class Offer implements InventoryHolder {
-        final Inventory inv = Bukkit.createInventory(this, 27, Component.text("Anna - le quartier général"));
+        final Inventory inv;
 
         Offer(Player p) {
+            inv = Bukkit.createInventory(this, 27, com.kiokouwhite.crossfight.util.ChoiceMenu.window(p, "Le quartier général", 3));
             for (int i = 0; i < PRICES.length; i++)
                 inv.setItem(OFFER_SLOTS[i], named(new ItemStack((Material) PRICES[i][0], Math.min(64, (int) PRICES[i][1])), "<gold>Payer " + PRICES[i][2],
                         affords(p, i) ? "<green>Clic : le quartier général est à ton équipe" : "<red>Tu n'as pas de quoi payer"));
@@ -207,7 +208,7 @@ public final class Headquarters implements Listener {
 
         Sheet(Player viewer, Player t) {
             target = t.getUniqueId();
-            inv = Bukkit.createInventory(this, 54, Component.text("Fiche de " + t.getName()));
+            inv = Bukkit.createInventory(this, 54, com.kiokouwhite.crossfight.util.ChoiceMenu.window(viewer, "Fiche de " + t.getName(), 6));
             CfPlayer cf = plugin.players().get(t);
             ItemStack head = new ItemStack(Material.PLAYER_HEAD);
             SkullMeta skull = (SkullMeta) head.getItemMeta();

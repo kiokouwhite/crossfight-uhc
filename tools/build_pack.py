@@ -298,7 +298,17 @@ def restore_private(zip_path: Path):
     print(f"{n} son(s) prive(s) repris de {zip_path.name}")
 
 
+def accents():
+    """Le dictionnaire des accents (tools/build_guide.py, ACCENTS) pour le plugin, qui ecrit ses textes sans accents et
+    les leur rend a l'affichage (util/Accents.java) : src/main/resources/accents.txt, « mot=mot accentue » par ligne."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import build_guide
+    lines = [f"{k.lower()}={v}" for k, v in sorted(build_guide.ACCENTS.items()) if k.lower() != v.lower()]
+    (ROOT / "src" / "main" / "resources" / "accents.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def main() -> int:
+    accents()
     if "--depuis" in sys.argv:
         restore_private(Path(sys.argv[sys.argv.index("--depuis") + 1]))
     events, tracks, library, loops = collect(PACK, True)
