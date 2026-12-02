@@ -58,6 +58,13 @@ public final class CfCommand implements TabExecutor {
                 } else if (what.equals("oui") || what.equals("non")) plugin.ferox().answer(sp, what.equals("oui"));
                 else Msg.send(sp, "<yellow>/cf ferox oui|non");
             }
+            case "maj", "update", "miseajour" -> {
+                // /cf maj [redemarrer] (admin) : telecharge le dernier jar publie et le met en place au prochain demarrage
+                // (util/Updater) ; avec « redemarrer », le serveur redemarre aussitot.
+                if (!sender.hasPermission("crossfight.admin")) { Msg.send(sender, "<red>Tu n'as pas la permission."); return true; }
+                boolean restart = args.length > 1 && List.of("redemarrer", "restart", "redemarre").contains(args[1].toLowerCase());
+                com.kiokouwhite.crossfight.util.Updater.run(sender, restart);
+            }
             case "demo" -> {
                 // /cf demo contre|falchion|charisme|embleme (admin) : un adversaire au skin aleatoire, pour filmer une capacite (game/DemoAdversaire) :
                 // contre, il frappe des que Marth lance son Contre ; falchion, il attaque des qu'on le frappe et s'arrete a 5 coeurs ;
@@ -1094,7 +1101,7 @@ public final class CfCommand implements TabExecutor {
         if (args.length == 1) {
             List<String> subs = new ArrayList<>(List.of("status", "licences", "perso", "team", "map", "choose", "pack", "scenario", "ferox", "passif", "scoreboard", "hud"));
             if (!sender.hasPermission("crossfight.admin") && isHost(sender)) subs.addAll(List.of("start", "stop", "lobby", "regenere", "setsize", "regle", "outils", "desactiver", "activer"));
-            if (sender.hasPermission("crossfight.admin")) subs.addAll(List.of("admin", "structure", "quete", "tp", "rythme", "pearl", "omori", "lootbox", "loot", "naga", "terrassement", "ryuk", "triforce", "arme", "outils", "desactiver", "activer", "regle", "start", "stop", "lobby", "regenere", "setsize", "setborder", "setpvp", "give", "ult", "heal", "mannequin", "test", "annonce", "change", "clear", "ally", "duo", "credits", "titan", "aura", "delta", "kills", "tome", "burst", "sante", "shoja", "son", "musique", "pose", "effet", "dialogue", "demo"));
+            if (sender.hasPermission("crossfight.admin")) subs.addAll(List.of("maj", "admin", "structure", "quete", "tp", "rythme", "pearl", "omori", "lootbox", "loot", "naga", "terrassement", "ryuk", "triforce", "arme", "outils", "desactiver", "activer", "regle", "start", "stop", "lobby", "regenere", "setsize", "setborder", "setpvp", "give", "ult", "heal", "mannequin", "test", "annonce", "change", "clear", "ally", "duo", "credits", "titan", "aura", "delta", "kills", "tome", "burst", "sante", "shoja", "son", "musique", "pose", "effet", "dialogue", "demo"));
             for (String sub : subs) if (sub.startsWith(args[0].toLowerCase())) out.add(sub);
         } else if (args.length == 2) {
             switch (args[0].toLowerCase()) {
@@ -1135,6 +1142,7 @@ public final class CfCommand implements TabExecutor {
                 case "test" -> out.addAll(List.of("duo", "third-person", "duo-third-person", "selection", "arbre", "omori"));
                 case "passif", "passifs", "scoreboard", "tableau" -> out.addAll(List.of("show", "hide"));
                 case "hud" -> { if (sender.hasPermission("crossfight.admin")) out.add("demo"); }
+                case "maj" -> { if (sender.hasPermission("crossfight.admin")) out.add("redemarrer"); }
                 case "demo" -> { if (sender.hasPermission("crossfight.admin")) { out.addAll(com.kiokouwhite.crossfight.game.DemoAdversaire.MODES); out.add("embleme"); } }
                 case "musique", "music" -> { out.add("stop"); out.addAll(com.kiokouwhite.crossfight.util.Music.tracks().keySet()); }
                 case "shoja" -> { out.addAll(List.of("liste", "tous", "raz")); out.addAll(com.kiokouwhite.crossfight.character.solo.ShojaTree.ids()); }
