@@ -24,6 +24,9 @@ public final class Updater {
     private Updater() {}
 
     public static final String JAR_URL = "https://github.com/kiokouwhite/crossfight-uhc/raw/main/dist/CrossfightUHC.jar";
+    /** Le dernier commit de la branche main (son identifiant seul), et le jar de ce commit. */
+    private static final String COMMIT_URL = "https://api.github.com/repos/kiokouwhite/crossfight-uhc/commits/main";
+    private static final String PINNED_URL = "https://raw.githubusercontent.com/kiokouwhite/crossfight-uhc/%s/dist/CrossfightUHC.jar";
     private static boolean running;
 
     public static void run(CommandSender sender, boolean restart) {
@@ -37,8 +40,17 @@ public final class Updater {
             try {
                 File current = new File(plugin.getClass().getProtectionDomain().getCodeSource().getLocation().toURI());
                 HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(15)).build();
-                HttpResponse<byte[]> res = http.send(HttpRequest.newBuilder(URI.create(JAR_URL)).timeout(Duration.ofSeconds(120))
-                        .header("Cache-Control", "no-cache").GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+                // L'adresse « main » passe par un cache de quelques minutes : juste apres une publication, elle sert encore
+                // l'ancien jar. On demande donc d'abord a GitHub le dernier commit, puis le jar de ce commit precis.
+                String url = JAR_URL;
+                try {
+                    HttpResponse<String> head = http.send(HttpRequest.newBuilder(URI.create(COMMIT_URL)).timeout(Duration.ofSeconds(20))
+                            .header("Accept", "application/vnd.github.sha").header("User-Agent", "CrossfightUHC-Updater").GET().build(), HttpResponse.BodyHandlers.ofString());
+                    String commit = head.body() == null ? "" : head.body().trim();
+                    if (head.statusCode() == 200 && commit.matches("[0-9a-f]{40}")) url = String.format(PINNED_URL, commit);
+                } catch (Exception ignored) { }
+                HttpResponse<byte[]> res = http.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(120))
+                        .header("Cache-Control", "no-cache").header("User-Agent", "CrossfightUHC-Updater").GET().build(), HttpResponse.BodyHandlers.ofByteArray());
                 byte[] jar = res.body();
                 // Un jar est une archive zip : elle commence par « PK ».
                 if (res.statusCode() != 200 || jar.length < 100_000 || jar[0] != 'P' || jar[1] != 'K') {
@@ -62,6 +74,8 @@ public final class Updater {
             Bukkit.getScheduler().runTask(plugin, () -> {
                 running = false;
                 Msg.send(sender, message);
+                // Aussi dans la console, quand un joueur a lance la commande : on y lit ce qui s'est passe.
+                if (sender != Bukkit.getConsoleSender()) Msg.send(Bukkit.getConsoleSender(), "<gray>/cf maj (" + sender.getName() + ") : " + message);
                 if (!go) return;
                 Msg.broadcast("<yellow>Le serveur redemarre dans 5 secondes pour une mise a jour.");
                 // « restart » relance le serveur quand un script de redemarrage est regle (spigot.yml) ; sinon il s'arrete.
