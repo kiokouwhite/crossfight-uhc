@@ -19,21 +19,44 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * Licence FIRE EMBLEM et sa particularite : le Soutien.
  *
- * A moins de 10 blocs d'un allie, on est "en soutien" avec lui. 100 % de degats
- * infliges en soutien font gagner un niveau (C, B, A, S) a la paire. Chaque
- * niveau donne a chacun Force, Vitesse ou Resistance 0.5 tant qu'ils sont a
- * moins de 10 blocs l'un de l'autre.
+ * Chaque paire d'allies a une jauge de Soutien (0 a 100), commune aux deux. Elle monte de deux facons : de 1 toutes
+ * les 30 secondes passees a moins de 100 blocs l'un de l'autre, et des degats infliges a moins de 10 blocs de
+ * l'allie (en pourcentage de 20 points de vie). A 100, la paire gagne un niveau (C, B, A, S). Chaque niveau donne
+ * a chacun Force, Vitesse ou Resistance 0.5 tant qu'ils sont a moins de 10 blocs l'un de l'autre. Le niveau et la
+ * jauge de chaque allie sont ecrits sur sa ligne du tableau de droite (tag).
  */
 public final class FireEmblem {
 
     public static final double SUPPORT_RANGE = 10.0;
+    /** La jauge monte de PASSIVE_GAIN toutes les PASSIVE_SECONDS secondes passees a PASSIVE_RANGE blocs ou moins de l'allie. */
+    public static final double PASSIVE_RANGE = 100.0, PASSIVE_GAIN = 1.0;
+    public static final int PASSIVE_SECONDS = 30;
+
+    /** La mecanique de Soutien de la licence (null si la licence n'est pas chargee). */
+    public static Support support() {
+        var l = CrossfightPlugin.get().characters().licence("fire_emblem");
+        return l != null && l.mechanic() instanceof Support s ? s : null;
+    }
+
+    /**
+     * Ce que le tableau de droite ecrit apres la vie d'un allie, pour un joueur de Fire Emblem : le niveau de leur
+     * Soutien et sa jauge (« C 40/100 », « S » au niveau maximum). Vide pour les autres licences.
+     */
+    public static String tag(Player viewer, Player ally) {
+        var cf = CrossfightPlugin.get().players().get(viewer);
+        Support s = support();
+        if (s == null || cf == null || cf.character() == null || cf.character().licence() == null || !cf.character().licence().id().equals("fire_emblem")) return "";
+        Pair pair = ally == null ? null : s.pairs.get(Support.key(viewer.getUniqueId(), ally.getUniqueId()));
+        int level = pair == null ? 0 : pair.level;
+        return " <gold>" + RANKS[level] + (level >= 4 ? "" : " <gray>" + (int) (pair == null ? 0 : pair.progress) + "/100");
+    }
     public static final String[] RANKS = {"-", "C", "B", "A", "S"};
 
     private FireEmblem() {}
 
     public static Licence create() {
         Licence l = new Licence("fire_emblem", "FIRE EMBLEM", TeamSize.TRIO,
-                "Soutien entre allies a moins de 10 blocs : chaque niveau (C a S) donne Force, Vitesse ou Resistance 0.5.");
+                "Soutien entre allies : la jauge monte avec le temps passe a moins de 100 blocs et les degats infliges a moins de 10 blocs ; chaque niveau (C a S) donne Force, Vitesse ou Resistance 0.5 a moins de 10 blocs.");
         l.mechanic(new Support());
         Takumi takumi = new Takumi();
         Byleth byleth = new Byleth();
@@ -50,6 +73,7 @@ public final class FireEmblem {
     static final class Pair {
         int level;              // 0 a 4
         double progress;        // 0 a 100
+        int near;               // secondes passees a portee depuis le dernier gain passif
         final double[] force = {0}, speed = {0}, resistance = {0};
     }
 
@@ -80,6 +104,16 @@ public final class FireEmblem {
             // Applique ou retire les bonus de chaque paire selon la distance.
             for (Player other : p.getWorld().getPlayers()) {
                 if (!CrossfightPlugin.get().teams().sameTeam(p, other) || other == p) continue;
+                // La jauge qui monte avec le temps passe ensemble : comptee une fois par paire (par celui des deux dont
+                // l'identifiant est le plus petit), une seconde a la fois.
+                if (p.getUniqueId().compareTo(other.getUniqueId()) < 0 && Effects.isAlly(p, other) && !other.isDead()
+                        && other.getLocation().distanceSquared(p.getLocation()) <= PASSIVE_RANGE * PASSIVE_RANGE) {
+                    Pair together = pair(p, other);
+                    if (together.level < 4 && ++together.near >= PASSIVE_SECONDS) {
+                        together.near = 0;
+                        gain(together, PASSIVE_GAIN, p, other);
+                    }
+                }
                 Pair pair = pairs.get(key(p.getUniqueId(), other.getUniqueId()));
                 String source = "support:" + other.getUniqueId();
                 if (pair == null || pair.level == 0) {
@@ -104,15 +138,20 @@ public final class FireEmblem {
             double percent = e.getFinalDamage() / 20.0 * 100.0;
             if (percent <= 0) return;
             for (Player ally : Effects.allyPlayersWithin(attacker, SUPPORT_RANGE)) {
-                Pair pair = pair(attacker, ally);
-                if (pair.level >= 4) continue;
-                pair.progress += percent;
-                while (pair.progress >= 100 && pair.level < 4) {
-                    pair.progress -= 100;
-                    pair.level++;
-                    rollBonus(pair, attacker, ally);
-                }
+                gain(pair(attacker, ally), percent, attacker, ally);
             }
+        }
+
+        /** Ajoute amount a la jauge de la paire ; a 100, elle gagne un niveau et un bonus tire au sort. */
+        private void gain(Pair pair, double amount, Player a, Player b) {
+            if (pair.level >= 4) return;
+            pair.progress += amount;
+            while (pair.progress >= 100 && pair.level < 4) {
+                pair.progress -= 100;
+                pair.level++;
+                rollBonus(pair, a, b);
+            }
+            if (pair.level >= 4) pair.progress = 0;
         }
 
         private void rollBonus(Pair pair, Player a, Player b) {

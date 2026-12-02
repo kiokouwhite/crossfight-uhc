@@ -303,12 +303,14 @@ public final class ScoreboardManager {
                 List<String> allies = new ArrayList<>();
                 if (t != null) for (Player ally : t.onlineMembers()) {
                     if (ally == p) continue;
-                    allies.add(allyLine(com.kiokouwhite.crossfight.util.Heads.tag(p, ally), ally.getName(), ally.getHealth(), maxHealth(ally), !ally.isDead(), plugin.downs().isDown(ally)));
+                    allies.add(allyLine(com.kiokouwhite.crossfight.util.Heads.tag(p, ally), ally.getName(), ally.getHealth(), maxHealth(ally), !ally.isDead(), plugin.downs().isDown(ally))
+                            + com.kiokouwhite.crossfight.character.fireemblem.FireEmblem.tag(p, ally));
                 }
                 if (allies.isEmpty()) {
                     List<String> faces = com.kiokouwhite.crossfight.util.Heads.known();
                     for (int i = 1; i <= 2; i++)
-                        allies.add(allyLine(faces.isEmpty() ? "" : com.kiokouwhite.crossfight.util.Heads.tag(p, faces.get((i - 1) % faces.size())), "Allie" + i, 20.0, 20.0, true));
+                        allies.add(allyLine(faces.isEmpty() ? "" : com.kiokouwhite.crossfight.util.Heads.tag(p, faces.get((i - 1) % faces.size())), "Allie" + i, 20.0, 20.0, true)
+                                + com.kiokouwhite.crossfight.character.fireemblem.FireEmblem.tag(p, null));
                 }
                 lines.add("<white>Allies :");
                 lines.addAll(allies);
@@ -339,7 +341,8 @@ public final class ScoreboardManager {
                     for (Player ally : t.onlineMembers()) {
                         if (ally == p) continue;
                         CfPlayer acf = plugin.players().get(ally);
-                        allies.add(allyLine(com.kiokouwhite.crossfight.util.Heads.tag(p, ally), ally.getName(), ally.getHealth(), maxHealth(ally), acf.isAlive() && !ally.isDead(), plugin.downs().isDown(ally)));
+                        allies.add(allyLine(com.kiokouwhite.crossfight.util.Heads.tag(p, ally), ally.getName(), ally.getHealth(), maxHealth(ally), acf.isAlive() && !ally.isDead(), plugin.downs().isDown(ally))
+                                + com.kiokouwhite.crossfight.character.fireemblem.FireEmblem.tag(p, ally));
                     }
                     if (!allies.isEmpty()) { lines.add("<white>Allies :"); lines.addAll(allies); }
                 } else {

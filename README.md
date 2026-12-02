@@ -899,7 +899,7 @@ Les chargeurs, munitions et jauges fonctionnent normalement.
 
 ### Hypothèses prises sur Fire Emblem
 
-- Le Soutien est commun à la paire : les dégâts des deux alliés font progresser le même niveau, et chaque niveau tire au sort Force, Vitesse ou Résistance 0.5 pour les deux.
+- Le Soutien est commun à la paire : les dégâts des deux alliés font progresser le même niveau, et chaque niveau tire au sort Force, Vitesse ou Résistance 0.5 pour les deux. La jauge de la paire (0 à 100) monte de deux façons : de 1 toutes les 30 secondes que les deux alliés passent à moins de 100 blocs l'un de l'autre (dans le même monde, tous deux en vie ; `PASSIVE_RANGE`, `PASSIVE_SECONDS`, `PASSIVE_GAIN`), et des dégâts infligés à moins de 10 blocs de l'allié. Le tableau de droite l'écrit sur la ligne de chaque allié, après sa vie, pour les joueurs de Fire Emblem : le niveau puis la jauge (« C 40/100 », « - 0/100 » avant le premier niveau, « S » au maximum ; `FireEmblem.tag`).
 - Takumi reçoit un arc Infinité et une flèche, sinon il ne peut pas tirer avant d'avoir des plumes.
 - Yato Alpha : « 15 ❤ » est lu comme 15 cœurs de vie maximum.
 - L'Épée du Créateur de Byleth fait 8 dégâts (non précisé dans le doc).
