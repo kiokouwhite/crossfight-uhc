@@ -137,6 +137,8 @@ RECIPES = {
             ("Bonus Speed", "bonus_speed", "Rogue 3 bleu"),
             # Le sac a dos d'equipe (listener/Backpack) : le sac de cuir de la collection.
             ("Sac à dos d'équipe", "sac_a_dos", "Objets 1868"),
+            # Le temps de la partie, dans le tableau de droite (game/ScoreboardManager) : un sablier.
+            ("Temps (tableau de droite)", "hud_temps", "Objets 342"),
             # La carte de la map (game/WorldMap) : le parchemin a la fleche du nord.
             ("Carte de la map", "carte", "Objets 1704"),
         ],

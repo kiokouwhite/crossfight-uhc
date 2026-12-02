@@ -75,11 +75,12 @@ public final class ScoreboardManager {
         // Le texte est justifie a droite : chaque ligne s'ecrit dans la colonne du score, que le jeu aligne a droite
         // (un format de nombre fixe par ligne), et son entree, faite de codes de couleur seuls, n'affiche rien.
         int score = lines.size();
+        Map<String, String> icons = icons(p);
         for (String line : lines) {
             String entry = "\u00A7" + Integer.toHexString(score / 16) + "\u00A7" + Integer.toHexString(score % 16);
             org.bukkit.scoreboard.Score sc = obj.getScore(entry);
             sc.setScore(score--);
-            sc.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.fixed(Msg.mm(flip(line))));
+            sc.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.fixed(Msg.mm(flip(line, icons))));
         }
         if (p.getScoreboard() != board) p.setScoreboard(board);
     }
@@ -102,10 +103,24 @@ public final class ScoreboardManager {
      * Une ligne « Nom : valeur » s'ecrit la valeur d'abord, puis son nom au bord droit du tableau (« 00:06 : Temps ») ;
      * les autres lignes (les allies, les traits) restent telles quelles.
      */
-    private static String flip(String line) {
+    private static String flip(String line, Map<String, String> icons) {
         int at = line.indexOf(" : ");
         if (!line.startsWith("<white>") || at < 0 || at + 3 >= line.length()) return line;
-        return line.substring(at + 3) + " <white>: " + line.substring("<white>".length(), at);
+        String label = line.substring("<white>".length(), at), icon = icons.get(label);
+        // Une petite icone a la place du nom, quand le pack en a une : un sablier pour le temps, la tete du personnage.
+        if (icon != null && !icon.isEmpty()) return line.substring(at + 3) + " " + icon.stripTrailing();
+        return line.substring(at + 3) + " <white>: " + label;
+    }
+
+    /** Les icones qui remplacent un nom de ligne, pour ce joueur (vides sans le pack complet). */
+    private Map<String, String> icons(Player p) {
+        Map<String, String> out = new HashMap<>();
+        if (!com.kiokouwhite.crossfight.util.Sounds.hasPackLoaded(p)) return out;
+        out.put("Temps", "<white>" + com.kiokouwhite.crossfight.ability.Ability.iconGlyph("hud_temps"));
+        if (out.get("Temps").equals("<white>")) out.remove("Temps");
+        CfPlayer cf = plugin.players().get(p);
+        if (cf != null && cf.character() != null) out.put("Perso", com.kiokouwhite.crossfight.util.Heads.tag(p, cf.character().id()));
+        return out;
     }
 
     // Le panneau de quete (tools/build_quete_panneau.py) : un parchemin dessine au-dessus du tableau, avec le nom de la
