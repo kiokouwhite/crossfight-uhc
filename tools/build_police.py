@@ -4,7 +4,12 @@ lisibles a la taille du texte de Minecraft.
 
 Usage :  python3 tools/build_police.py <dossier>|--pack [--style originale|demi|trapue|carree] [--apercu image.png]
 
-Le dessin retenu, « originale » : la police des infographies elle-meme, deux fois plus grosse (un pixel de la police
+Le dessin retenu est « demi » (par defaut) : des lettres redessinees a la main, decrites plus bas. Avec --pack a la
+place du dossier, l'outil l'installe dans le pack complet (les images, la police "crossfight:police_texte" par
+laquelle le plugin sait que le texte du jeu a change, et assets/minecraft/font/default.json : celui du pack public,
+tools/build_menu_lootbox.py, precede de ces lettres) ; puis tools/build_pack.py.
+
+« originale » : la police des infographies elle-meme, deux fois plus grosse (un pixel de la police
 vaut deux pixels d'interface), donc avec ses formes, sa largeur et ses espaces. Seules les lettres qui se confondaient
 sont retouchees, sur une grille deux fois plus fine (RETOUCHES : le s, qui se lisait comme un r, le z, le 2 et les chiffres
 0, 6, 8 et 9 dont le creux se bouchait). L'outil ecrit la police modifiee (assets/crossfight/font/police_texte.ttf) et
@@ -14,7 +19,7 @@ assets/minecraft/font/default.json, fait de celui du pack public (tools/build_me
 de la nouvelle police ; puis tools/build_pack.py. Elle derive de la
 police achetee : elle ne va que dans le pack complet, jamais dans le depot. Il lui faut fontTools (pip install fonttools).
 
-Les autres dessins, refaits a la main, sont restes a l'essai. « carree » : les formes de Minecraft aux coins carres, chaque lettre a la largeur exacte de celle du jeu.
+Les dessins refaits a la main. « carree » : les formes de Minecraft aux coins carres, chaque lettre a la largeur exacte de celle du jeu.
 « demi » : la trapue en un peu moins grasse (seul le fut de gauche fait deux pixels, les lettres perdent
 un pixel de large). « trapue » : plus pres de la police des infographies, dont elle reprend ce qui fait le style :
   - des lettres trapues : les capitales et les hampes ne depassent les minuscules que d'une rangee (6 pour 5), comme
@@ -229,7 +234,7 @@ REDRAWN = {
     "X": "##.# ##.# .##. .##. ##.# ##.#", "Y": "##.# ##.# .##. .#.. .#.. .#..", "Z": "#### ..## .##. .#.. ##.. ####",
     "7": "#### ..## ..#. .##. .#.. .#..", "Q": ".##. ##.# ##.# ##.# ###. .#.#", "?": "###. ..## .##. .#.. .... .#..",
     "r": "##.# #### ##.. ##.. ##..", "s": ".### ##.. .##. ..## ###.", "S": ".### ##.. .##. ..## ..## ###.",
-    "2": "###. ..## ..## .##. ##.. ####", "0": ".##. ##.# ###. ##.# ##.# .##.",
+    "2": "###. ..## ..## .##. ##.. ####", "0": ".##. #..# #.## ##.# #..# .##.",
 }
 
 
@@ -371,7 +376,7 @@ def main() -> int:
         return 1
     pack = sys.argv[1] == "--pack"
     out = ROOT / "resourcepack-prive" if pack else Path(sys.argv[1])
-    style = sys.argv[sys.argv.index("--style") + 1] if "--style" in sys.argv else "originale"
+    style = sys.argv[sys.argv.index("--style") + 1] if "--style" in sys.argv else "demi"
     if style == "originale":
         if not SOURCE.is_file():
             print("police des infographies absente (resourcepack-prive/) : rien a faire")
@@ -390,7 +395,19 @@ def main() -> int:
         {"type": "bitmap", "file": "crossfight:font/police.png", "height": 8, "ascent": 7, "chars": low_chars},
         {"type": "bitmap", "file": "crossfight:font/police_haut.png", "height": 10, "ascent": high_ascent, "chars": high_chars},
     ]
-    (out / "police.json").write_text(json.dumps({"providers": providers}, ensure_ascii=True), encoding="utf-8")
+    if pack:
+        # Dans le pack complet : la police "crossfight:police_texte" (le plugin sait par elle que le texte du jeu a
+        # change) et la police par defaut du jeu, celle du pack public precedee de ces lettres.
+        folder = out / "assets" / "crossfight" / "font"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "police_texte.json").write_text(json.dumps({"providers": providers}, ensure_ascii=True), encoding="utf-8")
+        (folder / "police_texte.ttf").unlink(missing_ok=True)          # la police agrandie d'un autre style
+        public = json.loads((ROOT / "resourcepack" / "assets" / "minecraft" / "font" / "default.json").read_text(encoding="utf-8"))
+        target = out / "assets" / "minecraft" / "font"
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "default.json").write_text(json.dumps({"providers": providers + public["providers"]}, ensure_ascii=True), encoding="utf-8")
+    else:
+        (out / "police.json").write_text(json.dumps({"providers": providers}, ensure_ascii=True), encoding="utf-8")
     if "--apercu" in sys.argv:
         text = ["Crossfight test : les sons et voix charges.", "Tu incarnes Byleth (FIRE EMBLEM) 0123456789",
                 "Élève, déjà, être, où, garçon, naïf, forêt", "abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
