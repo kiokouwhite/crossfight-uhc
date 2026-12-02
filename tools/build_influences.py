@@ -278,7 +278,7 @@ def render(a, who, row, text, ally, rec, font, slide=0.0, seconds=None, small=No
         title = f"{accent(a['name'])} · {who}"
         if d.textlength(title, font=font) > TEXT_W:      # trop large : le nom seul
             title = accent(a["name"])
-        d.text((left + 6, y + 2), title, font=font, fill=TITLE_ALLY if ally else TITLE_ENEMY)
+        d.text((left + 6, y + 2), bp.fit(title, font, TEXT_W), font=font, fill=TITLE_ALLY if ally else TITLE_ENEMY)
         for k, line in enumerate(lines):
             d.text((left + 6, y + 21 + k * 18), line, font=font, fill=bp.WHITE)
     d.rectangle([x, y, x + CELL - 1, y + CELL - 1], fill=bp.PANEL, outline=edge)

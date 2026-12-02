@@ -86,7 +86,8 @@ def render(character, j, text, font, small, rec, slide=0.0, seconds=None, weapon
     d.fontmode = "1"
     y = MARGIN + bp.block_height(character, text, font, weapon, variant)
     lines = bp.wrap(bp.text_of(a, text, tv), font, TEXT_W) if text else []
-    h = CELL if not text else max(CELL, 22 + len(lines) * 18 + 6)
+    names = bp.title_lines(a, font, TEXT_W)
+    h = CELL if not text else max(CELL, 22 + (len(lines) + len(names) - 1) * 18 + 6)
     if text:
         d.rectangle([MARGIN, y, MARGIN + CELL + 10 + TEXT_W + 6, y + h - 1], fill=bp.PANEL, outline=EDGE)
     d.rectangle([MARGIN, y, MARGIN + CELL - 1, y + CELL - 1], fill=bp.PANEL, outline=EDGE)
@@ -94,9 +95,10 @@ def render(character, j, text, font, small, rec, slide=0.0, seconds=None, weapon
     im.alpha_composite(bp.icon_for(a, rec), (MARGIN + 4, y + 4))
     if text:
         tx = MARGIN + CELL + 6
-        d.text((tx, y + 2), accent(a["name"]), font=font, fill=bp.GOLD)
+        for k, line in enumerate(names):
+            d.text((tx, y + 2 + k * 18), line, font=font, fill=bp.GOLD)
         for k, line in enumerate(lines):
-            d.text((tx, y + 21 + k * 18), line, font=font, fill=bp.WHITE)
+            d.text((tx, y + 21 + (k + len(names) - 1) * 18), line, font=font, fill=bp.WHITE)
     if seconds:
         badge(im, MARGIN, y, seconds, small)
     if slide:

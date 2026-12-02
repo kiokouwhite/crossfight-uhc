@@ -88,6 +88,19 @@ def wrap(text, font, width):
     return lines
 
 
+def fit(name, font, width=None):
+    """Le nom d'une capacite sur une ligne : s'il depasse la largeur du texte de la carte, il est coupe au dernier mot
+    qui tient et finit par des points de suspension."""
+    width = TEXT_W if width is None else width
+    d = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+    if d.textlength(name, font=font) <= width:
+        return name
+    words = name.split()
+    while len(words) > 1 and d.textlength(" ".join(words[:-1]) + "\u2026", font=font) > width:
+        words.pop()
+    return " ".join(words[:-1]) + "\u2026"
+
+
 def spark(im, x, y):
     """Le petit eclat d'activation : une etoile doree a quatre branches."""
     d = ImageDraw.Draw(im)
@@ -261,7 +274,13 @@ def row_height(a, text, font):
         return CELL
     parts = dust_parts(a)
     longest = max(len(wrap(t, font, TEXT_W)) for t in parts) if parts else len(wrap(text_of(a, text), font, TEXT_W))
-    return max(CELL, 22 + longest * 18 + 6)
+    # Un nom trop long pour une ligne en prend deux : la carte grandit d'autant.
+    return max(CELL, 22 + (longest + len(title_lines(a, font)) - 1) * 18 + 6)
+
+
+def title_lines(a, font, width=None):
+    """Le nom de la capacite, sur une ligne ou sur deux s'il depasse la largeur du texte."""
+    return wrap(accent(a["name"]), font, TEXT_W if width is None else width)
 
 
 def block_height(character, text, font, weapon=False, variant=""):
@@ -338,9 +357,11 @@ def render(character, mask, text, rec, font, frame=0, cross=0, only=None, weapon
             im.alpha_composite(arrow, (ax, ay))
         if text:
             tx = MARGIN + CELL + 6
-            d.text((tx, y + 2), a["name"], font=font, fill=GOLD if lit else (215, 195, 150, 255))
+            names = title_lines(a, font)
+            for k, line in enumerate(names):
+                d.text((tx, y + 2 + k * 18), line, font=font, fill=GOLD if lit else (215, 195, 150, 255))
             for k, line in enumerate(lines):
-                d.text((tx, y + 21 + k * 18), line, font=font, fill=WHITE)
+                d.text((tx, y + 21 + (k + len(names) - 1) * 18), line, font=font, fill=WHITE)
         y += h + 4
     return im
 
