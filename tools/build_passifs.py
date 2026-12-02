@@ -88,6 +88,51 @@ def wrap(text, font, width):
     return lines
 
 
+# Le texte sous le titre : 15 % plus petit que le titre. La police est dessinee dix fois trop grande puis reduite, pour
+# que ses pixels restent reguliers ; ses lignes sont plus serrees que celles du titre.
+BODY, STEP, TITLE_STEP = 0.85, 15, 18
+GAP, PAD = 4, 3                   # entre l'icone et le texte ; entre le texte et le bord de la carte
+_BIG, _LINES = {}, {}
+
+
+def body_wrap(text, font, width=None):
+    """Coupe le texte du dessous a la largeur de la carte, a sa taille reduite."""
+    return wrap(text, font, (TEXT_W if width is None else width) / BODY)
+
+
+def body_text(im, x, y, line, fill=WHITE):
+    """Ecrit une ligne du texte du dessous, a sa taille reduite."""
+    key = (line, tuple(fill))
+    if key not in _LINES:
+        big = _BIG.setdefault(0, ImageFont.truetype(str(FONT), 240))
+        w = max(1, int(ImageDraw.Draw(Image.new("L", (1, 1))).textlength(line, font=big)) + 10)
+        mask = Image.new("L", (w, 300), 0)
+        md = ImageDraw.Draw(mask)
+        md.fontmode = "1"
+        md.text((0, 0), line, font=big, fill=255)
+        mask = mask.resize((max(1, round(w * BODY / 10)), round(300 * BODY / 10)), Image.BOX)
+        out = Image.new("RGBA", mask.size, tuple(fill[:3]) + (0,))
+        out.putalpha(mask)
+        _LINES[key] = out
+    im.alpha_composite(_LINES[key], (x, y))
+
+
+def text_width(names, lines, font):
+    """La largeur du texte d'une carte : sa ligne la plus longue (titre a sa taille, dessous reduit)."""
+    d = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+    return int(max([d.textlength(n, font=font) for n in names] + [d.textlength(l, font=font) * BODY for l in lines] + [0])) + 1
+
+
+def card_right(names, lines, font):
+    """Le bord droit d'une carte de gauche : juste apres son texte."""
+    return MARGIN + CELL + GAP + text_width(names, lines, font) + PAD
+
+
+def card_height(names, lines):
+    """La hauteur d'une carte selon ses nombres de lignes de titre et de texte."""
+    return max(CELL, 3 + names * TITLE_STEP + lines * STEP + 4)
+
+
 def fit(name, font, width=None):
     """Le nom d'une capacite sur une ligne : s'il depasse la largeur du texte de la carte, il est coupe au dernier mot
     qui tient et finit par des points de suspension."""
@@ -219,18 +264,18 @@ def weapon_lines(character, text, font, variant=""):
     lines = []
     v = WEAPON_VARIANTS.get(character["id"], {}).get(variant)
     if v:
-        return wrap(v["court" if text == 2 else "vous"], font, TEXT_W)
+        return body_wrap(v["court" if text == 2 else "vous"], font)
     for a in weapon_abilities(character):
         # La capacite qui porte le nom de l'arme (Falchion, Yato...) : son texte seul, le titre suffit.
         same = accent(a["name"]) == accent(character.get("weapon") or "")
-        lines += wrap(("" if same else accent(a["name"]) + " : ") + text_of(a, text), font, TEXT_W)
+        lines += body_wrap(("" if same else accent(a["name"]) + " : ") + text_of(a, text), font)
     return lines
 
 
 def weapon_height(character, text, font, variant=""):
     if not weapon_abilities(character):
         return 0
-    return (CELL if not text else max(CELL, 22 + len(weapon_lines(character, text, font, variant)) * 18 + 6)) + 4
+    return (CELL if not text else card_height(1, len(weapon_lines(character, text, font, variant)))) + 4
 
 
 def weapon_edge(character):
@@ -249,8 +294,9 @@ def draw_weapon(im, d, character, text, font, variant=""):
     edge = weapon_edge(character)
     lines = weapon_lines(character, text, font, variant) if text else []
     h = weapon_height(character, text, font, variant) - 4
+    title = accent(character.get("weapon") or "Arme")
     if text:
-        d.rectangle([MARGIN, y, MARGIN + CELL + 10 + TEXT_W + 6, y + h - 1], fill=PANEL, outline=edge)
+        d.rectangle([MARGIN, y, card_right([title], lines, font), y + h - 1], fill=PANEL, outline=edge)
     d.rectangle([MARGIN, y, MARGIN + CELL - 1, y + CELL - 1], fill=PANEL, outline=edge)
     d.rectangle([MARGIN + 1, y + 1, MARGIN + CELL - 2, y + CELL - 2], outline=edge[:3] + (120,))
     if variant:
@@ -261,10 +307,10 @@ def draw_weapon(im, d, character, text, font, variant=""):
     else:
         im.alpha_composite(weapon_icon(character), (MARGIN + 4, y + 4))
     if text:
-        tx = MARGIN + CELL + 6
-        d.text((tx, y + 2), accent(character.get("weapon") or "Arme"), font=font, fill=(230, 232, 245, 255))
+        tx = MARGIN + CELL + GAP
+        d.text((tx, y + 2), title, font=font, fill=(230, 232, 245, 255))
         for k, line in enumerate(lines):
-            d.text((tx, y + 21 + k * 18), line, font=font, fill=WHITE)
+            body_text(im, tx, y + 3 + TITLE_STEP + k * STEP, line)
 
 
 def row_height(a, text, font):
@@ -273,9 +319,9 @@ def row_height(a, text, font):
     if not text:
         return CELL
     parts = dust_parts(a)
-    longest = max(len(wrap(t, font, TEXT_W)) for t in parts) if parts else len(wrap(text_of(a, text), font, TEXT_W))
+    longest = max(len(body_wrap(t, font)) for t in parts) if parts else len(body_wrap(text_of(a, text), font))
     # Un nom trop long pour une ligne en prend deux : la carte grandit d'autant.
-    return max(CELL, 22 + (longest + len(title_lines(a, font)) - 1) * 18 + 6)
+    return card_height(len(title_lines(a, font)), longest)
 
 
 def title_lines(a, font, width=None):
@@ -298,11 +344,11 @@ def render(character, mask, text, rec, font, frame=0, cross=0, only=None, weapon
         y += weapon_height(character, text, font, variant)
     for i, a in enumerate([] if no_passives else passives(character)):
         lit = bool(mask & (1 << i))
-        lines = wrap(text_of(a, text, tv), font, TEXT_W) if text else []
+        lines = body_wrap(text_of(a, text, tv), font) if text else []
         h = row_height(a, text, font)
         if text:
-            # Le panneau du texte, sombre et translucide, borde d'un filet.
-            d.rectangle([MARGIN, y, MARGIN + CELL + 10 + TEXT_W + 6, y + h - 1], fill=PANEL, outline=EDGE if lit else DIM_EDGE)
+            # Le panneau du texte, sombre et translucide, borde d'un filet, a la largeur de son texte.
+            d.rectangle([MARGIN, y, card_right(title_lines(a, font), lines, font), y + h - 1], fill=PANEL, outline=EDGE if lit else DIM_EDGE)
         d.rectangle([MARGIN, y, MARGIN + CELL - 1, y + CELL - 1], fill=PANEL, outline=EDGE if lit else DIM_EDGE)
         icon = icon_for(a, rec)
         if not lit:
@@ -356,12 +402,12 @@ def render(character, mask, text, rec, font, frame=0, cross=0, only=None, weapon
         elif lit or a["id"] not in SANS_CROIX:
             im.alpha_composite(arrow, (ax, ay))
         if text:
-            tx = MARGIN + CELL + 6
+            tx = MARGIN + CELL + GAP
             names = title_lines(a, font)
             for k, line in enumerate(names):
-                d.text((tx, y + 2 + k * 18), line, font=font, fill=GOLD if lit else (215, 195, 150, 255))
+                d.text((tx, y + 2 + k * TITLE_STEP), line, font=font, fill=GOLD if lit else (215, 195, 150, 255))
             for k, line in enumerate(lines):
-                d.text((tx, y + 21 + (k + len(names) - 1) * 18), line, font=font, fill=WHITE)
+                body_text(im, tx, y + 3 + len(names) * TITLE_STEP + k * STEP, line)
         y += h + 4
     return im
 

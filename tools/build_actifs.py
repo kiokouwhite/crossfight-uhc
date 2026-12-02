@@ -85,24 +85,25 @@ def render(character, j, text, font, small, rec, slide=0.0, seconds=None, weapon
     d = ImageDraw.Draw(im)
     d.fontmode = "1"
     y = MARGIN + bp.block_height(character, text, font, weapon, variant)
-    lines = bp.wrap(bp.text_of(a, text, tv), font, TEXT_W) if text else []
+    lines = bp.body_wrap(bp.text_of(a, text, tv), font) if text else []
     names = bp.title_lines(a, font, TEXT_W)
-    h = CELL if not text else max(CELL, 22 + (len(lines) + len(names) - 1) * 18 + 6)
+    h = CELL if not text else bp.card_height(len(names), len(lines))
+    right = bp.card_right(names, lines, font)
     if text:
-        d.rectangle([MARGIN, y, MARGIN + CELL + 10 + TEXT_W + 6, y + h - 1], fill=bp.PANEL, outline=EDGE)
+        d.rectangle([MARGIN, y, right, y + h - 1], fill=bp.PANEL, outline=EDGE)
     d.rectangle([MARGIN, y, MARGIN + CELL - 1, y + CELL - 1], fill=bp.PANEL, outline=EDGE)
     d.rectangle([MARGIN + 1, y + 1, MARGIN + CELL - 2, y + CELL - 2], outline=(255, 240, 170, 120))
     im.alpha_composite(bp.icon_for(a, rec), (MARGIN + 4, y + 4))
     if text:
-        tx = MARGIN + CELL + 6
+        tx = MARGIN + CELL + bp.GAP
         for k, line in enumerate(names):
-            d.text((tx, y + 2 + k * 18), line, font=font, fill=bp.GOLD)
+            d.text((tx, y + 2 + k * bp.TITLE_STEP), line, font=font, fill=bp.GOLD)
         for k, line in enumerate(lines):
-            d.text((tx, y + 21 + (k + len(names) - 1) * 18), line, font=font, fill=bp.WHITE)
+            bp.body_text(im, tx, y + 3 + len(names) * bp.TITLE_STEP + k * bp.STEP, line)
     if seconds:
         badge(im, MARGIN, y, seconds, small)
     if slide:
-        width = (CELL + 10 + TEXT_W + 6 if text else CELL) + MARGIN
+        width = (right if text else MARGIN + CELL) + 1
         out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         bp.slide_in(out, im, -round(width * slide))
         im = out
@@ -120,7 +121,8 @@ def render_second(character, j, text, font, small, rec, seconds=None, weapon=Fal
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     y = MARGIN + bp.block_height(character, text, font, weapon, variant)
-    x = MARGIN + (CELL + 10 + TEXT_W + 6 if text else CELL) + 4
+    # a droite de la carte du premier actif, a sa largeur la plus grande (elle suit son texte, qu'on ne connait pas ici)
+    x = (MARGIN + CELL + bp.GAP + TEXT_W + bp.PAD + 1 if text else MARGIN + CELL) + 4
     d.rectangle([x, y, x + CELL - 1, y + CELL - 1], fill=bp.PANEL, outline=EDGE)
     d.rectangle([x + 1, y + 1, x + CELL - 2, y + CELL - 2], outline=(255, 240, 170, 120))
     im.alpha_composite(bp.icon_for(a, rec), (x + 4, y + 4))

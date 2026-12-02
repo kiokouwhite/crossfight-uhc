@@ -23,7 +23,7 @@ OUT = bp.ROOT / "resourcepack-prive" / "assets" / "crossfight" / "textures" / "i
 W, H, MARGIN, CELL = bp.W, bp.H, bp.MARGIN, bp.CELL
 TEXT_W = 300                      # plus large qu'a gauche : trois lignes au plus, pour rester au-dessus du tableau
 MAX_LINES = 3
-ROW_TEXT = 22 + MAX_LINES * 18 + 6    # hauteur reservee a une ligne avec texte
+ROW_TEXT = bp.card_height(1, MAX_LINES)    # hauteur reservee a une ligne avec texte
 ALLY, ENEMY = (80, 150, 255, 255), (235, 85, 70, 255)            # allie : bleu ; adversaire : rouge
 TITLE_ALLY, TITLE_ENEMY = (160, 200, 255, 255), (255, 150, 130, 255)
 
@@ -264,23 +264,25 @@ def render(a, who, row, text, ally, rec, font, slide=0.0, seconds=None, small=No
     y = MARGIN + row * (ROW_TEXT + 4 if text else CELL + 4)
     x = W - MARGIN - CELL
     if text:
-        lines = bp.wrap(text_of(a, text, ally), font, TEXT_W)
+        lines = bp.body_wrap(text_of(a, text, ally), font, TEXT_W)
         if len(lines) > MAX_LINES:        # trop long pour la carte : le texte court, qui tient toujours
-            lines = bp.wrap(text_of(a, 2, ally), font, TEXT_W)
+            lines = bp.body_wrap(text_of(a, 2, ally), font, TEXT_W)
         if len(lines) > MAX_LINES:        # encore trop long : coupe, avec des points de suspension
             lines = lines[:MAX_LINES]
-            while lines[-1] and d.textlength(lines[-1] + "…", font=font) > TEXT_W:
+            while lines[-1] and d.textlength(lines[-1] + "…", font=font) * bp.BODY > TEXT_W:
                 lines[-1] = lines[-1].rsplit(" ", 1)[0] if " " in lines[-1] else lines[-1][:-1]
             lines[-1] += "…"
-        h = max(CELL, 22 + len(lines) * 18 + 6)
-        left = x - 10 - TEXT_W - 6
-        d.rectangle([left, y, W - MARGIN - 1, y + h - 1], fill=bp.PANEL, outline=edge)
+        h = bp.card_height(1, len(lines))
         title = f"{accent(a['name'])} · {who}"
         if d.textlength(title, font=font) > TEXT_W:      # trop large : le nom seul
             title = accent(a["name"])
-        d.text((left + 6, y + 2), bp.fit(title, font, TEXT_W), font=font, fill=TITLE_ALLY if ally else TITLE_ENEMY)
+        title = bp.fit(title, font, TEXT_W)
+        # La carte a la largeur de son texte, colle a l'icone.
+        left = x - bp.GAP - bp.text_width([title], lines, font) - bp.PAD
+        d.rectangle([left, y, W - MARGIN - 1, y + h - 1], fill=bp.PANEL, outline=edge)
+        d.text((left + bp.PAD, y + 2), title, font=font, fill=TITLE_ALLY if ally else TITLE_ENEMY)
         for k, line in enumerate(lines):
-            d.text((left + 6, y + 21 + k * 18), line, font=font, fill=bp.WHITE)
+            bp.body_text(im, left + bp.PAD, y + 3 + bp.TITLE_STEP + k * bp.STEP, line)
     d.rectangle([x, y, x + CELL - 1, y + CELL - 1], fill=bp.PANEL, outline=edge)
     d.rectangle([x + 1, y + 1, x + CELL - 2, y + CELL - 2], outline=edge[:3] + (110,))
     im.alpha_composite(bp.icon_for(a, rec), (x + 4, y + 4))
