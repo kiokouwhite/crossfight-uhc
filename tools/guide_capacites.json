@@ -1,5 +1,5 @@
 [
-{"id":"fire_emblem","name":"FIRE EMBLEM","team":"TRIO","particularite":"Soutien entre allies a moins de 10 blocs : chaque niveau (C a S) donne Force, Vitesse ou Resistance 0.5.","characters":[
+{"id":"fire_emblem","name":"FIRE EMBLEM","team":"TRIO","particularite":"Soutien entre allies : la jauge monte avec le temps passe a moins de 100 blocs et les degats infliges a moins de 10 blocs ; chaque niveau (C a S) donne Force, Vitesse ou Resistance 0.5 a moins de 10 blocs.","characters":[
  {"id":"marth","name":"Marth","voie":"Voie de l'Harmonie","weapon":"Falchion","weaponNote":"","weaponIcon":"iron_sword","abilities":[
   {"id":"marth_falchion","name":"Falchion","type":"Actif","description":"Clic droit : Marth regenere 5 coeurs (10 avec la Sainte-Falchion) en 3 secondes sans pouvoir bouger.","cooldown":60,"weapon":true,"item":false,"icon":"iron_sword"},
   {"id":"marth_contre","name":"Contre","type":"Actif","description":"Marth prend la pose, immobile : s'il recoit un coup dans la seconde, il ne subit rien, renvoie les degats d'un grand coup d'epee qui projette l'adversaire au loin, puis l'immobilise 1 seconde.","cooldown":5,"weapon":false,"item":true,"icon":"nautilus_shell"},
