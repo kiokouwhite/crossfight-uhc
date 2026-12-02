@@ -2,12 +2,16 @@
 """La police de texte de Crossfight pour le jeu entier : les lettres carrees des infographies, redessinees pour etre
 lisibles a la taille du texte de Minecraft.
 
-Usage :  python3 tools/build_police.py <dossier>|--pack [--style originale|demi|trapue|carree] [--apercu image.png]
+Usage :  python3 tools/build_police.py <dossier>|--pack|--ttf [--style originale|demi|trapue|carree] [--apercu image.png]
 
 Le dessin retenu est « demi » (par defaut) : des lettres redessinees a la main, decrites plus bas. Avec --pack a la
 place du dossier, l'outil l'installe dans le pack complet (les images, la police "crossfight:police_texte" par
 laquelle le plugin sait que le texte du jeu a change, et assets/minecraft/font/default.json : celui du pack public,
 tools/build_menu_lootbox.py, precede de ces lettres) ; puis tools/build_pack.py.
+
+Avec --ttf, il ecrit ce meme dessin en police TrueType (tools/police/crossfight_texte.ttf, versionnee : c'est un
+dessin fait ici) : c'est la police de texte des infographies et des images du HUD (tools/build_selection.py, UI_TEXT),
+a la place de celle du pack achete. Il lui faut fontTools (pip install fonttools).
 
 « originale » : la police des infographies elle-meme, deux fois plus grosse (un pixel de la police
 vaut deux pixels d'interface), donc avec ses formes, sa largeur et ses espaces. Seules les lettres qui se confondaient
@@ -255,11 +259,73 @@ for base, marks in {"e": "é:aigu è:grave ê:circonflexe ë:trema", "a": "à:gr
     for m in marks.split():
         D[m[0]] = D_ACCENTS[m[2:]].split() + D[base][2:]
 D["ç"] = D["c"] + [".##."]
+# Les signes dont les textes des infographies ont besoin (sept rangees, la huitieme sous la ligne).
+for c, rows in {
+    "(": ".. .# #. #. #. #. .#", ")": ".. #. .# .# .# .# #.", "[": ".. ## #. #. #. #. ##", "]": ".. ## .# .# .# .# ##",
+    "%": ".... #..# ...# ..#. .#.. #... #..#", "/": ".... ...# ...# ..#. .#.. #... #...",
+    "+": "... ... .#. ### .#. ... ...", "=": ".... .... #### .... #### .... ....", "*": "... #.# .#. #.# ... ... ...",
+    ";": ".. .. ## ## .. ## ## #.", '"': "#.# #.# ... ... ... ... ...", "\u2019": ".. ## ## .. .. .. ..",
+    "\u00ab": ".... .... .#.# #.#. .#.# .... ....", "\u00bb": ".... .... #.#. .#.# #.#. .... ....",
+    "\u2026": "........ ........ ........ ........ ........ ##.##.## ##.##.##",
+    "\u2013": ".... .... .... #### .... .... ....", "\u2014": "...... ...... ...... ###### ...... ...... ......",
+    "\u00d7": "... ... #.# .#. #.# ... ...", "<": "... ..# .#. #.. .#. ..# ...", ">": "... #.. .#. ..# .#. #.. ...",
+    "#": ".... .#.# #### .#.# #### .#.# ....", "_": ".... .... .... .... .... .... ####", "|": ". # # # # # #",
+    "\u00b0": "### #.# ### ... ... ... ...",
+    "\u0153": "....... ....... .##.##. ##.#.## ##.#### ##.#... .##.###",
+}.items():
+    D[c] = rows.split()
+for base, marks in {"i": "", "o": "", "u": "ü:trema", "a": "ä:trema", "e": ""}.items():
+    for m in marks.split():
+        D[m[0]] = D_ACCENTS[m[2:]].split() + D[base][2:]
 D_HIGH = {}
-for base, marks in {"E": "É:aigu È:grave Ê:circonflexe", "A": "À:grave"}.items():
+for base, marks in {"E": "É:aigu È:grave Ê:circonflexe Ë:trema", "A": "À:grave Â:circonflexe", "O": "Ô:circonflexe",
+                    "U": "Ù:grave Û:circonflexe"}.items():
     for m in marks.split():
         D_HIGH[m[0]] = D_ACCENTS[m[2:]].split() + D[base][1:]
+D_HIGH["Î"] = D_ACCENTS["circonflexe"].split() + D["I"][1:]
+D_HIGH["Ï"] = D_ACCENTS["trema"].split() + D["I"][1:]
 D_HIGH["Ç"] = ["....", "...."] + D["C"][1:] + [".##."]
+
+
+def ttf(path):
+    """Le dessin « demi » en police TrueType, pour les outils qui ecrivent des images (overlays, cartes du HUD...).
+    Memes mesures que la police des infographies : a la taille 12, un pixel de la police vaut un pixel de l'image."""
+    from fontTools.fontBuilder import FontBuilder
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    unit = 3                                         # 36 unites par cadratin : 12 pixels
+    def outline(rows, above):
+        pen = TTGlyphPen(None)
+        for r, row in enumerate(rows):
+            y = (above - 1 - r) * unit
+            x = 0
+            while x < len(row):
+                if row[x] != "#":
+                    x += 1
+                    continue
+                end = x
+                while end < len(row) and row[end] == "#":
+                    end += 1
+                pen.moveTo((x * unit, y)); pen.lineTo((x * unit, y + unit)); pen.lineTo((end * unit, y + unit)); pen.lineTo((end * unit, y)); pen.closePath()
+                x = end
+        return pen.glyph()
+    glyphs, advances, cmap = {".notdef": TTGlyphPen(None).glyph(), "space": TTGlyphPen(None).glyph()}, {".notdef": 4 * unit, "space": 4 * unit}, {32: "space", 160: "space"}
+    for table, above in ((D, 7), (D_HIGH, 8)):
+        for c, rows in table.items():
+            name = "u%04X" % ord(c)
+            glyphs[name] = outline(rows, above)
+            advances[name] = (max(len(r.rstrip(".")) for r in rows) + 1) * unit
+            cmap[ord(c)] = name
+    fb = FontBuilder(12 * unit, isTTF=True)
+    fb.setupGlyphOrder(list(glyphs))
+    fb.setupCharacterMap(cmap)
+    fb.setupGlyf(glyphs)
+    fb.setupHorizontalMetrics({n: (advances[n], 0) for n in glyphs})
+    fb.setupHorizontalHeader(ascent=8 * unit, descent=-2 * unit)
+    fb.setupNameTable({"familyName": "Crossfight Texte", "styleName": "Regular"})
+    fb.setupOS2(sTypoAscender=8 * unit, sTypoDescender=-2 * unit, usWinAscent=8 * unit, usWinDescent=2 * unit)
+    fb.setupPost()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fb.save(path)
 
 # ---------------------------------------------------------------- le dessin « carree » : ses accents
 # Les accents, poses dans les deux rangees du haut (une lettre large de 5 ; de 3 pour le i).
@@ -374,6 +440,11 @@ def main() -> int:
     if len(sys.argv) < 2:
         print(__doc__)
         return 1
+    if sys.argv[1] == "--ttf":
+        # La police « demi » en TrueType, dans le depot (un dessin fait ici) : tools/police/crossfight_texte.ttf.
+        ttf(ROOT / "tools" / "police" / "crossfight_texte.ttf")
+        print("tools/police/crossfight_texte.ttf :", len(D) + len(D_HIGH), "lettres")
+        return 0
     pack = sys.argv[1] == "--pack"
     out = ROOT / "resourcepack-prive" if pack else Path(sys.argv[1])
     style = sys.argv[sys.argv.index("--style") + 1] if "--style" in sys.argv else "demi"

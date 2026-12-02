@@ -53,7 +53,9 @@ BACKDROP_PX = (1024, 512)
 # Le style du HUD : les polices et les cadres du pack d'interface achete a Franuka (prive), sinon un dessin simple.
 UI = ROOT / "resourcepack-prive" / "ui-franuka"
 UI_TITLE = UI / "Fonts" / "FantasyRPGtitle (size 17).ttf"
-UI_TEXT = UI / "Fonts" / "FantasyRPGtext (size 12).ttf"
+# Le texte : la police du jeu (tools/build_police.py --ttf, un dessin fait ici), qui remplace celle du pack achete ;
+# memes mesures (a la taille 12, un pixel de la police vaut un pixel d'image).
+UI_TEXT = ROOT / "tools" / "police" / "crossfight_texte.ttf"
 NAVY, NAVY_DARK, CREAM = (38, 41, 74), (24, 26, 48), (255, 240, 214)
 
 
@@ -425,7 +427,7 @@ def hud_fonts():
     folder.mkdir(parents=True, exist_ok=True)
     out = []
     # Tailles proches de la police de Minecraft, pour que les textes gardent leur place a l'ecran.
-    for name, src, size in (("hud_titre", UI_TITLE, 17.0), ("hud_texte", UI_TEXT, 16.0)):
+    for name, src, size in (("hud_titre", UI_TITLE, 17.0), ("hud_texte", UI_TEXT, 12.0)):
         shutil.copyfile(src, folder / f"{name}.ttf")
         (folder / f"{name}.json").write_text(json.dumps({"providers": [
             {"type": "ttf", "file": f"crossfight:{name}.ttf", "size": size, "oversample": 4.0, "shift": [0.0, 0.0]}]}, indent=1), encoding="utf-8")
