@@ -293,7 +293,7 @@ public final class ScoreboardManager {
         CfPlayer cf = plugin.players().get(p);
         GameManager game = plugin.game();
         List<String> lines = new ArrayList<>();
-        lines.add("<dark_gray>" + "━".repeat(18));
+        lines.add("<dark_gray><st>" + " ".repeat(40));
         // Dans un lieu : sa quete, tout en haut.
         // (sans le pack, qui dessine le panneau de quete au-dessus du tableau, elle s'ecrit ici)
         if (!showsLogo(p) || !showsPanel(p)) lines.addAll(plugin.places().questOf(p));
@@ -366,7 +366,7 @@ public final class ScoreboardManager {
                 }
             }
         }
-        lines.add("<dark_gray>" + "━".repeat(18));
+        lines.add("<dark_gray><st>" + " ".repeat(40));
         return lines;
     }
 }
