@@ -107,9 +107,9 @@ public final class ScoreboardManager {
         int at = line.indexOf(" : ");
         if (!line.startsWith("<white>") || at < 0 || at + 3 >= line.length()) return line;
         String label = line.substring("<white>".length(), at), icon = icons.get(label);
-        // Une petite icone a la place du nom, quand le pack en a une : un sablier pour le temps, la tete du personnage.
-        // Les vies se passent de nom : leurs coeurs suffisent.
-        if (label.equals("Vies")) return line.substring(at + 3);
+        // Une petite icone a la place du nom, quand le pack en a une : la tete du personnage.
+        // Le temps et les vies se passent de nom : la valeur suffit.
+        if (label.equals("Vies") || label.equals("Temps")) return line.substring(at + 3);
         if (icon != null && !icon.isEmpty()) return line.substring(at + 3) + " " + icon.stripTrailing();
         return line.substring(at + 3) + " <white>: " + label;
     }
@@ -118,8 +118,6 @@ public final class ScoreboardManager {
     private Map<String, String> icons(Player p) {
         Map<String, String> out = new HashMap<>();
         if (!com.kiokouwhite.crossfight.util.Sounds.hasPackLoaded(p)) return out;
-        out.put("Temps", "<white>" + com.kiokouwhite.crossfight.ability.Ability.iconGlyph("hud_temps"));
-        if (out.get("Temps").equals("<white>")) out.remove("Temps");
         CfPlayer cf = plugin.players().get(p);
         if (cf != null && cf.character() != null) out.put("Perso", com.kiokouwhite.crossfight.util.Heads.tag(p, cf.character().id()));
         return out;
