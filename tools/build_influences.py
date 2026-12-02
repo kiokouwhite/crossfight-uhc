@@ -277,8 +277,7 @@ def render(a, who, row, text, ally, rec, font, slide=0.0, seconds=None, small=No
         if d.textlength(title, font=font) > TEXT_W:      # trop large : le nom seul
             title = accent(a["name"])
         title = bp.fit(title, font, TEXT_W)
-        # La carte a la largeur de son texte, colle a l'icone.
-        left = x - bp.GAP - bp.text_width([title], lines, font) - bp.PAD
+        left = x - bp.GAP - TEXT_W - bp.PAD
         d.rectangle([left, y, W - MARGIN - 1, y + h - 1], fill=bp.PANEL, outline=edge)
         d.text((left + bp.PAD, y + 2), title, font=font, fill=TITLE_ALLY if ally else TITLE_ENEMY)
         for k, line in enumerate(lines):

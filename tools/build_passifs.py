@@ -124,8 +124,8 @@ def text_width(names, lines, font):
 
 
 def card_right(names, lines, font):
-    """Le bord droit d'une carte de gauche : juste apres son texte."""
-    return MARGIN + CELL + GAP + text_width(names, lines, font) + PAD
+    """Le bord droit d'une carte de gauche : le meme pour toutes, quelle que soit la longueur du texte."""
+    return MARGIN + CELL + GAP + TEXT_W + PAD
 
 
 def card_height(names, lines):
@@ -347,7 +347,7 @@ def render(character, mask, text, rec, font, frame=0, cross=0, only=None, weapon
         lines = body_wrap(text_of(a, text, tv), font) if text else []
         h = row_height(a, text, font)
         if text:
-            # Le panneau du texte, sombre et translucide, borde d'un filet, a la largeur de son texte.
+            # Le panneau du texte, sombre et translucide, borde d'un filet.
             d.rectangle([MARGIN, y, card_right(title_lines(a, font), lines, font), y + h - 1], fill=PANEL, outline=EDGE if lit else DIM_EDGE)
         d.rectangle([MARGIN, y, MARGIN + CELL - 1, y + CELL - 1], fill=PANEL, outline=EDGE if lit else DIM_EDGE)
         icon = icon_for(a, rec)
