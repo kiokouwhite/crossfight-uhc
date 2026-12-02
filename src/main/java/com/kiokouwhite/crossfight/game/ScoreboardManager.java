@@ -65,11 +65,7 @@ public final class ScoreboardManager {
         if (lines.size() > 15) {
             for (int i = 0; i < lines.size() - 1; i++) if (lines.get(i).contains("\u2501\u2501\u2501")) { lines.remove(i); break; }
         }
-        // La largeur du tableau, telle que le jeu la calcule : sa ligne la plus large, plus le « : » qu'il compte entre le
-        // nom (vide) et le texte de la ligne. Le titre s'en sert pour se ranger a droite, comme le texte.
-        int width = 0;
-        for (String line : lines) width = Math.max(width, pixels(line));
-        Objective obj = board.registerNewObjective("cf", Criteria.DUMMY, title(p, width + 6));
+        Objective obj = board.registerNewObjective("cf", Criteria.DUMMY, title(p));
         // Pendant le choix du personnage, le tableau laisse l'ecran aux cartes (la barre du haut donne le temps). Un joueur
         // peut aussi le cacher (/cf scoreboard hide, ou /cf hud) : le tableau reste a jour (les pseudos colores), sans s'afficher.
         boolean visible = com.kiokouwhite.crossfight.hud.HudPrefs.Pref.TABLEAU.of(p);
@@ -83,7 +79,7 @@ public final class ScoreboardManager {
             String entry = "\u00A7" + Integer.toHexString(score / 16) + "\u00A7" + Integer.toHexString(score % 16);
             org.bukkit.scoreboard.Score sc = obj.getScore(entry);
             sc.setScore(score--);
-            sc.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.fixed(Msg.mm(line)));
+            sc.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.fixed(Msg.mm(flip(line))));
         }
         if (p.getScoreboard() != board) p.setScoreboard(board);
     }
@@ -96,38 +92,20 @@ public final class ScoreboardManager {
      * Le titre du tableau : le logo Crossfight UHC pour qui a charge le pack, le nom en lettres sinon.
      * scoreboard.logo dans config.yml : auto (selon le pack), toujours (le pack est installe a la main), jamais.
      */
-    private net.kyori.adventure.text.Component title(Player p, int width) {
+    private net.kyori.adventure.text.Component title(Player p) {
         if (!showsLogo(p)) return Msg.mm("<gradient:#ff4d4d:#ffb84d><bold>CROSSFIGHT UHC");
         String[] quest = showsPanel(p) ? plugin.places().questPanel(p) : null;
-        if (quest != null) return panel(quest);
-        // Le logo, range a droite comme le texte : le jeu centre le titre, on le pousse donc de la moitie de la place
-        // libre, puis on revient d'autant pour que le titre garde sa largeur (les espaces de la police du panneau).
-        int push = (width - LOGO_WIDTH) / 2 + 3;      // + 3 : la marge vide a droite du dessin du logo
-        if (push <= 0 || !showsPanel(p)) return LOGO;
-        return net.kyori.adventure.text.Component.text(shift(push)).font(QUEST_FONT)
-                .append(LOGO).append(net.kyori.adventure.text.Component.text(shift(-push)).font(QUEST_FONT));
+        return quest == null ? LOGO : panel(quest);
     }
 
     /**
-     * La largeur d'une ligne du tableau a l'ecran, en pixels d'interface : les avances de la police de Minecraft (6 pour
-     * la plupart des lettres), 10 pour une tete de personnage (un glyphe du pack), 9 pour un coeur, 5 pour un trait.
+     * Une ligne « Nom : valeur » s'ecrit la valeur d'abord, puis son nom au bord droit du tableau (« 00:06 : Temps ») ;
+     * les autres lignes (les allies, les traits) restent telles quelles.
      */
-    private static int pixels(String line) {
-        String text = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(Msg.mm(line));
-        int w = 0;
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (c >= 0xE000 && c <= 0xF8FF) w += 10;
-            else if (c == '\u2764') w += 9;
-            else if (c == '\u2501') w += 5;
-            else if ("i!.,:;|'".indexOf(c) >= 0) w += 2;
-            else if (c == 'l' || c == '`') w += 3;
-            else if (" tI[]".indexOf(c) >= 0) w += 4;
-            else if ("fk<>()\"*{}".indexOf(c) >= 0) w += 5;
-            else if (c == '@' || c == '~') w += 7;
-            else w += 6;
-        }
-        return w;
+    private static String flip(String line) {
+        int at = line.indexOf(" : ");
+        if (!line.startsWith("<white>") || at < 0 || at + 3 >= line.length()) return line;
+        return line.substring(at + 3) + " <white>: " + line.substring("<white>".length(), at);
     }
 
     // Le panneau de quete (tools/build_quete_panneau.py) : un parchemin dessine au-dessus du tableau, avec le nom de la
