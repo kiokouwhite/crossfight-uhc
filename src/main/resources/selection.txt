@@ -5,7 +5,7 @@
 # id         nom            couleur
 
 # Fire Emblem
-marth        Marth          #4a4fc4
+marth        Marth          #2f3ea6
 corrin       Corrin         #49c0c4
 takumi       Takumi         #cacaca
 byleth       Byleth         #d8d24a
@@ -37,14 +37,14 @@ seraphina    Seraphina      #b040d0
 # Armed Blue Gunvolt
 gunvolt      Gunvolt        #3f8cff
 acura        Acura          #e04a5a
-asimov       Asimov         #4f7a3c
-kirin        Kirin          #f0a030
+asimov       Asimov         #3a7ae0
+kirin        Kirin          #f070a8
 
 # Bloody Snow
-eirika       Eirika         #b3122a
-hannah       Hannah         #d8b24a
-kaze         Kaze           #e0602a
-netsu        Netsu          #c070e0
+eirika       Eirika         #232a5c
+hannah       Hannah         #4f9a4a
+kaze         Kaze           #2c2c34
+netsu        Netsu          #d0283a
 
 # Earth Delta
 hano         Hano           #2f8a4a
@@ -56,7 +56,7 @@ taka         Taka           #d9a43c
 aida         Aida           #49b8e8
 crystal      Crystal        #5fe0d8
 hiro         Hiro           #f0641e
-pinkou       Pinkou         #f08ab8
+pinkou       Pinkou         #f6b4d0
 
 # Personnages solitaires
 drifter      Drifter        #e0406a
