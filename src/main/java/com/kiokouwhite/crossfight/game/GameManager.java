@@ -392,7 +392,7 @@ public final class GameManager {
                 p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.8f, 1f);
             }
         }
-        int pvpMin = plugin.getConfig().getInt("game.pvp-minute", 30);
+        int pvpMin = plugin.getConfig().getInt("game.pvp-minute", 0);
         if (pvpMin <= 0) pvpEnabled = true;
         Location ferox = plugin.ferox().build();
         Msg.broadcast("<gold>L'arene de Regna Ferox se dresse en <white>" + ferox.getBlockX() + " " + ferox.getBlockY() + " " + ferox.getBlockZ() + "<gold>.");
@@ -419,7 +419,7 @@ public final class GameManager {
         plugin.abilities().tickMechanics();
         if (elapsed % 60 == 0) {
             int minute = elapsed / 60;
-            int pvpMin = plugin.getConfig().getInt("game.pvp-minute", 30);
+            int pvpMin = plugin.getConfig().getInt("game.pvp-minute", 0);
             if (minute == pvpMin && !pvpEnabled) {
                 pvpEnabled = true;
                 Msg.broadcast("<red><bold>Le PvP est active !");

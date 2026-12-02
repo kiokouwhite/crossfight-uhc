@@ -5,7 +5,7 @@ game:
   # Vies par joueur
   lives: 3
   # Minute a laquelle le PvP s'active (0 : des le depart)
-  pvp-minute: 30
+  pvp-minute: 0
   # Invincibilite au depart, en secondes
   invincibility-seconds: 30
   # La bordure : a quelle minute elle commence a se reduire (0 : jamais), en combien de minutes, jusqu'a quel rayon

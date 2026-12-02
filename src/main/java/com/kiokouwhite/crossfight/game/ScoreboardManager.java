@@ -283,15 +283,10 @@ public final class ScoreboardManager {
             }
             case TEST -> {
                 // Le mode test montre le tableau d'une vraie partie (sans « Mode test ») : le temps depuis l'entree en mode
-                // test, le PvP, l'equipe, la licence, le personnage, les vies, puis les allies.
+                // test, le personnage, les vies, puis les allies.
                 long since = TEST_SINCE.computeIfAbsent(p.getUniqueId(), u -> System.currentTimeMillis());
                 lines.add("<white>Temps : <yellow>" + Msg.time((int) ((System.currentTimeMillis() - since) / 1000)));
-                lines.add("<white>PvP : <red>actif");
-                lines.add("");
                 Team t = cf.team();
-                if (t != null) lines.add("<white>Equipe : " + t.coloredName());
-                var licence = t != null && t.licence() != null ? t.licence() : cf.character() == null ? null : cf.character().licence();
-                if (licence != null) lines.add("<white>Licence : <gold>" + licence.name());
                 lines.add("<white>Perso : <gold>" + (cf.character() == null ? "<gray>/cf change" : cf.character().name()));
                 if (cf.character() != null) lines.addAll(cf.character().sidebarLines(p));
                 int max = plugin.getConfig().getInt("game.lives", 3), lives = cf.lives() <= 0 ? max : Math.min(max, cf.lives());
@@ -324,12 +319,8 @@ public final class ScoreboardManager {
             }
             case RUNNING -> {
                 lines.add("<white>Temps : <yellow>" + Msg.time(game.elapsedSeconds()));
-                lines.add("<white>PvP : " + (game.isPvpEnabled() ? "<red>actif" : "<green>desactive"));
-                lines.add("");
                 Team t = cf.team();
                 if (t != null) {
-                    lines.add("<white>Equipe : " + t.coloredName());
-                    if (t.licence() != null) lines.add("<white>Licence : <gold>" + t.licence().name());
                     lines.add("<white>Perso : <gold>" + (cf.character() == null ? "<gray>aucun" : cf.character().name()));
                     if (cf.character() != null) lines.addAll(cf.character().sidebarLines(p));
                     lines.add("<white>Vies : <red>" + "❤".repeat(Math.max(0, cf.lives())) + "<dark_gray>" + "❤".repeat(Math.max(0, plugin.getConfig().getInt("game.lives", 3) - cf.lives())));

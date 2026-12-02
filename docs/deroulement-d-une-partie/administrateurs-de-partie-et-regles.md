@@ -23,7 +23,7 @@ Les outils ne se jettent pas et ne se déplacent pas ; ils disparaissent au lanc
 | `bordure-finale` | 100 blocs | Rayon de la bordure une fois réduite |
 | `bordure-debut` | 60 min | Minute où la bordure commence à se réduire (0 : jamais) |
 | `bordure-duree` | 20 min | Temps que met la bordure à se réduire |
-| `pvp` | 30 min | Minute où le PvP s'active (0 : dès le départ) |
+| `pvp` | 0 min | Minute où le PvP s'active (0, par défaut : dès le départ) |
 | `invincibilite` | 30 s | Invincibilité au départ |
 | `vies` | 3 | Vies par joueur |
 | `dispersion` | 800 blocs | Rayon dans lequel les équipes sont dispersées au départ |

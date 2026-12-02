@@ -35,7 +35,7 @@ public final class Rules {
         add("bordure-finale", "game.border-final-radius", 100, 10, 10000, "blocs", "Rayon de la bordure une fois reduite");
         add("bordure-debut", "game.border-shrink-minute", 60, 0, 600, "min", "Minute ou la bordure commence a se reduire (0 : jamais)");
         add("bordure-duree", "game.border-shrink-minutes", 20, 1, 300, "min", "Temps que met la bordure a se reduire");
-        add("pvp", "game.pvp-minute", 30, 0, 600, "min", "Minute ou le PvP s'active (0 : des le depart)");
+        add("pvp", "game.pvp-minute", 0, 0, 600, "min", "Minute ou le PvP s'active (0 : des le depart)");
         add("invincibilite", "game.invincibility-seconds", 30, 0, 600, "s", "Invincibilite au depart");
         add("vies", "game.lives", 3, 1, 10, "", "Vies par joueur");
         add("dispersion", "world.spread-radius", 800, 20, 10000, "blocs", "Rayon dans lequel les equipes sont dispersees au depart");
