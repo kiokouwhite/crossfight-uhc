@@ -108,6 +108,8 @@ public final class ScoreboardManager {
         if (!line.startsWith("<white>") || at < 0 || at + 3 >= line.length()) return line;
         String label = line.substring("<white>".length(), at), icon = icons.get(label);
         // Une petite icone a la place du nom, quand le pack en a une : un sablier pour le temps, la tete du personnage.
+        // Les vies se passent de nom : leurs coeurs suffisent.
+        if (label.equals("Vies")) return line.substring(at + 3);
         if (icon != null && !icon.isEmpty()) return line.substring(at + 3) + " " + icon.stripTrailing();
         return line.substring(at + 3) + " <white>: " + label;
     }
