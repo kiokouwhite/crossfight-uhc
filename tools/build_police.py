@@ -2,7 +2,17 @@
 """La police de texte de Crossfight pour le jeu entier : les lettres carrees des infographies, redessinees pour etre
 lisibles a la taille du texte de Minecraft.
 
-Usage :  python3 tools/build_police.py <dossier> [--apercu image.png]
+Usage :  python3 tools/build_police.py <dossier> [--style trapue|carree] [--apercu image.png]
+
+Deux dessins. « carree » : les formes de Minecraft aux coins carres, chaque lettre a la largeur exacte de celle du jeu.
+« trapue » (par defaut) : plus pres de la police des infographies, dont elle reprend ce qui fait le style :
+  - des lettres trapues : les capitales et les hampes ne depassent les minuscules que d'une rangee (6 pour 5), comme
+    dans l'originale (4 pour 3), ce qui donne au texte un air de petites capitales ;
+  - une graisse forte : des futs de deux pixels, des traverses d'un seul, donc un texte sombre et compact ;
+  - des coins coupes (des formes a huit pans : o, c, e, a, 0), jamais ronds ni tout a fait carres ;
+  - ses formes propres : le s et le z en eclair, le g et le y fermes par une barre sous la ligne, le t en croix,
+    le f et le r a crochet court, le e ferme comme un petit E.
+Quelques lettres y sont plus larges ou plus etroites d'un pixel que celles de Minecraft (i, I, T, 1, la ponctuation).
 
 La police des infographies (FantasyRPGtext) tient chaque minuscule dans 3 x 3 pixels : a la taille du chat, le s, le
 e, le a et le c se confondent. Les lettres sont donc redessinees ici, a la main, sur la grille de Minecraft (5 pixels
@@ -93,6 +103,111 @@ g("7", "##### ....# ...#. ..#.. ..#.. ..#.. ..#..")
 g("8", "##### #...# #...# ##### #...# #...# #####")
 g("9", "##### #...# #...# ##### ....# ....# #####")
 
+# ---------------------------------------------------------------- le dessin « trapue »
+T = {}
+
+
+def low(chars, body, under=None):
+    """Une minuscule sans hampe : son corps de cinq rangees, et la rangee sous la ligne."""
+    rows = body.split()
+    w = len(rows[0])
+    for c in chars:
+        T[c] = ["." * w, "." * w] + rows + ([under] if under else [])
+
+
+def tall(chars, body, under=None):
+    """Une lettre de six rangees (capitale, chiffre, minuscule a hampe)."""
+    rows = body.split()
+    for c in chars:
+        T[c] = ["." * len(rows[0])] + rows + ([under] if under else [])
+
+
+low("a", ".###. ...## .#### ##.## .####")
+tall("b", "##... ####. ##.## ##.## ##.## ####.")
+low("c", ".#### ##... ##... ##... .####")
+tall("d", "...## .#### ##.## ##.## ##.## .####")
+low("e", ".###. ##.## ##### ##... .####")
+tall("f", ".### ##.. ###. ##.. ##.. ##..")
+low("g", ".#### ##.## ##.## .#### ...##", "####.")
+tall("h", "##... ####. ##.## ##.## ##.## ##.##")
+T["i"] = "## .. ## ## ## ## ##".split()
+T["j"] = "..## .... ..## ..## ..## ..## ..## ###.".split()
+tall("k", "##... ##.## ####. ###.. ####. ##.##")
+tall("l", "## ## ## ## ## ##")
+low("m", "##.#. ##### #.#.# #.#.# #.#.#")
+low("n", "####. ##.## ##.## ##.## ##.##")
+low("o", ".###. ##.## ##.## ##.## .###.")
+low("p", "####. ##.## ##.## ####. ##...", "##...")
+low("q", ".#### ##.## ##.## .#### ...##", "...##")
+low("r", "##.## ##### ##... ##... ##...")
+low("s", ".#### ##... .###. ...## ####.")
+tall("t", ".##. #### .##. .##. .##. ..##")
+low("u", "##.## ##.## ##.## ##.## .####")
+low("v", "##.## ##.## ##.## .###. ..#..")
+low("w", "#.#.# #.#.# #.#.# ##### .#.#.")
+low("x", "##.## .###. ..#.. .###. ##.##")
+low("y", "##.## ##.## ##.## .#### ...##", "####.")
+low("z", "##### ...## .###. ##... #####")
+tall("A", ".###. ##.## ##.## ##### ##.## ##.##")
+tall("B", "####. ##.## ####. ##.## ##.## ####.")
+tall("C", ".#### ##... ##... ##... ##... .####")
+tall("D", "####. ##.## ##.## ##.## ##.## ####.")
+tall("E", "##### ##... ####. ##... ##... #####")
+tall("F", "##### ##... ####. ##... ##... ##...")
+tall("G", ".#### ##... ##... ##.## ##.## .####")
+tall("H", "##.## ##.## ##### ##.## ##.## ##.##")
+tall("I", "#### .##. .##. .##. .##. ####")
+tall("J", "...## ...## ...## ...## ##.## .###.")
+tall("K", "##.## ####. ###.. ###.. ####. ##.##")
+tall("L", "##... ##... ##... ##... ##... #####")
+tall("M", "#...# ##.## ##### #.#.# #...# #...#")
+tall("N", "#...# ##..# ###.# #.### #..## #...#")
+tall("O", ".###. ##.## ##.## ##.## ##.## .###.")
+tall("P", "####. ##.## ##.## ####. ##... ##...")
+tall("Q", ".###. ##.## ##.## ##.## ##.#. .##.#")
+tall("R", "####. ##.## ##.## ####. ##.## ##.##")
+tall("S", ".#### ##... .###. ...## ...## ####.")
+tall("T", "#### .##. .##. .##. .##. .##.")
+tall("U", "##.## ##.## ##.## ##.## ##.## .###.")
+tall("V", "##.## ##.## ##.## ##.## .###. ..#..")
+tall("W", "#...# #...# #.#.# ##### ##.## #...#")
+tall("X", "##.## ##.## .###. .###. ##.## ##.##")
+tall("Y", "##.## ##.## .###. ..#.. ..#.. ..#..")
+tall("Z", "##### ...## ..##. .##.. ##... #####")
+tall("0", ".###. ##..# ##.## ##.## #..## .###.")
+tall("1", ".##. ###. .##. .##. .##. ####")
+tall("2", "####. ...## ...## .###. ##... #####")
+tall("3", "####. ...## .###. ...## ...## ####.")
+tall("4", "##.## ##.## ##.## ##### ...## ...##")
+tall("5", "##### ##... ####. ...## ...## ####.")
+tall("6", ".###. ##... ####. ##.## ##.## .###.")
+tall("7", "##### ...## ..##. .##.. .##.. .##..")
+tall("8", ".###. ##.## .###. ##.## ##.## .###.")
+tall("9", ".###. ##.## ##.## .#### ...## .###.")
+# La ponctuation courante, a la meme graisse.
+T["."] = ".. .. .. .. .. ## ##".split()
+T[","] = ".. .. .. .. .. ## ## #.".split()
+T[":"] = ".. .. ## ## .. ## ##".split()
+T["!"] = ".. ## ## ## ## .. ##".split()
+T["?"] = "..... ####. ...## ..##. .##.. ..... .##..".split()
+T["'"] = ".. ## ## .. .. .. ..".split()
+T["-"] = ".... .... .... .... #### .... ....".split()
+T_ACCENTS = {"aigu": "...## ..##.", "grave": "##... .##..", "circonflexe": ".###. ##.##", "trema": "##.## ....."}
+for base, marks in {"e": "é:aigu è:grave ê:circonflexe ë:trema", "a": "à:grave â:circonflexe", "u": "ù:grave û:circonflexe",
+                    "o": "ô:circonflexe"}.items():
+    for m in marks.split():
+        T[m[0]] = T_ACCENTS[m[2:]].split() + T[base][2:]
+T["î"] = ".##. #..# .##. .##. .##. .##. .##.".split()
+T["ï"] = "#..# .... .##. .##. .##. .##. .##.".split()
+T["ç"] = T["c"] + ["..##."]
+# Les capitales accentuees : l'accent au-dessus des six rangees de la capitale.
+T_HIGH = {}
+for base, marks in {"E": "É:aigu È:grave Ê:circonflexe", "A": "À:grave"}.items():
+    for m in marks.split():
+        T_HIGH[m[0]] = T_ACCENTS[m[2:]].split() + T[base][1:]
+T_HIGH["Ç"] = [".....", "....."] + T["C"][1:] + ["..##."]
+
+# ---------------------------------------------------------------- le dessin « carree » : ses accents
 # Les accents, poses dans les deux rangees du haut (une lettre large de 5 ; de 3 pour le i).
 ACCENTS = {"aigu": "...#. ..#..", "grave": ".#... ..#..", "circonflexe": "..#.. .#.#.", "trema": ".#.#. ....."}
 ACCENTS_I = {"circonflexe": ".#. #.#", "trema": "#.# ..."}
@@ -143,26 +258,29 @@ def main() -> int:
         print(__doc__)
         return 1
     out = Path(sys.argv[1])
+    style = sys.argv[sys.argv.index("--style") + 1] if "--style" in sys.argv else "trapue"
+    # « trapue » : les capitales accentuees font huit rangees au-dessus de la ligne (deux d'accent, six de lettre).
+    glyphs, high, high_ascent = (T, T_HIGH, 8) if style == "trapue" else (G, HIGH, 9)
     tex = out / "assets" / "crossfight" / "textures" / "font"
     tex.mkdir(parents=True, exist_ok=True)
-    low, low_chars = sheet(G, 8)
-    high, high_chars = sheet(HIGH, 10)
-    low.save(tex / "police.png")
-    high.save(tex / "police_haut.png")
+    low_im, low_chars = sheet(glyphs, 8)
+    high_im, high_chars = sheet(high, 10)
+    low_im.save(tex / "police.png")
+    high_im.save(tex / "police_haut.png")
     providers = [
         {"type": "bitmap", "file": "crossfight:font/police.png", "height": 8, "ascent": 7, "chars": low_chars},
-        {"type": "bitmap", "file": "crossfight:font/police_haut.png", "height": 10, "ascent": 9, "chars": high_chars},
+        {"type": "bitmap", "file": "crossfight:font/police_haut.png", "height": 10, "ascent": high_ascent, "chars": high_chars},
     ]
     (out / "police.json").write_text(json.dumps({"providers": providers}, ensure_ascii=True), encoding="utf-8")
     if "--apercu" in sys.argv:
         text = ["Crossfight test : les sons et voix charges.", "Tu incarnes Byleth (FIRE EMBLEM) 0123456789",
                 "Élève, déjà, être, où, garçon, naïf, forêt", "abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
-        allg = dict(G)
+        allg = dict(glyphs)
         im = Image.new("RGB", (300, len(text) * 12 + 6), (30, 30, 40))
         for i, line in enumerate(text):
             x = 4
             for c in line:
-                rows, top = (HIGH[c], -2) if c in HIGH else (allg.get(c), 0)
+                rows, top = (high[c], 7 - high_ascent) if c in high else (allg.get(c), 0)
                 if rows is None:
                     x += 4 if c == " " else 3
                     continue
@@ -170,9 +288,9 @@ def main() -> int:
                     for k, px in enumerate(row):
                         if px == "#":
                             im.putpixel((x + k, 5 + i * 12 + r + top), (255, 255, 255))
-                x += len(rows[2]) + 1
+                x += max(len(r.rstrip(".")) for r in rows) + 1
         im.resize((im.width * 4, im.height * 4), Image.NEAREST).save(sys.argv[sys.argv.index("--apercu") + 1])
-    print(len(G) + len(HIGH), "lettres redessinees")
+    print(len(glyphs) + len(high), "lettres redessinees, style", style)
     return 0
 
 
