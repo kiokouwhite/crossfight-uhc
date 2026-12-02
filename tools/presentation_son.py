@@ -2,15 +2,17 @@
 """La bande son de la video de presentation d'un personnage (tools/presentation_perso.py) : des bruitages libres et sa
 replique d'arrivee, poses sur la video.
 
-Usage : python3 -I tools/presentation_son.py <personnage> <dossier> [--voix N] [--ambiance angelique|epique]
+Usage : python3 -I tools/presentation_son.py <personnage> <dossier> [--voix N] [--ambiance bible|angelique|epique]
 
 Lit <dossier>/<personnage>.mp4 (deja rendu), ecrit <dossier>/<personnage>.wav et remet la video avec ce son dans
 <dossier>/<personnage>.mp4 (l'image n'est pas reencodee).
 
-Deux ambiances. La voix est toujours la replique d'arrivee du personnage (<personnage>_selection_<N>.ogg du pack prive ;
+Trois ambiances. bible (par defaut quand les banques de sons sont la, prive/banques/) : la bible sonore, montee par
+tools/intro_son.py (presentation) : la nappe en la mineur, la harpe, le coup en la, les cloches et le sceau de la voie
+du personnage, dans la chaine commune ; la voix n'y passe pas. Les deux autres sont faites de sons libres. La voix est toujours la replique d'arrivee du personnage (<personnage>_selection_<N>.ogg du pack prive ;
 la plus longue par defaut), juste apres l'explosion, et les bruitages baissent sous elle.
 
-angelique (par defaut) : des sons libres d'OpenGameArt (SOURCES_ANGE, CC0 et CC-BY 3.0 ; credits a donner avec la video
+angelique (par defaut sans les banques) : des sons libres d'OpenGameArt (SOURCES_ANGE, CC0 et CC-BY 3.0 ; credits a donner avec la video
 dans tools/presentation_credits.md), telecharges une fois dans build/vendor/sons_ange/.
   - une nappe feerique tout du long ; un choeur de voix etirees qui monte avec le personnage ; une clochette quand il se
     pose ; une nappe de voix douces qui enfle jusqu'a l'explosion ;
@@ -76,7 +78,14 @@ def main():
     name = {i: n for i, n, c in bs.roster()}[cid]
     X = pp.EXPLOSION
     sfx = np.zeros((2, int(duree * SR)))
-    if option(sys.argv, "--ambiance", "angelique") == "epique":
+    import intro_son
+    ambiance = option(sys.argv, "--ambiance", "bible" if intro_son.disponible() else "angelique")
+    if ambiance == "bible":
+        voie = bs.framings().get(cid, (None, None))[0] or "harmonie"
+        scene = intro_son.presentation(X, lettres_tombent(name, X), duree, voie)
+        voix_et_mixage(None, cid, out, video, scene)
+        return 0
+    if ambiance == "epique":
         ls.telecharger()
         epique(sfx, X, name)
     else:
@@ -162,7 +171,9 @@ def epique(sfx, X, name):
     poser(sfx, charger(ls.BIBLIO / "magic" / "5.ogg"), X + 1.5, gain=0.18, cale=False)
 
 
-def voix_et_mixage(sfx, cid, out, video):
+def voix_et_mixage(sfx, cid, out, video, scene=None):
+    """scene : la piste de la bible sonore (intro_son.Scene) ; elle baisse sous la voix, passe dans la chaine commune,
+    puis la voix est posee par-dessus, seche."""
     charger, poser = ls.charger, ls.poser
     X = pp.EXPLOSION
     # La voix d'arrivee, juste apres l'explosion ; les bruitages baissent sous elle.
@@ -170,8 +181,21 @@ def voix_et_mixage(sfx, cid, out, video):
     voix = sorted([*VOIX.glob(f"{cid}_selection_*.ogg"), *VOIX.glob(f"{cid}_selection.ogg")], key=lambda f: -len(charger(f)))
     choix = option(sys.argv, "--voix", "")
     voix = [VOIX / f"{cid}_selection_{choix}.ogg"] if choix else voix
-    piste_voix = np.zeros_like(sfx)
-    if voix:
+    if scene is not None:
+        from scipy import signal
+        voie = __import__("build_selection").framings().get(cid, (None, None))[0] or "harmonie"
+        v = charger(voix[0]) if voix else None
+        if v is not None:
+            scene.baisser(X + 0.1, X + 0.15 + len(v) / SR + 0.15, 0.45)
+        mix = signal.resample_poly(scene.ogive(voie).p, SR, 44100, axis=1)
+        if v is not None:
+            piste_voix = np.zeros_like(mix)
+            poser(piste_voix, v, X + 0.15, gain=0.8, cale=False)
+            mix = mix + ls.reverb(piste_voix, humide=0.1)
+        mix = np.where(np.abs(mix) > 0.8, np.sign(mix) * (0.8 + 0.09 * np.tanh((np.abs(mix) - 0.8) / 0.09)), mix)
+        sfx = None
+    piste_voix = np.zeros_like(sfx) if sfx is not None else None
+    if voix and sfx is not None:
         v = charger(voix[0])
         t_voix = X + 0.15
         poser(piste_voix, v, t_voix, gain=1.0, cale=False)
@@ -182,9 +206,10 @@ def voix_et_mixage(sfx, cid, out, video):
         baisse = np.convolve(baisse, np.ones(rampe) / rampe, mode="same")
         sfx *= baisse
 
-    mix = ls.reverb(sfx) + ls.reverb(piste_voix, humide=0.1)
-    mix = np.tanh(1.15 * mix / (np.abs(mix).max() + 1e-9))
-    mix *= 0.89 / np.abs(mix).max()
+    if sfx is not None:
+        mix = ls.reverb(sfx) + ls.reverb(piste_voix, humide=0.1)
+        mix = np.tanh(1.15 * mix / (np.abs(mix).max() + 1e-9))
+        mix *= 0.89 / np.abs(mix).max()
     fondu = int(0.4 * SR)
     mix[:, -fondu:] *= np.linspace(1, 0, fondu)
     wav = out / f"{cid}.wav"

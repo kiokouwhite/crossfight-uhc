@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Les bruitages du logo anime : des sons libres (CC0) d'OpenGameArt, places et mixes ici, cales sur tools/logo_anime.py.
+"""Les bruitages du logo anime, cales sur tools/logo_anime.py.
 
-Usage : python3 -I tools/logo_son.py <dossier>    ecrit <dossier>/crossfight_uhc_anime.wav (48 kHz, stereo)
+Usage : python3 -I tools/logo_son.py <dossier> [--libre]    ecrit <dossier>/crossfight_uhc_anime.wav (48 kHz, stereo)
+
+Avec les banques de sons (prive/banques/), la bande son suit la bible sonore : tools/intro_son.py (logo), accordee en
+la, avec le sceau et la chaine commune. Sans elles, ou avec --libre : des sons libres (CC0) d'OpenGameArt, ci-dessous.
 
 Ensuite, node tools/logo_video.js <dossier> le pose sur le MP4 et le WebM.
 
@@ -120,6 +123,12 @@ def main():
         print(__doc__)
         return 1
     out = Path(sys.argv[1])
+    import intro_son
+    if "--libre" not in sys.argv and intro_son.disponible():
+        out.mkdir(parents=True, exist_ok=True)
+        intro_son.logo(la, TOTAL).wav(out / "crossfight_uhc_anime.wav", SR)
+        print(out / "crossfight_uhc_anime.wav", f"{TOTAL:.2f} s (bible sonore)")
+        return 0
     telecharger()
     p = np.zeros((2, int(TOTAL * SR)))
     V, H, U, F = la.V, la.H, la.U, la.FIN
