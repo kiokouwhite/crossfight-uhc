@@ -437,6 +437,12 @@ def hud_fonts():
             {"type": "ttf", "file": "crossfight:hud_titre.ttf", "size": size, "oversample": 4.0,
              "shift": [0.0, round((17.0 - size) / 2, 1)]}]}, indent=1), encoding="utf-8")
         out.append(folder / f"{name}.json")
+    # Les trois memes, un pixel plus haut : le titre centre d'un menu (ChoiceMenu.openCentered).
+    for name, size in (("hud_titre", 17.0), ("hud_titre_petit", 14.0), ("hud_titre_mini", 11.5)):
+        (folder / f"{name}_haut.json").write_text(json.dumps({"providers": [
+            {"type": "ttf", "file": "crossfight:hud_titre.ttf", "size": size, "oversample": 4.0,
+             "shift": [0.0, round((17.0 - size) / 2 - 1.0, 1)]}]}, indent=1), encoding="utf-8")
+        out.append(folder / f"{name}_haut.json")
     return out
 
 

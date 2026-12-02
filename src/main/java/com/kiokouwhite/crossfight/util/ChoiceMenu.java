@@ -108,12 +108,15 @@ public final class ChoiceMenu implements Listener {
         }
     }
 
-    public static void open(Player p, String title, List<Option> options, Consumer<Player> onCancel) { open(p, title, options, onCancel, true); }
+    public static void open(Player p, String title, List<Option> options, Consumer<Player> onCancel) { open(p, title, options, onCancel, true, false); }
+
+    /** Comme open, le titre centre sur la fenetre du pack d'interface et un pixel plus haut, les icones sans case dessous (le Tutorat de Byleth). */
+    public static void openCentered(Player p, String title, List<Option> options, Consumer<Player> onCancel) { open(p, title, options, onCancel, true, true); }
 
     /** Comme open, mais sans titre ecrit sur la fenetre du pack d'interface (le titre reste sur le coffre de Minecraft, sans le pack). */
-    public static void openUntitled(Player p, String title, List<Option> options) { open(p, title, options, null, false); }
+    public static void openUntitled(Player p, String title, List<Option> options) { open(p, title, options, null, false, false); }
 
-    private static void open(Player p, String title, List<Option> options, Consumer<Player> onCancel, boolean written) {
+    private static void open(Player p, String title, List<Option> options, Consumer<Player> onCancel, boolean written, boolean centered) {
         if (written && openCards(p, title, options, onCancel)) return;
         Holder holder = new Holder();
         holder.options = options;
@@ -121,7 +124,7 @@ public final class ChoiceMenu implements Listener {
         holder.owner = p;
         int size = options.size() <= 5 ? 9 : Math.min(54, ((Math.min(options.size(), 54) + 8) / 9) * 9);
         if (options.size() > 54) options = options.subList(0, 54);
-        Inventory inv = Bukkit.createInventory(holder, size, dressed(p, title, options.size(), size / 9, written));
+        Inventory inv = Bukkit.createInventory(holder, size, dressed(p, title, options.size(), size / 9, written, centered));
         holder.inv = inv;
         // Centre les options sur la premiere ligne si elles sont peu nombreuses.
         int n = options.size();
@@ -231,15 +234,25 @@ public final class ChoiceMenu implements Listener {
      * (tools/build_menu_choix.py : une image par forme de menu, dans la police "choix") puis le titre, en clair,
      * dans la couleur du pack ; sinon le titre tel quel, sur le coffre de Minecraft.
      */
-    private static net.kyori.adventure.text.Component dressed(Player p, String title, int choices, int rows, boolean written) {
+    private static net.kyori.adventure.text.Component dressed(Player p, String title, int choices, int rows, boolean written, boolean centered) {
         net.kyori.adventure.text.Component plain = Msg.mm(title);
         if (!Sounds.has("font.choix") || !Sounds.hasPackLoaded(p)) return plain;
         char image = (char) (choices <= 5 ? 0xE010 + Math.max(1, choices) - 1 : 0xE020 + Math.max(1, Math.min(6, rows)) - 1);
         if (!written) return net.kyori.adventure.text.Component.text("\uE100" + image)
                 .font(net.kyori.adventure.key.Key.key(Sounds.NS, "choix")).color(net.kyori.adventure.text.format.NamedTextColor.WHITE);
-        return net.kyori.adventure.text.Component.text("\uE100" + image + "\uE101")
-                .font(net.kyori.adventure.key.Key.key(Sounds.NS, "choix")).color(net.kyori.adventure.text.format.NamedTextColor.WHITE)
-                .append(fittedTitle(title));
+        net.kyori.adventure.text.Component head = net.kyori.adventure.text.Component.text("\uE100" + image + "\uE101")
+                .font(net.kyori.adventure.key.Key.key(Sounds.NS, centered && choices <= 5 && Sounds.has("font.choix_nu") ? "choix_nu" : "choix")).color(net.kyori.adventure.text.format.NamedTextColor.WHITE);
+        if (!centered || !Sounds.has("font.choix_cartes")) return head.append(fittedTitle(title));
+        // Centre sur le coffre, comme le titre d'un menu a cartes (openCards) : il part de x = 8, le milieu est a 88.
+        Title t = fitTitle(title, true);
+        int shift = t.width() < 0 ? 0 : (int) Math.round(80 - t.width() / 2 + 2 * t.scale());
+        if (shift > 0) {
+            StringBuilder sp = new StringBuilder();
+            for (int k = 0; k < 8; k++) if ((shift & (1 << k)) != 0) sp.append((char) (0xE110 + k));
+            head = head.append(net.kyori.adventure.text.Component.text(sp.toString())
+                    .font(net.kyori.adventure.key.Key.key(Sounds.NS, "choix_cartes")).color(net.kyori.adventure.text.format.NamedTextColor.WHITE));
+        }
+        return head.append(t.text());
     }
 
     /**
@@ -252,7 +265,10 @@ public final class ChoiceMenu implements Listener {
      *  par rapport a la police de titre normale. */
     private record Title(net.kyori.adventure.text.Component text, double width, double scale) {}
 
-    private static Title fitTitle(String title) {
+    private static Title fitTitle(String title) { return fitTitle(title, false); }
+
+    /** raised : dans la variante de la police un pixel plus haut ("_haut", tools/build_selection.py), quand le pack l'a. */
+    private static Title fitTitle(String title, boolean raised) {
         String text = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(Msg.mm(title));
         String font = Sounds.has("font.hud_titre") ? "hud_titre" : null;
         double scale = 1.0;
@@ -265,6 +281,7 @@ public final class ChoiceMenu implements Listener {
                 text = cut.stripTrailing() + "...";
             }
         }
+        if (raised && font != null && Sounds.has("font." + font + "_haut")) font += "_haut";
         return new Title(net.kyori.adventure.text.Component.text(text)
                 .font(font != null ? net.kyori.adventure.key.Key.key(Sounds.NS, font) : net.kyori.adventure.key.Key.key("minecraft", "default")).color(INK),
                 font != null ? titleWidth(text) * scale : -1, scale);
@@ -299,7 +316,7 @@ public final class ChoiceMenu implements Listener {
      * Le titre d'un coffre de {@code rows} rangees pleines habille de la fenetre du pack d'interface (le sac a dos
      * d'equipe...) : son image, puis le titre ecrit dessus ; sans le pack complet, le titre seul sur le coffre de Minecraft.
      */
-    public static net.kyori.adventure.text.Component window(Player p, String title, int rows) { return dressed(p, title, 9, rows, true); }
+    public static net.kyori.adventure.text.Component window(Player p, String title, int rows) { return dressed(p, title, 9, rows, true, false); }
 
     /** Vrai pendant le tournage des videos (/cf tournage) : chaque menu choisit tout seul sa premiere option. */
     public static boolean autoPick;

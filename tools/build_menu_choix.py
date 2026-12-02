@@ -36,8 +36,9 @@ def height(rows):
     return 114 + 18 * rows
 
 
-def menu(rows, choices=None):
-    """Un menu : choices cases centrees sur une rangee (une case sur deux), ou toutes les cases de rows rangees."""
+def menu(rows, choices=None, bare=False):
+    """Un menu : choices cases centrees sur une rangee (une case sur deux), ou toutes les cases de rows rangees.
+    bare : sans les cases des choix (les icones posees a meme la fenetre : police choix_nu)."""
     slot, mine = mf.sprite("Item slots", "Slot_01_Empty"), mf.sprite("Item slots", "Slot_02_Empty")
     h = height(rows)
     im = Image.new("RGBA", (W, h), (0, 0, 0, 0))
@@ -47,7 +48,7 @@ def menu(rows, choices=None):
         cols = [(start + 2 * k, 0) for k in range(choices)]
     else:
         cols = [(c, r) for r in range(rows) for c in range(9)]
-    for c, r in cols:
+    for c, r in ([] if bare else cols):
         im.alpha_composite(slot, (8 + 18 * c, 18 + 18 * r))
     # L'inventaire du joueur : trois rangees, puis sa barre.
     top = 32 + 18 * rows
@@ -180,6 +181,13 @@ def main():
     font = ASSETS / "font"
     font.mkdir(parents=True, exist_ok=True)
     (font / "choix.json").write_text(json.dumps({"providers": providers}, ensure_ascii=True, indent=1), encoding="utf-8")
+    # Les memes menus d'une rangee, sans les cases des choix (ChoiceMenu.openCentered) : police choix_nu, memes caracteres.
+    nus = [providers[0]]
+    for n in range(1, 6):
+        im = menu(1, n, bare=True)
+        im.save(tex / f"menu_choix_nu_{n}.png")
+        nus.append({"type": "bitmap", "file": f"crossfight:font/menu_choix_nu_{n}.png", "height": im.height, "ascent": 13 + M, "chars": [chr(0xE010 + n - 1)]})
+    (font / "choix_nu.json").write_text(json.dumps({"providers": nus}, ensure_ascii=True, indent=1), encoding="utf-8")
     (font / "choix_cartes.json").write_text(json.dumps({"providers": cards_font(tex)}, ensure_ascii=True, indent=1), encoding="utf-8")
     print(f"{len(shapes)} habillages de menus de choix dans resourcepack-prive/ (police choix)")
     if "--apercu" in sys.argv:

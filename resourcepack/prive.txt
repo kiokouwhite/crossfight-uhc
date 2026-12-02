@@ -81,6 +81,7 @@ ability.byleth_sword_verrou
 ability.byleth_tutorat
 ability.byleth_tutorat_ferme
 ability.byleth_tutorat_lecon
+ability.byleth_tutorat_niveau
 ability.byleth_tutorat_page
 ability.byleth_ult
 ability.byleth_ult_cri
@@ -761,14 +762,18 @@ font.carte_weiss
 font.carte_yang
 font.choix
 font.choix_cartes
+font.choix_nu
 font.effets
 font.embleme
 font.enigme
 font.espace_blanc
 font.hud_texte
 font.hud_titre
+font.hud_titre_haut
 font.hud_titre_mini
+font.hud_titre_mini_haut
 font.hud_titre_petit
+font.hud_titre_petit_haut
 font.icones
 font.lootbox
 font.menu

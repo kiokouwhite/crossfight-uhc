@@ -839,6 +839,18 @@ def tutorat_lecon(variante):
     return p
 
 
+def tutorat_niveau(variante):
+    """Un niveau passe pendant la lecon (la carte d'EXP, « LVL UP ! ») : un arpege de harpe qui grimpe vite en la majeur
+    (la, do diese, mi, la) et s'acheve sur un eclat de cloches."""
+    p = piste(2.2)
+    harpe = piece(BYLETH["harpe"], depuis_crete=True)
+    for k, demi in enumerate((0, 4, 7, 12)):
+        poser(p, fondu(accorde(harpe, 440.0, 440.0 * 2 ** ((demi + 2 * variante) / 12)), 1.4), 0.09 * k, 0.5 + 0.1 * k)
+    poser(p, fondu(piece(BYLETH["cloches"], 7.6, 9.0), 1.6), 0.36, 0.5)
+    poser(p, fondu(accorde(harpe, 440.0, 880.0 * 2 ** (2 * variante / 12)), 1.6), 0.36, 0.45)
+    return p
+
+
 def tutorat_ferme(variante):
     """Elle referme son livre : le bruit sourd de la couverture, un souffle de pages."""
     p = piste(1.0)
@@ -1001,6 +1013,7 @@ def byleth():
         sons[f"byleth_tutorat_{n}"] = bible.ogive(tutorat(v), "actif", "harmonie")
         sons[f"byleth_tutorat_page_{n}"] = bible.ogive(tutorat_page(v), "interface", "harmonie")
         sons[f"byleth_tutorat_lecon_{n}"] = bible.ogive(tutorat_lecon(v), "actif", "harmonie")
+        sons[f"byleth_tutorat_niveau_{n}"] = bible.ogive(tutorat_niveau(v), "interface", "harmonie")
         sons[f"byleth_tutorat_ferme_{n}"] = bible.ogive(tutorat_ferme(v), "passif", "harmonie")
         sons[f"byleth_epine_{n}"] = bible.ogive(epine(v), "actif", "harmonie")
         sons[f"byleth_sword_{n}"] = bible.ogive(epee(v), "actif", "harmonie")

@@ -424,7 +424,7 @@ public final class Byleth extends Character implements Listener {
                 return;
             }
             List<ChoiceMenu.Option> options = new ArrayList<>();
-            Material[] icons = {Material.IRON_SWORD, Material.LEATHER_CHESTPLATE, Material.CLOCK};
+            Material[] icons = {Material.PAPER, Material.PAPER, Material.PAPER};
             String[] models = {"tutorat_arme", "tutorat_physique", "tutorat_capacite"};
             String[] desc = {"+0.2 degats par niveau", "+0.2 Force, Resistance ou Vitesse par niveau", "-5 % de temps de chargement par niveau"};
             for (int i = 0; i < 3; i++) {
@@ -434,7 +434,7 @@ public final class Byleth extends Character implements Listener {
                         "<white>Niveau " + pr.level[i] + "/4 <gray>(" + (int) pr.xp[i] + " XP)"),
                         () -> teach(p, ally, name, pr, cat, st), models[i]));
             }
-            ChoiceMenu.open(p, "<dark_gray>Quel domaine entraîner ?", options,
+            ChoiceMenu.openCentered(p, "<dark_gray>Quel domaine entraîner ?", options,
                     pl -> { st.clearCooldown(); Msg.actionBar(pl, "<gray>Tutorat annule."); stopReading(pl, 0); });
         }
 
@@ -490,8 +490,8 @@ public final class Byleth extends Character implements Listener {
             // La carte d'EXP au bas de l'ecran, pour Byleth et pour son eleve : la barre monte de l'ancienne valeur a la nouvelle.
             String card = ally != null ? com.kiokouwhite.crossfight.character.duo.Synergy.characterOf(ally) : null;
             if (card == null) for (Character c : plugin().characters().character("byleth").licence().characters()) if (c.name().equals(name)) card = c.id();
-            card(byleth, card, before, gain, levels);
-            if (ally instanceof Player ap) card(ap, card, before, gain, levels);
+            card(byleth, card, before, gain, levels, pr.level[cat]);
+            if (ally instanceof Player ap) card(ap, card, before, gain, levels, pr.level[cat]);
             // La lecon est donnee : elle lit encore un instant, puis referme son livre.
             stopReading(byleth, 30);
         }
@@ -501,14 +501,14 @@ public final class Byleth extends Character implements Listener {
         private static String ahead(int n) { return String.valueOf((char) (0xEA00 + n)); }
 
         /**
-         * La carte d'EXP (tools/build_tutorat_exp.py), en sous-titre : la tete de l'eleve, "EXP", la barre et le nombre.
-         * fill : les pixels remplis (0 a 60) ; gold : la barre pleine et doree du passage de niveau.
+         * La carte d'EXP (tools/build_tutorat_exp.py), en sous-titre : la tete de l'eleve, "EXP", la barre, le nombre et
+         * le niveau du domaine. fill : les pixels remplis (0 a 60) ; gold : la barre pleine et doree du passage de niveau.
          */
-        private static net.kyori.adventure.text.Component cardFrame(Player viewer, String character, int fill, int number, boolean gold) {
+        private static net.kyori.adventure.text.Component cardFrame(Player viewer, String character, int fill, int number, boolean gold, int level) {
             var c = net.kyori.adventure.text.Component.text();
             java.util.function.Function<String, net.kyori.adventure.text.Component> own = s ->
                     net.kyori.adventure.text.Component.text(s).font(CARD_FONT).color(net.kyori.adventure.text.format.NamedTextColor.WHITE);
-            c.append(own.apply("\uE800" + back(131) + ahead(5)));
+            c.append(own.apply("\uE800" + back(155) + ahead(5)));
             var head = com.kiokouwhite.crossfight.util.Heads.prefix(viewer, character);
             c.append(head != null ? head : own.apply(ahead(14)));
             c.append(net.kyori.adventure.text.Component.text("EXP").color(net.kyori.adventure.text.format.NamedTextColor.WHITE));
@@ -518,32 +518,50 @@ public final class Byleth extends Character implements Listener {
             c.append(own.apply(bar + ahead(63)));
             String digits = String.valueOf(number);
             c.append(net.kyori.adventure.text.Component.text(digits).color(net.kyori.adventure.text.format.NamedTextColor.GOLD));
-            c.append(own.apply(ahead(Math.max(1, 28 - 6 * digits.length()))));
+            // Le niveau du domaine, a droite : "Nv 2" (22 pixels), a 22 pixels du debut du nombre.
+            c.append(own.apply(ahead(Math.max(1, 22 - 6 * digits.length()))));
+            c.append(net.kyori.adventure.text.Component.text("Nv " + level).color(gold ? net.kyori.adventure.text.format.NamedTextColor.GOLD : net.kyori.adventure.text.format.NamedTextColor.WHITE));
+            c.append(own.apply(ahead(8)));
             return c.build();
         }
 
-        /** Joue la carte d'EXP a {@code viewer} : un temps sur l'ancienne valeur, la montee (un eclat dore a chaque niveau passe), puis la valeur finale. */
-        private static void card(Player viewer, String character, double before, int gain, int levels) {
+        /**
+         * Joue la carte d'EXP a {@code viewer} : un temps sur l'ancienne valeur, la montee, puis la valeur finale. A chaque
+         * niveau passe : la barre pleine et doree, « LVL UP ! » au-dessus de la carte et son bruitage, puis la barre repart
+         * de zero au niveau suivant. level : le niveau du domaine apres la lecon.
+         */
+        private static void card(Player viewer, String character, double before, int gain, int levels, int level) {
             if (!com.kiokouwhite.crossfight.util.Sounds.has("font.tutorat") || !com.kiokouwhite.crossfight.util.Sounds.hasPackLoaded(viewer)) return;
-            List<int[]> frames = new ArrayList<>();     // {pixels remplis, nombre, dore}
-            java.util.function.DoubleFunction<int[]> at = v -> new int[]{(int) Math.round(Math.min(100, v) * 0.6), (int) Math.min(100, v), 0};
-            for (int i = 0; i < 6; i++) frames.add(at.apply(before));
-            int passed = 0;
+            final int first = level - levels;
+            List<int[]> frames = new ArrayList<>();     // {pixels remplis, nombre, dore (2 : le debut d'un passage de niveau), niveau, « LVL UP ! »}
+            for (int i = 0; i < 6; i++) frames.add(new int[]{(int) Math.round(Math.min(100, before) * 0.6), (int) Math.min(100, before), 0, first, 0});
+            int passed = 0, banner = 0;
             for (int i = 1; i <= 30; i++) {
                 double v = before + gain * i / 30.0;
-                int level = Math.min(levels, (int) (v / 100));
-                if (level > passed) { passed = level; for (int k = 0; k < 5; k++) frames.add(new int[]{60, 100, 1}); }
-                frames.add(at.apply(v - 100 * level));
+                int now = Math.min(levels, (int) (v / 100));
+                if (now > passed) {
+                    passed = now;
+                    banner = 30;
+                    for (int k = 0; k < 8; k++) frames.add(new int[]{60, 100, k == 0 ? 2 : 1, first + now, banner-- > 0 ? 1 : 0});
+                }
+                double shown = Math.min(100, v - 100 * now);
+                frames.add(new int[]{(int) Math.round(shown * 0.6), (int) shown, 0, first + now, banner-- > 0 ? 1 : 0});
             }
-            for (int i = 0; i < 30; i++) frames.add(frames.get(frames.size() - 1));
+            for (int i = 0; i < 30; i++) { int[] last = frames.get(frames.size() - 1); frames.add(new int[]{last[0], last[1], 0, last[3], banner-- > 0 ? 1 : 0}); }
             var times = net.kyori.adventure.title.Title.Times.times(java.time.Duration.ZERO, java.time.Duration.ofMillis(400), java.time.Duration.ofMillis(350));
             new BukkitRunnable() {
                 int i = 0;
                 @Override public void run() {
                     if (!viewer.isOnline() || i >= frames.size()) { cancel(); return; }
                     int[] f = frames.get(i++);
-                    viewer.showTitle(net.kyori.adventure.title.Title.title(net.kyori.adventure.text.Component.empty(),
-                            cardFrame(viewer, character, f[0], f[1], f[2] == 1), times));
+                    if (f[2] == 2) {
+                        if (com.kiokouwhite.crossfight.util.Sounds.has("ability.byleth_tutorat_niveau"))
+                            viewer.playSound(viewer.getLocation(), "crossfight:ability.byleth_tutorat_niveau", org.bukkit.SoundCategory.PLAYERS, 1f, 1f);
+                        else viewer.playSound(viewer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.4f);
+                    }
+                    viewer.showTitle(net.kyori.adventure.title.Title.title(
+                            f[4] == 1 ? net.kyori.adventure.text.Component.text("LVL UP !").color(net.kyori.adventure.text.format.NamedTextColor.GOLD) : net.kyori.adventure.text.Component.empty(),
+                            cardFrame(viewer, character, f[0], f[1], f[2] != 0, f[3]), times));
                 }
             }.runTaskTimer(plugin(), 4L, 1L);
         }
