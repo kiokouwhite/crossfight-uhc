@@ -23,10 +23,10 @@ livai        Livai          #5a6f86
 armin        Armin          #e3c24a
 
 # Valorant
-jett         Jett           #9fd8f0
+jett         Jett           #f2f4f8
 neon         Neon           #2f6bff
 sage         Sage           #3fbf9f
-sova         Sova           #d9a43c
+sova         Sova           #8e96a8
 
 # unOrdinary
 arlo         Arlo           #e8c040
