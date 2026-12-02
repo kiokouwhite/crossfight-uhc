@@ -260,6 +260,9 @@ public final class ScoreboardManager {
         if (!effects.equals(team.suffix())) team.suffix(effects);
     }
 
+    /** Mode test : l'instant ou chaque testeur a vu son tableau pour la premiere fois (le « Temps » affiche). */
+    private final java.util.Map<java.util.UUID, Long> TEST_SINCE = new java.util.HashMap<>();
+
     private List<String> buildLines(Player p) {
         CfPlayer cf = plugin.players().get(p);
         GameManager game = plugin.game();
@@ -279,17 +282,36 @@ public final class ScoreboardManager {
                 lines.add("<white>Ton equipe : " + (t == null ? "<gray>aucune" : t.coloredName() + " <gray>" + t.kind().shortLabel() + " " + t.size() + "/" + t.capacity()));
             }
             case TEST -> {
-                lines.add("<white>Etat : <aqua>Mode test");
+                // Le mode test montre le tableau d'une vraie partie (sans « Mode test ») : le temps depuis l'entree en mode
+                // test, le PvP, l'equipe, la licence, le personnage, les vies, puis les allies.
+                long since = TEST_SINCE.computeIfAbsent(p.getUniqueId(), u -> System.currentTimeMillis());
+                lines.add("<white>Temps : <yellow>" + Msg.time((int) ((System.currentTimeMillis() - since) / 1000)));
+                lines.add("<white>PvP : <red>actif");
+                lines.add("");
+                Team t = cf.team();
+                if (t != null) lines.add("<white>Equipe : " + t.coloredName());
+                var licence = t != null && t.licence() != null ? t.licence() : cf.character() == null ? null : cf.character().licence();
+                if (licence != null) lines.add("<white>Licence : <gold>" + licence.name());
                 lines.add("<white>Perso : <gold>" + (cf.character() == null ? "<gray>/cf change" : cf.character().name()));
                 if (cf.character() != null) lines.addAll(cf.character().sidebarLines(p));
+                int max = plugin.getConfig().getInt("game.lives", 3), lives = cf.lives() <= 0 ? max : Math.min(max, cf.lives());
+                lines.add("<white>Vies : <red>" + "❤".repeat(lives) + "<dark_gray>" + "❤".repeat(max - lives));
                 if (!plugin.effectHud().showsUltimate(p)) lines.add("<white>Ultime : <light_purple>" + (int) cf.ultimateCharge() + "%");   // sinon l'orbe le dit
                 String boosts = com.kiokouwhite.crossfight.util.Boosts.summary(p);
                 if (!boosts.isEmpty()) lines.add("<white>Bonus : " + boosts);
-                // La vie des allies, comme en partie : des noms d'essai, le mode test n'a pas d'equipe.
+                // Les allies : les autres testeurs de son equipe (/cf ally), sinon deux noms d'essai (une equipe de trois).
+                List<String> allies = new ArrayList<>();
+                if (t != null) for (Player ally : t.onlineMembers()) {
+                    if (ally == p) continue;
+                    allies.add(allyLine(com.kiokouwhite.crossfight.util.Heads.tag(p, ally), ally.getName(), ally.getHealth(), maxHealth(ally), !ally.isDead(), plugin.downs().isDown(ally)));
+                }
+                if (allies.isEmpty()) {
+                    List<String> faces = com.kiokouwhite.crossfight.util.Heads.known();
+                    for (int i = 1; i <= 2; i++)
+                        allies.add(allyLine(faces.isEmpty() ? "" : com.kiokouwhite.crossfight.util.Heads.tag(p, faces.get((i - 1) % faces.size())), "Allie" + i, 20.0, 20.0, true));
+                }
                 lines.add("<white>Allies :");
-                List<String> faces = com.kiokouwhite.crossfight.util.Heads.known();
-                for (int i = 1; i <= 3; i++)
-                    lines.add(allyLine(faces.isEmpty() ? "" : com.kiokouwhite.crossfight.util.Heads.tag(p, faces.get((i - 1) % faces.size())), "Allie" + i, 20.0, 20.0, true));
+                lines.addAll(allies);
             }
             case SELECTING, STARTING -> {
                 lines.add("<white>Etat : <yellow>Preparation");
