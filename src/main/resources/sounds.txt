@@ -788,6 +788,7 @@ font.lootbox
 font.menu
 font.panneau_omori
 font.peche
+font.police_texte
 font.puzzle
 font.quete
 font.quete2

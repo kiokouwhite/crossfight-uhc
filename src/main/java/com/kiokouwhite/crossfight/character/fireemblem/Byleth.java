@@ -511,16 +511,23 @@ public final class Byleth extends Character implements Listener {
             c.append(own.apply("\uE800" + back(155) + ahead(5)));
             var head = com.kiokouwhite.crossfight.util.Heads.prefix(viewer, character);
             c.append(head != null ? head : own.apply(ahead(14)));
-            c.append(net.kyori.adventure.text.Component.text("EXP").color(net.kyori.adventure.text.format.NamedTextColor.WHITE));
+            // La carte est mesuree sur les lettres de Minecraft : quand le pack change la police du jeu (font.police_texte),
+            // ses textes restent ecrits dans celle d'origine ("minecraft:include/default", qui n'a pas d'espace).
+            var plain = com.kiokouwhite.crossfight.util.Sounds.has("font.police_texte")
+                    ? net.kyori.adventure.key.Key.key("minecraft", "include/default") : net.kyori.adventure.key.Key.key("minecraft", "default");
+            c.append(net.kyori.adventure.text.Component.text("EXP").font(plain).color(net.kyori.adventure.text.format.NamedTextColor.WHITE));
             String bar = ahead(3) + "\uE801" + back(61);
             if (gold) bar += "\uE802" + back(61);
             else if (fill > 0) bar += (char) (0xE810 + fill) + back(fill + 1);
             c.append(own.apply(bar + ahead(63)));
             String digits = String.valueOf(number);
-            c.append(net.kyori.adventure.text.Component.text(digits).color(net.kyori.adventure.text.format.NamedTextColor.GOLD));
+            c.append(net.kyori.adventure.text.Component.text(digits).font(plain).color(net.kyori.adventure.text.format.NamedTextColor.GOLD));
             // Le niveau du domaine, a droite : "Nv 2" (22 pixels), a 22 pixels du debut du nombre.
             c.append(own.apply(ahead(Math.max(1, 22 - 6 * digits.length()))));
-            c.append(net.kyori.adventure.text.Component.text("Nv " + level).color(gold ? net.kyori.adventure.text.format.NamedTextColor.GOLD : net.kyori.adventure.text.format.NamedTextColor.WHITE));
+            var tint = gold ? net.kyori.adventure.text.format.NamedTextColor.GOLD : net.kyori.adventure.text.format.NamedTextColor.WHITE;
+            c.append(net.kyori.adventure.text.Component.text("Nv").font(plain).color(tint));
+            c.append(own.apply(ahead(4)));           // l'espace de « Nv 2 », quatre pixels
+            c.append(net.kyori.adventure.text.Component.text(String.valueOf(level)).font(plain).color(tint));
             c.append(own.apply(ahead(8)));
             return c.build();
         }

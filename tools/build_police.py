@@ -2,10 +2,20 @@
 """La police de texte de Crossfight pour le jeu entier : les lettres carrees des infographies, redessinees pour etre
 lisibles a la taille du texte de Minecraft.
 
-Usage :  python3 tools/build_police.py <dossier> [--style demi|trapue|carree] [--apercu image.png]
+Usage :  python3 tools/build_police.py <dossier>|--pack [--style originale|demi|trapue|carree] [--apercu image.png]
 
-Deux dessins. « carree » : les formes de Minecraft aux coins carres, chaque lettre a la largeur exacte de celle du jeu.
-« demi » (par defaut) : la trapue en un peu moins grasse (seul le fut de gauche fait deux pixels, les lettres perdent
+Le dessin retenu, « originale » : la police des infographies elle-meme, deux fois plus grosse (un pixel de la police
+vaut deux pixels d'interface), donc avec ses formes, sa largeur et ses espaces. Seules les lettres qui se confondaient
+sont retouchees, sur une grille deux fois plus fine (RETOUCHES : le s, qui se lisait comme un r, le z, le 2 et les chiffres
+0, 6, 8 et 9 dont le creux se bouchait). L'outil ecrit la police modifiee (assets/crossfight/font/police_texte.ttf) et
+son fournisseur (police.json). Avec --pack a la place du dossier, il l'installe dans le pack complet : la police, la
+police "crossfight:police_texte" (le plugin sait par elle que le texte du jeu a change : "font.police_texte") et
+assets/minecraft/font/default.json, fait de celui du pack public (tools/build_menu_lootbox.py, a lancer avant) precede
+de la nouvelle police ; puis tools/build_pack.py. Elle derive de la
+police achetee : elle ne va que dans le pack complet, jamais dans le depot. Il lui faut fontTools (pip install fonttools).
+
+Les autres dessins, refaits a la main, sont restes a l'essai. « carree » : les formes de Minecraft aux coins carres, chaque lettre a la largeur exacte de celle du jeu.
+« demi » : la trapue en un peu moins grasse (seul le fut de gauche fait deux pixels, les lettres perdent
 un pixel de large). « trapue » : plus pres de la police des infographies, dont elle reprend ce qui fait le style :
   - des lettres trapues : les capitales et les hampes ne depassent les minuscules que d'une rangee (6 pour 5), comme
     dans l'originale (4 pour 3), ce qui donne au texte un air de petites capitales ;
@@ -278,6 +288,69 @@ for base, marks in {"E": "É:aigu È:grave Ê:circonflexe", "A": "À:grave"}.ite
 HIGH["Ç"] = [".....", "....."] + G["C"] + ["..#.."]
 
 
+# ---------------------------------------------------------------- le dessin « originale »
+SOURCE = Path(__file__).resolve().parent.parent / "resourcepack-prive" / "assets" / "crossfight" / "font" / "hud_texte.ttf"
+# Les lettres retouchees : des demi-pixels de la police (six colonnes pour une lettre de trois pixels), de haut en bas,
+# la derniere rangee posee sur la ligne de base.
+RETOUCHES = {
+    "s": ".##### ##.... .####. ....## ....## #####.",
+    "z": "###### ...##. ..##.. .##... ##.... ######",
+    # Les chiffres fermes, dont le creux d'un pixel se bouchait : deux creux bien ouverts.
+    "0": ".####. ##..## ##..## ##..## ##..## ##..## ##..## .####.",
+    # Le 2, qui se lisait comme un z.
+    "2": ".####. ##..## ....## ...##. ..##.. .##... ##.... ######",
+    "6": ".####. ##.... ##.... #####. ##..## ##..## ##..## .####.",
+    "8": ".####. ##..## ##..## .####. ##..## ##..## ##..## .####.",
+    "9": ".####. ##..## ##..## ##..## .##### ....## ....## .####.",
+}
+
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def originale(out, pack=False):
+    """La police des infographies avec ses lettres retouchees, et le fournisseur qui la pose a deux pixels d'interface
+    par pixel de police."""
+    from fontTools.ttLib import TTFont
+    from fontTools.ttLib.scaleUpem import scale_upem
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    font = TTFont(SOURCE)
+    pixel = font["head"].unitsPerEm // 12          # un pixel de la police, en unites (12 pixels dans le cadratin)
+    scale_upem(font, font["head"].unitsPerEm * 2)  # deux fois plus d'unites : un demi-pixel tombe sur une unite entiere
+    cmap = font.getBestCmap()
+    for char, rows in RETOUCHES.items():
+        rows = rows.split()
+        pen = TTGlyphPen(None)
+        for r, row in enumerate(rows):
+            y = (len(rows) - 1 - r) * pixel
+            x = 0
+            while x < len(row):
+                if row[x] != "#":
+                    x += 1
+                    continue
+                end = x
+                while end < len(row) and row[end] == "#":
+                    end += 1
+                # Un rectangle par suite de demi-pixels allumes, dans le sens des contours de la police.
+                pen.moveTo((x * pixel, y)); pen.lineTo((x * pixel, y + pixel)); pen.lineTo((end * pixel, y + pixel)); pen.lineTo((end * pixel, y)); pen.closePath()
+                x = end
+        name = cmap[ord(char)]
+        font["glyf"][name] = pen.glyph()
+    folder = out / "assets" / "crossfight" / "font"
+    folder.mkdir(parents=True, exist_ok=True)
+    font.save(folder / "police_texte.ttf")
+    provider = {"type": "ttf", "file": "crossfight:police_texte.ttf", "size": 24.0, "oversample": 4.0, "shift": [0.0, 0.0], "skip": ""}
+    if pack:
+        (folder / "police_texte.json").write_text(json.dumps({"providers": [provider]}, ensure_ascii=True), encoding="utf-8")
+        public = json.loads((ROOT / "resourcepack" / "assets" / "minecraft" / "font" / "default.json").read_text(encoding="utf-8"))
+        target = out / "assets" / "minecraft" / "font"
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "default.json").write_text(json.dumps({"providers": [provider] + public["providers"]}, ensure_ascii=True), encoding="utf-8")
+    else:
+        (out / "police.json").write_text(json.dumps({"providers": [provider]}, ensure_ascii=True), encoding="utf-8")
+    print("police originale :", len(RETOUCHES), "lettres retouchees")
+
+
 def sheet(glyphs, rows_per_cell, cols=16):
     """Une planche : une case de 8 pixels de large par caractere, cols par rangee. Rend l'image et ses rangees de caracteres."""
     chars = list(glyphs)
@@ -296,8 +369,15 @@ def main() -> int:
     if len(sys.argv) < 2:
         print(__doc__)
         return 1
-    out = Path(sys.argv[1])
-    style = sys.argv[sys.argv.index("--style") + 1] if "--style" in sys.argv else "demi"
+    pack = sys.argv[1] == "--pack"
+    out = ROOT / "resourcepack-prive" if pack else Path(sys.argv[1])
+    style = sys.argv[sys.argv.index("--style") + 1] if "--style" in sys.argv else "originale"
+    if style == "originale":
+        if not SOURCE.is_file():
+            print("police des infographies absente (resourcepack-prive/) : rien a faire")
+            return 0
+        originale(out, pack)
+        return 0
     # « trapue » et « demi » : les capitales accentuees font huit rangees au-dessus de la ligne (deux d'accent, six de lettre).
     glyphs, high, high_ascent = {"trapue": (T, T_HIGH, 8), "demi": (D, D_HIGH, 8)}.get(style, (G, HIGH, 9))
     tex = out / "assets" / "crossfight" / "textures" / "font"
