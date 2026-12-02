@@ -85,20 +85,23 @@ public final class CfCommand implements TabExecutor {
                     return true;
                 }
                 if (List.of("esprit", "esprit_du_leader", "esprit-du-leader").contains(what)) what = "leader";
-                if (!com.kiokouwhite.crossfight.game.DemoAdversaire.MODES.contains(what)) { Msg.send(sp, "<yellow>/cf demo contre|falchion|charisme|leader|embleme"); return true; }
+                if (List.of("embleme-byleth", "embleme_byleth", "vol-de-vie", "voldevie").contains(what)) what = "byleth";
+                if (!com.kiokouwhite.crossfight.game.DemoAdversaire.MODES.contains(what)) { Msg.send(sp, "<yellow>/cf demo contre|falchion|charisme|leader|byleth|embleme"); return true; }
                 if (what.equals("contre") && (cfp == null || cfp.character() == null || !cfp.character().id().equals("marth"))) {
                     Msg.send(sp, "<red>Incarne Marth d'abord (en mode test : /cf change marth).");
                     return true;
                 }
                 if (com.kiokouwhite.crossfight.game.DemoAdversaire.toggle(sp, what))
-                    Msg.send(sp, what.equals("leader")
+                    Msg.send(sp, what.equals("byleth")
+                            ? "<green>Byleth, ton alliee, frappe l'adversaire : a chaque coup, son Embleme de Feu te rend 10 % des degats. Tu commences a 3 coeurs ; tous revenus, elle s'arrete. Frappe l'adversaire pour recommencer. <gray>/cf demo byleth pour les retirer."
+                            : what.equals("leader")
                             ? "<green>Marth est a cote de toi : tant qu'il a plus de 5 coeurs, son Esprit du Leader te donne Force. Frappe l'adversaire : il s'en prendra a Marth jusqu'a ce qu'il passe sous 5 coeurs. <gray>/cf demo leader pour les retirer."
                             : what.equals("charisme")
                             ? "<green>Marth marche a cote de toi : a 10 blocs de lui ou moins, son Charisme te donne Vitesse. <gray>/cf demo charisme pour le retirer."
                             : what.equals("contre")
                             ? "<green>Un adversaire t'attend : lance le Contre, il frappera aussitot. <gray>/cf demo contre pour le retirer."
                             : "<green>Un adversaire t'attend : frappe-le et il t'attaquera jusqu'a ce que tu n'aies plus que 5 coeurs. <gray>/cf demo falchion pour le retirer.");
-                else Msg.send(sp, what.equals("charisme") ? "<gray>Marth s'en va." : what.equals("leader") ? "<gray>Marth et l'adversaire s'en vont." : "<gray>Adversaire de demonstration retire.");
+                else Msg.send(sp, what.equals("charisme") ? "<gray>Marth s'en va." : what.equals("leader") ? "<gray>Marth et l'adversaire s'en vont." : what.equals("byleth") ? "<gray>Byleth et l'adversaire s'en vont." : "<gray>Adversaire de demonstration retire.");
             }
             case "hud" -> {
                 // /cf hud : le menu des reglages d'affichage (passifs, actif, effets des autres, leurs textes).

@@ -47,7 +47,7 @@ import java.util.UUID;
 public final class DemoAdversaire implements Listener {
 
     public static final String TAG = "cf_demo_adversaire";
-    public static final List<String> MODES = List.of("contre", "falchion", "charisme", "leader");
+    public static final List<String> MODES = List.of("contre", "falchion", "charisme", "leader", "byleth");
 
     private static final Map<UUID, Demo> DEMOS = new HashMap<>();
     private static final Random RND = new Random();
@@ -77,6 +77,8 @@ public final class DemoAdversaire implements Listener {
         final String mode, perso, pseudo;
         /** Leader : Marth, l'allie que l'adversaire (le corps) vient frapper. */
         Mannequin allie;
+        /** Le personnage de l'allie (sa tete devant son pseudo). */
+        String persoAllie = "marth";
         boolean combat;
         int attente;
         /** Charisme : ou etait le joueur au tick d'avant (son pas, que Marth reprend pour rester a sa hauteur). */
@@ -95,7 +97,7 @@ public final class DemoAdversaire implements Listener {
         Map<String, String> out = new HashMap<>();
         for (Demo d : DEMOS.values()) {
             if (d.corps.isValid() && d.perso != null) out.put(d.corps.getUniqueId().toString(), d.perso);
-            if (d.allie != null && d.allie.isValid()) out.put(d.allie.getUniqueId().toString(), "marth");
+            if (d.allie != null && d.allie.isValid()) out.put(d.allie.getUniqueId().toString(), d.persoAllie);
         }
         return out;
     }
@@ -114,6 +116,7 @@ public final class DemoAdversaire implements Listener {
         // le pseudo, comme pour un joueur), et un faux pseudo.
         List<String> ids = new ArrayList<>(Skins.characters());
         ids.remove("marth");
+        ids.remove("byleth");
         List<String> avecTete = new ArrayList<>(ids);
         avecTete.retainAll(com.kiokouwhite.crossfight.util.Heads.known());
         if (!avecTete.isEmpty()) ids = avecTete;
@@ -134,6 +137,32 @@ public final class DemoAdversaire implements Listener {
             d.allie.customName(net.kyori.adventure.text.Component.text(pseudo()));
             d.allie.setCustomNameVisible(true);
             coeurs(d.allie);
+        }
+        if (mode.equals("byleth")) {
+            // Byleth, alliee : devant le joueur, un peu a droite, face a l'adversaire, son Epee du Createur en main.
+            // L'adversaire est a 5 blocs, un peu a gauche ; le joueur tombe a 3 coeurs, pour que le soin se voie.
+            Vector devant = p.getLocation().getDirection().setY(0);
+            if (devant.lengthSquared() < 1e-4) devant = new Vector(0, 0, 1);
+            devant.normalize();
+            Vector droite = new Vector(-devant.getZ(), 0, devant.getX());
+            Location base = p.getLocation().clone();
+            Location ennemi = base.clone().add(devant.clone().multiply(5.0)).add(droite.clone().multiply(-0.6));
+            ennemi.setDirection(devant.clone().multiply(-1));
+            d.corps.teleport(ennemi);
+            d.corps.setImmovable(true);
+            Location place = base.clone().add(devant.clone().multiply(3.6)).add(droite.clone().multiply(0.9));
+            place.setDirection(ennemi.toVector().subtract(place.toVector()));
+            d.allie = spawn(p, "byleth", place);
+            d.persoAllie = "byleth";
+            var byleth = CrossfightPlugin.get().characters().character("byleth");
+            var eq = d.allie.getEquipment();
+            if (byleth != null && eq != null) eq.setItemInMainHand(byleth.createWeapon());
+            d.allie.customName(net.kyori.adventure.text.Component.text(pseudo()));
+            d.allie.setCustomNameVisible(true);
+            d.allie.setDescription(null);
+            d.combat = true;
+            d.attente = 30;
+            if (p.getHealth() > BLESSE) p.setHealth(BLESSE);
         }
         afficher(d);
         d.tache = Bukkit.getScheduler().runTaskTimer(CrossfightPlugin.get(), () -> tick(p, d), 1L, 1L);
@@ -183,6 +212,35 @@ public final class DemoAdversaire implements Listener {
             }
         }
         if (d.mode.equals("leader")) leader(p, d);
+        if (d.mode.equals("byleth")) byleth(p, d);
+    }
+
+    /** Byleth : la vie du joueur au debut (3 coeurs), les degats de l'Epee du Createur, la part rendue aux allies, sa portee. */
+    private static final double BLESSE = 6.0, COUP_BYLETH = 8.0, PART_ALLIE = 0.10, PORTEE_EMBLEME = 10.0;
+
+    /**
+     * Byleth, chaque tick : tant que le joueur n'a pas tous ses coeurs, elle frappe l'adversaire de son Epee du
+     * Createur ; a chaque coup, son Embleme de Feu rend au joueur 10 % des degats (s'il est a 10 blocs d'elle ou
+     * moins), avec la carte alliee du passif a droite de l'ecran. Tous ses coeurs revenus, elle s'arrete.
+     */
+    private static void byleth(Player p, Demo d) {
+        Mannequin byleth = d.allie, ennemi = d.corps;
+        if (byleth == null || !byleth.isValid()) { d.retirer(); DEMOS.remove(p.getUniqueId(), d); return; }
+        if (!d.combat || p.isDead()) return;
+        var max = p.getAttribute(Attribute.MAX_HEALTH);
+        if (p.getHealth() >= (max == null ? 20 : max.getValue()) - 1e-6) { d.combat = false; return; }
+        face(byleth, ennemi);
+        face(ennemi, byleth);
+        if (d.attente == 4) armer(byleth, "byleth", ennemi);
+        if (d.attente > 0) { d.attente--; return; }
+        frappe(byleth, ennemi, COUP_BYLETH);
+        ennemi.setHealth(VIE);
+        if (byleth.getWorld().equals(p.getWorld()) && byleth.getLocation().distanceSquared(p.getLocation()) <= PORTEE_EMBLEME * PORTEE_EMBLEME) {
+            com.kiokouwhite.crossfight.util.Effects.heal(p, COUP_BYLETH * PART_ALLIE);
+            com.kiokouwhite.crossfight.hud.InfluenceHud.threat(p, "byleth_embleme", true, 30);
+            p.getWorld().spawnParticle(org.bukkit.Particle.HEART, p.getLocation().add(0, 2.1, 0), 1, 0.2, 0.1, 0.2, 0);
+        }
+        d.attente = CADENCE;
     }
 
     /** Marth tient sa Falchion (son modele 3D avec le pack prive). */
@@ -318,6 +376,12 @@ public final class DemoAdversaire implements Listener {
         if (d == null) return;
         if (!(com.kiokouwhite.crossfight.listener.DamageListener.livingAttackerOf(e.getDamager()) instanceof Player p)) return;
         if (DEMOS.get(p.getUniqueId()) != d) return;
+        if (d.mode.equals("byleth")) {
+            // Frappe : le joueur retombe a 3 coeurs et Byleth reprend ses coups.
+            if (p.getHealth() > BLESSE) p.setHealth(BLESSE);
+            if (!d.combat) { d.combat = true; d.attente = 10; }
+            return;
+        }
         if (d.mode.equals("leader")) {
             // Frappe : il s'en prend a Marth. Si Marth est deja sous 5 coeurs, il retrouve d'abord ses 10 coeurs.
             if (d.combat || d.allie == null || !d.allie.isValid()) return;
@@ -365,12 +429,13 @@ public final class DemoAdversaire implements Listener {
      * Il arme son coup : son modele articule (le meme que celui des animations de capacites) prend la place du
      * mannequin, l'epee levee au-dessus de l'epaule droite. Sans le modele dans le pack, rien (le bras balancera).
      */
-    private static void armer(Demo d, org.bukkit.entity.LivingEntity p) {
-        Mannequin m = d.corps;
-        if (!m.isValid() || d.perso == null || !com.kiokouwhite.crossfight.util.Puppet.available(d.perso)) return;
+    private static void armer(Demo d, org.bukkit.entity.LivingEntity p) { armer(d.corps, d.perso, p); }
+
+    private static void armer(Mannequin m, String perso, org.bukkit.entity.LivingEntity p) {
+        if (!m.isValid() || perso == null || !com.kiokouwhite.crossfight.util.Puppet.available(perso)) return;
         face(m, p);
         var eq = m.getEquipment();
-        var pu = com.kiokouwhite.crossfight.util.Puppet.show(m, d.perso, eq == null ? null : eq.getItemInMainHand(), "debout");
+        var pu = com.kiokouwhite.crossfight.util.Puppet.show(m, perso, eq == null ? null : eq.getItemInMainHand(), "debout");
         if (pu != null) { pu.pose("weiss_feu_arme", 3); pu.endAfter(14, 4); }
     }
 
@@ -378,8 +443,9 @@ public final class DemoAdversaire implements Listener {
      * Un coup d'epee qui se voit : le modele articule tranche en grande diagonale (sinon le bras du mannequin balance),
      * l'arc blanc du coup de taille entre les deux, le son d'un coup d'epee appuye, puis le coup lui-meme.
      */
-    private static void frappe(Demo d, org.bukkit.entity.LivingEntity p, double degats) {
-        Mannequin m = d.corps;
+    private static void frappe(Demo d, org.bukkit.entity.LivingEntity p, double degats) { frappe(d.corps, p, degats); }
+
+    private static void frappe(Mannequin m, org.bukkit.entity.LivingEntity p, double degats) {
         face(m, p);
         var pu = com.kiokouwhite.crossfight.util.Puppet.of(m);
         if (pu != null) { pu.pose("weiss_feu_tranche", 2); pu.endAfter(7, 4); }
