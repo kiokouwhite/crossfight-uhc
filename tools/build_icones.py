@@ -58,10 +58,10 @@ RECIPES = {
             ("Emblème de Feu (objet)", "marth_embleme", "Objets 568"),
         ],
         "Takumi": [
-            ("Contre Rapproché", "takumi_contre", "Warrior 10 cramoisi"),
-            ("Vengeance", "takumi_vengeance", "Warrior 23 cramoisi"),
-            ("Furie", "takumi_furie", "Wizard 11 cramoisi"),
-            ("Rayon Démoniaque", "takumi_ult", "Wizard 19 cramoisi"),
+            ("Contre Rapproché", "takumi_contre", "Warrior 10 gris-clair"),
+            ("Vengeance", "takumi_vengeance", "Warrior 23 gris-clair"),
+            ("Furie", "takumi_furie", "Wizard 11 gris-clair"),
+            ("Rayon Démoniaque", "takumi_ult", "Wizard 19 gris-clair"),
         ],
     },
     "RWBY": {
@@ -103,10 +103,10 @@ RECIPES = {
     },
     "Valorant": {
         "Jett": [
-            ("Vent Arrière", "jett_vent", "Rogue 32 bleu"),
-            ("Courant Ascendant", "jett_courant", "Wizard 29 bleu"),
-            ("Flottement", "jett_flottement", "Rogue 9 bleu"),
-            ("Tempête de Lames", "jett_ult", "Rogue 27 bleu"),
+            ("Vent Arrière", "jett_vent", "Rogue 32 blanc"),
+            ("Courant Ascendant", "jett_courant", "Wizard 29 blanc"),
+            ("Flottement", "jett_flottement", "Rogue 9 blanc"),
+            ("Tempête de Lames", "jett_ult", "Rogue 27 blanc"),
         ],
         "Neon": [
             ("Vitesse Supérieure", "neon_vitesse", "Rogue 3 neon"),
@@ -121,10 +121,10 @@ RECIPES = {
             ("Résurrection", "sage_ult", "Acolyte 9 vert"),
         ],
         "Sova": [
-            ("Électroflèche", "sova_electro", "Rogue 29 bleu-fonce"),
-            ("Flèche de reconnaissance", "sova_reco", "Rogue 8 bleu-fonce"),
+            ("Électroflèche", "sova_electro", "Rogue 29 gris"),
+            ("Flèche de reconnaissance", "sova_reco", "Rogue 8 gris"),
             ("Drone Rapace", "sova_drone", "Animaux 14"),
-            ("Fureur du Chasseur", "sova_ult", "Wizard 19 bleu-fonce"),
+            ("Fureur du Chasseur", "sova_ult", "Wizard 19 gris"),
         ],
     },
     "SNK": {
@@ -186,8 +186,8 @@ RECIPES = {
             ("Bulle géante", "arlo_ult", "Wizard 21 or"),
         ],
         "John": [
-            ("Absorption d'aura", "john_absorption", "Wizard 27 rouge"),
-            ("Allez vous faire f*utre", "john_ult", "Wizard 11 rouge"),
+            ("Absorption d'aura", "john_absorption", "Wizard 27 ambre"),
+            ("Allez vous faire f*utre", "john_ult", "Wizard 11 ambre"),
         ],
         "Remi": [
             ("Dash électrique", "remi_dash", "Rogue 32 rose"),
@@ -204,8 +204,8 @@ RECIPES = {
     },
     "Earth Delta": {
         "Hano": [
-            ("Tomes enchantés", "hano_tomes", "Wizard 23 bleu"),
-            ("Maîtresse de la Connaissance", "hano_ult", "Acolyte 25 bleu"),
+            ("Tomes enchantés", "hano_tomes", "Wizard 23 vert"),
+            ("Maîtresse de la Connaissance", "hano_ult", "Acolyte 25 vert"),
         ],
         "Kishi": [
             ("Explosion Aveuglante", "kishi_explosion", "Acolyte 18 or"),
@@ -268,11 +268,11 @@ RECIPES = {
         # Une icone par Synergie : le meme dessin, moitie gauche a la couleur du premier personnage, moitie droite a celle du
         # second (Synergy.pairKey : "syn_<a>_<b>", par ordre alphabetique). Dans le menu et sur l'objet de Synergie.
         "Synergies": [
-            ("Vol Électrique", "syn_acura_gunvolt", "Acolyte 6 gris / Acolyte 6 bleu"),
+            ("Vol Électrique", "syn_acura_gunvolt", "Acolyte 6 framboise / Acolyte 6 bleu"),
             ("Lame Électrisante", "syn_gunvolt_kirin", "Warrior 2 bleu / Warrior 2 rose"),
             ("Double Électrocution", "syn_asimov_gunvolt", "Wizard 14 bleu-fonce / Wizard 14 bleu"),
-            ("Dash Double Lame", "syn_acura_kirin", "Warrior 4 gris / Warrior 4 rose"),
-            ("Prison de Chaîne", "syn_acura_asimov", "Rogue 5 gris / Rogue 5 bleu-fonce"),
+            ("Dash Double Lame", "syn_acura_kirin", "Warrior 4 framboise / Warrior 4 rose"),
+            ("Prison de Chaîne", "syn_acura_asimov", "Rogue 5 framboise / Rogue 5 bleu-fonce"),
             ("Talisman Électrifiant", "syn_asimov_kirin", "Wizard 16 bleu-fonce / Wizard 16 rose"),
         ],
         "Gunvolt": [
@@ -282,10 +282,10 @@ RECIPES = {
             ("Astrasphère", "gv_ult", "Rogue 5 bleu"),
         ],
         "Acura": [
-            ("Avenger Dash", "acura_dash", "Warrior 15 gris"),
-            ("Envolée Lumineuse", "acura_envolee", "Acolyte 22 gris"),
-            ("Ex Weapon", "acura_ex", "Rogue 14 gris"),
-            ("Twin Shredder", "acura_ult", "Warrior 4 gris"),
+            ("Avenger Dash", "acura_dash", "Warrior 15 framboise"),
+            ("Envolée Lumineuse", "acura_envolee", "Acolyte 22 framboise"),
+            ("Ex Weapon", "acura_ex", "Rogue 14 framboise"),
+            ("Twin Shredder", "acura_ult", "Warrior 4 framboise"),
         ],
         "Asimov": [
             ("Septimal Dash", "asimov_dash", "Wizard 1 bleu"),
@@ -309,10 +309,10 @@ RECIPES = {
         "Synergies": [
             ("Pardon Temporaire", "syn_hiro_pinkou", "Rogue 32 feu / Rogue 32 rose-pale"),
             ("Bulles Bouillantes", "syn_aida_hiro", "Wizard 30 bleu / Wizard 30 feu"),
-            ("Emprunt Douloureux", "syn_crystal_hiro", "Acolyte 21 violet / Acolyte 21 feu"),
+            ("Emprunt Douloureux", "syn_crystal_hiro", "Acolyte 21 cyan / Acolyte 21 feu"),
             ("Tir Curatif", "syn_aida_pinkou", "Acolyte 1 bleu / Acolyte 1 rose-pale"),
-            ("Souffrance Abrégée", "syn_crystal_pinkou", "Acolyte 3 violet / Acolyte 3 rose-pale"),
-            ("Amitié Éternelle", "syn_aida_crystal", "Acolyte 14 bleu / Acolyte 14 violet"),
+            ("Souffrance Abrégée", "syn_crystal_pinkou", "Acolyte 3 cyan / Acolyte 3 rose-pale"),
+            ("Amitié Éternelle", "syn_aida_crystal", "Acolyte 14 bleu / Acolyte 14 cyan"),
         ],
         "Hiro": [
             ("Dash Explosif", "hiro_dash", "Wizard 32 feu"),
@@ -333,10 +333,10 @@ RECIPES = {
             ("Pluie bouillante", "aida_ult", "Objets 3086"),
         ],
         "Crystal": [
-            ("Patin à glace", "crystal_patin", "Rogue 3 violet"),
-            ("Crystallization", "crystal_cristal", "Objets 2860 violet"),
-            ("Surcharge de Flux", "crystal_surcharge", "Objets 3751 violet"),
-            ("Œil pour Œil", "crystal_ult", "Rogue 19 violet"),
+            ("Patin à glace", "crystal_patin", "Rogue 3 cyan"),
+            ("Crystallization", "crystal_cristal", "Objets 2860 cyan"),
+            ("Surcharge de Flux", "crystal_surcharge", "Objets 3751 cyan"),
+            ("Œil pour Œil", "crystal_ult", "Rogue 19 cyan"),
         ],
     },
     "Solitaires": {
@@ -357,7 +357,12 @@ RECIPES = {
 HUES = {"violet": 0.76, "rose": 0.9, "rouge": 0.0, "or": 0.12, "vert": 0.38}
 
 # Couleurs absentes des packs, derivees d'une couleur existante : (base, decalage de teinte, saturation, luminosite).
-DERIVED = {"bleu-fonce": ("bleu", 0.03, 1.2, 0.68), "rouge": ("feu", -0.05, 1.1, 0.95), "rose": ("feu", -0.14, 0.85, 1.0),
+DERIVED = {# Couleurs des personnages sans equivalent dans les packs (Takumi, John, Acura, Crystal).
+           "gris-clair": ("violet", [(0.0, (40, 40, 46)), (0.25, (110, 110, 118)), (0.5, (190, 190, 196)), (1.0, (250, 250, 252))]),
+           "ambre": ("feu", [(0.0, (40, 18, 6)), (0.3, (120, 62, 14)), (0.55, (208, 138, 42)), (0.8, (240, 190, 90)), (1.0, (255, 240, 200))]),
+           "framboise": ("feu", [(0.0, (45, 8, 18)), (0.3, (130, 24, 44)), (0.55, (224, 74, 90)), (0.8, (245, 140, 150)), (1.0, (255, 235, 235))]),
+           "cyan": ("bleu", [(0.0, (6, 34, 44)), (0.3, (20, 100, 112)), (0.55, (60, 190, 186)), (0.75, (95, 224, 216)), (1.0, (235, 255, 252))]),
+           "bleu-fonce": ("bleu", 0.03, 1.2, 0.68), "rouge": ("feu", -0.05, 1.1, 0.95), "rose": ("feu", -0.14, 0.85, 1.0),
            # Blanc (Yuki) : la neige, ombres gris bleu, lumieres blanches.
            "blanc": ("violet", [(0.0, (22, 24, 34)), (0.15, (70, 76, 96)), (0.35, (165, 172, 192)), (0.55, (225, 230, 240)), (1.0, (255, 255, 255))]),
            # Blanc au motif sombre (Souffrante) : les tons les plus clairs du dessin foncent, le reste reste blanc.
