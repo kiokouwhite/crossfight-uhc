@@ -2,10 +2,11 @@
 """La police de texte de Crossfight pour le jeu entier : les lettres carrees des infographies, redessinees pour etre
 lisibles a la taille du texte de Minecraft.
 
-Usage :  python3 tools/build_police.py <dossier> [--style trapue|carree] [--apercu image.png]
+Usage :  python3 tools/build_police.py <dossier> [--style demi|trapue|carree] [--apercu image.png]
 
 Deux dessins. « carree » : les formes de Minecraft aux coins carres, chaque lettre a la largeur exacte de celle du jeu.
-« trapue » (par defaut) : plus pres de la police des infographies, dont elle reprend ce qui fait le style :
+« demi » (par defaut) : la trapue en un peu moins grasse (seul le fut de gauche fait deux pixels, les lettres perdent
+un pixel de large). « trapue » : plus pres de la police des infographies, dont elle reprend ce qui fait le style :
   - des lettres trapues : les capitales et les hampes ne depassent les minuscules que d'une rangee (6 pour 5), comme
     dans l'originale (4 pour 3), ce qui donne au texte un air de petites capitales ;
   - une graisse forte : des futs de deux pixels, des traverses d'un seul, donc un texte sombre et compact ;
@@ -207,6 +208,44 @@ for base, marks in {"E": "É:aigu È:grave Ê:circonflexe", "A": "À:grave"}.ite
         T_HIGH[m[0]] = T_ACCENTS[m[2:]].split() + T[base][1:]
 T_HIGH["Ç"] = [".....", "....."] + T["C"][1:] + ["..##."]
 
+# ---------------------------------------------------------------- le dessin « demi » : la trapue, moins grasse
+# Les memes lettres, le fut de gauche seul garde ses deux pixels : celui de droite n'en fait plus qu'un (la quatrieme
+# colonne des lettres larges de cinq est retiree). Les lettres a diagonales, que ce retrait deformerait, sont
+# redessinees ; m, w, M, W et N, deja fins, restent tels quels.
+KEEP = set("mwMWN")
+REDRAWN = {
+    "k": "##.. ##.# ###. ##.. ###. ##.#", "v": "##.# ##.# ##.# .##. .#..", "x": "##.# ##.# .##. ##.# ##.#",
+    "z": "#### ..## .##. ##.. ####", "K": "##.# ###. ##.. ##.. ###. ##.#", "V": "##.# ##.# ##.# ##.# .##. .#..",
+    "X": "##.# ##.# .##. .##. ##.# ##.#", "Y": "##.# ##.# .##. .#.. .#.. .#..", "Z": "#### ..## .##. .#.. ##.. ####",
+    "7": "#### ..## ..#. .##. .#.. .#..", "Q": ".##. ##.# ##.# ##.# ###. .#.#", "?": "###. ..## .##. .#.. .... .#..",
+    "r": "##.# #### ##.. ##.. ##..", "s": ".### ##.. .##. ..## ###.", "S": ".### ##.. .##. ..## ..## ###.",
+    "2": "###. ..## ..## .##. ##.. ####", "0": ".##. ##.# ###. ##.# ##.# .##.",
+}
+
+
+def thin(rows):
+    return [r[:3] + r[4:] if len(r) == 5 else r for r in rows]
+
+
+D = {}
+for c, rows in T.items():
+    if c in REDRAWN:
+        body = REDRAWN[c].split()
+        D[c] = ["." * 4] * (7 - len(body)) + body
+    else:
+        D[c] = rows if c in KEEP else thin(rows)
+D_ACCENTS = {"aigu": "..## .##.", "grave": "##.. .##.", "circonflexe": ".##. #..#", "trema": "#..# ...."}
+for base, marks in {"e": "é:aigu è:grave ê:circonflexe ë:trema", "a": "à:grave â:circonflexe", "u": "ù:grave û:circonflexe",
+                    "o": "ô:circonflexe"}.items():
+    for m in marks.split():
+        D[m[0]] = D_ACCENTS[m[2:]].split() + D[base][2:]
+D["ç"] = D["c"] + [".##."]
+D_HIGH = {}
+for base, marks in {"E": "É:aigu È:grave Ê:circonflexe", "A": "À:grave"}.items():
+    for m in marks.split():
+        D_HIGH[m[0]] = D_ACCENTS[m[2:]].split() + D[base][1:]
+D_HIGH["Ç"] = ["....", "...."] + D["C"][1:] + [".##."]
+
 # ---------------------------------------------------------------- le dessin « carree » : ses accents
 # Les accents, poses dans les deux rangees du haut (une lettre large de 5 ; de 3 pour le i).
 ACCENTS = {"aigu": "...#. ..#..", "grave": ".#... ..#..", "circonflexe": "..#.. .#.#.", "trema": ".#.#. ....."}
@@ -258,9 +297,9 @@ def main() -> int:
         print(__doc__)
         return 1
     out = Path(sys.argv[1])
-    style = sys.argv[sys.argv.index("--style") + 1] if "--style" in sys.argv else "trapue"
-    # « trapue » : les capitales accentuees font huit rangees au-dessus de la ligne (deux d'accent, six de lettre).
-    glyphs, high, high_ascent = (T, T_HIGH, 8) if style == "trapue" else (G, HIGH, 9)
+    style = sys.argv[sys.argv.index("--style") + 1] if "--style" in sys.argv else "demi"
+    # « trapue » et « demi » : les capitales accentuees font huit rangees au-dessus de la ligne (deux d'accent, six de lettre).
+    glyphs, high, high_ascent = {"trapue": (T, T_HIGH, 8), "demi": (D, D_HIGH, 8)}.get(style, (G, HIGH, 9))
     tex = out / "assets" / "crossfight" / "textures" / "font"
     tex.mkdir(parents=True, exist_ok=True)
     low_im, low_chars = sheet(glyphs, 8)
