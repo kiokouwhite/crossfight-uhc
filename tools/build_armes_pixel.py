@@ -220,11 +220,78 @@ def bow(pull):
     return im
 
 
+BOW32 = {"edge": (44, 52, 66), "steel": (214, 224, 232), "steel_dark": (150, 166, 184), "gold": (226, 196, 110), "gold_light": (248, 232, 170),
+         "gold_dark": (150, 116, 52), "grip": (60, 104, 200), "grip_dark": (34, 62, 140), "string": (70, 208, 214), "arrow": (200, 250, 250)}
+
+
+def bow32(pull):
+    """Le Yumi Fujin en 32 x 32 : branches d'acier, tete d'oiseau doree en haut, volute doree en bas, une aile doree
+    au-dessus de la poignee bleue (placee bas, comme sur un yumi), corde turquoise. pull : la corde tiree, en pixels."""
+    c = BOW32
+    top, bottom, bend = (27, 5), (5, 27), (8, 8)
+    limb = []
+    for i in range(121):                                       # la courbe des branches, bombee vers le haut a gauche
+        u = i / 120
+        x = (1 - u) ** 2 * top[0] + 2 * u * (1 - u) * bend[0] + u * u * bottom[0]
+        y = (1 - u) ** 2 * top[1] + 2 * u * (1 - u) * bend[1] + u * u * bottom[1]
+        limb.append((u, round(x), round(y)))
+    px = {}
+    for u, x, y in limb:
+        if u < 0.08 or u > 0.93:
+            key = ("gold_light", "gold")
+        elif 0.60 <= u <= 0.72:
+            key = ("grip", "grip_dark")
+        elif 0.50 <= u < 0.60:
+            key = ("gold_light", "gold")
+        else:
+            key = ("steel", "steel_dark")
+        px.setdefault((x, y), c[key[0]])                       # deux points d'epaisseur : le clair dehors, le sombre dedans
+        px.setdefault((x + 1, y + 1), c[key[1]])
+    for q in ((28, 4), (29, 4), (29, 3), (30, 3), (28, 3)):    # la tete d'oiseau, bec vers le haut a droite
+        px[q] = c["gold"]
+    px[(31, 2)] = c["gold_dark"]
+    px[(29, 5)] = c["gold_dark"]
+    for q in ((4, 28), (4, 29), (5, 30), (6, 30), (7, 29), (6, 28)):   # la volute du bas
+        px[q] = c["gold"]
+    px[(5, 29)] = c["gold_dark"]
+    wx, wy = next((x, y) for u, x, y in limb if u >= 0.54)     # l'aile, au-dessus de la poignee, deployee vers le haut
+    for k, q in enumerate(((-1, -1), (-2, -2), (-3, -3), (-1, -2), (-2, -3), (-3, -4), (0, -2), (-1, -3))):
+        px[(wx + q[0], wy + q[1])] = c["gold_light"] if k < 3 else c["gold"]
+    im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+
+    def stroke(a, b, colour):
+        n = max(abs(b[0] - a[0]), abs(b[1] - a[1]), 1)
+        for i in range(n + 1):
+            q = (round(a[0] + (b[0] - a[0]) * i / n), round(a[1] + (b[1] - a[1]) * i / n))
+            if 0 <= q[0] < 32 and 0 <= q[1] < 32:
+                im.putpixel(q, colour + (255,))
+
+    a, b = (28, 6), (6, 28)
+    if pull:
+        nock = (17 + pull, 17 + pull)
+        stroke(a, nock, c["string"])
+        stroke(b, nock, c["string"])
+        stroke((12, 12), nock, c["arrow"])                     # la fleche de lumiere
+        for q in ((11, 11), (10, 10)):
+            im.putpixel(q, c["arrow"] + (255,))
+    else:
+        stroke(a, b, c["string"])
+    for (x, y) in list(px):                                    # le cerne du bois
+        for dx, dy in ((-1, 0), (0, -1), (1, 0), (0, 1)):
+            q = (x + dx, y + dy)
+            if q not in px and 0 <= q[0] < 32 and 0 <= q[1] < 32 and im.getpixel(q)[3] == 0:
+                im.putpixel(q, c["edge"] + (255,))
+    for q, colour in px.items():
+        if 0 <= q[0] < 32 and 0 <= q[1] < 32:
+            im.putpixel(q, colour + (255,))
+    return im
+
+
 def images():
     out = {"falchion": falchion(FALCHION_COLOURS), "falchion_sainte": falchion(SAINTE_COLOURS),
-           "epee_createur": createur(), "yumi_fujin": bow(0)}
-    for i, pull in enumerate((1, 3, 5)):
-        out[f"yumi_fujin_tire_{i}"] = bow(pull)
+           "epee_createur": createur(), "yumi_fujin": bow32(0)}
+    for i, pull in enumerate((2, 5, 8)):
+        out[f"yumi_fujin_tire_{i}"] = bow32(pull)
     return out
 
 
