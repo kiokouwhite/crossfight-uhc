@@ -102,11 +102,30 @@ def body_wrap(text, font=None, width=None):
     return wrap(text, BODY_FONT, TEXT_W if width is None else width)
 
 
-def body_text(im, x, y, line, fill=WHITE, title=False):
-    """Ecrit une ligne du texte du dessous (ou du titre) dans sa police, sans lissage."""
+def body_text(im, x, y, line, fill=WHITE, title=False, justify=0):
+    """Ecrit une ligne du texte du dessous (ou du titre) dans sa police, sans lissage.
+    justify : la largeur a remplir. Les mots sont alors ecartes pour que la ligne aille d'un bord a l'autre (sauf si
+    elle n'a qu'un mot, ou s'il faudrait des espaces demesures)."""
     d = ImageDraw.Draw(im)
     d.fontmode = "1"
-    d.text((x, y), line, font=TITLE_FONT if title else BODY_FONT, fill=tuple(fill))
+    font = TITLE_FONT if title else BODY_FONT
+    words = line.split()
+    if justify and len(words) > 1:
+        widths = [d.textlength(w, font=font) for w in words]
+        gap = (justify - sum(widths)) / (len(words) - 1)
+        if gap <= 3 * d.textlength(" ", font=font):
+            pos = float(x)
+            for w, width in zip(words, widths):
+                d.text((round(pos), y), w, font=font, fill=tuple(fill))
+                pos += width + gap
+            return
+    d.text((x, y), line, font=font, fill=tuple(fill))
+
+
+def body_block(im, x, y, lines, width=None):
+    """Ecrit le texte du dessous, justifie : toutes ses lignes vont d'un bord a l'autre, sauf la derniere."""
+    for k, line in enumerate(lines):
+        body_text(im, x, y + k * STEP, line, justify=0 if k == len(lines) - 1 else (TEXT_W if width is None else width))
 
 
 def text_width(names, lines, font):
@@ -301,8 +320,7 @@ def draw_weapon(im, d, character, text, font, variant=""):
     if text:
         tx = MARGIN + CELL + GAP
         body_text(im, tx, y + 2, title, (230, 232, 245, 255), True)
-        for k, line in enumerate(lines):
-            body_text(im, tx, y + 3 + TITLE_STEP + k * STEP, line)
+        body_block(im, tx, y + 3 + TITLE_STEP, lines)
 
 
 def row_height(a, text, font):
@@ -398,8 +416,7 @@ def render(character, mask, text, rec, font, frame=0, cross=0, only=None, weapon
             names = title_lines(a, font)
             for k, line in enumerate(names):
                 body_text(im, tx, y + 2 + k * TITLE_STEP, line, GOLD if lit else (215, 195, 150, 255), True)
-            for k, line in enumerate(lines):
-                body_text(im, tx, y + 3 + len(names) * TITLE_STEP + k * STEP, line)
+            body_block(im, tx, y + 3 + len(names) * TITLE_STEP, lines)
         y += h + 4
     return im
 

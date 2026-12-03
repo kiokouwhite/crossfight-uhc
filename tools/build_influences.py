@@ -280,8 +280,7 @@ def render(a, who, row, text, ally, rec, font, slide=0.0, seconds=None, small=No
         left = x - bp.GAP - TEXT_W - bp.PAD
         d.rectangle([left, y, W - MARGIN - 1, y + h - 1], fill=bp.PANEL, outline=edge)
         bp.body_text(im, left + bp.PAD, y + 2, title, TITLE_ALLY if ally else TITLE_ENEMY, True)
-        for k, line in enumerate(lines):
-            bp.body_text(im, left + bp.PAD, y + 3 + bp.TITLE_STEP + k * bp.STEP, line)
+        bp.body_block(im, left + bp.PAD, y + 3 + bp.TITLE_STEP, lines, TEXT_W)
     d.rectangle([x, y, x + CELL - 1, y + CELL - 1], fill=bp.PANEL, outline=edge)
     d.rectangle([x + 1, y + 1, x + CELL - 2, y + CELL - 2], outline=edge[:3] + (110,))
     im.alpha_composite(bp.icon_for(a, rec), (x + 4, y + 4))
