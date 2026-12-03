@@ -62,6 +62,8 @@ PAGES = [
     ("Événements aléatoires", "Le Grand Terrassement", "Le Grand Terrassement"),
     ("Événements aléatoires", "L'Ennui de Ryuk", "L'Ennui de Ryuk"),
     ("Événements aléatoires", "La Triforce", "La Triforce"),
+    ("Événements aléatoires", "Les doigts de Sukuna", "Les doigts de Sukuna"),
+    ("Événements aléatoires", "La Transmission du One for All", "La Transmission du One for All"),
 ]
 # Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
 WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule", "Sun-Speckled Terrace", "Beacon Academy", "Forest of Hope"}
@@ -95,6 +97,18 @@ EXTRA = {
 
 - **À la mort.** Si le porteur meurt, son fragment tombe là où il est mort et y flotte : le premier qui s'en approche le prend. Un fragment ne se jette pas.
 - **Après.** Si une autre équipe finit la quête de la ville plus tard, Anna lui dit qui a touché la Triforce et quels fragments restent à prendre.""",
+    "Les doigts de Sukuna": """À la 25e minute de chaque partie (règle `doigts-de-sukuna-minute`), il y a 10 % de chances (règle `doigts-de-sukuna`) que 5 doigts de Sukuna (règle `doigts-de-sukuna-nombre`) tombent sur la map, chacun dans un lieu tiré au sort. Le serveur annonce les lieux. Un doigt est un objet posé au sol, qui brille.
+
+- **Manger un doigt.** Le joueur qui en ramasse un fait un clic droit avec lui pour le manger.
+- **L'effet.** Chaque doigt mangé donne 1 cœur de vie maximale et 5 % de dégâts en plus. Les doigts se cumulent, jusqu'à 20 par joueur.
+- **Le poison.** Manger un doigt donne l'effet Wither II pendant 6 secondes.
+- **À la mort.** Quand le joueur perd une vie, ses doigts mangés retombent là où il est tombé, ce qui est annoncé à tous. Il perd leurs bienfaits, et le premier qui les ramasse peut les manger.""",
+    "La Transmission du One for All": """À la 10e minute de chaque partie (règle `one-for-all-minute`), il y a 10 % de chances (règle `one-for-all`) qu'un joueur en vie tiré au sort reçoive le One for All. Le serveur annonce qu'un joueur en a hérité, sans dire qui.
+
+- **Le pouvoir.** Le porteur fait 10 % de dégâts en plus, puis 5 % de plus toutes les 5 minutes (règle `one-for-all-palier`), jusqu'à 50 %.
+- **La transmission.** Le porteur peut donner le pouvoir à un allié en vie : accroupi, main vide, deux clics droits sur lui en 5 secondes. L'allié reçoit le pouvoir avec toute sa réserve, qui continue de grandir.
+- **Les braises.** Celui qui a donné le pouvoir garde le bonus qu'il avait au moment du don pendant 5 minutes (règle `one-for-all-braises`), puis le perd.
+- **À la mort.** Si le porteur perd une vie sans avoir transmis le pouvoir, le One for All est perdu jusqu'à la fin de la partie, ce qui est annoncé à tous.""",
     "L'Ennui de Ryuk": """À la 30e minute de chaque partie (règle `ennui-de-ryuk-minute`), il y a 10 % de chances (règle `ennui-de-ryuk`) que le serveur annonce : « Un carnet est tombé dans » un lieu de la map. Le Death Note apparaît alors à un endroit tiré au sort dans ce lieu : un carnet posé au sol, qui brille.
 
 - **Écrire un nom.** Le joueur qui ramasse le carnet fait un clic droit avec lui : un menu lui propose les joueurs adverses en vie à moins de 100 blocs. Il en choisit un.
