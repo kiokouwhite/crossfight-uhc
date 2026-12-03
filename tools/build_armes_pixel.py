@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Les armes en 3D, dessinees en pixel art (32 x 32 pour les epees, 16 x 16 pour l'arc) pour la case de l'inventaire (pack complet).
+"""Les armes en 3D, dessinees en pixel art de 16 x 16 (falchion(), createur() et bow32() gardent les essais en 32 x 32) pour la case de l'inventaire (pack complet).
 
 Usage : python3 tools/build_armes_pixel.py [--apercu image.png]
 
@@ -293,8 +293,8 @@ def bow32(pull):
 
 
 def images():
-    out = {"falchion": falchion(FALCHION_COLOURS), "falchion_sainte": falchion(SAINTE_COLOURS),
-           "epee_createur": createur(), "yumi_fujin": bow(0)}
+    out = {"falchion": falchion16(FALCHION_COLOURS), "falchion_sainte": falchion16(SAINTE_COLOURS),
+           "epee_createur": createur16(), "yumi_fujin": bow(0)}
     for i, pull in enumerate((1, 3, 5)):
         out[f"yumi_fujin_tire_{i}"] = bow(pull)
     return out
