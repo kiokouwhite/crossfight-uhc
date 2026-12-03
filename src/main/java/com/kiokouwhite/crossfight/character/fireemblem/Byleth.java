@@ -355,8 +355,9 @@ public final class Byleth extends Character implements Listener {
         { current = this; }
 
         /**
-         * Ce que le tableau de droite ecrit en bas pour un eleve de Byleth : une ligne par categorie ou il a progresse,
-         * avec son niveau et son XP (« Tutorat arme niv. 2 40/100 », sans XP au niveau maximum). Vide pour qui n'a rien appris.
+         * Ce que le tableau de droite ecrit en bas pour un eleve de Byleth : une seule ligne, avec le niveau et l'XP
+         * d'une categorie ou il a progresse (« Tutorat arme niv. 2 40/100 », sans XP au niveau maximum). S'il a
+         * progresse dans plusieurs, la ligne passe de l'une a l'autre toutes les 3 secondes. Vide pour qui n'a rien appris.
          */
         static List<String> sidebar(Player student) {
             Progress pr = current == null ? null : current.progress.get(student.getUniqueId());
@@ -366,7 +367,8 @@ public final class Byleth extends Character implements Listener {
                 if (pr.level[cat] <= 0 && pr.xp[cat] <= 0) continue;
                 out.add("<gold>Tutorat <white>" + SHORT[cat] + " <yellow>niv. " + pr.level[cat] + (pr.level[cat] >= 4 ? "" : " <gray>" + (int) pr.xp[cat] + "/100"));
             }
-            return out;
+            if (out.size() <= 1) return out;
+            return List.of(out.get((int) (System.currentTimeMillis() / 3000L % out.size())));
         }
 
         Tutorat() {
