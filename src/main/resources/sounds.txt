@@ -1228,6 +1228,11 @@ influence.byleth_epine.e
 influence.byleth_sword.e
 influence.byleth_tutorat.a
 influence.byleth_tutorat.e
+influence.byleth_tutorat_arme.a
+influence.byleth_tutorat_capacites.a
+influence.byleth_tutorat_force.a
+influence.byleth_tutorat_resistance.a
+influence.byleth_tutorat_vitesse.a
 influence.byleth_ult.e
 influence.byleth_ult.e.s
 influence.corrin_eau.e

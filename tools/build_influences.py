@@ -35,6 +35,11 @@ FOR_YOU = {
     "marth_ult": "Marth a touché des ennemis avec Coup Critique : vous avez Force (un niveau par ennemi touché) pendant 1 minute.",
     "corrin_gardien": "Corrin est à moins de 10 blocs de vous : elle a Résistance.",
     "byleth_tutorat": "Byleth vous fait progresser : arme, physique ou capacités.",
+    "byleth_tutorat_arme": "Maîtrise d'arme, un niveau de plus : +0,2 dégât sur toutes vos attaques.",
+    "byleth_tutorat_force": "Entraînement physique, un niveau de plus : +0,2 Force.",
+    "byleth_tutorat_resistance": "Entraînement physique, un niveau de plus : +0,2 Résistance.",
+    "byleth_tutorat_vitesse": "Entraînement physique, un niveau de plus : +0,2 Vitesse.",
+    "byleth_tutorat_capacites": "Amélioration de capacité, un niveau de plus : -5 % de temps de chargement.",
     "sage_soin": "Sage vous soigne de 3 cœurs en 3 secondes.",
     "armin_strategie": "Armin vous donne Force, Résistance ou Vitesse, tant qu'il vous garde choisi.",
     "arlo_ult": "Tant que vous êtes dans la cage de verre d'Arlo, vous avez Force.",
@@ -53,6 +58,11 @@ FOR_YOU_SHORT = {
     "marth_ult": "Force 1 min (Coup Critique)",
     "corrin_gardien": "Corrin près de vous : elle a Résistance",
     "byleth_tutorat": "Byleth vous fait progresser",
+    "byleth_tutorat_arme": "+0,2 dégât (arme)",
+    "byleth_tutorat_force": "+0,2 Force (physique)",
+    "byleth_tutorat_resistance": "+0,2 Résistance (physique)",
+    "byleth_tutorat_vitesse": "+0,2 Vitesse (physique)",
+    "byleth_tutorat_capacites": "-5 % de temps de chargement",
     "sage_soin": "Soin 3 PV en 3 s",
     "armin_strategie": "Bonus d'Armin (Force, Résist. ou Vitesse)",
     "arlo_ult": "Force dans la cage d'Arlo",
@@ -328,13 +338,31 @@ def duo_items(data):
     return out
 
 
+# Ce qu'un niveau de Tutorat vient de donner (Byleth.Tutorat.teach) : une carte d'allie par gain, a l'icone du Tutorat.
+TUTORAT = ("arme", "force", "resistance", "vitesse", "capacites")
+DUO_SIDES.update({"byleth_tutorat_" + k: ("a",) for k in TUTORAT})
+
+
+def tutorat_items(data, rec):
+    out = []
+    for l in data:
+        for c in l["characters"]:
+            for a in c["abilities"]:
+                if a["id"] == "byleth_tutorat":
+                    for k in TUTORAT:
+                        out.append((dict(a, id="byleth_tutorat_" + k), c["name"]))
+                        if a["id"] in rec:
+                            rec["byleth_tutorat_" + k] = rec[a["id"]]
+    return out
+
+
 def main():
     data = json.loads(bp.DATA.read_text(encoding="utf-8"))
     rec = bp.recipes()
     font = ImageFont.truetype(str(bp.FONT), 24)
     small = ImageFont.truetype(str(bp.FONT), 12)
     timed = timed_on_others() | DUO_TIMED
-    pairs = [(a, c["name"]) for l in data for c in l["characters"] for a in c["abilities"]] + duo_items(data)
+    pairs = [(a, c["name"]) for l in data for c in l["characters"] for a in c["abilities"]] + duo_items(data) + tutorat_items(data, rec)
     seen, items = set(), []
     for a, who in pairs:                # une capacite commune (Synergie, Burst...) une seule fois
         if a["id"] not in seen:

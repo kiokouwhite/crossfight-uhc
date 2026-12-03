@@ -555,17 +555,18 @@ public final class Byleth extends Character implements Listener {
             int levels = 0;
             pr.xp[cat] += gain;
             String bonusText = "";
+            java.util.Set<String> gained = new java.util.LinkedHashSet<>();     // ce que les niveaux passes ont donne
             while (pr.xp[cat] >= 100 && pr.level[cat] < 4) {
                 pr.xp[cat] -= 100;
                 pr.level[cat]++;
                 levels++;
                 switch (cat) {
-                    case 0 -> { pr.weapon += 0.2; bonusText = "<gold>+0.2 degats"; }
+                    case 0 -> { pr.weapon += 0.2; bonusText = "<gold>+0.2 degats"; gained.add("arme"); }
                     case 1 -> {
                         int roll = ThreadLocalRandom.current().nextInt(3);
-                        if (roll == 0) { pr.force += 0.2; bonusText = "<red>+0.2 Force"; }
-                        else if (roll == 1) { pr.resistance += 0.2; bonusText = "<gray>+0.2 Resistance"; }
-                        else { pr.speed += 0.2; bonusText = "<aqua>+0.2 Vitesse"; }
+                        if (roll == 0) { pr.force += 0.2; bonusText = "<red>+0.2 Force"; gained.add("force"); }
+                        else if (roll == 1) { pr.resistance += 0.2; bonusText = "<gray>+0.2 Resistance"; gained.add("resistance"); }
+                        else { pr.speed += 0.2; bonusText = "<aqua>+0.2 Vitesse"; gained.add("vitesse"); }
                     }
                     default -> {
                         if (ally instanceof Player ap) {
@@ -573,10 +574,13 @@ public final class Byleth extends Character implements Listener {
                             acf.scaleCooldown(0.95);
                         }
                         bonusText = "<yellow>-5 % de temps de chargement";
+                        gained.add("capacites");
                     }
                 }
             }
             if (ally != null) Boosts.set(ally, "tutorat", new Boosts.Boost(pr.force, pr.speed, pr.resistance, pr.weapon));
+            // Ce que l'eleve vient de gagner, en haut a droite de son ecran pendant 15 secondes (hud/InfluenceHud).
+            if (ally instanceof Player ap) for (String g : gained) com.kiokouwhite.crossfight.hud.InfluenceHud.threat(ap, "byleth_tutorat_" + g, true, 15 * 20);
             if (byleth != null) Msg.send(byleth, "<gold>Tutorat : " + name + " gagne " + gain + " XP en " + CATEGORIES[cat]
                     + " <gray>(niveau " + pr.level[cat] + ", " + (int) pr.xp[cat] + " XP)"
                     + (bonusText.isEmpty() ? "" : " <gray>- " + bonusText));
