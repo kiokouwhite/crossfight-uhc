@@ -91,9 +91,17 @@ public final class CfCommand implements TabExecutor {
                             + (reprise ? " <gray>Ta Falchion est redevenue la Falchion." : ""));
                     return true;
                 }
+                // /cf demo tutorat : chaque clic droit ouvre un menu (l'eleve, puis le domaine) et donne une lecon de Byleth
+                // qui fait passer un niveau, comme si un autre joueur l'avait faite. La meme commande l'arrete.
+                if (what.equals("tutorat")) {
+                    Msg.send(sp, com.kiokouwhite.crossfight.character.fireemblem.Byleth.tutoratDemo(sp)
+                            ? "<green>Demonstration du Tutorat : fais un clic droit pour choisir un personnage puis un domaine, et recevoir une lecon qui te fait passer un niveau. <gray>/cf demo tutorat pour l'arreter."
+                            : "<gray>Demonstration du Tutorat arretee.");
+                    return true;
+                }
                 if (List.of("esprit", "esprit_du_leader", "esprit-du-leader").contains(what)) what = "leader";
                 if (List.of("embleme-byleth", "embleme_byleth", "vol-de-vie", "voldevie").contains(what)) what = "byleth";
-                if (!com.kiokouwhite.crossfight.game.DemoAdversaire.MODES.contains(what)) { Msg.send(sp, "<yellow>/cf demo contre|falchion|charisme|leader|byleth|embleme"); return true; }
+                if (!com.kiokouwhite.crossfight.game.DemoAdversaire.MODES.contains(what)) { Msg.send(sp, "<yellow>/cf demo contre|falchion|charisme|leader|byleth|embleme|tutorat"); return true; }
                 if (what.equals("contre") && (cfp == null || cfp.character() == null || !cfp.character().id().equals("marth"))) {
                     Msg.send(sp, "<red>Incarne Marth d'abord (en mode test : /cf change marth).");
                     return true;
@@ -1144,7 +1152,7 @@ public final class CfCommand implements TabExecutor {
                 case "passif", "passifs", "scoreboard", "tableau" -> out.addAll(List.of("show", "hide"));
                 case "hud" -> { if (sender.hasPermission("crossfight.admin")) out.add("demo"); }
                 case "maj" -> { if (sender.hasPermission("crossfight.admin")) out.add("redemarrer"); }
-                case "demo" -> { if (sender.hasPermission("crossfight.admin")) { out.addAll(com.kiokouwhite.crossfight.game.DemoAdversaire.MODES); out.add("embleme"); } }
+                case "demo" -> { if (sender.hasPermission("crossfight.admin")) { out.addAll(com.kiokouwhite.crossfight.game.DemoAdversaire.MODES); out.add("embleme"); out.add("tutorat"); } }
                 case "musique", "music" -> { out.add("stop"); out.addAll(com.kiokouwhite.crossfight.util.Music.tracks().keySet()); }
                 case "shoja" -> { out.addAll(List.of("liste", "tous", "raz")); out.addAll(com.kiokouwhite.crossfight.character.solo.ShojaTree.ids()); }
                 case "tome" -> { out.addAll(List.of("tous", "aleatoire", "arc")); for (var t : com.kiokouwhite.crossfight.character.earthdelta.Hano.tomeIds()) out.add(t); }

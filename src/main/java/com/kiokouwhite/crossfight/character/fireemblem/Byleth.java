@@ -330,6 +330,20 @@ public final class Byleth extends Character implements Listener {
     /** Les lignes du Tutorat recu par ce joueur, pour le bas du tableau de droite (Tutorat.sidebar). */
     public static List<String> tutoratLines(Player student) { return Tutorat.sidebar(student); }
 
+    /** /cf demo tutorat : met ou retire le joueur de la demonstration (vrai : il y entre). */
+    public static boolean tutoratDemo(Player p) {
+        if (Tutorat.DEMO.remove(p.getUniqueId())) return false;
+        Tutorat.DEMO.add(p.getUniqueId());
+        return true;
+    }
+
+    /** Un clic droit d'un joueur : s'il est dans la demonstration du Tutorat, le menu s'ouvre. */
+    public static void tutoratDemoClick(Player p) {
+        if (Tutorat.DEMO.contains(p.getUniqueId()) && Tutorat.current != null) Tutorat.current.demoMenu(p);
+    }
+
+    public static void tutoratDemoQuit(Player p) { Tutorat.DEMO.remove(p.getUniqueId()); }
+
     /**
      * Tutorat : Byleth choisit une categorie pour l'allie le plus proche, qui gagne
      * 50 a 90 XP. A 100 XP, un niveau (max 4 par categorie).
@@ -375,6 +389,59 @@ public final class Byleth extends Character implements Listener {
             out.add("<gold>Tutorat <white>" + SHORT[cat]);
             out.addAll(FireEmblem.gauge(level == 0 ? 0 : 4 + level, xp, level < 4));
             return out;
+        }
+
+        /** Les joueurs de la demonstration (/cf demo tutorat) : un clic droit leur donne une lecon, sans Byleth. */
+        static final java.util.Set<UUID> DEMO = new java.util.HashSet<>();
+        private final Map<UUID, Long> demoClicks = new HashMap<>();
+
+        /**
+         * La demonstration : le joueur choisit sous quel personnage il recoit la lecon (sa tete sur la carte d'EXP), puis
+         * le domaine. La lecon est vraie (bonus, barre du tableau) et fait toujours gagner un niveau ; un domaine deja
+         * au niveau 4 repart de zero.
+         */
+        private void demoMenu(Player p) {
+            long now = System.currentTimeMillis();
+            if (now - demoClicks.getOrDefault(p.getUniqueId(), 0L) < 600) return;
+            demoClicks.put(p.getUniqueId(), now);
+            if (p.getOpenInventory().getTopInventory().getType() != org.bukkit.event.inventory.InventoryType.CRAFTING) return;
+            List<Character> who = new ArrayList<>();
+            CfPlayer cf = plugin().players().get(p);
+            // Deux eleves, en cartes illustrees comme le menu de Byleth : son propre personnage s'il est de Fire Emblem,
+            // puis les autres de la licence.
+            Character me = plugin().characters().character("byleth");
+            if (me == null) return;
+            if (cf != null && cf.character() != null && cf.character() != me && me.licence().characters().contains(cf.character())) who.add(cf.character());
+            for (Character c : me.licence().characters()) if (c != me && !who.contains(c) && who.size() < 2) who.add(c);
+            List<ChoiceMenu.Option> options = new ArrayList<>();
+            for (Character c : who) {
+                options.add(new ChoiceMenu.Option(Material.PLAYER_HEAD, c.name(), List.of("<gray>Recevoir la lecon de Byleth sous ce personnage"),
+                        () -> demoCategory(p, c)).withCard(c.id()));
+            }
+            ChoiceMenu.open(p, "<dark_gray>Quel élève ?", options, pl -> { });
+        }
+
+        private void demoCategory(Player p, Character c) {
+            Progress pr = progress.computeIfAbsent(p.getUniqueId(), u -> new Progress());
+            List<ChoiceMenu.Option> options = new ArrayList<>();
+            String[] models = {"tutorat_arme", "tutorat_physique", "tutorat_capacite"};
+            for (int i = 0; i < 3; i++) {
+                final int cat = i;
+                options.add(new ChoiceMenu.Option(Material.PAPER, CATEGORIES[i], List.of(
+                        "<white>Niveau " + pr.level[i] + "/4 <gray>(" + (int) pr.xp[i] + " XP)"), () -> {
+                    if (pr.level[cat] >= 4) {                      // au maximum : le domaine repart de zero, ses bonus retires
+                        if (cat == 0) pr.weapon = 0;
+                        else if (cat == 1) pr.force = pr.speed = pr.resistance = 0;
+                        else { CfPlayer acf = plugin().players().get(p); if (acf != null) acf.scaleCooldown(Math.pow(1 / 0.95, pr.level[cat])); }
+                        pr.level[cat] = 0;
+                        pr.xp[cat] = 0;
+                    }
+                    // de quoi passer un niveau : le tirage habituel (50 a 90), releve s'il ne suffit pas
+                    int gain = Math.max(ThreadLocalRandom.current().nextInt(50, 91), 100 - (int) pr.xp[cat]);
+                    teach(null, p, c.name(), pr, cat, null, gain, c.id());
+                }, models[i]));
+            }
+            ChoiceMenu.openCentered(p, "<dark_gray>Quel domaine entraîner ?", options, pl -> { });
         }
 
         Tutorat() {
@@ -465,7 +532,7 @@ public final class Byleth extends Character implements Listener {
                 options.add(new ChoiceMenu.Option(icons[i], CATEGORIES[i], List.of(
                         "<gray>" + desc[i],
                         "<white>Niveau " + pr.level[i] + "/4 <gray>(" + (int) pr.xp[i] + " XP)"),
-                        () -> teach(p, ally, name, pr, cat, st), models[i]));
+                        () -> teach(p, ally, name, pr, cat, st, 0, null), models[i]));
             }
             ChoiceMenu.openCentered(p, "<dark_gray>Quel domaine entraîner ?", options,
                     pl -> { st.clearCooldown(); Msg.actionBar(pl, "<gray>Tutorat annule."); stopReading(p, 0); });
@@ -475,14 +542,15 @@ public final class Byleth extends Character implements Listener {
             return e instanceof Player pl ? pl.getName() : "Mannequin allie";
         }
 
-        private void teach(Player byleth, org.bukkit.entity.LivingEntity ally, String name, Progress pr, int cat, AbilityState st) {
-            if (pr.level[cat] >= 4) {
+        /** byleth et st nuls, gain et character donnes : la lecon de la demonstration (/cf demo tutorat), sans Byleth. */
+        private void teach(Player byleth, org.bukkit.entity.LivingEntity ally, String name, Progress pr, int cat, AbilityState st, int forced, String character) {
+            if (byleth != null && pr.level[cat] >= 4) {
                 Msg.send(byleth, "<red>" + name + " est deja au niveau maximum en " + CATEGORIES[cat] + ".");
                 st.clearCooldown();
                 stopReading(byleth, 0);
                 return;
             }
-            int gain = ThreadLocalRandom.current().nextInt(50, 91);
+            int gain = forced > 0 ? forced : ThreadLocalRandom.current().nextInt(50, 91);
             final double before = pr.xp[cat];
             int levels = 0;
             pr.xp[cat] += gain;
@@ -509,11 +577,11 @@ public final class Byleth extends Character implements Listener {
                 }
             }
             if (ally != null) Boosts.set(ally, "tutorat", new Boosts.Boost(pr.force, pr.speed, pr.resistance, pr.weapon));
-            Msg.send(byleth, "<gold>Tutorat : " + name + " gagne " + gain + " XP en " + CATEGORIES[cat]
+            if (byleth != null) Msg.send(byleth, "<gold>Tutorat : " + name + " gagne " + gain + " XP en " + CATEGORIES[cat]
                     + " <gray>(niveau " + pr.level[cat] + ", " + (int) pr.xp[cat] + " XP)"
                     + (bonusText.isEmpty() ? "" : " <gray>- " + bonusText));
             // (en troisieme personne, l'eleve est le testeur, qui recoit deja les messages et la carte de Byleth)
-            boolean self = ally != null && ally.getUniqueId().equals(com.kiokouwhite.crossfight.util.MannequinPlayer.controllerId(byleth));
+            boolean self = byleth != null && ally != null && ally.getUniqueId().equals(com.kiokouwhite.crossfight.util.MannequinPlayer.controllerId(byleth));
             if (!self && ally instanceof Player ap) {
                 Msg.send(ap, "<gold>Byleth t'enseigne " + CATEGORIES[cat] + " : +" + gain + " XP"
                         + (bonusText.isEmpty() ? "" : " <gray>- niveau " + pr.level[cat] + " ! " + bonusText));
@@ -523,12 +591,12 @@ public final class Byleth extends Character implements Listener {
             if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(heard.getLocation().add(0, 1, 0), "ability.byleth_tutorat_lecon");
             else heard.getWorld().playSound(heard.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
             // La carte d'EXP au bas de l'ecran, pour Byleth et pour son eleve : la barre monte de l'ancienne valeur a la nouvelle.
-            String card = ally != null ? com.kiokouwhite.crossfight.character.duo.Synergy.characterOf(ally) : null;
+            String card = character != null ? character : ally != null ? com.kiokouwhite.crossfight.character.duo.Synergy.characterOf(ally) : null;
             if (card == null) for (Character c : plugin().characters().character("byleth").licence().characters()) if (c.name().equals(name)) card = c.id();
-            card(byleth, card, before, gain, levels, pr.level[cat]);
+            if (byleth != null) card(byleth, card, before, gain, levels, pr.level[cat]);
             if (!self && ally instanceof Player ap) card(ap, card, before, gain, levels, pr.level[cat]);
             // La lecon est donnee : elle lit encore un instant, puis referme son livre.
-            stopReading(byleth, 30);
+            if (byleth != null) stopReading(byleth, 30);
         }
 
         private static final net.kyori.adventure.key.Key CARD_FONT = net.kyori.adventure.key.Key.key("crossfight", "tutorat");

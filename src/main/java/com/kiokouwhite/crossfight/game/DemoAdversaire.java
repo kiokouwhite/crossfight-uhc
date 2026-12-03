@@ -419,8 +419,17 @@ public final class DemoAdversaire implements Listener {
         DEMOS.clear();
     }
 
+    /** /cf demo tutorat : un clic droit ouvre le menu de la lecon (character/fireemblem/Byleth). */
+    @EventHandler
+    public void onRightClick(org.bukkit.event.player.PlayerInteractEvent e) {
+        if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) return;
+        if (e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_AIR && e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK) return;
+        com.kiokouwhite.crossfight.character.fireemblem.Byleth.tutoratDemoClick(e.getPlayer());
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
+        com.kiokouwhite.crossfight.character.fireemblem.Byleth.tutoratDemoQuit(e.getPlayer());
         Demo d = DEMOS.remove(e.getPlayer().getUniqueId());
         if (d != null) d.retirer();
     }
