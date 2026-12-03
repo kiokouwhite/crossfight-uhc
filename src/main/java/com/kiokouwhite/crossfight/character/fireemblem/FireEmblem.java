@@ -71,14 +71,22 @@ public final class FireEmblem {
         Pair pair = ally == null ? null : s.pairs.get(Support.key(viewer.getUniqueId(), ally.getUniqueId()));
         int level = pair == null ? 0 : Math.max(0, Math.min(4, pair.level));
         int progress = level >= 4 ? 100 : (int) Math.max(0, Math.min(100, pair == null ? 0 : pair.progress));
-        // (tools/build_tableau.py : une barre par rang et par pas de remplissage, 46 pas ; puis les chiffres et la barre oblique)
-        char glyph = (char) (0xE400 + 64 * level + Math.round(progress * 46 / 100f));
+        return gauge(level, progress, level < 4);
+    }
+
+    /**
+     * Une barre du tableau de droite et, dessous, son nombre sur 100 en petits chiffres (tools/build_tableau.py : une
+     * barre par rang et par pas de remplissage, 46 pas ; puis les chiffres et la barre oblique). Le rang : 0 sans
+     * lettre, 1 a 4 les rangs de Soutien C, B, A, S, 5 a 8 les niveaux 1 a 4 du Tutorat.
+     */
+    public static java.util.List<String> gauge(int rank, int progress, boolean number) {
+        char glyph = (char) (0xE400 + 64 * rank + Math.round(Math.max(0, Math.min(100, progress)) * 46 / 100f));
         java.util.List<String> out = new java.util.ArrayList<>();
         out.add("<white><font:crossfight:tableau>" + glyph + "</font>");
-        if (level < 4) {
-            StringBuilder number = new StringBuilder();
-            for (char c : (progress + "/100").toCharArray()) number.append((char) (0xE600 + (c == '/' ? 10 : c - '0')));
-            out.add("<gray><font:crossfight:tableau>" + number + "</font>");
+        if (number) {
+            StringBuilder digits = new StringBuilder();
+            for (char c : (progress + "/100").toCharArray()) digits.append((char) (0xE700 + (c == '/' ? 10 : c - '0')));
+            out.add("<gray><font:crossfight:tableau>" + digits + "</font>");
         }
         return out;
     }

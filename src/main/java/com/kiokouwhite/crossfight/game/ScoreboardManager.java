@@ -62,9 +62,11 @@ public final class ScoreboardManager {
         // Le logo descend dans le gris du tableau : des lignes vides lui gardent sa place.
         if (showsLogo(p)) for (int i = 0; i < LOGO_LINES; i++) lines.add(0, "");
         // Le jeu ne montre que 15 lignes : au-dela, le trait du haut laisse sa place pour que celui du bas reste a l'ecran.
+        // (et s'il en reste trop, le trait du bas part aussi : les lignes centrees tiennent la largeur du tableau sans eux)
         if (lines.size() > 15) {
             for (int i = 0; i < lines.size() - 1; i++) if (lines.get(i).contains("<st>")) { lines.remove(i); break; }
         }
+        if (lines.size() > 15 && centres(p) && lines.get(lines.size() - 1).contains("<st>")) lines.remove(lines.size() - 1);
         Objective obj = board.registerNewObjective("cf", Criteria.DUMMY, title(p));
         // Pendant le choix du personnage, le tableau laisse l'ecran aux cartes (la barre du haut donne le temps). Un joueur
         // peut aussi le cacher (/cf scoreboard hide, ou /cf hud) : le tableau reste a jour (les pseudos colores), sans s'afficher.
@@ -78,13 +80,13 @@ public final class ScoreboardManager {
         Map<String, String> icons = icons(p);
         // Avec le pack complet, les lignes sont centrees dans le tableau au lieu d'etre justifiees a droite (centred).
         boolean centre = centres(p);
-        int half = centre ? (Math.max(SEPARATOR_WIDTH, showsLogo(p) && showsPanel(p) && plugin.places().questPanel(p) != null ? PANEL_WIDTH + 1 : 0) + 5) / 2 : 0;
+        int width = Math.max(SEPARATOR_WIDTH, showsLogo(p) && showsPanel(p) && plugin.places().questPanel(p) != null ? PANEL_WIDTH + 1 : 0);
         for (String line : lines) {
             String entry = "\u00A7" + Integer.toHexString(score / 16) + "\u00A7" + Integer.toHexString(score % 16);
             org.bukkit.scoreboard.Score sc = obj.getScore(entry);
             sc.setScore(score--);
             net.kyori.adventure.text.Component text = Msg.mm(centre && !line.contains("<st>") ? flip(line, icons).strip() : flip(line, icons));
-            sc.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.fixed(centre ? centred(text, half) : text));
+            sc.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.fixed(centre ? centred(text, width) : text));
         }
         if (p.getScoreboard() != board) p.setScoreboard(board);
     }
@@ -96,23 +98,30 @@ public final class ScoreboardManager {
     private static final net.kyori.adventure.key.Key HALF = net.kyori.adventure.key.Key.key(com.kiokouwhite.crossfight.util.Sounds.NS, "tableau_demi"),
             HALF_2 = net.kyori.adventure.key.Key.key(com.kiokouwhite.crossfight.util.Sounds.NS, "tableau_demi2");
     /** La largeur que les traits donnent au tableau : 40 espaces de 4 pixels, et les 7 du « : » que le jeu compte entre le nom et le score. */
-    private static final int SEPARATOR_WIDTH = 40 * 4 + 7;
+    private static final int SEPARATOR_GAP = 7, SEPARATOR_WIDTH = 40 * 4 + SEPARATOR_GAP;
     /** Ce que les polices de centrage connaissent : la police du jeu (tools/build_police.py), les tetes, la barre de Soutien et ses chiffres. */
     private static final java.util.regex.Pattern CENTRABLE = java.util.regex.Pattern.compile(
-            "[ !\"#%'()*+,\\-./0-9:;<=>?A-Z\\[\\]_a-z|«°·»×àâäçèéêëîïôùûüœ–—’•…✔✕❤ÀÂÇÈÉÊËÎÏÔÙÛ\uE200-\uE2FF\uE400-\uE60A]+");
+            "[ !\"#%'()*+,\\-./0-9:;<=>?A-Z\\[\\]_a-z|«°·»×àâäçèéêëîïôùûüœ–—’•…✔✕❤ÀÂÇÈÉÊËÎÏÔÙÛ\uE200-\uE2FF\uE400-\uE70A]+");
 
     private boolean centres(Player p) {
         return com.kiokouwhite.crossfight.util.Sounds.has("font.tableau_demi") && com.kiokouwhite.crossfight.util.Sounds.has("font.quete")
                 && com.kiokouwhite.crossfight.util.Sounds.has("font.police_texte") && com.kiokouwhite.crossfight.util.Sounds.hasPackLoaded(p);
     }
 
-    /** Cette ligne, centree a {@code half} pixels du bord droit du tableau ; telle quelle si elle est vide, barree, ou ecrite avec un signe inconnu. */
-    private static net.kyori.adventure.text.Component centred(net.kyori.adventure.text.Component line, int half) {
+    /**
+     * Cette ligne, centree dans un tableau large de {@code width} pixels ; telle quelle si elle est vide, barree, ou ecrite
+     * avec un signe inconnu. Elle avance d'abord du reste de la largeur : chaque ligne centree donne ainsi au tableau
+     * toute sa largeur, meme quand les traits n'y sont plus.
+     */
+    private static net.kyori.adventure.text.Component centred(net.kyori.adventure.text.Component line, int width) {
+        int half = (width + 5) / 2;
         String plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(line);
         if (plain.isBlank() || !CENTRABLE.matcher(plain).matches()) return line;
         var white = net.kyori.adventure.text.format.NamedTextColor.WHITE;
         // (dans un composant vide : sinon la ligne heriterait de la police de la premiere copie)
-        return net.kyori.adventure.text.Component.empty().append(net.kyori.adventure.text.Component.text(plain).font(HALF).color(white))
+        return net.kyori.adventure.text.Component.empty()
+                .append(net.kyori.adventure.text.Component.text(shift(width - SEPARATOR_GAP - half)).font(QUEST_FONT).color(white))
+                .append(net.kyori.adventure.text.Component.text(plain).font(HALF).color(white))
                 .append(line)
                 .append(net.kyori.adventure.text.Component.text(plain).font(HALF_2).color(white))
                 .append(net.kyori.adventure.text.Component.text(shift(half)).font(QUEST_FONT).color(white));

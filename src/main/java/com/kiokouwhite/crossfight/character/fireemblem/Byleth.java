@@ -355,20 +355,26 @@ public final class Byleth extends Character implements Listener {
         { current = this; }
 
         /**
-         * Ce que le tableau de droite ecrit en bas pour un eleve de Byleth : une seule ligne, avec le niveau et l'XP
-         * d'une categorie ou il a progresse (« Tutorat arme niv. 2 40/100 », sans XP au niveau maximum). S'il a
-         * progresse dans plusieurs, la ligne passe de l'une a l'autre toutes les 3 secondes. Vide pour qui n'a rien appris.
+         * Ce que le tableau de droite ecrit en bas pour un eleve de Byleth, pour une categorie ou il a progresse : son
+         * nom (« Tutorat arme »), une barre remplie selon son XP avec le niveau ecrit dessus, et l'XP sur 100 dessous
+         * (pas au niveau maximum, ou la barre est pleine). S'il a progresse dans plusieurs categories, l'affichage passe
+         * de l'une a l'autre toutes les 3 secondes. Sans le pack, une seule ligne de texte (« Tutorat arme niv. 2
+         * 40/100 »). Vide pour qui n'a rien appris.
          */
         static List<String> sidebar(Player student) {
             Progress pr = current == null ? null : current.progress.get(student.getUniqueId());
             if (pr == null) return List.of();
+            List<Integer> learnt = new java.util.ArrayList<>();
+            for (int cat = 0; cat < 3; cat++) if (pr.level[cat] > 0 || pr.xp[cat] > 0) learnt.add(cat);
+            if (learnt.isEmpty()) return List.of();
+            int cat = learnt.get((int) (System.currentTimeMillis() / 3000L % learnt.size()));
+            int level = Math.max(0, Math.min(4, pr.level[cat])), xp = level >= 4 ? 100 : (int) pr.xp[cat];
+            if (!FireEmblem.drawsBar(student))
+                return List.of("<gold>Tutorat <white>" + SHORT[cat] + " <yellow>niv. " + level + (level >= 4 ? "" : " <gray>" + xp + "/100"));
             List<String> out = new java.util.ArrayList<>();
-            for (int cat = 0; cat < 3; cat++) {
-                if (pr.level[cat] <= 0 && pr.xp[cat] <= 0) continue;
-                out.add("<gold>Tutorat <white>" + SHORT[cat] + " <yellow>niv. " + pr.level[cat] + (pr.level[cat] >= 4 ? "" : " <gray>" + (int) pr.xp[cat] + "/100"));
-            }
-            if (out.size() <= 1) return out;
-            return List.of(out.get((int) (System.currentTimeMillis() / 3000L % out.size())));
+            out.add("<gold>Tutorat <white>" + SHORT[cat]);
+            out.addAll(FireEmblem.gauge(level == 0 ? 0 : 4 + level, xp, level < 4));
+            return out;
         }
 
         Tutorat() {

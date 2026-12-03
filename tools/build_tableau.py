@@ -5,9 +5,10 @@ Usage : python3 tools/build_tableau.py [--apercu image.png]      (apres tools/bu
 
 Ecrit dans resourcepack-prive/assets/crossfight/ :
 - font/tableau.json et textures/font/tableau_barres.png, tableau_chiffres.png : la police "crossfight:tableau".
-  Une barre par rang de Soutien (-, C, B, A, S) et par remplissage (0 a 46 pas) : le caractere 0xE400 + 64 x rang + pas,
+  Une barre par rang de Soutien (-, C, B, A, S), par niveau du Tutorat de Byleth (1 a 4 : les rangs 5 a 8) et par
+  remplissage (0 a 46 pas) : le caractere 0xE400 + 64 x rang + pas,
   la lettre du rang ecrite au milieu, cernee de sombre (aucune avant le rang C). Les chiffres et la barre oblique du nombre ecrit dessous
-  (« 40/100 ») : 0xE600 a 0xE60A, dans le dessin reduit de 25 % de la police du jeu (tools/build_police.py). Les
+  (« 40/100 ») : 0xE700 a 0xE70A, dans le dessin reduit de 25 % de la police du jeu (tools/build_police.py). Les
   images sont dessinees au double de leur taille a l'ecran : un demi-pixel du jeu par point.
 - font/tableau_demi.json et font/tableau_demi2.json : les caracteres du tableau (la police du jeu, les tetes, la barre
   et ses chiffres), sans image, qui reculent chacun de la moitie de leur largeur. Le plugin, qui ne connait pas la largeur des lettres, ecrit une ligne entre ses deux copies dans ces
@@ -24,13 +25,13 @@ import build_police as police  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "resourcepack-prive" / "assets" / "crossfight"
 FONTS = ROOT / "tools" / "police"
-RANKS = "-CBAS"
+RANKS = "-CBAS1234"          # les rangs de Soutien, puis les niveaux du Tutorat de Byleth
 STEPS = 46                       # pas de remplissage : deux points d'image chacun
 BAR_W, BAR_H = 96, 14            # la barre, en points d'image (48 x 7 pixels du jeu)
 CELL_H, BAR_Y = 20, 3            # la case d'une barre : la lettre et son cerne depassent la barre
 DIGITS = "0123456789/"
 DIGIT_W, DIGIT_H = 16, 18
-BAR_AT, DIGIT_AT = 0xE400, 0xE600
+BAR_AT, DIGIT_AT = 0xE400, 0xE700
 
 
 def bar(rank, step):
