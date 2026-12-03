@@ -279,8 +279,9 @@ def render(a, who, row, text, ally, rec, font, slide=0.0, seconds=None, small=No
         title = bp.fit(title, font, TEXT_W)
         left = x - bp.GAP - TEXT_W - bp.PAD
         d.rectangle([left, y, W - MARGIN - 1, y + h - 1], fill=bp.PANEL, outline=edge)
-        bp.body_text(im, left + bp.PAD, y + 2, title, TITLE_ALLY if ally else TITLE_ENEMY, True)
-        bp.body_block(im, left + bp.PAD, y + 3 + bp.TITLE_STEP, lines, TEXT_W)
+        drop = bp.text_drop(1, len(lines))
+        bp.body_text(im, left + bp.PAD, y + 2 + drop, title, TITLE_ALLY if ally else TITLE_ENEMY, True)
+        bp.body_block(im, left + bp.PAD, y + 3 + drop + bp.TITLE_STEP, lines, TEXT_W)
     d.rectangle([x, y, x + CELL - 1, y + CELL - 1], fill=bp.PANEL, outline=edge)
     d.rectangle([x + 1, y + 1, x + CELL - 2, y + CELL - 2], outline=edge[:3] + (110,))
     im.alpha_composite(bp.icon_for(a, rec), (x + 4, y + 4))

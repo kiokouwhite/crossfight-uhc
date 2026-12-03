@@ -96,9 +96,10 @@ def render(character, j, text, font, small, rec, slide=0.0, seconds=None, weapon
     im.alpha_composite(bp.icon_for(a, rec), (MARGIN + 4, y + 4))
     if text:
         tx = MARGIN + CELL + bp.GAP
+        drop = bp.text_drop(len(names), len(lines))
         for k, line in enumerate(names):
-            bp.body_text(im, tx, y + 2 + k * bp.TITLE_STEP, line, bp.GOLD, True)
-        bp.body_block(im, tx, y + 3 + len(names) * bp.TITLE_STEP, lines)
+            bp.body_text(im, tx, y + 2 + drop + k * bp.TITLE_STEP, line, bp.GOLD, True)
+        bp.body_block(im, tx, y + 3 + drop + len(names) * bp.TITLE_STEP, lines)
     if seconds:
         badge(im, MARGIN, y, seconds, small)
     if slide:

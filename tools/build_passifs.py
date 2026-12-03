@@ -144,6 +144,11 @@ def card_height(names, lines):
     return max(CELL, 3 + names * TITLE_STEP + lines * STEP + 4)
 
 
+def text_drop(names, lines):
+    """De combien descendre le texte d'une carte plus courte que son icone (un titre et une seule ligne) : il est centre en hauteur."""
+    return max(0, (CELL - (3 + names * TITLE_STEP + lines * STEP + 4) + 1) // 2)
+
+
 def fit(name, font, width=None):
     """Le nom d'une capacite sur une ligne : s'il depasse la largeur du texte de la carte, il est coupe au dernier mot
     qui tient et finit par des points de suspension."""
@@ -319,8 +324,9 @@ def draw_weapon(im, d, character, text, font, variant=""):
         im.alpha_composite(weapon_icon(character), (MARGIN + 4, y + 4))
     if text:
         tx = MARGIN + CELL + GAP
-        body_text(im, tx, y + 2, title, (230, 232, 245, 255), True)
-        body_block(im, tx, y + 3 + TITLE_STEP, lines)
+        drop = text_drop(1, len(lines))
+        body_text(im, tx, y + 2 + drop, title, (230, 232, 245, 255), True)
+        body_block(im, tx, y + 3 + drop + TITLE_STEP, lines)
 
 
 def row_height(a, text, font):
@@ -414,9 +420,10 @@ def render(character, mask, text, rec, font, frame=0, cross=0, only=None, weapon
         if text:
             tx = MARGIN + CELL + GAP
             names = title_lines(a, font)
+            drop = text_drop(len(names), len(lines))
             for k, line in enumerate(names):
-                body_text(im, tx, y + 2 + k * TITLE_STEP, line, GOLD if lit else (215, 195, 150, 255), True)
-            body_block(im, tx, y + 3 + len(names) * TITLE_STEP, lines)
+                body_text(im, tx, y + 2 + drop + k * TITLE_STEP, line, GOLD if lit else (215, 195, 150, 255), True)
+            body_block(im, tx, y + 3 + drop + len(names) * TITLE_STEP, lines)
         y += h + 4
     return im
 
