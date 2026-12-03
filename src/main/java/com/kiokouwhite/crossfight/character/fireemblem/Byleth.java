@@ -384,11 +384,14 @@ public final class Byleth extends Character implements Listener {
 
         @Override
         public boolean activate(Player p, CfPlayer cf, AbilityState st) {
-            // Mannequin en troisieme personne : pas d'eleve a former, juste la lecture du livre, pour la voir.
+            // Mannequin en troisieme personne : son eleve est le testeur qui le pilote. Pas de choix d'allie, on passe
+            // tout de suite a celui du domaine, et la lecon s'applique vraiment au testeur.
             if (com.kiokouwhite.crossfight.util.MannequinPlayer.isProxy(p)) {
+                UUID id = com.kiokouwhite.crossfight.util.MannequinPlayer.controllerId(p);
+                Player tester = id == null ? null : Bukkit.getPlayer(id);
+                if (tester == null) return false;
                 startReading(p);
-                Bukkit.getScheduler().runTaskLater(plugin(), () -> stopReading(p, 0), 100L);
-                Msg.actionBar(p, "<gold>Tutorat <gray>(troisieme personne : l'animation seule)");
+                chooseCategory(p, tester, tester.getName(), progress.computeIfAbsent(id, u -> new Progress()), st);
                 return true;
             }
             // Tous les allies vivants, quelle que soit la distance (meme dans un autre monde).
@@ -465,7 +468,7 @@ public final class Byleth extends Character implements Listener {
                         () -> teach(p, ally, name, pr, cat, st), models[i]));
             }
             ChoiceMenu.openCentered(p, "<dark_gray>Quel domaine entraîner ?", options,
-                    pl -> { st.clearCooldown(); Msg.actionBar(pl, "<gray>Tutorat annule."); stopReading(pl, 0); });
+                    pl -> { st.clearCooldown(); Msg.actionBar(pl, "<gray>Tutorat annule."); stopReading(p, 0); });
         }
 
         private static String allyName(org.bukkit.entity.LivingEntity e) {
@@ -509,7 +512,9 @@ public final class Byleth extends Character implements Listener {
             Msg.send(byleth, "<gold>Tutorat : " + name + " gagne " + gain + " XP en " + CATEGORIES[cat]
                     + " <gray>(niveau " + pr.level[cat] + ", " + (int) pr.xp[cat] + " XP)"
                     + (bonusText.isEmpty() ? "" : " <gray>- " + bonusText));
-            if (ally instanceof Player ap) {
+            // (en troisieme personne, l'eleve est le testeur, qui recoit deja les messages et la carte de Byleth)
+            boolean self = ally != null && ally.getUniqueId().equals(com.kiokouwhite.crossfight.util.MannequinPlayer.controllerId(byleth));
+            if (!self && ally instanceof Player ap) {
                 Msg.send(ap, "<gold>Byleth t'enseigne " + CATEGORIES[cat] + " : +" + gain + " XP"
                         + (bonusText.isEmpty() ? "" : " <gray>- niveau " + pr.level[cat] + " ! " + bonusText));
             }
@@ -521,7 +526,7 @@ public final class Byleth extends Character implements Listener {
             String card = ally != null ? com.kiokouwhite.crossfight.character.duo.Synergy.characterOf(ally) : null;
             if (card == null) for (Character c : plugin().characters().character("byleth").licence().characters()) if (c.name().equals(name)) card = c.id();
             card(byleth, card, before, gain, levels, pr.level[cat]);
-            if (ally instanceof Player ap) card(ap, card, before, gain, levels, pr.level[cat]);
+            if (!self && ally instanceof Player ap) card(ap, card, before, gain, levels, pr.level[cat]);
             // La lecon est donnee : elle lit encore un instant, puis referme son livre.
             stopReading(byleth, 30);
         }
