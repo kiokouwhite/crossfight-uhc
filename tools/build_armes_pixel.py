@@ -32,7 +32,7 @@ CREATEUR_COLOURS = {"edge": (52, 50, 40), "light": (226, 224, 200), "mid": (176,
                     "pommel": (60, 54, 44)}
 
 
-def falchion(c):
+def falchion(c, n=N):
     """La Falchion : pommeau dore, longue poignee, garde doree aux deux pointes relevees et percee d'une goutte, lame
     large a gorge doree (bleue pour la Sainte-Falchion)."""
     def at(t, d):
@@ -57,10 +57,10 @@ def falchion(c):
                     return "fuller"
                 return "light" if d < 0 else "mid"
         return None
-    return rule(at, c)
+    return rule(at, c, n)
 
 
-def createur():
+def createur(n=N):
     """L'Epee du Createur : pommeau sombre en pointe, poignee baguee, garde ronde et creuse entre deux croissants, lame
     etroite dentelee d'un cote."""
     def at(t, d):
@@ -91,15 +91,16 @@ def createur():
         if d == w + 2 and 14 <= t <= 28 and int(t * 2) % 5 == 0:
             return "dark"
         return None
-    return rule(at, CREATEUR_COLOURS)
+    return rule(at, CREATEUR_COLOURS, n)
 
 
-def rule(at, colours):
+def rule(at, colours, N=N):
+    k = 32 // N                                               # en 16 x 16, un point sur deux de la regle
     im = Image.new("RGBA", (N, N), (0, 0, 0, 0))
     px = {}
     for y in range(N):
         for x in range(N):
-            key = at((x - y + N - 1) / 2, x + y - (N - 1))
+            key = at((x - y + N - 1) / 2 * k, (x + y - (N - 1)) * k)
             if key:
                 px[(x, y)] = colours[key]
     for (x, y) in list(px):                                    # le cerne
@@ -114,6 +115,62 @@ def rule(at, colours):
 
 BOW_WOOD, BOW_SHADE, BOW_EDGE = (176, 182, 196), (120, 126, 142), (58, 62, 76)
 GOLD, GOLD_DARK, NAVY, STRING, STRING_LIGHT = (212, 176, 104), (120, 92, 44), (40, 52, 110), (60, 204, 220), (190, 246, 250)
+
+
+def cells(px, edge):
+    """Une image de 16 x 16 a partir de ses points, cernee de sombre."""
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for (x, y) in list(px):
+        for dx, dy in ((-1, 0), (0, -1), (1, 0), (0, 1)):
+            q = (x + dx, y + dy)
+            if q not in px and 0 <= q[0] < 16 and 0 <= q[1] < 16:
+                im.putpixel(q, edge + (255,))
+    for q, colour in px.items():
+        if 0 <= q[0] < 16 and 0 <= q[1] < 16:
+            im.putpixel(q, colour + (255,))
+    return im
+
+
+def mirror(q):
+    """Le point symetrique par rapport a l'axe de l'epee (la diagonale du pommeau a la pointe)."""
+    return (15 - q[1], 15 - q[0])
+
+
+def falchion16(c):
+    """La Falchion en 16 x 16 : pommeau dore, longue poignee, garde aux deux pointes relevees et percee, lame a gorge doree."""
+    px = {(0, 15): c["gold"], (0, 14): c["gold_light"], (1, 15): c["gold_dark"], (1, 14): c["gold"]}
+    for x in range(2, 5):                                      # la poignee
+        px[(x, 15 - x)] = c["grip"] if x % 2 else c["grip_dark"]
+    px[(5, 10)] = c["gold"]
+    px[(6, 9)] = c["gold_dark"]                                # la goutte percee
+    for q in ((5, 9), (4, 9), (4, 8), (3, 8), (3, 7), (3, 6)):                 # la garde et ses pointes, relevees vers la lame
+        px[q] = c["gold_light"]
+        px[mirror(q)] = c["gold"]
+    for x in range(7, 15):                                     # la lame et sa gorge
+        px[(x, 15 - x)] = c["fuller"] if x < 13 else c["light"]
+        if x < 14:
+            px[(x, 14 - x)] = c["light"]
+            px[mirror((x, 14 - x))] = c["mid"]
+    return cells(px, c["edge"])
+
+
+def createur16():
+    """L'Epee du Createur en 16 x 16 : pommeau sombre, poignee baguee, garde ronde et creuse a deux bras, lame dentelee."""
+    c = CREATEUR_COLOURS
+    px = {(0, 15): c["pommel"], (1, 14): c["mid"], (2, 13): c["dark"], (3, 12): c["mid"], (4, 11): c["hole"]}
+    for q in ((3, 11), (3, 10), (4, 10)):                      # l'anneau
+        px[q] = c["light"]
+        px[mirror(q)] = c["mid"]
+    for q in ((2, 9), (1, 9), (2, 8)):                         # les bras et leurs bouts
+        px[q] = c["light"]
+        px[mirror(q)] = c["mid"]
+    for x in range(5, 15):                                     # la lame, dentelee d'un cote
+        px[(x, 15 - x)] = c["light"]
+        if x < 13:
+            px[(x + 1, 15 - x)] = c["mid"]
+        if x in (7, 9, 11):
+            px[(x + 1, 16 - x)] = c["dark"]
+    return cells(px, c["edge"])
 
 
 def line(im, a, b, colour):
