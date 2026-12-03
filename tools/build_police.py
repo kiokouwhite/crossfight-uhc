@@ -475,6 +475,19 @@ def reduced(size, light=False):
             k = max(0, w - int(len(full[c][0]) * width + 0.5))
         cut = set(_pick([_cost(rows, w, j, 2 if light == "moyen" else stroke) for j in range(w)], k, range(w)))
         out[c] = [[v for j, v in enumerate(r) if j not in cut] for r in rows]
+    if not light:
+        # Le point du i et du j : reduit, il n'est plus separe de sa lettre que d'un pixel et se lit comme une barre.
+        # Il perd une colonne, pour redevenir un point.
+        for c in "ij":
+            rows = out[c]
+            first = next(y for y, r in enumerate(rows) if any(r))
+            gap = next(y for y in range(first, len(rows)) if not any(rows[y]))
+            right = max(j for y in range(first, gap) for j, v in enumerate(rows[y]) if v)
+            left = min(j for y in range(first, gap) for j, v in enumerate(rows[y]) if v)
+            for y in range(first, gap):
+                rows[y][right] = 0
+                if right - left >= 3:                # un point encore large de trois pixels : centre sur deux
+                    rows[y][left] = 0
     return out, above
 
 
