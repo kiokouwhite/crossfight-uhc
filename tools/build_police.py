@@ -444,7 +444,13 @@ def reduced(size, light=False):
     above = 2 * ABOVE - sum(k for band, k in bands[:3])
     out = {}
     stroke = 1 if light else 2
-    for c, rows in (_light() if light else _fine()).items():
+    full = _fine()
+    for c, rows in (_light() if light else full).items():
+        if light == "moyen":
+            # La graisse moyenne : les traits fins, epaissis d'un pixel vers la droite (traits verticaux de deux
+            # pixels, horizontaux d'un seul), dans la largeur de la lettre normale.
+            rows = [[1 if v or (j and r[j - 1]) else 0 for j, v in enumerate(list(r) + [0])] for r in rows]
+            n_cols = len(rows[0])
         cols = list(zip(*rows))
         drop = set()
         for band, k in bands:
@@ -452,7 +458,9 @@ def reduced(size, light=False):
         rows = [r for j, r in enumerate(rows) if j not in drop]
         w = len(rows[0])
         k = w - max(1, int(w * width + 0.5))
-        cut = set(_pick([_cost(rows, w, j, stroke) for j in range(w)], k, range(w)))
+        if light == "moyen":
+            k = max(0, w - int(len(full[c][0]) * width + 0.5))
+        cut = set(_pick([_cost(rows, w, j, 2 if light == "moyen" else stroke) for j in range(w)], k, range(w)))
         out[c] = [[v for j, v in enumerate(r) if j not in cut] for r in rows]
     return out, above
 
@@ -492,7 +500,7 @@ def ttf_reduced(path, size, light=False):
     fb.setupHorizontalMetrics({n: (advances[n], 0) for n in glyphs})
     below = len(next(iter(letters.values()))) - above
     fb.setupHorizontalHeader(ascent=above * unit, descent=-below * unit)
-    fb.setupNameTable({"familyName": "Crossfight Texte " + size, "styleName": "Light" if light else "Regular"})
+    fb.setupNameTable({"familyName": "Crossfight Texte " + size, "styleName": {"moyen": "Medium", True: "Light"}.get(light, "Regular")})
     fb.setupOS2(sTypoAscender=above * unit, sTypoDescender=-below * unit, usWinAscent=above * unit, usWinDescent=below * unit)
     fb.setupPost()
     fb.save(path)
@@ -621,6 +629,9 @@ def main() -> int:
         # La -25 % en graisse fine (traits d'un seul pixel) : crossfight_texte_75_fin.ttf.
         ttf_reduced(ROOT / "tools" / "police" / "crossfight_texte_75_fin.ttf", "75", light=True)
         print("tools/police/crossfight_texte_75_fin.ttf")
+        # Et en graisse moyenne, entre la fine et la normale : crossfight_texte_75_moyen.ttf.
+        ttf_reduced(ROOT / "tools" / "police" / "crossfight_texte_75_moyen.ttf", "75", light="moyen")
+        print("tools/police/crossfight_texte_75_moyen.ttf")
         return 0
     pack = sys.argv[1] == "--pack"
     out = ROOT / "resourcepack-prive" if pack else Path(sys.argv[1])
