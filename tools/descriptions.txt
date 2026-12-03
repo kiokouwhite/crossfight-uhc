@@ -14,6 +14,11 @@ marth_charisme	Marth a Vitesse I en permanence, tout comme ses alliés à moins 
 marth_leader	Tant que Marth a plus de 5 cœurs, tous ses alliés ont Force I.
 marth_ult	Marth fonce de 10 blocs dans la direction où il regarde, invulnérable. Chaque ennemi touché perd 5 cœurs ; Marth et ses alliés gagnent Force pendant 1 minute (un niveau par ennemi touché, jusqu'à V).
 corrin_yato	En début de partie, Corrin choisit une voie pour sa Yato. La Yato évolue avec les éliminations.
+corrin_yato.site	La Yato est l'épée de Corrin : 8,5 points de dégâts au départ.\nEn début de partie, Corrin choisit une voie pour elle, la Lumière ou les Ténèbres. Ce choix est définitif.\nVoie de la Lumière : la Yato évolue avec les éliminations de toute l'équipe (2, puis 5) et donne des bonus à Corrin : Vitesse, Résistance, puis des cœurs en plus.\nVoie des Ténèbres : la Yato évolue avec les éliminations de Corrin seule (1, puis 5) et gagne des dégâts, sans autre bonus.\nLes formes de chaque voie sont décrites ci-dessous.
+corrin_yato.forme.1	Yato Éclatante | Voie de la Lumière ; 2 éliminations d'équipe ; 8,5 dégâts | Corrin a Vitesse I et Résistance I en permanence.
+corrin_yato.forme.2	Yato Alpha | Voie de la Lumière ; 5 éliminations d'équipe ; 9 dégâts | Corrin a Vitesse II et Résistance I en permanence, et sa vie maximale passe à 15 cœurs.
+corrin_yato.forme.3	Yato de l'Ombre | Voie des Ténèbres ; 1 élimination de Corrin ; 9,5 dégâts | La Yato gagne 1 point de dégâts.
+corrin_yato.forme.4	Yato Omega | Voie des Ténèbres ; 5 éliminations de Corrin ; 10,5 dégâts | La dernière forme des Ténèbres : 2 points de dégâts de plus que la Yato de départ.
 corrin_gardien	À moins de 10 blocs d'un allié, Corrin a Résistance.
 corrin_sang	Corrin vole pendant 5 secondes. Un carré d'eau de 4x4 apparaît là où elle atterrit.\nTemps de chargement : 20 secondes
 corrin_eau	Corrin a Agilité aquatique IV et respire sous l'eau. Dans l'eau, elle a Vitesse IV.

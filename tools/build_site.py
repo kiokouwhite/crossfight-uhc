@@ -483,8 +483,17 @@ def ability(a, desc, private):
     if a.get("weapon"):
         tags.append('<span class="tag">Sur l\'arme</span>')
     pic = f'<img class="aicon" src="{ic}" alt="">' if ic else f'<span class="aicon t-{slug(kind)}">{esc(kind[0])}</span>'
-    return (f'<article class="move" data-find="{esc(name.lower())}">{pic}<div class="mbody"><h4>{esc(name)}</h4>'
+    card = (f'<article class="move" data-find="{esc(name.lower())}">{pic}<div class="mbody"><h4>{esc(name)}</h4>'
             f'<div class="tags">{"".join(tags)}</div>{"".join(f"<p>{esc(t)}</p>" for t in paragraphs)}</div></article>')
+    # Les formes d'une arme qui évolue (« <id>.forme.<n> » : nom | étiquettes séparées par « ; » | texte) : une carte chacune.
+    n = 1
+    while f'{a["id"]}.forme.{n}' in desc:
+        fname, ftags, ftext = (x.strip() for x in desc[f'{a["id"]}.forme.{n}'].split("|", 2))
+        card += (f'<article class="move" data-find="{esc(fname.lower())}">{pic}<div class="mbody"><h4>{esc(fname)}</h4>'
+                 f'<div class="tags">{"".join(f"""<span class="tag">{esc(t.strip())}</span>""" for t in ftags.split(";") if t.strip())}</div>'
+                 f'<p>{esc(ftext)}</p></div></article>')
+        n += 1
+    return card
 
 
 def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
