@@ -373,6 +373,15 @@ def descriptions():
     return out
 
 
+def strategies():
+    out, f = {}, ROOT / "tools" / "strategies.txt"
+    for line in f.read_text(encoding="utf-8").splitlines() if f.exists() else []:
+        if "\t" in line and not line.startswith("#"):
+            key, text = line.split("\t", 1)
+            out[key.strip()] = text.replace("\\n", "\n").strip()
+    return out
+
+
 def roster_colors():
     out = {}
     for line in (ROOT / "resourcepack" / "selection.txt").read_text(encoding="utf-8").splitlines():
@@ -500,10 +509,22 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
         groups.append("<h3>Capacités</h3>" + "".join(ability(a, desc, private) for a in others))
     note = f'<p class="note">{esc(c["weaponNote"])}</p>' if c.get("weaponNote") and armed else ""
     mates = "".join(tile(o, colors, thumbs) for o in lic["characters"] if o["id"] != c["id"])
+    # Trois onglets : Overview (tous les coups), Strategy (tools/strategies.txt, un paragraphe par « \n »),
+    # Video (site/videos/<id>.mp4 quand le fichier existe).
+    strat = strategies().get(c["id"])
+    strategy = "".join(f"<p>{esc(t)}</p>" for t in strat.split("\n")) if strat else '<p class="none">Stratégie à venir.</p>'
+    clip = ROOT / "site" / "videos" / (c["id"] + ".mp4")
+    video = (f'<video controls preload="none" playsinline src="videos/{c["id"]}.mp4"></video>' if clip.exists()
+             else '<p class="none">Vidéo à venir.</p>')
+    tabs = ('<div class="tabs" role="tablist">' + "".join(
+        f'<button type="button" role="tab" data-tab="{k}" aria-selected="{"true" if k == "overview" else "false"}">{label}</button>'
+        for k, label in (("overview", "Overview"), ("strategy", "Strategy"), ("video", "Video"))) + "</div>")
     return (f'<section class="view" id="p-{c["id"]}" data-title="{esc(c["name"])}" hidden style="--c:{color}">'
             f'<nav class="crumbs"><a href="#accueil">Accueil</a> › <a href="#l-{lic["id"]}">{esc(lic["name"].title())}</a> › {esc(c["name"])}</nav>'
             f'<div class="char"><aside class="infobox"><div class="portrait">{picture}</div><h2>{esc(c["name"])}</h2><table>{box}</table></aside>'
-            f'<div class="moves">{note}{"".join(groups)}'
+            f'<div class="moves">{tabs}<div class="tabpane" data-pane="overview">{note}{"".join(groups)}</div>'
+            f'<div class="tabpane panel strat" data-pane="strategy" hidden>{strategy}</div>'
+            f'<div class="tabpane" data-pane="video" hidden>{video}</div>'
             f'<h3>Même licence</h3><div class="grid">{mates}</div></div></div></section>')
 
 
@@ -632,7 +653,13 @@ h3{font-size:1.35rem;color:var(--dim);font-weight:600;margin:22px 0 10px;text-tr
 a.voie:hover{text-decoration:underline}
 h2 .voie{font:inherit}
 .voie-box{margin:14px 0;border-left:5px solid var(--v);max-width:none}.voie-box h3{margin-top:0}.voie-box .voie{font:700 1.35rem var(--display)}
-.moves{min-width:0}.moves>h3:first-child{margin-top:0}
+.moves{min-width:0}.tabpane>h3:first-child{margin-top:0}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.tabs button{padding:13px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--dim);font:700 1.05rem var(--body);cursor:pointer}
+.tabs button:hover{color:var(--fg)}
+.tabs button[aria-selected=true]{background:var(--panel2);color:var(--fg);border-color:var(--c)}
+.strat p{margin:0 0 10px;max-width:75ch}.strat p:last-child{margin-bottom:0}
+.tabpane video{width:100%;border-radius:10px;border:1px solid var(--line);background:#000;display:block}
 .move{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;padding:14px 16px;margin-bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
 .aicon{width:56px;height:56px;border-radius:6px;image-rendering:pixelated;background:var(--panel2);display:grid;place-items:center;font:700 1.6rem var(--display);color:#fff}
 span.aicon.t-arme{background:#6b7280}span.aicon.t-actif{background:var(--actif)}span.aicon.t-passif{background:var(--passif)}span.aicon.t-ultime{background:var(--ultime)}
@@ -662,6 +689,9 @@ const views=[...document.querySelectorAll('.view')],find=document.getElementById
 function show(){const id=(location.hash||'#accueil').slice(1);const v=document.getElementById(id)||document.getElementById('accueil');
  views.forEach(x=>x.hidden=x!==v);document.title=(v.dataset.title?v.dataset.title+' · ':'')+'Crossfight UHC';requestAnimationFrame(()=>window.scrollTo(0,0));}
 addEventListener('hashchange',show);show();
+document.addEventListener('click',e=>{const b=e.target.closest('.tabs button');if(!b)return;const m=b.closest('.moves');
+ m.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+ m.querySelectorAll('.tabpane').forEach(x=>{x.hidden=x.dataset.pane!==b.dataset.tab;if(x.hidden)x.querySelectorAll('video').forEach(v=>v.pause());});});
 find.addEventListener('input',()=>{const q=find.value.trim().toLowerCase();const res=document.getElementById('resultats');
  if(!q){if(location.hash==='#recherche')location.hash='#accueil';return;}
  const hits=[];document.querySelectorAll('[data-find]').forEach(el=>{if(el.dataset.find.includes(q)){const v=el.closest('.view');
