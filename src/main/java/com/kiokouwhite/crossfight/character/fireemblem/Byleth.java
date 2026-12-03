@@ -990,6 +990,11 @@ public final class Byleth extends Character implements Listener {
 
         @Override
         public boolean cast(Player p, CfPlayer cf, AbilityState st) {
+            if (activeByleth != null && stale()) {
+                World dim = Bukkit.getWorld(DIMENSION_WORLD);
+                if (dim != null) releaseAll(dim, null);
+                finish();
+            }
             if (activeByleth != null) {
                 Msg.actionBar(p, "<red>La dimension est deja occupee.");
                 return false;
@@ -1153,7 +1158,15 @@ public final class Byleth extends Character implements Listener {
         @Override
         public void tick(Player p, CfPlayer cf, AbilityState st) {
             if (!p.getUniqueId().equals(activeByleth)) return;
-            if (!p.getWorld().getName().equals(DIMENSION_WORLD)) return;
+            if (!p.getWorld().getName().equals(DIMENSION_WORLD)) {
+                // Sortie de la dimension autrement que par sa mort ou la fin des ennemis : tout le monde est libere.
+                if (stale()) {
+                    World dim = Bukkit.getWorld(DIMENSION_WORLD);
+                    if (dim != null) releaseAll(dim, p);
+                    finish();
+                }
+                return;
+            }
             Effects.refresh(p, PotionEffectType.STRENGTH, 0, 45);
             Effects.refresh(p, PotionEffectType.SPEED, 0, 45);
             Effects.refresh(p, PotionEffectType.RESISTANCE, 0, 45);
@@ -1199,6 +1212,18 @@ public final class Byleth extends Character implements Listener {
                 o.teleport(back != null ? back : plugin().game().randomGroundLocation(300));
                 if (o instanceof Player op) Msg.send(op, "<dark_purple>Tu es libere des Tenebres.");
             }
+        }
+
+        /**
+         * Vrai si l'ultime en cours n'a plus de Byleth dans la dimension (deconnexion, changement de personnage,
+         * teleportation hors de la dimension, fin de test...) : la dimension est alors libre.
+         */
+        private boolean stale() {
+            Player b = com.kiokouwhite.crossfight.util.MannequinPlayer.getPlayer(activeByleth);
+            if (b == null || !b.isOnline() || b.isDead()) return true;
+            CfPlayer cf = plugin().players().get(b);
+            if (cf == null || cf.character() == null || !"byleth".equals(cf.character().id())) return true;
+            return System.currentTimeMillis() - castAt > (CARRY_TICK + 40) * 50L && !b.getWorld().getName().equals(DIMENSION_WORLD);
         }
 
         private void finish() {
