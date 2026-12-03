@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Les armes en 3D, dessinees en pixel art de 16 x 16 pour la case de l'inventaire (pack complet).
+"""Les armes en 3D, dessinees en pixel art (32 x 32 pour les epees, 16 x 16 pour l'arc) pour la case de l'inventaire (pack complet).
 
 Usage : python3 tools/build_armes_pixel.py [--apercu image.png]
 
@@ -15,75 +15,105 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "resourcepack-prive" / "assets" / "crossfight" / "textures" / "item" / "arme_pixel"
 
-FALCHION = """
-.............ooo
-............oLFo
-...........oLFMo
-..........oLFMo.
-.........oLFMo..
-........oLFMo...
-..gg...oLFMo....
-.gGGg.oLFMo.....
-..gGGgLFMo......
-...gGWGMo.......
-....gGGGg.......
-...gHgGGGg......
-..gHhg.gGg......
-.gHhg...gg......
-gPGg............
-gpg.............
-"""
+# Les deux epees sont dessinees en 32 x 32, par une regle : pour chaque point, sa place le long de l'epee (t, de 0 au
+# pommeau a 31 a la pointe, sur la diagonale) et son ecart a l'axe (d, en diagonales : negatif du cote eclaire).
+N = 32
 FALCHION_COLOURS = {
-    "o": (70, 74, 82), "L": (214, 218, 222), "M": (150, 156, 164), "F": (196, 170, 104),
-    "g": (84, 66, 30), "G": (214, 184, 110), "W": (250, 244, 220), "H": (150, 70, 52), "h": (104, 44, 34),
-    "P": (226, 200, 130), "p": (160, 130, 70),
+    "edge": (58, 60, 68), "light": (232, 234, 236), "mid": (178, 184, 190), "fuller": (206, 180, 110), "fuller_dark": (160, 134, 72),
+    "gold": (214, 190, 122), "gold_light": (240, 222, 164), "gold_dark": (150, 122, 62), "grip": (156, 62, 44), "grip_dark": (112, 40, 30),
+    "grip_light": (188, 92, 66),
 }
 SAINTE_COLOURS = dict(FALCHION_COLOURS, **{
-    "o": (62, 76, 96), "L": (206, 220, 234), "M": (140, 158, 182), "F": (96, 214, 226),
-    "g": (86, 76, 52), "G": (222, 206, 160), "H": (40, 74, 170), "h": (22, 44, 112), "P": (236, 224, 184), "p": (170, 156, 112),
+    "edge": (50, 62, 86), "light": (226, 238, 248), "mid": (160, 182, 206), "fuller": (104, 222, 232), "fuller_dark": (52, 160, 184),
+    "gold": (226, 212, 170), "gold_light": (248, 240, 212), "gold_dark": (160, 146, 104), "grip": (44, 78, 176), "grip_dark": (24, 46, 116),
+    "grip_light": (86, 124, 214),
 })
-
-CREATEUR_COLOURS = {"o": (64, 58, 34), "B": (216, 210, 164), "b": (170, 162, 112), "d": (112, 104, 62), "E": (232, 120, 60)}
-
-BOW_WOOD, BOW_SHADE, BOW_EDGE = (176, 182, 196), (120, 126, 142), (58, 62, 76)
-GOLD, GOLD_DARK, NAVY, STRING, STRING_LIGHT = (212, 176, 104), (120, 92, 44), (40, 52, 110), (60, 204, 220), (190, 246, 250)
+CREATEUR_COLOURS = {"edge": (52, 50, 40), "light": (226, 224, 200), "mid": (176, 172, 144), "dark": (116, 112, 88), "hole": (70, 68, 58),
+                    "pommel": (60, 54, 44)}
 
 
-def grid(text, colours):
-    rows = [r for r in text.strip("\n").split("\n")]
-    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    for y, row in enumerate(rows):
-        for x, c in enumerate(row):
-            if c != ".":
-                im.putpixel((x, y), colours[c] + (255,))
-    return im
+def falchion(c):
+    """La Falchion : pommeau dore, longue poignee, garde doree aux deux pointes relevees et percee d'une goutte, lame
+    large a gorge doree (bleue pour la Sainte-Falchion)."""
+    def at(t, d):
+        a = abs(d)
+        if t < 2.5:                                            # le pommeau
+            return ("gold_dark" if d == 0 and t >= 1 else "gold_light" if d < 0 else "gold") if a <= 2 and t >= 0.5 else None
+        if t < 3.5:                                            # la bague sous le pommeau
+            return ("gold_light" if d < 0 else "gold") if a <= 1 else None
+        if t < 10:                                             # la poignee
+            return ("grip_light" if d < 0 else "grip" if d == 0 else "grip_dark") if a <= 1 else None
+        guard = {10.5: 1, 11: 2, 11.5: 3, 12: 7, 12.5: 8, 13: 3, 13.5: 3, 14: 3, 14.5: 2, 15: 2, 15.5: 1}.get(t, -1)
+        tip = (t == 13 and 6 <= a <= 8) or (t == 13.5 and 7 <= a <= 8)        # les pointes de la garde, relevees
+        hole = (13 <= t <= 14 and a == 0) or (t == 13.5 and a <= 1)          # la goutte percee dans la garde
+        if hole:
+            return None
+        if a <= guard or tip:
+            return "gold_dark" if tip or a >= 7 else "gold_light" if d < 0 else "gold"
+        if t >= 13.5:                                          # la lame
+            w = min(3 if t < 18 else 2, int((31.5 - t) * 1.2))
+            if a <= w:
+                if d in (0, 1) and t < 28:
+                    return "fuller"
+                return "light" if d < 0 else "mid"
+        return None
+    return rule(at, c)
 
 
 def createur():
-    """L'Epee du Createur : tout sur la meme diagonale (pommeau, poignee, pierre, lame), la garde en travers."""
-    c = CREATEUR_COLOURS
+    """L'Epee du Createur : pommeau sombre en pointe, poignee baguee, garde ronde et creuse entre deux croissants, lame
+    etroite dentelee d'un cote."""
+    def at(t, d):
+        a = abs(d)
+        if t < 1.5:
+            return "pommel" if a <= (0 if t < 0.5 else 1) else None
+        if t < 8:                                              # la poignee et ses bagues
+            ring = t in (2, 2.5, 5, 5.5)
+            return ("dark" if ring else "light" if d < 0 else "mid") if a <= (2 if ring else 1) else None
+        if t < 12.5:                                           # la garde : un anneau creux, deux bras en T
+            r = (t - 10) ** 2 + (d / 2.0) ** 2
+            if r <= 0.6:
+                return "hole"
+            if r <= 2.6:
+                return "light" if d < 0 else "mid"
+            if t in (9.5, 10) and a <= 5:
+                return "mid"
+            if a in (6, 7) and 8.5 <= t <= 11.5:
+                return "light" if a == 6 else "mid"
+            if a == 8 and t in (8.5, 9, 11, 11.5):
+                return "dark"
+            return None
+        w = min(2, int((31.5 - t) * 1.5))                      # la lame
+        if a <= w:
+            return "dark" if d == 0 and t < 27 else "light" if d < 0 else "mid"
+        if d == w + 1 and 14 <= t <= 28 and int(t * 2) % 5 < 2:    # les dents
+            return "mid"
+        if d == w + 2 and 14 <= t <= 28 and int(t * 2) % 5 == 0:
+            return "dark"
+        return None
+    return rule(at, CREATEUR_COLOURS)
+
+
+def rule(at, colours):
+    im = Image.new("RGBA", (N, N), (0, 0, 0, 0))
     px = {}
-    for x in range(6, 15):                                     # la lame, dentelee d'un cote
-        px[(x, 15 - x)] = c["B"]
-        if x < 14:
-            px[(x, 16 - x)] = c["d"] if x % 3 == 0 else c["b"]
-    px[(5, 10)] = c["E"]                                       # la pierre, au milieu de la garde
-    for x, y in ((4, 9), (3, 8), (6, 11), (7, 12)):            # la garde, et ses deux bouts evases
-        px[(x, y)] = c["B"]
-    for x, y in ((2, 7), (3, 7), (2, 8), (8, 12), (8, 13), (7, 13)):
-        px[(x, y)] = c["b"]
-    for x, y in ((4, 11), (3, 12), (2, 13)):                   # la poignee, droite
-        px[(x, y)] = c["b"]
-    px[(1, 14)] = c["d"]                                       # le pommeau
-    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(N):
+        for x in range(N):
+            key = at((x - y + N - 1) / 2, x + y - (N - 1))
+            if key:
+                px[(x, y)] = colours[key]
     for (x, y) in list(px):                                    # le cerne
         for dx, dy in ((-1, 0), (0, -1), (1, 0), (0, 1)):
             q = (x + dx, y + dy)
-            if q not in px and 0 <= q[0] < 16 and 0 <= q[1] < 16:
-                im.putpixel(q, c["o"] + (255,))
+            if q not in px and 0 <= q[0] < N and 0 <= q[1] < N:
+                im.putpixel(q, colours["edge"] + (255,))
     for q, colour in px.items():
         im.putpixel(q, colour + (255,))
     return im
+
+
+BOW_WOOD, BOW_SHADE, BOW_EDGE = (176, 182, 196), (120, 126, 142), (58, 62, 76)
+GOLD, GOLD_DARK, NAVY, STRING, STRING_LIGHT = (212, 176, 104), (120, 92, 44), (40, 52, 110), (60, 204, 220), (190, 246, 250)
 
 
 def line(im, a, b, colour):
@@ -127,7 +157,7 @@ def bow(pull):
 
 
 def images():
-    out = {"falchion": grid(FALCHION, FALCHION_COLOURS), "falchion_sainte": grid(FALCHION, SAINTE_COLOURS),
+    out = {"falchion": falchion(FALCHION_COLOURS), "falchion_sainte": falchion(SAINTE_COLOURS),
            "epee_createur": createur(), "yumi_fujin": bow(0)}
     for i, pull in enumerate((1, 3, 5)):
         out[f"yumi_fujin_tire_{i}"] = bow(pull)
@@ -141,8 +171,9 @@ def main():
         sheet = Image.new("RGBA", (len(ims) * (20 * k) + 2 * k, 24 * k), (198, 198, 198, 255))
         for i, im in enumerate(ims.values()):
             slot = Image.new("RGBA", (18, 18), (139, 139, 139, 255))
-            slot.alpha_composite(im, (1, 1))
-            sheet.alpha_composite(slot.resize((18 * k, 18 * k), Image.NEAREST), (2 * k + i * 20 * k, 3 * k))
+            slot = slot.resize((18 * k, 18 * k), Image.NEAREST)
+            slot.alpha_composite(im.resize((16 * k, 16 * k), Image.NEAREST), (k, k))
+            sheet.alpha_composite(slot, (2 * k + i * 20 * k, 3 * k))
         sheet.save(sys.argv[sys.argv.index("--apercu") + 1])
         return 0
     OUT.mkdir(parents=True, exist_ok=True)
