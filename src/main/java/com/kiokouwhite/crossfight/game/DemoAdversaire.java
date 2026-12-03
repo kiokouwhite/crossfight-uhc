@@ -47,7 +47,7 @@ import java.util.UUID;
 public final class DemoAdversaire implements Listener {
 
     public static final String TAG = "cf_demo_adversaire";
-    public static final List<String> MODES = List.of("contre", "falchion", "charisme", "leader", "byleth");
+    public static final List<String> MODES = List.of("contre", "falchion", "charisme", "leader", "byleth", "ult");
 
     private static final Map<UUID, Demo> DEMOS = new HashMap<>();
     private static final Random RND = new Random();
@@ -73,7 +73,8 @@ public final class DemoAdversaire implements Listener {
     private static final double VIE_MARTH = 20.0, SEUIL_LEADER = 10.0, PLANCHER_MARTH = 8.0, COUP_MARTH = 2.0;
 
     private static final class Demo {
-        final Mannequin corps;
+        /** Le corps (remplace quand Byleth change de monde : un mannequin ne suit pas d'un monde a l'autre). */
+        Mannequin corps;
         final String mode, perso, pseudo;
         /** Leader : Marth, l'allie que l'adversaire (le corps) vient frapper. */
         Mannequin allie;
@@ -83,11 +84,26 @@ public final class DemoAdversaire implements Listener {
         int attente;
         /** Charisme : ou etait le joueur au tick d'avant (son pas, que Marth reprend pour rester a sa hauteur). */
         Location dernier;
+        /** Ult : 0 dans le monde normal, 1 pendant la mise en scene, 2 dans les Tenebres ; les coups recus ; les retours. */
+        int phase, coups;
+        /** Ult : ses deux corps, celui du monde normal et celui des Tenebres (un mannequin ne change pas de monde). */
+        Mannequin monde, tenebres;
+        /** Ult : les zones gardees chargees (la ou Byleth doit apparaitre des l'arrivee). */
+        final List<org.bukkit.Chunk> gardes = new ArrayList<>();
+        Player joueur;
+        Location retourJoueur, retourByleth;
         BukkitTask tache;
         Demo(Mannequin corps, String mode, String perso, String pseudo) { this.corps = corps; this.mode = mode; this.perso = perso; this.pseudo = pseudo; }
         void retirer() {
             if (tache != null) tache.cancel();
+            for (org.bukkit.Chunk c : gardes) c.removePluginChunkTicket(CrossfightPlugin.get());
+            gardes.clear();
+            // Ult : le joueur encore dans les Tenebres revient ou il etait.
+            if (joueur != null && retourJoueur != null && joueur.isOnline()
+                    && joueur.getWorld().equals(com.kiokouwhite.crossfight.character.fireemblem.Byleth.dimension())) joueur.teleport(retourJoueur);
             if (corps.isValid()) corps.remove();
+            if (monde != null && monde.isValid()) monde.remove();
+            if (tenebres != null && tenebres.isValid()) tenebres.remove();
             if (allie != null && allie.isValid()) allie.remove();
         }
     }
@@ -124,7 +140,7 @@ public final class DemoAdversaire implements Listener {
         List<String> avecModele = new ArrayList<>(ids);
         avecModele.removeIf(id -> !com.kiokouwhite.crossfight.util.Puppet.available(id));
         if (!avecModele.isEmpty()) ids = avecModele;
-        String perso = mode.equals("charisme") ? "marth" : ids.isEmpty() ? null : ids.get(RND.nextInt(ids.size()));
+        String perso = mode.equals("charisme") ? "marth" : mode.equals("ult") ? "byleth" : ids.isEmpty() ? null : ids.get(RND.nextInt(ids.size()));
         Demo d = new Demo(spawn(p, perso, mode.equals("charisme") ? cote(p) : place(p)), mode, perso, pseudo());
         if (mode.equals("charisme")) falchion(d.corps);
         if (mode.equals("leader")) {
@@ -164,9 +180,17 @@ public final class DemoAdversaire implements Listener {
             d.attente = 30;
             if (p.getHealth() > BLESSE) p.setHealth(BLESSE);
         }
+        if (mode.equals("ult")) {
+            // Byleth, adverse : 10 coeurs sous son nom, son Epee du Createur ; l'ultime part deux secondes plus tard.
+            equiperByleth(d.corps);
+            d.monde = d.corps;
+            d.joueur = p;
+            d.attente = 40;
+        }
         afficher(d);
         d.tache = Bukkit.getScheduler().runTaskTimer(CrossfightPlugin.get(), () -> tick(p, d), 1L, 1L);
         DEMOS.put(p.getUniqueId(), d);
+        if (mode.equals("ult")) preparerTenebres(p, d, 0);
         return true;
     }
 
@@ -213,6 +237,147 @@ public final class DemoAdversaire implements Listener {
         }
         if (d.mode.equals("leader")) leader(p, d);
         if (d.mode.equals("byleth")) byleth(p, d);
+        if (d.mode.equals("ult")) ult(p, d);
+    }
+
+    /** Ult : la vie de Byleth (10 coeurs), ce que lui retire chaque coup (elle meurt au cinquieme), et ou le joueur arrive. */
+    private static final double VIE_BYLETH = 20.0;
+    private static final int COUPS_BYLETH = 5;
+    private static final double ECART_TENEBRES = 6.0;
+
+    /**
+     * Ult, chaque tick : dans le monde normal, Byleth lance « Les Tenebres se consumeront elles-memes » a la fin de
+     * l'attente (deux secondes apres la commande, puis des qu'on la frappe) ; dans les Tenebres, elle fait face au joueur.
+     */
+    private static void ult(Player p, Demo d) {
+        Mannequin m = d.corps;
+        if (d.phase != 2 || d.coups < COUPS_BYLETH) coeurs(m);
+        if (d.phase != 2 && p.getTicksLived() % 20 == 0) balayer(d);
+        if (d.phase == 2) { if (m.getWorld().equals(p.getWorld())) face(m, p); return; }
+        if (d.phase != 0 || d.attente < 0) return;
+        if (d.attente > 0) { d.attente--; return; }
+        if (p.isDead() || !m.getWorld().equals(p.getWorld()) || d.tenebres == null || !d.tenebres.isValid()) return;
+        d.phase = 1;
+        d.attente = -1;
+        face(m, p);
+        m.setHealth(VIE_BYLETH);
+        com.kiokouwhite.crossfight.util.Effects.root(m, 90);
+        if (com.kiokouwhite.crossfight.util.Sounds.has("ability.byleth_ult")) com.kiokouwhite.crossfight.util.Sounds.at(m.getLocation().add(0, 1, 0), "ability.byleth_ult");
+        List<org.bukkit.entity.LivingEntity> pris = new ArrayList<>();
+        com.kiokouwhite.crossfight.character.fireemblem.Byleth.ultDemo(m, List.of(p), pris, () -> {
+            if (DEMOS.get(p.getUniqueId()) != d || !p.isOnline() || p.isDead() || !pris.contains(p)) { d.phase = 0; return; }
+            org.bukkit.World dim = com.kiokouwhite.crossfight.character.fireemblem.Byleth.dimension();
+            d.retourJoueur = p.getLocation();
+            d.retourByleth = m.getLocation();
+            Location centre = com.kiokouwhite.crossfight.util.ArenaWorlds.center(dim);
+            Location arrivee = centre.clone().add(ECART_TENEBRES, 0, 0);
+            arrivee.setDirection(centre.toVector().subtract(arrivee.toVector()));
+            centre.setDirection(arrivee.toVector().subtract(centre.toVector()));
+            p.teleport(arrivee);
+            d.corps = d.tenebres;
+            balayer(d);
+            d.corps.teleport(centre);
+            d.corps.setHealth(VIE_BYLETH);
+            montrer(d, d.corps, true);
+            d.coups = 0;
+            d.phase = 2;
+            com.kiokouwhite.crossfight.util.Msg.send(p, "<dark_purple>Byleth t'a entraine dans les Tenebres. Tu n'en sortiras que par sa mort.");
+            p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.5f);
+            dim.playSound(centre, org.bukkit.Sound.ENTITY_WITHER_SPAWN, 1f, 0.6f);
+        }, () -> d.phase = 0);
+    }
+
+    private static void equiperByleth(Mannequin m) {
+        var byleth = CrossfightPlugin.get().characters().character("byleth");
+        var eq = m.getEquipment();
+        if (byleth != null && eq != null) eq.setItemInMainHand(byleth.createWeapon());
+        var vie = m.getAttribute(Attribute.MAX_HEALTH);
+        if (vie != null) vie.setBaseValue(VIE_BYLETH);
+        m.setHealth(VIE_BYLETH);
+    }
+
+    /**
+     * Ult : le corps de Byleth dans les Tenebres, pose d'avance (un monde vide met quelques secondes a accepter une
+     * entite : on reessaie jusqu'a ce qu'il y soit). L'ultime ne part qu'une fois ce corps pret.
+     */
+    private static void preparerTenebres(Player p, Demo d, int essai) {
+        if (DEMOS.get(p.getUniqueId()) != d) return;
+        org.bukkit.World dim = com.kiokouwhite.crossfight.character.fireemblem.Byleth.dimension();
+        Location centre = com.kiokouwhite.crossfight.util.ArenaWorlds.center(dim);
+        if (d.gardes.isEmpty()) {
+            // Les deux endroits ou Byleth se tient restent charges, meme quand le joueur est dans l'autre monde.
+            for (org.bukkit.Chunk c : new org.bukkit.Chunk[]{centre.getChunk(), d.corps.getLocation().getChunk()}) {
+                c.addPluginChunkTicket(CrossfightPlugin.get());
+                d.gardes.add(c);
+            }
+        }
+        Mannequin m = spawn(p, "byleth", centre);
+        if (!m.isValid()) {
+            m.remove();
+            if (essai < 200) Bukkit.getScheduler().runTaskLater(CrossfightPlugin.get(), () -> preparerTenebres(p, d, essai + 1), 5L);
+            return;
+        }
+        equiperByleth(m);
+        m.setInvisible(true);
+        // Elle ne recule pas sous les coups : les cinq coups s'enchainent sans avoir a la rattraper.
+        m.setImmovable(true);
+        d.tenebres = m;
+        balayer(d);
+    }
+
+    /**
+     * Ult : les corps des essais manques finissent parfois par apparaitre quand meme, au meme endroit ; on les retire
+     * (ils prendraient les coups a la place de Byleth).
+     */
+    private static void balayer(Demo d) {
+        if (d.tenebres == null || !d.tenebres.isValid()) return;
+        java.util.Set<Mannequin> gardes = new java.util.HashSet<>();
+        for (Demo x : DEMOS.values()) { gardes.add(x.corps); if (x.tenebres != null) gardes.add(x.tenebres); if (x.monde != null) gardes.add(x.monde); if (x.allie != null) gardes.add(x.allie); }
+        gardes.add(d.tenebres);
+        for (Mannequin o : d.tenebres.getWorld().getEntitiesByClass(Mannequin.class))
+            if (o.getScoreboardTags().contains(TAG) && !gardes.contains(o)) o.remove();
+    }
+
+    /** Ult : ce corps (celui des Tenebres) se montre ou se cache, son nom et ses coeurs avec lui. */
+    private static void montrer(Demo d, Mannequin m, boolean visible) {
+        m.setInvisible(!visible);
+        if (visible) { m.customName(net.kyori.adventure.text.Component.text(d.pseudo)); coeurs(m); }
+        else m.setDescription(null);
+        m.setCustomNameVisible(visible);
+        var eq = m.getEquipment();
+        var byleth = CrossfightPlugin.get().characters().character("byleth");
+        if (eq != null) eq.setItemInMainHand(visible && byleth != null ? byleth.createWeapon() : null);
+    }
+
+    /** Ult : un coup du joueur sur Byleth. Dans les Tenebres, elle meurt au cinquieme ; dans le monde normal, elle relance l'ultime. */
+    private static void coupUlt(Player p, Demo d) {
+        Mannequin m = d.corps;
+        if (d.phase == 0) { if (d.attente < 0) d.attente = 10; return; }
+        if (d.phase != 2 || d.coups >= COUPS_BYLETH) return;
+        d.coups++;
+        m.setHealth(Math.max(1.0, VIE_BYLETH * (COUPS_BYLETH - d.coups) / COUPS_BYLETH));
+        if (d.coups < COUPS_BYLETH) return;
+        // Byleth meurt dans sa dimension : le joueur est libere, elle reapparait a sa place sans perdre de vie.
+        org.bukkit.World dim = m.getWorld();
+        dim.playSound(m.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_DEATH, 1f, 0.8f);
+        dim.playSound(m.getLocation(), org.bukkit.Sound.ENTITY_WITHER_DEATH, 0.6f, 1.2f);
+        dim.spawnParticle(org.bukkit.Particle.REVERSE_PORTAL, m.getLocation().add(0, 1, 0), 120, 0.4, 0.8, 0.4, 0.3);
+        dim.spawnParticle(org.bukkit.Particle.POOF, m.getLocation().add(0, 1, 0), 30, 0.3, 0.6, 0.3, 0.02);
+        montrer(d, m, false);
+        com.kiokouwhite.crossfight.util.Msg.send(p, "<dark_purple>Byleth est tombee dans les Tenebres : ses prisonniers sont liberes.");
+        Bukkit.getScheduler().runTaskLater(CrossfightPlugin.get(), () -> {
+            if (DEMOS.get(p.getUniqueId()) != d) return;
+            if (p.isOnline() && d.retourJoueur != null) {
+                p.teleport(d.retourJoueur);
+                p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.8f);
+                com.kiokouwhite.crossfight.util.Msg.send(p, "<dark_purple>Tu es libere des Tenebres.");
+            }
+            d.corps = d.monde;
+            d.corps.setHealth(VIE_BYLETH);
+            d.retourJoueur = null;
+            d.phase = 0;
+            d.attente = -1;
+        }, 20L);
     }
 
     /** Byleth : la vie du joueur au debut (3 coeurs), les degats de l'Epee du Createur, la part rendue aux allies, sa portee. */
@@ -370,9 +535,16 @@ public final class DemoAdversaire implements Listener {
                 return;
             }
         }
-        Bukkit.getScheduler().runTask(CrossfightPlugin.get(), () -> { if (m.isValid()) m.setHealth(VIE); });
         Demo d = null;
         for (Demo x : DEMOS.values()) if (x.corps == m) d = x;
+        for (Demo x : DEMOS.values()) if (d == null && (x.monde == m || x.tenebres == m)) { e.setDamage(0); return; }
+        if (d != null && d.mode.equals("ult")) {
+            // Byleth : le coup ne lui retire rien de lui-meme, ses coeurs sont comptes par coupUlt().
+            e.setDamage(0);
+            if (com.kiokouwhite.crossfight.listener.DamageListener.livingAttackerOf(e.getDamager()) instanceof Player pu && DEMOS.get(pu.getUniqueId()) == d) coupUlt(pu, d);
+            return;
+        }
+        Bukkit.getScheduler().runTask(CrossfightPlugin.get(), () -> { if (m.isValid()) m.setHealth(VIE); });
         if (d == null) return;
         if (!(com.kiokouwhite.crossfight.listener.DamageListener.livingAttackerOf(e.getDamager()) instanceof Player p)) return;
         if (DEMOS.get(p.getUniqueId()) != d) return;
@@ -479,7 +651,7 @@ public final class DemoAdversaire implements Listener {
     }
 
     private static Mannequin spawn(Player p, String perso, Location at) {
-        Mannequin m = (Mannequin) p.getWorld().spawnEntity(at, EntityType.MANNEQUIN);
+        Mannequin m = (Mannequin) at.getWorld().spawnEntity(at, EntityType.MANNEQUIN);
         m.addScoreboardTag(TAG);
         m.setPersistent(false);
         m.setImmovable(false);

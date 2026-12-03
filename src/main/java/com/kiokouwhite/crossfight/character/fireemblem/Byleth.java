@@ -74,6 +74,12 @@ public final class Byleth extends Character implements Listener {
                 "<light_purple>Ultime : emprisonne les ennemis dans une dimension");
     }
 
+    /** /cf demo ult (game/DemoAdversaire) : la mise en scene de l'ultime autour d'un mannequin de Byleth. */
+    public static void ultDemo(org.bukkit.entity.LivingEntity byleth, List<org.bukkit.entity.LivingEntity> marked,
+                               List<org.bukkit.entity.LivingEntity> caught, Runnable carry, Runnable abort) {
+        Tenebres.sequence(byleth, marked, caught, carry, abort);
+    }
+
     /** Les Tenebres : un sol noir infini sous un ciel noir, sans aucune lumiere. */
     public static World dimension() {
         World w = ArenaWorlds.get(DIMENSION_WORLD,
@@ -1011,16 +1017,52 @@ public final class Byleth extends Character implements Listener {
             // Byleth est figee et intouchable le temps que les Tenebres l'enveloppent.
             st.set("invulnUntil", System.currentTimeMillis() + (CARRY_TICK + 10) * 50L);
             Effects.root(p, CARRY_TICK + 10);
+            final List<org.bukkit.entity.LivingEntity> caught = new ArrayList<>();
+            sequence(p, marked, caught, () -> {
+                World dim = dimension();
+                returnPoints.put(p.getUniqueId(), p.getLocation());
+                p.teleport(ArenaWorlds.center(dim));
+                ThreadLocalRandom r = ThreadLocalRandom.current();
+                int n = 0;
+                for (org.bukkit.entity.LivingEntity enemy : caught) {
+                    if (enemy.isDead()) continue;
+                    returnPoints.put(enemy.getUniqueId(), enemy.getLocation());
+                    enemy.teleport(ArenaWorlds.center(dim).add(r.nextInt(-12, 13), 0, r.nextInt(-12, 13)));
+                    if (enemy instanceof Player ep) {
+                        Msg.send(ep, "<dark_purple>Byleth t'a entraine dans les Tenebres. Tu n'en sortiras que par sa mort.");
+                        ep.playSound(ep.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.5f);
+                    }
+                    n++;
+                }
+                Msg.send(p, "<dark_purple>Tu entraines " + n + " ennemi(s) dans les Tenebres.");
+                dim.playSound(ArenaWorlds.center(dim), Sound.ENTITY_WITHER_SPAWN, 1f, 0.6f);
+                if (n == 0) {
+                    // Plus personne a emporter : Byleth ressort aussitot.
+                    Location back = returnPoints.get(p.getUniqueId());
+                    if (back != null) p.teleport(back);
+                    finish();
+                }
+            }, this::finish);
+            return true;
+        }
+
+        /**
+         * La mise en scene de l'ultime autour de {@code p} (Byleth, ou le mannequin de /cf demo ult) : les Tenebres
+         * l'enveloppent (0-30), la vague s'etend et immobilise ceux de {@code marked} qu'elle atteint, ranges dans
+         * {@code caught} (30-70), la zone se remplit (70-80), puis {@code carry} les emporte. {@code abort} si Byleth
+         * disparait avant.
+         */
+        static void sequence(org.bukkit.entity.LivingEntity p, List<org.bukkit.entity.LivingEntity> marked,
+                             List<org.bukkit.entity.LivingEntity> caught, Runnable carry, Runnable abort) {
             final Location origin = p.getLocation();
             final World w = p.getWorld();
-            final List<org.bukkit.entity.LivingEntity> caught = new ArrayList<>();
             w.playSound(origin, Sound.ENTITY_WITHER_AMBIENT, 1f, 0.4f);
             // Les Tenebres la font ployer, un genou a terre, puis la plaquent au sol, sur le dos.
             final var puppet = com.kiokouwhite.crossfight.util.Puppet.show(p, "byleth", null, "debout");
             if (puppet != null) {
                 puppet.face(origin.getYaw());
                 puppet.pose("byleth_ult_ploie", 6);
-                Bukkit.getScheduler().runTaskLater(plugin(), () -> {
+                Bukkit.getScheduler().runTaskLater(com.kiokouwhite.crossfight.CrossfightPlugin.get(), () -> {
                     if (com.kiokouwhite.crossfight.util.Puppet.of(p) == puppet) {
                         puppet.pose("byleth_ult_couchee", 8);
                         w.playSound(p.getLocation(), Sound.ENTITY_WARDEN_SONIC_CHARGE, 0.6f, 0.5f);
@@ -1029,24 +1071,24 @@ public final class Byleth extends Character implements Listener {
                 puppet.endAfter(CARRY_TICK + 30, 6);
             }
             // Une seconde apres sa replique : son cri et le fracas du Final Smash.
-            Bukkit.getScheduler().runTaskLater(plugin(), () -> { if (p.isOnline()) com.kiokouwhite.crossfight.util.Sounds.ability(p, "byleth_ult_cri"); }, 20L);
+            Bukkit.getScheduler().runTaskLater(com.kiokouwhite.crossfight.CrossfightPlugin.get(), () -> { if (gone(p)) return; if (p instanceof Player pl) com.kiokouwhite.crossfight.util.Sounds.ability(pl, "byleth_ult_cri"); else com.kiokouwhite.crossfight.util.Sounds.at(p.getLocation().add(0, 1, 0), "ability.byleth_ult_cri"); }, 20L);
             w.playSound(origin, Sound.BLOCK_PORTAL_TRIGGER, 0.6f, 0.5f);
 
             new BukkitRunnable() {
                 int tick = 0;
                 @Override public void run() {
-                    if (!p.isOnline() || p.isDead()) { Effects.unroot(p); for (var e : caught) Effects.unroot(e); finish(); cancel(); return; }
+                    if (gone(p)) { Effects.unroot(p); for (var e : caught) Effects.unroot(e); abort.run(); cancel(); return; }
                     int t = tick++;
                     try {
                         if (t < ENVELOP_END) envelop(t);
                         else if (t < WAVE_END) wave(t);
                         else if (t < CARRY_TICK) climax(t);
-                        else { carry(); cancel(); }
+                        else { depart(); carry.run(); cancel(); }
                     } catch (Exception ex) {
-                        plugin().getLogger().warning("Ultime de Byleth interrompu : " + ex);
+                        com.kiokouwhite.crossfight.CrossfightPlugin.get().getLogger().warning("Ultime de Byleth interrompu : " + ex);
                         Effects.unroot(p);
                         for (var e : caught) Effects.unroot(e);
-                        finish();
+                        abort.run();
                         cancel();
                     }
                 }
@@ -1112,10 +1154,8 @@ public final class Byleth extends Character implements Listener {
                     w.spawnParticle(Particle.DUST, base.clone().add(0, height / 2, 0), 1, radius, height / 2, radius, 0, BRIGHT);
                 }
 
-                /** Toute la zone est emportee dans les Tenebres. */
-                void carry() {
-                    World dim = dimension();
-                    returnPoints.put(p.getUniqueId(), p.getLocation());
+                /** La zone disparait dans un souffle violet, juste avant le depart. */
+                void depart() {
                     for (int i = 0; i < 80; i++) {
                         double a = Math.random() * Math.PI * 2, r = Math.random() * RANGE;
                         w.spawnParticle(Particle.DUST, origin.clone().add(Math.cos(a) * r, Math.random() * 3, Math.sin(a) * r), 1, 0, 0, 0, 0, DEEP);
@@ -1123,31 +1163,13 @@ public final class Byleth extends Character implements Listener {
                     w.spawnParticle(Particle.REVERSE_PORTAL, origin.clone().add(0, 1, 0), 200, RANGE / 2, 1.5, RANGE / 2, 0.5);
                     w.playSound(origin, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.4f);
                     Effects.unroot(p);
-                    p.teleport(ArenaWorlds.center(dim));
-                    ThreadLocalRandom r = ThreadLocalRandom.current();
-                    int n = 0;
-                    for (org.bukkit.entity.LivingEntity enemy : caught) {
-                        if (enemy.isDead()) continue;
-                        Effects.unroot(enemy);
-                        returnPoints.put(enemy.getUniqueId(), enemy.getLocation());
-                        enemy.teleport(ArenaWorlds.center(dim).add(r.nextInt(-12, 13), 0, r.nextInt(-12, 13)));
-                        if (enemy instanceof Player ep) {
-                            Msg.send(ep, "<dark_purple>Byleth t'a entraine dans les Tenebres. Tu n'en sortiras que par sa mort.");
-                            ep.playSound(ep.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.5f);
-                        }
-                        n++;
-                    }
-                    Msg.send(p, "<dark_purple>Tu entraines " + n + " ennemi(s) dans les Tenebres.");
-                    dim.playSound(ArenaWorlds.center(dim), Sound.ENTITY_WITHER_SPAWN, 1f, 0.6f);
-                    if (n == 0) {
-                        // Plus personne a emporter : Byleth ressort aussitot.
-                        Location back = returnPoints.get(p.getUniqueId());
-                        if (back != null) p.teleport(back);
-                        finish();
-                    }
+                    for (org.bukkit.entity.LivingEntity e : caught) Effects.unroot(e);
                 }
-            }.runTaskTimer(plugin(), 0L, 1L);
-            return true;
+            }.runTaskTimer(com.kiokouwhite.crossfight.CrossfightPlugin.get(), 0L, 1L);
+        }
+
+        private static boolean gone(org.bukkit.entity.LivingEntity p) {
+            return p.isDead() || (p instanceof Player pl ? !pl.isOnline() : !p.isValid());
         }
 
         @Override
