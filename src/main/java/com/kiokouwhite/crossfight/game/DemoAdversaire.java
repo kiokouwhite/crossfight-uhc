@@ -47,7 +47,7 @@ import java.util.UUID;
 public final class DemoAdversaire implements Listener {
 
     public static final String TAG = "cf_demo_adversaire";
-    public static final List<String> MODES = List.of("contre", "falchion", "charisme", "leader", "byleth", "ult");
+    public static final List<String> MODES = List.of("contre", "falchion", "charisme", "leader", "byleth", "ult", "bylethult2");
 
     private static final Map<UUID, Demo> DEMOS = new HashMap<>();
     private static final Random RND = new Random();
@@ -92,6 +92,11 @@ public final class DemoAdversaire implements Listener {
         final List<org.bukkit.Chunk> gardes = new ArrayList<>();
         Player joueur;
         Location retourJoueur, retourByleth;
+        /** Bylethult2 : les trois adversaires dans les Tenebres, le personnage de leur skin, les coups recus, leur prochain coup. */
+        final Map<Mannequin, String> ennemis = new java.util.LinkedHashMap<>();
+        final Map<Mannequin, Integer> touches = new HashMap<>(), cadence = new HashMap<>();
+        List<String> skins = List.of();
+        int tues;
         BukkitTask tache;
         Demo(Mannequin corps, String mode, String perso, String pseudo) { this.corps = corps; this.mode = mode; this.perso = perso; this.pseudo = pseudo; }
         void retirer() {
@@ -99,9 +104,10 @@ public final class DemoAdversaire implements Listener {
             for (org.bukkit.Chunk c : gardes) c.removePluginChunkTicket(CrossfightPlugin.get());
             gardes.clear();
             // Ult : le joueur encore dans les Tenebres revient ou il etait.
-            if (joueur != null && retourJoueur != null && joueur.isOnline()
+            if (joueur != null && retourJoueur != null && joueur.isOnline() && !joueur.isDead()
                     && joueur.getWorld().equals(com.kiokouwhite.crossfight.character.fireemblem.Byleth.dimension())) joueur.teleport(retourJoueur);
-            if (corps.isValid()) corps.remove();
+            for (Mannequin e : ennemis.keySet()) if (e.isValid()) e.remove();
+            if (corps != null && corps.isValid()) corps.remove();
             if (monde != null && monde.isValid()) monde.remove();
             if (tenebres != null && tenebres.isValid()) tenebres.remove();
             if (allie != null && allie.isValid()) allie.remove();
@@ -112,7 +118,8 @@ public final class DemoAdversaire implements Listener {
     public static Map<String, String> tetes() {
         Map<String, String> out = new HashMap<>();
         for (Demo d : DEMOS.values()) {
-            if (d.corps.isValid() && d.perso != null) out.put(d.corps.getUniqueId().toString(), d.perso);
+            for (var e : d.ennemis.entrySet()) if (e.getKey().isValid() && e.getValue() != null) out.put(e.getKey().getUniqueId().toString(), e.getValue());
+            if (d.corps != null && d.corps.isValid() && d.perso != null) out.put(d.corps.getUniqueId().toString(), d.perso);
             if (d.allie != null && d.allie.isValid()) out.put(d.allie.getUniqueId().toString(), d.persoAllie);
         }
         return out;
@@ -140,6 +147,26 @@ public final class DemoAdversaire implements Listener {
         List<String> avecModele = new ArrayList<>(ids);
         avecModele.removeIf(id -> !com.kiokouwhite.crossfight.util.Puppet.available(id));
         if (!avecModele.isEmpty()) ids = avecModele;
+        if (mode.equals("bylethult2")) {
+            // Le joueur (Byleth) part aussitot dans les Tenebres ; ses trois adversaires l'y rejoignent autour de lui.
+            Demo d = new Demo(null, mode, null, "");
+            java.util.Collections.shuffle(ids, RND);
+            d.skins = new ArrayList<>(ids);
+            d.joueur = p;
+            d.retourJoueur = p.getLocation();
+            org.bukkit.World dim = com.kiokouwhite.crossfight.character.fireemblem.Byleth.dimension();
+            Location centre = com.kiokouwhite.crossfight.util.ArenaWorlds.center(dim);
+            org.bukkit.Chunk c = centre.getChunk();
+            c.addPluginChunkTicket(CrossfightPlugin.get());
+            d.gardes.add(c);
+            centre.setYaw(p.getLocation().getYaw());
+            p.teleport(centre);
+            p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.5f);
+            d.attente = 60;
+            d.tache = Bukkit.getScheduler().runTaskTimer(CrossfightPlugin.get(), () -> tick(p, d), 1L, 1L);
+            DEMOS.put(p.getUniqueId(), d);
+            return true;
+        }
         String perso = mode.equals("charisme") ? "marth" : mode.equals("ult") ? "byleth" : ids.isEmpty() ? null : ids.get(RND.nextInt(ids.size()));
         Demo d = new Demo(spawn(p, perso, mode.equals("charisme") ? cote(p) : place(p)), mode, perso, pseudo());
         if (mode.equals("charisme")) falchion(d.corps);
@@ -226,6 +253,7 @@ public final class DemoAdversaire implements Listener {
     /** Chaque tick : en falchion, il poursuit et frappe le joueur. */
     private static void tick(Player p, Demo d) {
         Mannequin m = d.corps;
+        if (d.mode.equals("bylethult2")) { ult2(p, d); return; }
         if (!p.isOnline() || !m.isValid()) { d.retirer(); DEMOS.remove(p.getUniqueId(), d); return; }
         if (d.mode.equals("falchion")) combat(p, d);
         if (d.mode.equals("charisme")) {
@@ -287,6 +315,83 @@ public final class DemoAdversaire implements Listener {
         }, () -> d.phase = 0);
     }
 
+    /** Bylethult2 : trois adversaires a ECART_ENNEMIS blocs du joueur, morts en COUPS_ENNEMI coups ; leurs coups ne retirent presque rien. */
+    private static final int NB_ENNEMIS = 3, COUPS_ENNEMI = 3;
+    private static final double ECART_ENNEMIS = 6.0, VIE_ENNEMI = 20.0, EGRATIGNURE = 0.03;
+
+    /**
+     * Bylethult2, chaque tick : le joueur, dans les Tenebres, a les bonus de Byleth (Force, Vitesse, Resistance) ; ses
+     * trois adversaires viennent le frapper sans presque rien lui retirer. Le dernier tue, il revient ou il etait.
+     */
+    private static void ult2(Player p, Demo d) {
+        org.bukkit.World dim = com.kiokouwhite.crossfight.character.fireemblem.Byleth.dimension();
+        if (!p.isOnline() || (d.tues < NB_ENNEMIS && !p.getWorld().equals(dim))) { d.retourJoueur = null; d.retirer(); DEMOS.remove(p.getUniqueId(), d); return; }
+        if (d.tues >= NB_ENNEMIS) return;
+        for (var fx : new org.bukkit.potion.PotionEffectType[]{org.bukkit.potion.PotionEffectType.STRENGTH, org.bukkit.potion.PotionEffectType.SPEED, org.bukkit.potion.PotionEffectType.RESISTANCE})
+            com.kiokouwhite.crossfight.util.Effects.refresh(p, fx, 0, 45);
+        // Les adversaires manquants (un monde vide met un moment a accepter une entite : on reessaie).
+        if (d.ennemis.size() + d.tues < NB_ENNEMIS && p.getTicksLived() % 5 == 0) {
+            int i = d.ennemis.size() + d.tues;
+            double angle = Math.toRadians(p.getLocation().getYaw() + 90 + (i - 1) * 50);
+            Location at = com.kiokouwhite.crossfight.util.ArenaWorlds.center(dim).add(Math.cos(angle) * ECART_ENNEMIS, 0, Math.sin(angle) * ECART_ENNEMIS);
+            at.setDirection(p.getLocation().toVector().subtract(at.toVector()));
+            String perso = d.skins.isEmpty() ? null : d.skins.get(i % d.skins.size());
+            Mannequin e = spawn(p, perso, at);
+            if (!e.isValid()) e.remove();
+            else {
+                var vie = e.getAttribute(Attribute.MAX_HEALTH);
+                if (vie != null) vie.setBaseValue(VIE_ENNEMI);
+                e.setHealth(VIE_ENNEMI);
+                e.customName(net.kyori.adventure.text.Component.text(pseudo()));
+                e.setCustomNameVisible(true);
+                coeurs(e);
+                d.ennemis.put(e, perso);
+                d.touches.put(e, 0);
+                d.cadence.put(e, 20 + 5 * i);
+            }
+        }
+        if (p.getTicksLived() % 20 == 0) balayer(dim);
+        if (d.attente > 0) { d.attente--; return; }
+        if (p.isDead()) return;
+        for (Mannequin e : d.ennemis.keySet()) {
+            if (!e.isValid()) continue;
+            face(e, p);
+            double dist = e.getLocation().distance(p.getLocation());
+            if (dist > 3.0) avance(e, p, 0.22);
+            int attente = d.cadence.getOrDefault(e, 0);
+            if (attente == 4 && dist <= 4.0) armer(e, d.ennemis.get(e), p);
+            if (attente > 0) { d.cadence.put(e, attente - 1); continue; }
+            if (dist > 3.6) continue;
+            // Le coup (animation, son, recul) puis une egratignure, jamais sous un coeur.
+            double avant = p.getHealth();
+            coup(e, p, 0.01);
+            if (!p.isDead()) p.setHealth(Math.max(Math.min(2.0, avant), avant - EGRATIGNURE));
+            d.cadence.put(e, CADENCE * 2);
+        }
+    }
+
+    /** Bylethult2 : un coup du joueur sur un adversaire ; au troisieme il meurt, et le dernier mort libere le joueur. */
+    private static void coupUlt2(Player p, Demo d, Mannequin e) {
+        int n = d.touches.merge(e, 1, Integer::sum);
+        if (n < COUPS_ENNEMI) { e.setHealth(VIE_ENNEMI * (COUPS_ENNEMI - n) / COUPS_ENNEMI); coeurs(e); return; }
+        org.bukkit.World dim = e.getWorld();
+        Location at = e.getLocation().add(0, 1, 0);
+        dim.playSound(at, org.bukkit.Sound.ENTITY_PLAYER_DEATH, 1f, 1f);
+        dim.spawnParticle(org.bukkit.Particle.POOF, at, 30, 0.3, 0.6, 0.3, 0.02);
+        d.ennemis.remove(e);
+        d.touches.remove(e);
+        e.remove();
+        d.tues++;
+        if (d.tues < NB_ENNEMIS) return;
+        com.kiokouwhite.crossfight.util.Msg.send(p, "<dark_purple>Plus aucun ennemi n'est en vie dans les Tenebres : tu reviens a ta position de depart.");
+        Bukkit.getScheduler().runTaskLater(CrossfightPlugin.get(), () -> {
+            if (DEMOS.get(p.getUniqueId()) != d) return;
+            DEMOS.remove(p.getUniqueId(), d);
+            d.retirer();
+            if (p.isOnline()) p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.8f);
+        }, 30L);
+    }
+
     private static void equiperByleth(Mannequin m) {
         var byleth = CrossfightPlugin.get().characters().character("byleth");
         var eq = m.getEquipment();
@@ -331,10 +436,13 @@ public final class DemoAdversaire implements Listener {
      */
     private static void balayer(Demo d) {
         if (d.tenebres == null || !d.tenebres.isValid()) return;
+        balayer(d.tenebres.getWorld());
+    }
+
+    private static void balayer(org.bukkit.World monde) {
         java.util.Set<Mannequin> gardes = new java.util.HashSet<>();
-        for (Demo x : DEMOS.values()) { gardes.add(x.corps); if (x.tenebres != null) gardes.add(x.tenebres); if (x.monde != null) gardes.add(x.monde); if (x.allie != null) gardes.add(x.allie); }
-        gardes.add(d.tenebres);
-        for (Mannequin o : d.tenebres.getWorld().getEntitiesByClass(Mannequin.class))
+        for (Demo x : DEMOS.values()) { gardes.add(x.corps); if (x.tenebres != null) gardes.add(x.tenebres); if (x.monde != null) gardes.add(x.monde); if (x.allie != null) gardes.add(x.allie); gardes.addAll(x.ennemis.keySet()); }
+        for (Mannequin o : monde.getEntitiesByClass(Mannequin.class))
             if (o.getScoreboardTags().contains(TAG) && !gardes.contains(o)) o.remove();
     }
 
@@ -535,6 +643,13 @@ public final class DemoAdversaire implements Listener {
                 return;
             }
         }
+        for (Demo x : DEMOS.values()) {
+            if (!x.ennemis.containsKey(m)) continue;
+            // Bylethult2 : le coup ne retire rien de lui-meme, les coups sont comptes par coupUlt2().
+            e.setDamage(0);
+            if (com.kiokouwhite.crossfight.listener.DamageListener.livingAttackerOf(e.getDamager()) instanceof Player pu && DEMOS.get(pu.getUniqueId()) == x) coupUlt2(pu, x, m);
+            return;
+        }
         Demo d = null;
         for (Demo x : DEMOS.values()) if (x.corps == m) d = x;
         for (Demo x : DEMOS.values()) if (d == null && (x.monde == m || x.tenebres == m)) { e.setDamage(0); return; }
@@ -572,7 +687,7 @@ public final class DemoAdversaire implements Listener {
      * devant (posee par le tableau : ScoreboardManager), rien d'autre.
      */
     private static void afficher(Demo d) {
-        if (!d.corps.isValid()) return;
+        if (d.corps == null || !d.corps.isValid()) return;
         d.corps.customName(net.kyori.adventure.text.Component.text(d.pseudo));
         d.corps.setCustomNameVisible(true);
         d.corps.setDescription(null);
@@ -627,6 +742,12 @@ public final class DemoAdversaire implements Listener {
     private static void frappe(Demo d, org.bukkit.entity.LivingEntity p, double degats) { frappe(d.corps, p, degats); }
 
     private static void frappe(Mannequin m, org.bukkit.entity.LivingEntity p, double degats) {
+        coup(m, p, degats);
+        m.setHealth(VIE);
+    }
+
+    /** Le coup d'epee seul, sans rendre sa vie au mannequin. */
+    private static void coup(Mannequin m, org.bukkit.entity.LivingEntity p, double degats) {
         face(m, p);
         var pu = com.kiokouwhite.crossfight.util.Puppet.of(m);
         if (pu != null) { pu.pose("weiss_feu_tranche", 2); pu.endAfter(7, 4); }
@@ -640,7 +761,6 @@ public final class DemoAdversaire implements Listener {
         m.getWorld().playSound(m.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_ATTACK_STRONG, 0.9f, 1.0f);
         p.setNoDamageTicks(0);
         p.damage(degats, m);
-        m.setHealth(VIE);
     }
 
     private static void avance(Mannequin m, org.bukkit.entity.LivingEntity p, double vitesse) {

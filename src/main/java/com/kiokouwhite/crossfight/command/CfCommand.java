@@ -101,13 +101,15 @@ public final class CfCommand implements TabExecutor {
                 }
                 if (List.of("esprit", "esprit_du_leader", "esprit-du-leader").contains(what)) what = "leader";
                 if (List.of("embleme-byleth", "embleme_byleth", "vol-de-vie", "voldevie").contains(what)) what = "byleth";
-                if (!com.kiokouwhite.crossfight.game.DemoAdversaire.MODES.contains(what)) { Msg.send(sp, "<yellow>/cf demo contre|falchion|charisme|leader|byleth|ult|embleme|tutorat"); return true; }
+                if (!com.kiokouwhite.crossfight.game.DemoAdversaire.MODES.contains(what)) { Msg.send(sp, "<yellow>/cf demo contre|falchion|charisme|leader|byleth|ult|bylethult2|embleme|tutorat"); return true; }
                 if (what.equals("contre") && (cfp == null || cfp.character() == null || !cfp.character().id().equals("marth"))) {
                     Msg.send(sp, "<red>Incarne Marth d'abord (en mode test : /cf change marth).");
                     return true;
                 }
                 if (com.kiokouwhite.crossfight.game.DemoAdversaire.toggle(sp, what))
-                    Msg.send(sp, what.equals("ult")
+                    Msg.send(sp, what.equals("bylethult2")
+                            ? "<green>Te voila dans les Tenebres avec trois adversaires : leurs coups ne te font presque rien, et chacun meurt en trois coups. Le dernier tue, tu reviens ou tu etais. <gray>/cf demo bylethult2 pour arreter."
+                            : what.equals("ult")
                             ? "<green>Byleth, ton adversaire, lance son ultime dans deux secondes et t'emporte dans les Tenebres. Frappe-la : elle meurt au cinquieme coup, et vous revenez tous les deux dans le monde normal. Frappe-la de nouveau pour recommencer. <gray>/cf demo ult pour la retirer."
                             : what.equals("byleth")
                             ? "<green>Byleth, ton alliee, frappe l'adversaire : a chaque coup, son Embleme de Feu te rend 10 % des degats. Tu commences a 3 coeurs ; tous revenus, elle s'arrete. Frappe l'adversaire pour recommencer. <gray>/cf demo byleth pour les retirer."
@@ -118,7 +120,7 @@ public final class CfCommand implements TabExecutor {
                             : what.equals("contre")
                             ? "<green>Un adversaire t'attend : lance le Contre, il frappera aussitot. <gray>/cf demo contre pour le retirer."
                             : "<green>Un adversaire t'attend : frappe-le et il t'attaquera jusqu'a ce que tu n'aies plus que 5 coeurs. <gray>/cf demo falchion pour le retirer.");
-                else Msg.send(sp, what.equals("ult") ? "<gray>Byleth s'en va." : what.equals("charisme") ? "<gray>Marth s'en va." : what.equals("leader") ? "<gray>Marth et l'adversaire s'en vont." : what.equals("byleth") ? "<gray>Byleth et l'adversaire s'en vont." : "<gray>Adversaire de demonstration retire.");
+                else Msg.send(sp, what.equals("bylethult2") ? "<gray>Tu quittes les Tenebres." : what.equals("ult") ? "<gray>Byleth s'en va." : what.equals("charisme") ? "<gray>Marth s'en va." : what.equals("leader") ? "<gray>Marth et l'adversaire s'en vont." : what.equals("byleth") ? "<gray>Byleth et l'adversaire s'en vont." : "<gray>Adversaire de demonstration retire.");
             }
             case "hud" -> {
                 // /cf hud : le menu des reglages d'affichage (passifs, actif, effets des autres, leurs textes).
