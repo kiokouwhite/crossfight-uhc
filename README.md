@@ -65,6 +65,7 @@ Le jar à déposer dans `plugins/` est `build/libs/CrossfightUHC-<version>.jar`.
 | `/cf outils` | Remettre dans sa barre les outils d'administrateur (admin, hors partie) |
 | `/cf admin [pseudo]` | Nommer (ou retirer) un administrateur de partie ; sans pseudo, la liste (opérateur) |
 | `/cf regle [nom] [valeur]` | Voir toutes les règles de la partie, ou en changer une (admin) |
+| `/cf avantage [joueur] [pommes\|armure\|arme] [valeur]` | Avantage de départ d'un joueur moins expérimenté (admin) : sans argument, qui a quoi ; `<joueur> aucun` retire tout |
 | `/cf setsize SOLO|DUO|TRIO` | Format des équipes tirées au sort (admin) |
 | `/cf desactiver <nom>` / `/cf activer <nom>` | Désactiver ou réactiver un personnage, une licence ou un format (`solo`, `duo`, `trio`) ; sans nom : ce qui est désactivé (admin) |
 | `/cf setborder <rayon>` | Taille de la map (admin) |
@@ -149,6 +150,7 @@ Pas besoin de commandes : dans le lobby, les opérateurs et les administrateurs 
 |---|---|
 | Comparateur « Règles de la partie » | Ouvre le menu des règles : un objet par règle, avec sa valeur. Clic gauche : plus ; clic droit : moins ; Maj + clic : cinq crans d'un coup ; un clic bascule les règles oui / non et la taille des équipes. À la fermeture, une seule annonce dit à tous ce qui a changé. |
 | Livre enchanté « Scénarios » | Ouvre le menu des scénarios : un clic coche ou décoche chacun ; une annonce à la fermeture |
+| Pomme dorée « Avantages de départ » | Ouvre la liste des joueurs ; un clic sur l'un d'eux règle ses pommes dorées en plus, ses pièces d'armure en diamant et le niveau de son arme (clic gauche : +1, clic droit : -1) |
 | Porte-armure « Personnages et licences » | Ouvre le menu des formats, licences et personnages jouables, des doublons et des équipes aléatoires |
 | Bloc d'herbe « Nouvelle map » | Crée une nouvelle map (deux clics en moins de cinq secondes) |
 | Boussole « Rappeler au lobby » | Ramène tous les joueurs sur la plateforme |
@@ -178,6 +180,7 @@ Les outils ne se jettent pas et ne se déplacent pas ; ils disparaissent au lanc
 | `blocs-poses` | 15 s | Les blocs posés par les joueurs se cassent d'eux-mêmes après ce délai, en se fissurant, et lâchent leur objet (0 : jamais). Restent en place les blocs qu'on ouvre ou qu'on utilise (établi, four, coffre, enclume, lit…) et les sources de lumière (torches, lanternes) |
 | `armures-incassables` | oui | Les pièces d'armure (casque, plastron, jambières, bottes, élytres) ne s'usent pas, d'où qu'elles viennent |
 | `armure-depart` | oui | Les joueurs commencent avec une armure en fer complète, Protection II, déjà portée |
+| `pommes-depart` | 3 | Pommes dorées de chaque joueur au début de la partie |
 | `ameliorations-armure` | oui | Les armures ne se fabriquent pas (détail plus bas, « Améliorations d'armure ») |
 | `armes-en-fer` | oui | L'arme de chaque personnage fait les dégâts d'une épée en fer (6) |
 | `annonce-vies` | 20 min | Les morts et les vies perdues ne sont plus dites dans le chat (seuls la victime et le tueur le savent, la victime par un message, le tueur dans sa barre d'action). Toutes les N minutes, un hologramme s'allume dans le ciel, devant chaque joueur, pendant une quinzaine de secondes : une carte par joueur qui a perdu une vie depuis le dernier bilan (trois par rangée), avec son pseudo, le personnage qu'il incarne et sa tête, et une rangée de cœurs, ses vies avant le bilan. Les cœurs perdus grésillent, pâlissent, gonflent puis éclatent l'un après l'autre ; s'il n'en reste aucun, « ÉLIMINÉ » s'allume à leur place. Dessous, les équipes éliminées. L'hologramme se projette à partir d'une ligne, une ligne de lumière le balaie, il grésille de temps en temps, et il suit le regard (décalé vers la gauche, à cause du tableau de score). À l'air libre, chaque carte a son panneau sombre ; sous terre, l'hologramme se voit à travers les blocs, sans panneaux. `/cf annonce` (admins) l'affiche tout de suite ; en mode test, avec des exemples s'il n'y a pas eu de mort |
@@ -322,7 +325,11 @@ Sous terre, il y a 5 fois plus de minerais (charbon, fer, cuivre, or, redstone, 
 
 ### Améliorations d'armure et armes en fer
 
-Chacun commence avec l'arme de son personnage et une armure en fer complète, Protection II (règle `armure-depart`). Deux règles, actives par défaut, changent la façon de s'équiper ensuite (`game/ArmorUpgrades.java`, `util/Weapons.java`) :
+Chacun commence avec l'arme de son personnage, une armure en fer complète, Protection II (règle `armure-depart`) et 3 pommes dorées (règle `pommes-depart`).
+
+**Avantages de départ** (`game/Advantages.java`) : pour donner plus de chances à un joueur moins expérimenté, un administrateur de partie lui règle, dans le lobby (objet « Avantages de départ ») ou par `/cf avantage`, jusqu'à 10 pommes dorées en plus, jusqu'à 4 pièces de son armure de départ déjà en diamant (plastron, jambières, casque, bottes, dans cet ordre ; sans enchantement, comme après une Amélioration d'armure) et le niveau auquel son arme commence (1 à 5). L'avantage est gardé dans `config.yml` (`avantages`) d'une partie à l'autre, jusqu'à ce qu'on le retire ; le joueur concerné le lit au lancement, les autres ne sont pas prévenus.
+
+ Deux règles, actives par défaut, changent la façon de s'équiper ensuite (`game/ArmorUpgrades.java`, `util/Weapons.java`) :
 
 - **Armes en fer** (`armes-en-fer`) : l'arme de chaque personnage fait 6 dégâts, comme une épée en fer sans enchantement, quelle que soit sa matière (Falchion, Yato, lames tridimensionnelles, épées d'Aura, couteaux de Valorant, les trois formes de Gambol Shroud…). Ce qui s'ajoute en cours de partie repart de 6 : le Mourning Knife de Kura gagne toujours 0,5 par kill (16 au plus), l'Illumilame de Kishi 0,5 par cône (2,5 au plus, en plus de son niveau). Gardent leurs dégâts : les armes à feu (1 au corps à corps), les armes passagères données par une capacité (l'épée et la lance du Marteau d'Armes d'Eren, la Lame électrique de Neon) et les armes de Lootbox. Anna n'enchante plus en Tranchant à Garreg Mach.
 - **Améliorations d'armure** (`ameliorations-armure`) : plus aucune armure ne se fabrique (le résultat de la recette disparaît et un message l'explique). À la place, on fabrique une **Amélioration d'armure** : 8 diamants autour d'un bloc d'or. Un clic droit avec elle change une pièce en fer que l'on porte, tirée au hasard, en la même pièce en diamant, sans enchantement (Anna peut ensuite l'enchanter à Garreg Mach, Protection II au plus). Chaque joueur n'en fabrique **qu'une par partie**. Le lieu qui rend le service `amelioration` (la ville du château d'Hyrule, dossier `hyrule`) en ouvre d'autres : sa quête faite, chaque membre de l'équipe peut en fabriquer une de plus tout de suite, puis une nouvelle toutes les 20 minutes tant que l'équipe garde le privilège du lieu (10 minutes quand le lieu est renforcé par l'événement des lieux, 40 quand il est affaibli). Le plafond de 2 pièces en diamant (`restrictions.max-diamond-pieces`) ne s'applique plus quand cette règle est active.

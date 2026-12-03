@@ -539,6 +539,37 @@ public final class CfCommand implements TabExecutor {
                         if (wrong != null) { Msg.send(sender, "<red>" + r.name() + " attend " + wrong + "."); return true; }
                         Msg.broadcast("<yellow>Regle : <gold>" + r.help().toLowerCase(java.util.Locale.ROOT) + " <white>" + rules.shown(r) + " <gray>(" + sender.getName() + ")");
                     }
+                    case "avantage", "avantages" -> {
+                        // /cf avantage : qui a quoi ; /cf avantage <joueur> : le sien ; /cf avantage <joueur> <pommes|armure|arme> <valeur> ;
+                        // /cf avantage <joueur> aucun : tout retirer.
+                        var adv = plugin.advantages();
+                        if (args.length < 2) {
+                            Msg.raw(sender, "<aqua><bold>Avantages de depart</bold> <gray>(/cf avantage <joueur> <pommes|armure|arme> <valeur>, ou <joueur> aucun)");
+                            Msg.raw(sender, "<gray>Tout le monde commence avec <white>" + plugin.game().rules().value("pommes-depart") + "</white> pommes dorees (regle pommes-depart).");
+                            var holders = adv.holders();
+                            if (holders.isEmpty()) Msg.raw(sender, "<gray>Aucun joueur n'a d'avantage.");
+                            holders.forEach((id, name) -> Msg.raw(sender, "<yellow>" + name + " <white>" + adv.shown(id)));
+                            return true;
+                        }
+                        org.bukkit.OfflinePlayer who = Bukkit.getPlayerExact(args[1]);
+                        if (who == null) for (var en : adv.holders().entrySet()) if (en.getValue().equalsIgnoreCase(args[1])) who = Bukkit.getOfflinePlayer(en.getKey());
+                        if (who == null) { Msg.send(sender, "<red>Joueur introuvable : " + args[1] + " <gray>(il doit etre en ligne)."); return true; }
+                        String name = who.getName() == null ? args[1] : who.getName();
+                        if (args.length < 3) { Msg.send(sender, "<aqua>" + name + " : <white>" + adv.shown(who.getUniqueId())); return true; }
+                        if (List.of("aucun", "rien", "non", "0", "retirer").contains(args[2].toLowerCase())) {
+                            adv.clear(who.getUniqueId());
+                            Msg.send(sender, "<aqua>" + name + " n'a plus d'avantage de depart.");
+                            return true;
+                        }
+                        var kind = com.kiokouwhite.crossfight.game.Advantages.kind(args[2]);
+                        if (kind == null || args.length < 4) { Msg.send(sender, "<yellow>/cf avantage <joueur> <pommes|armure|arme> <valeur>"); return true; }
+                        int v;
+                        try { v = Integer.parseInt(args[3]); } catch (NumberFormatException ex) { v = -1; }
+                        if (v < kind.base() || v > kind.max()) { Msg.send(sender, "<red>" + kind.name() + " attend un nombre entre " + kind.base() + " et " + kind.max() + "."); return true; }
+                        adv.set(who.getUniqueId(), name, kind, v);
+                        Msg.send(sender, "<aqua>" + name + " : <white>" + adv.shown(who.getUniqueId()));
+                        if (who.getPlayer() != null && who.getPlayer() != sender) Msg.send(who.getPlayer(), "<aqua>Avantage de depart : <white>" + adv.shown(who.getUniqueId()));
+                    }
                     case "start" -> {
                         String why = plugin.game().startProblem();
                         if (why == null && plugin.game().start()) { Msg.send(sender, "<green>Lancement de la partie."); return true; }
@@ -953,7 +984,7 @@ public final class CfCommand implements TabExecutor {
 
     /** Ce qu'un administrateur de partie (/cf admin) peut faire sans etre operateur. */
     private static final java.util.Set<String> HOST_COMMANDS = java.util.Set.of("start", "stop", "lobby", "setsize", "setborder", "setpvp",
-            "regenere", "regenerer", "regen", "newmap", "outils", "outil", "tools", "desactiver", "desactive", "activer", "active", "scenario", "scenarios", "regle", "regles", "rule", "rules", "config");
+            "regenere", "regenerer", "regen", "newmap", "outils", "outil", "tools", "desactiver", "desactive", "activer", "active", "scenario", "scenarios", "regle", "regles", "rule", "rules", "config", "avantage", "avantages");
 
     private boolean isHost(CommandSender s) {
         return s instanceof Player p && plugin.game().rules().isHost(p.getUniqueId());
@@ -971,6 +1002,7 @@ public final class CfCommand implements TabExecutor {
             Msg.raw(s, "<red>/cf regenere [graine] <gray>- une map toute neuve (hors partie)");
             Msg.raw(s, "<red>/cf scenario [nom] <gray>- les scenarios (CutClean, Hasty Boys, Timber...)");
             Msg.raw(s, "<red>/cf regle [nom] [valeur] <gray>- voir et changer les regles (bordure, PvP, vies...)");
+            Msg.raw(s, "<red>/cf avantage [joueur] [pommes|armure|arme] [valeur] <gray>- avantage de depart d'un joueur moins experimente");
             Msg.raw(s, "<red>/cf setsize <SOLO|DUO|TRIO> <gray>- taille des equipes");
         }
         if (s.hasPermission("crossfight.admin")) {
@@ -1111,8 +1143,8 @@ public final class CfCommand implements TabExecutor {
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
             List<String> subs = new ArrayList<>(List.of("status", "licences", "perso", "team", "map", "choose", "pack", "scenario", "ferox", "passif", "scoreboard", "hud"));
-            if (!sender.hasPermission("crossfight.admin") && isHost(sender)) subs.addAll(List.of("start", "stop", "lobby", "regenere", "setsize", "regle", "outils", "desactiver", "activer"));
-            if (sender.hasPermission("crossfight.admin")) subs.addAll(List.of("maj", "admin", "structure", "quete", "tp", "rythme", "pearl", "omori", "lootbox", "loot", "naga", "terrassement", "ryuk", "triforce", "arme", "outils", "desactiver", "activer", "regle", "start", "stop", "lobby", "regenere", "setsize", "setborder", "setpvp", "give", "ult", "heal", "mannequin", "test", "annonce", "change", "clear", "ally", "duo", "credits", "titan", "aura", "delta", "kills", "tome", "burst", "sante", "shoja", "son", "musique", "pose", "effet", "dialogue", "demo"));
+            if (!sender.hasPermission("crossfight.admin") && isHost(sender)) subs.addAll(List.of("start", "stop", "lobby", "regenere", "setsize", "regle", "avantage", "outils", "desactiver", "activer"));
+            if (sender.hasPermission("crossfight.admin")) subs.addAll(List.of("avantage", "maj", "admin", "structure", "quete", "tp", "rythme", "pearl", "omori", "lootbox", "loot", "naga", "terrassement", "ryuk", "triforce", "arme", "outils", "desactiver", "activer", "regle", "start", "stop", "lobby", "regenere", "setsize", "setborder", "setpvp", "give", "ult", "heal", "mannequin", "test", "annonce", "change", "clear", "ally", "duo", "credits", "titan", "aura", "delta", "kills", "tome", "burst", "sante", "shoja", "son", "musique", "pose", "effet", "dialogue", "demo"));
             for (String sub : subs) if (sub.startsWith(args[0].toLowerCase())) out.add(sub);
         } else if (args.length == 2) {
             switch (args[0].toLowerCase()) {

@@ -49,6 +49,7 @@ public final class HostTools implements Listener {
             new Tool("map", 2, Material.GRASS_BLOCK, "<green><bold>Nouvelle map", List.of("Cree un monde tout neuf et y amene tout le monde", "", "<yellow>Deux clics droits <gray>: creer la map")),
             new Tool("rappel", 3, Material.COMPASS, "<white><bold>Rappeler au lobby", List.of("Ramene tous les joueurs sur la plateforme", "", "<yellow>Clic droit <gray>: rappeler")),
             new Tool("scenarios", 4, Material.ENCHANTED_BOOK, "<light_purple><bold>Scenarios", List.of("CutClean, Hasty Boys, Timber...", "", "<yellow>Clic droit <gray>: choisir les scenarios")),
+            new Tool("avantages", 6, Material.GOLDEN_APPLE, "<aqua><bold>Avantages de depart", List.of("Donner a un joueur moins experimente", "des pommes dorees, des pieces en diamant,", "une arme de plus haut niveau", "", "<yellow>Clic droit <gray>: choisir un joueur")),
             new Tool("lancer", 8, Material.LIME_DYE, "<green><bold>Lancer la partie", List.of("", "<yellow>Deux clics droits <gray>: lancer")));
 
     /** L'objet de tous les joueurs : choisir son equipe (case 5 ; case 6 pour un administrateur, qui a deja les siens). */
@@ -97,6 +98,7 @@ public final class HostTools implements Listener {
         dial("aura-fire-aspect", 41, Material.BLAZE_ROD, 1);
         dial("roche-en-cobble", 42, Material.STONE_PICKAXE, 1);
         dial("combat-1.7", 43, Material.FISHING_ROD, 1);
+        dial("pommes-depart", 46, Material.APPLE, 1);
     }
 
     /** Le menu des regles d'un administrateur : ce qu'elles valaient a l'ouverture, pour annoncer les changements. */
@@ -178,6 +180,7 @@ public final class HostTools implements Listener {
             case "regles" -> openRules(p);
             case "scenarios" -> openScenarios(p);
             case "roster" -> openRoster(p);
+            case "avantages" -> plugin.advantages().open(p);
             case "rappel" -> p.performCommand("cf lobby");
             case "map" -> { if (confirmed(p, tool, "creer une nouvelle map")) p.performCommand("cf regenere"); }
             case "lancer" -> { if (confirmed(p, tool, "lancer la partie")) p.performCommand("cf start"); }

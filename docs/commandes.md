@@ -17,6 +17,7 @@
 | `/cf outils` | Remettre dans sa barre les outils d'administrateur (admin, hors partie) |
 | `/cf admin [pseudo]` | Nommer (ou retirer) un administrateur de partie ; sans pseudo, la liste (opérateur) |
 | `/cf regle [nom] [valeur]` | Voir toutes les règles de la partie, ou en changer une (admin) |
+| `/cf avantage [joueur] [pommes\|armure\|arme] [valeur]` | Avantage de départ d'un joueur moins expérimenté (admin) : sans argument, qui a quoi ; `<joueur> aucun` retire tout |
 | `/cf setsize SOLO|DUO|TRIO` | Format des équipes tirées au sort (admin) |
 | `/cf desactiver <nom>` / `/cf activer <nom>` | Désactiver ou réactiver un personnage, une licence ou un format (`solo`, `duo`, `trio`) ; sans nom : ce qui est désactivé (admin) |
 | `/cf setborder <rayon>` | Taille de la map (admin) |

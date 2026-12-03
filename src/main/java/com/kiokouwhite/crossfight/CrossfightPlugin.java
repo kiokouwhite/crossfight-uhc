@@ -117,6 +117,8 @@ public final class CrossfightPlugin extends JavaPlugin {
         pm.registerEvents(armorUpgrades, this);
         getServer().getScheduler().runTask(this, () -> { ferox.build(); structures.scatter(gameManager.world()); structures.shine(gameManager.world()); worldMap.attach(); });
         getServer().getScheduler().runTaskTimer(this, structures::sparkle, 100L, 5L);
+        advantages = new com.kiokouwhite.crossfight.game.Advantages(this);
+        pm.registerEvents(advantages, this);
         hostTools = new com.kiokouwhite.crossfight.game.HostTools(this);
         pm.registerEvents(hostTools, this);
         ores = new com.kiokouwhite.crossfight.game.Ores(this);
@@ -204,6 +206,7 @@ public final class CrossfightPlugin extends JavaPlugin {
     public com.kiokouwhite.crossfight.game.TestMode testMode() { return testMode; }
     private com.kiokouwhite.crossfight.game.Ores ores;
     private com.kiokouwhite.crossfight.game.HostTools hostTools;
+    private com.kiokouwhite.crossfight.game.Advantages advantages;
     private com.kiokouwhite.crossfight.game.Lootbox lootbox;
     private com.kiokouwhite.crossfight.game.RegnaFerox ferox;
     private com.kiokouwhite.crossfight.game.Omori omori;
@@ -241,6 +244,7 @@ public final class CrossfightPlugin extends JavaPlugin {
     private com.kiokouwhite.crossfight.game.Scenarios scenarios;
     public com.kiokouwhite.crossfight.game.Scenarios scenarios() { return scenarios; }
     public com.kiokouwhite.crossfight.game.HostTools hostTools() { return hostTools; }
+    public com.kiokouwhite.crossfight.game.Advantages advantages() { return advantages; }
     public com.kiokouwhite.crossfight.game.Ores ores() { return ores; }
     private com.kiokouwhite.crossfight.game.SelectionStage selectionStage;
     private com.kiokouwhite.crossfight.hud.EffectHud effectHud;

@@ -8,6 +8,7 @@ Pas besoin de commandes : dans le lobby, les opérateurs et les administrateurs 
 |---|---|
 | Comparateur « Règles de la partie » | Ouvre le menu des règles : un objet par règle, avec sa valeur. Clic gauche : plus ; clic droit : moins ; Maj + clic : cinq crans d'un coup ; un clic bascule les règles oui / non et la taille des équipes. À la fermeture, une seule annonce dit à tous ce qui a changé. |
 | Livre enchanté « Scénarios » | Ouvre le menu des scénarios : un clic coche ou décoche chacun ; une annonce à la fermeture |
+| Pomme dorée « Avantages de départ » | Ouvre la liste des joueurs ; un clic sur l'un d'eux règle ses pommes dorées en plus, ses pièces d'armure en diamant et le niveau de son arme (clic gauche : +1, clic droit : -1) |
 | Porte-armure « Personnages et licences » | Ouvre le menu des formats, licences et personnages jouables, des doublons et des équipes aléatoires |
 | Bloc d'herbe « Nouvelle map » | Crée une nouvelle map (deux clics en moins de cinq secondes) |
 | Boussole « Rappeler au lobby » | Ramène tous les joueurs sur la plateforme |
@@ -37,6 +38,7 @@ Les outils ne se jettent pas et ne se déplacent pas ; ils disparaissent au lanc
 | `blocs-poses` | 15 s | Les blocs posés par les joueurs se cassent d'eux-mêmes après ce délai, en se fissurant, et lâchent leur objet (0 : jamais). Restent en place les blocs qu'on ouvre ou qu'on utilise (établi, four, coffre, enclume, lit…) et les sources de lumière (torches, lanternes) |
 | `armures-incassables` | oui | Les pièces d'armure (casque, plastron, jambières, bottes, élytres) ne s'usent pas, d'où qu'elles viennent |
 | `armure-depart` | oui | Les joueurs commencent avec une armure en fer complète, Protection II, déjà portée |
+| `pommes-depart` | 3 | Pommes dorées de chaque joueur au début de la partie |
 | `ameliorations-armure` | oui | Les armures ne se fabriquent pas (détail plus bas, « Améliorations d'armure ») |
 | `armes-en-fer` | oui | L'arme de chaque personnage fait les dégâts d'une épée en fer (6) |
 | `annonce-vies` | 20 min | Les morts et les vies perdues ne sont plus dites dans le chat (seuls la victime et le tueur le savent, la victime par un message, le tueur dans sa barre d'action). Toutes les N minutes, un hologramme s'allume dans le ciel, devant chaque joueur, pendant une quinzaine de secondes : une carte par joueur qui a perdu une vie depuis le dernier bilan (trois par rangée), avec son pseudo, le personnage qu'il incarne et sa tête, et une rangée de cœurs, ses vies avant le bilan. Les cœurs perdus grésillent, pâlissent, gonflent puis éclatent l'un après l'autre ; s'il n'en reste aucun, « ÉLIMINÉ » s'allume à leur place. Dessous, les équipes éliminées. L'hologramme se projette à partir d'une ligne, une ligne de lumière le balaie, il grésille de temps en temps, et il suit le regard (décalé vers la gauche, à cause du tableau de score). À l'air libre, chaque carte a son panneau sombre ; sous terre, l'hologramme se voit à travers les blocs, sans panneaux. `/cf annonce` (admins) l'affiche tout de suite ; en mode test, avec des exemples s'il n'y a pas eu de mort |

@@ -387,6 +387,7 @@ public final class GameManager {
                 if (safe > 0) p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 20 * safe, 4, false, false));
                 plugin.abilities().equip(p);
                 if (rules().on("armure-depart")) startingArmor(p);
+                plugin.advantages().start(p);
                 p.showTitle(Title.title(Msg.mm("<gradient:#ff4d4d:#ffb84d><bold>CROSSFIGHT"), Msg.mm("<gray>Bonne chance !"),
                         Title.Times.times(Duration.ofMillis(300), Duration.ofSeconds(3), Duration.ofSeconds(1))));
                 p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.8f, 1f);
