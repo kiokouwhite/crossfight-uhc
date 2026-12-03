@@ -6,7 +6,7 @@ Usage : python3 tools/build_ultime_franuka.py [--apercu image.png]
 Le jeu dessine en plein écran l'image « camera_overlay » d'un objet porté (hud/EffectHud.java) : ici, des images
 de 960 x 540, vides sauf leur coin bas droit, où se trouve le cadre au dragon du pack (Resource orbs,
 DecoratedFrame2_Right) et, dans son anneau, l'orbe doré rempli selon la charge de l'ultime : 21 images de 0 à 100 %
-par pas de 5 (ult_00 à ult_20), et deux pour l'ultime prêt, qui alternent (ult_pret_0, ult_pret_1 : l'orbe plein,
+par pas de 5 (ult_00 à ult_20), la charge écrite dessus en pourcentage, et deux pour l'ultime prêt, qui alternent (ult_pret_0, ult_pret_1 : l'orbe plein,
 plus clair, avec des éclats). Elles vont dans resourcepack-prive/assets/crossfight/textures/overlay_ult/.
 Sans les fichiers du pack de Franuka, ce script ne fait rien et le jeu n'affiche pas d'orbe.
 """
@@ -59,7 +59,31 @@ def orb(level, ready=0):
             for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
                 if 0 <= x + dx < 80 and 0 <= y + dy < 80:
                     out.putpixel((x + dx, y + dy), (255, 250, 210, 255))
-    return out
+    return percent(out, level * 100 // STEPS)
+
+
+def percent(im, value):
+    """La charge ecrite au milieu de l'orbe : le nombre en dore cerne de sombre, suivi d'un petit « % »."""
+    from PIL import ImageDraw, ImageFont
+    police = Path(__file__).resolve().parent / "police"
+    mid = ImageFont.truetype(str(police / "crossfight_texte_75.ttf"), 24)
+    small = ImageFont.truetype(str(police / "crossfight_texte.ttf"), 12)
+    d = ImageDraw.Draw(im)
+    d.fontmode = "1"
+    cx, cy = ORB_AT[0] + 24, ORB_AT[1] + 24                              # le centre du disque
+    parts = ((str(value), mid), ("%", small))
+    x = cx - sum(int(d.textlength(t, font=f)) for t, f in parts) // 2
+    ref = d.textbbox((0, 0), "0", font=mid)
+    base = cy + (ref[3] - ref[1]) // 2                                    # la ligne de base, commune aux deux tailles
+    for text, font in parts:
+        y = base - d.textbbox((0, 0), text, font=font)[3]
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                if dx or dy:
+                    d.text((x + dx, y + dy), text, font=font, fill=(40, 22, 30, 255))
+        d.text((x, y), text, font=font, fill=(255, 225, 120, 255))
+        x += int(d.textlength(text, font=font))
+    return im
 
 
 def screen(piece):
