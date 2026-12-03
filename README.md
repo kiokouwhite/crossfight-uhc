@@ -319,6 +319,10 @@ La Force est réduite : chaque niveau donne +1 point d'attaque (un demi-cœur) a
 
 Sous terre, il y a 5 fois plus de minerais (charbon, fer, cuivre, or, redstone, lapis, diamant, émeraude) : la première fois qu'une zone du monde de jeu est chargée, chacun de ses filons est recopié quatre fois ailleurs dans la même zone, à peu près à la même profondeur, dans la roche. Chaque zone n'est enrichie qu'une fois (elle en garde la marque), y compris dans un monde déjà exploré. La règle `minerais` change le multiplicateur (1 : rien) pour les zones pas encore enrichies ; pour l'appliquer partout, créer une nouvelle map.
 
+### Minerais dans l'inventaire
+
+Un minerai miné (tout bloc de minerai, et les débris antiques) va directement dans l'inventaire du joueur qui l'a miné, sans tomber au sol ; avec CutClean, c'est le lingot déjà cuit qui y arrive. Si l'inventaire est plein, ce qui ne rentre pas tombe au sol comme d'habitude. L'expérience, elle, sort toujours du bloc.
+
 ### Nouvelle map
 
 `/cf regenere` (hors partie) crée un nouveau monde de jeu, avec une graine au hasard ou celle donnée (`/cf regenere 12345`), y amène tous les joueurs sur son lobby et l'inscrit dans `config.yml` (`world.name`, un nom en `crossfight_map_…`). Le serveur se fige une dizaine de secondes pendant la création. L'ancienne map est effacée du disque si c'était déjà une map créée par cette commande ; le monde principal du serveur (`world`) n'est jamais effacé, il n'est simplement plus utilisé. Le Nether et l'End restent ceux du serveur (ils ne sont pas recréés) et leurs portails ramènent vers la map de jeu.

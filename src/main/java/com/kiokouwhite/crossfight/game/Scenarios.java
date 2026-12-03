@@ -142,6 +142,25 @@ public final class Scenarios implements Listener {
         }
     }
 
+    /**
+     * Un minerai mine va droit dans l'inventaire du mineur (toujours, sans scenario) : apres CutClean, pour que le lingot
+     * cuit y arrive. Ce qui ne rentre pas (inventaire plein) tombe au sol comme d'habitude.
+     */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
+    public void onOreDrop(BlockDropItemEvent e) {
+        String n = e.getBlockState().getType().name();
+        if (!n.endsWith("_ORE") && !n.equals("ANCIENT_DEBRIS")) return;
+        Player p = e.getPlayer();
+        boolean pris = false;
+        for (java.util.Iterator<Item> it = e.getItems().iterator(); it.hasNext(); ) {
+            Item drop = it.next();
+            ItemStack reste = p.getInventory().addItem(drop.getItemStack()).values().stream().findFirst().orElse(null);
+            if (reste == null) { it.remove(); pris = true; }
+            else if (reste.getAmount() != drop.getItemStack().getAmount()) { drop.setItemStack(reste); pris = true; }
+        }
+        if (pris) p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_ITEM_PICKUP, 0.25f, 1.6f);
+    }
+
     /** Le lingot sort tout cuit : il rapporte l'experience que le four aurait donnee. */
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onOreBreak(BlockBreakEvent e) {

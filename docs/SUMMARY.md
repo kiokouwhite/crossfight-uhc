@@ -20,6 +20,7 @@
   * [Armes fabriquées](deroulement-d-une-partie/armes-fabriquees.md)
   * [Force](deroulement-d-une-partie/force.md)
   * [Minerais multipliés](deroulement-d-une-partie/minerais-multiplies.md)
+  * [Minerais dans l'inventaire](deroulement-d-une-partie/minerais-dans-l-inventaire.md)
   * [Nouvelle map](deroulement-d-une-partie/nouvelle-map.md)
   * [Améliorations d'armure et armes en fer](deroulement-d-une-partie/ameliorations-d-armure-et-armes-en-fer.md)
   * [Niveaux d'armes](deroulement-d-une-partie/niveaux-d-armes.md)
