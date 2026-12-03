@@ -1,0 +1,4 @@
+# La video de chaque personnage, dans son onglet Video du site (tools/build_site.py).
+# Une ligne par personnage : son identifiant, puis l adresse du post X (https://x.com/<compte>/status/<numero>).
+byleth       https://x.com/KiokouBlue/status/2128566939278532619
+marth        https://x.com/KiokouBlue/status/2126180645013430567

@@ -443,9 +443,35 @@ def game_card(cid, art, framing):
     return back.crop(back.getchannel("A").getbbox())
 
 
+def weapon_icons():
+    """Les armes dessinées en pixel art de 32 x 32 (tools/build_armes_pixel.py), par l'identifiant de leur capacité."""
+    if "armes" not in _CARDS:
+        import build_armes_pixel as ap
+        _CARDS["armes"] = {"marth_falchion": ap.falchion(ap.FALCHION_COLOURS), "byleth_sword": ap.createur(), "takumi_yumi": ap.bow32(0)}
+    return _CARDS["armes"]
+
+
 def icon(aid):
     f = PRIVATE / "assets" / "crossfight" / "textures" / "item" / "icone" / f"{aid}.png"
-    return "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode() if f.exists() else None
+    if f.exists():
+        return "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode()
+    arme = weapon_icons().get(aid)
+    if arme is None:
+        return None
+    buf = io.BytesIO()
+    arme.save(buf, "PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def videos():
+    """L'adresse de la vidéo de chaque personnage (tools/videos.txt : « <id> <adresse du post X> » par ligne)."""
+    out = {}
+    f = ROOT / "tools" / "videos.txt"
+    for line in f.read_text(encoding="utf-8").splitlines() if f.exists() else []:
+        m = re.match(r"(\w+)\s+(https://(?:x|twitter)\.com/\w+/status/(\d+))\s*$", line)
+        if m:
+            out[m.group(1)] = (m.group(2), m.group(3))
+    return out
 
 
 def updates():
@@ -523,8 +549,16 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     strat = strategies().get(c["id"])
     strategy = "".join(f"<p>{esc(t)}</p>" for t in strat.split("\n")) if strat else '<p class="none">Stratégie à venir.</p>'
     clip = ROOT / "site" / "videos" / (c["id"] + ".mp4")
-    video = (f'<video controls preload="none" playsinline src="videos/{c["id"]}.mp4"></video>' if clip.exists()
-             else '<p class="none">Vidéo à venir.</p>')
+    post = videos().get(c["id"])
+    if clip.exists():
+        video = f'<video controls preload="none" playsinline src="videos/{c["id"]}.mp4"></video>'
+    elif post:
+        # Le post X, dans son lecteur (chargé à l'ouverture de l'onglet : data-src), avec le lien dessous.
+        video = (f'<iframe class="xpost" data-src="https://platform.twitter.com/embed/Tweet.html?id={post[1]}&amp;theme=dark&amp;dnt=true" '
+                 f'title="Vidéo de {esc(c["name"])}" allowfullscreen></iframe>'
+                 f'<p class="none"><a href="{post[0]}" target="_blank" rel="noopener">Voir la vidéo sur X</a></p>')
+    else:
+        video = '<p class="none">Vidéo à venir.</p>'
     tabs = ('<div class="tabs" role="tablist">' + "".join(
         f'<button type="button" role="tab" data-tab="{k}" aria-selected="{"true" if k == "overview" else "false"}">{label}</button>'
         for k, label in (("overview", "Overview"), ("strategy", "Strategy"), ("video", "Video"))) + "</div>")
@@ -668,6 +702,7 @@ h2 .voie{font:inherit}
 .tabs button:hover{color:var(--fg)}
 .tabs button[aria-selected=true]{background:var(--panel2);color:var(--fg);border-color:var(--c)}
 .strat p{margin:0 0 10px;max-width:75ch}.strat p:last-child{margin-bottom:0}
+.tabpane iframe.xpost{width:100%;max-width:560px;height:640px;border:0;border-radius:10px;display:block;margin:0 auto}
 .tabpane video{width:100%;border-radius:10px;border:1px solid var(--line);background:#000;display:block}
 .move{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;padding:14px 16px;margin-bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
 .aicon{width:56px;height:56px;border-radius:6px;image-rendering:pixelated;background:var(--panel2);display:grid;place-items:center;font:700 1.6rem var(--display);color:#fff}
@@ -700,7 +735,7 @@ function show(){const id=(location.hash||'#accueil').slice(1);const v=document.g
 addEventListener('hashchange',show);show();
 document.addEventListener('click',e=>{const b=e.target.closest('.tabs button');if(!b)return;const m=b.closest('.moves');
  m.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
- m.querySelectorAll('.tabpane').forEach(x=>{x.hidden=x.dataset.pane!==b.dataset.tab;if(x.hidden)x.querySelectorAll('video').forEach(v=>v.pause());});});
+ m.querySelectorAll('.tabpane').forEach(x=>{x.hidden=x.dataset.pane!==b.dataset.tab;if(x.hidden)x.querySelectorAll('video').forEach(v=>v.pause());else x.querySelectorAll('iframe[data-src]').forEach(f=>{if(!f.src)f.src=f.dataset.src;});});});
 find.addEventListener('input',()=>{const q=find.value.trim().toLowerCase();const res=document.getElementById('resultats');
  if(!q){if(location.hash==='#recherche')location.hash='#accueil';return;}
  const hits=[];document.querySelectorAll('[data-find]').forEach(el=>{if(el.dataset.find.includes(q)){const v=el.closest('.view');
