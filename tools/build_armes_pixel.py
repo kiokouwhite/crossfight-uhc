@@ -201,22 +201,27 @@ def bow(pull):
         nock = (8 + pull, 8 + pull)
         line(im, top, nock, STRING)
         line(im, bottom, nock, STRING)
-        line(im, (4, 4), nock, STRING_LIGHT)                  # la fleche de lumiere, encochee
+        line(im, (5, 5), nock, STRING_LIGHT)                  # la fleche de lumiere, encochee
     else:
         line(im, top, bottom, STRING)
     for x, y in LIMB:                                          # le cerne, puis le bois
         for dx, dy in ((-1, 0), (0, -1), (1, 0), (0, 1)):
             if 0 <= x + dx < 16 and 0 <= y + dy < 16 and im.getpixel((x + dx, y + dy))[3] == 0:
                 im.putpixel((x + dx, y + dy), BOW_EDGE + (255,))
+    c = BOW32
     for i, (x, y) in enumerate(LIMB):
         end = min(i, len(LIMB) - 1 - i)
-        colour = GOLD if end < 2 else NAVY if abs(i - (len(LIMB) - 1) / 2) < 1.6 else BOW_WOOD if end % 3 else BOW_SHADE
+        colour = (c["gold"] if end < 2 else c["grip"] if i in (11, 12) else c["gold_light"] if i in (9, 10)
+                  else c["steel"] if i % 2 else c["steel_dark"])
         im.putpixel((x, y), colour + (255,))
-    for x, y in ((14, 1), (1, 14)):                            # les deux crosses dorees
-        im.putpixel((x, y), GOLD_DARK + (255,))
+    im.putpixel((14, 1), c["gold"] + (255,))                   # la tete d'oiseau, en haut
+    im.putpixel((14, 0), c["gold_dark"] + (255,))
+    im.putpixel((1, 14), c["gold"] + (255,))                   # la volute, en bas
+    im.putpixel((2, 14), c["gold_dark"] + (255,))
+    for q in ((3, 4), (2, 4), (2, 3)):                         # l'aile, au-dessus de la poignee
+        im.putpixel(q, c["gold"] + (255,))
     if pull:
-        im.putpixel((3, 3), STRING_LIGHT + (255,))
-        im.putpixel((4, 4), STRING_LIGHT + (255,))
+        im.putpixel((5, 5), STRING_LIGHT + (255,))
     return im
 
 
@@ -289,9 +294,9 @@ def bow32(pull):
 
 def images():
     out = {"falchion": falchion(FALCHION_COLOURS), "falchion_sainte": falchion(SAINTE_COLOURS),
-           "epee_createur": createur(), "yumi_fujin": bow32(0)}
-    for i, pull in enumerate((2, 5, 8)):
-        out[f"yumi_fujin_tire_{i}"] = bow32(pull)
+           "epee_createur": createur(), "yumi_fujin": bow(0)}
+    for i, pull in enumerate((1, 3, 5)):
+        out[f"yumi_fujin_tire_{i}"] = bow(pull)
     return out
 
 
