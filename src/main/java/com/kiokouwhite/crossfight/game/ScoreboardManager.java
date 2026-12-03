@@ -349,8 +349,6 @@ public final class ScoreboardManager {
                 int max = plugin.getConfig().getInt("game.lives", 3), lives = cf.lives() <= 0 ? max : Math.min(max, cf.lives());
                 lines.add("<white>Vies : <red>" + "❤".repeat(lives) + "<dark_gray>" + "❤".repeat(max - lives));
                 if (!plugin.effectHud().showsUltimate(p)) lines.add("<white>Ultime : <light_purple>" + (int) cf.ultimateCharge() + "%");   // sinon l'orbe le dit
-                String boosts = com.kiokouwhite.crossfight.util.Boosts.summary(p);
-                if (!boosts.isEmpty()) lines.add("<white>Bonus : " + boosts);
                 // Les allies : les autres testeurs de son equipe (/cf ally), sinon deux noms d'essai (une equipe de trois).
                 List<String> allies = new ArrayList<>();
                 if (t != null) for (Player ally : t.onlineMembers()) {
@@ -384,8 +382,6 @@ public final class ScoreboardManager {
                     if (cf.character() != null) lines.addAll(cf.character().sidebarLines(p));
                     lines.add("<white>Vies : <red>" + "❤".repeat(Math.max(0, cf.lives())) + "<dark_gray>" + "❤".repeat(Math.max(0, plugin.getConfig().getInt("game.lives", 3) - cf.lives())));
                     if (!plugin.effectHud().showsUltimate(p)) lines.add("<white>Ultime : <light_purple>" + (int) cf.ultimateCharge() + "%");
-                    String boosts = com.kiokouwhite.crossfight.util.Boosts.summary(p);
-                    if (!boosts.isEmpty()) lines.add("<white>Bonus : " + boosts);
                     // Chaque allie sur sa ligne, avec sa vie en coeurs (mise a jour chaque seconde, comme le reste du tableau).
                     List<String> allies = new ArrayList<>();
                     for (Player ally : t.onlineMembers()) {

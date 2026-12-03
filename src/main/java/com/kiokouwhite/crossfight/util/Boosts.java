@@ -110,19 +110,4 @@ public final class Boosts {
             }
         }
     }
-
-    /** Resume lisible, pour le scoreboard ou le debug. */
-    public static String summary(LivingEntity p) {
-        StringBuilder sb = new StringBuilder();
-        double f = totalForce(p), s = totalSpeed(p), r = totalResistance(p), w = totalWeapon(p);
-        if (f > 0) sb.append("<red>Force ").append(fmt(f)).append(" ");
-        if (s > 0) sb.append("<aqua>Vitesse ").append(fmt(s)).append(" ");
-        if (r > 0) sb.append("<gray>Resistance ").append(fmt(r)).append(" ");
-        if (w > 0) sb.append("<gold>Arme +").append(fmt(w)).append(" ");
-        return sb.toString().trim();
-    }
-
-    private static String fmt(double d) {
-        return d == Math.floor(d) ? String.valueOf((int) d) : String.format(java.util.Locale.US, "%.1f", d);
-    }
 }
