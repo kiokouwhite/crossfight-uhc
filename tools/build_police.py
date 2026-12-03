@@ -340,10 +340,10 @@ ABOVE, BELOW = 8, 2                                  # la grille commune : 8 ran
 SIZES = {"90": (1, 0, 0, 0.9), "75": (3, 1, 1, 0.75)}  # rangees fines retirees (lettre, accent, sous la ligne), largeur
 
 
-def _fine():
+def _fine(*tables):
     """Toutes les lettres sur la grille fine commune : caractere -> rangees de 0/1 (20 rangees)."""
     out = {}
-    for table, above in ((D, 7), (D_HIGH, 8)):
+    for table, above in tables or ((D, 7), (D_HIGH, 8)):
         for c, rows in table.items():
             w = max(len(r) for r in rows)
             rows = ["." * w] * (ABOVE - above) + [r.ljust(w, ".") for r in rows]
@@ -353,7 +353,51 @@ def _fine():
     return out
 
 
-def _cost(line_of, n, j):
+def _slim(rows):
+    """Une lettre en graisse fine : la ou deux colonnes voisines forment un trait double (pleines toutes deux sur
+    trois rangees de suite), la colonne interieure est retiree. Les traits verticaux font alors un pixel classique,
+    comme les traits horizontaux."""
+    w = max(len(r) for r in rows)
+    rows = [r.ljust(w, ".") for r in rows]
+    c = 0
+    while c < len(rows[0]) - 1:
+        both = "".join("1" if r[c] == "#" and r[c + 1] == "#" else "0" for r in rows)
+        if "111" in both:                            # trois rangees de suite : un vrai trait, pas un coin de z ou de 2
+            cut = c + 1 if c + 1 <= (len(rows[0]) - 1) / 2 else c
+            rows = [r[:cut] + r[cut + 1:] for r in rows]
+        c += 1
+    return rows
+
+
+def _light():
+    """Toutes les lettres en graisse fine, sur la grille fine commune : traits d'un seul pixel fin. Chaque pixel
+    classique de la lettre amincie devient un point, relie a ses voisins (a droite, dessous, et en diagonale quand
+    rien d'autre ne les relie, par un coin arrondi)."""
+    out = {}
+    for c, rows in _fine(({c: _slim(r) for c, r in D.items()}, 7), ({c: _slim(r) for c, r in D_HIGH.items()}, 8)).items():
+        src = [r[::2] for r in rows[::2]]
+        h, w = len(src), len(src[0])
+        ink = lambda y, x: 0 <= y < h and 0 <= x < w and src[y][x]
+        g = [[0] * (2 * w - 1) for _ in range(2 * h)]
+        for y in range(h):
+            for x in range(w):
+                if not src[y][x]:
+                    continue
+                g[2 * y][2 * x] = 1
+                if ink(y, x + 1):
+                    g[2 * y][2 * x + 1] = 1
+                if ink(y + 1, x):
+                    g[2 * y + 1][2 * x] = 1
+                # en diagonale : un coin arrondi (le trait du haut avance d'un pixel, celui du bas monte d'un pixel)
+                if ink(y + 1, x + 1) and not ink(y, x + 1) and not ink(y + 1, x):
+                    g[2 * y][2 * x + 1] = g[2 * y + 1][2 * x + 2] = 1
+                if ink(y + 1, x - 1) and not ink(y, x - 1) and not ink(y + 1, x):
+                    g[2 * y][2 * x - 1] = g[2 * y + 1][2 * x - 2] = 1
+        out[c] = g
+    return out
+
+
+def _cost(line_of, n, j, stroke=2):
     """Ce que coute le retrait de la ligne fine j (une colonne ; ou une rangee, la lettre etant transposee) : lourd si
     elle amincit un trait, leger si elle resserre un creux ferme, nul dans un trait long ou dans le vide."""
     total = 0.0
@@ -367,9 +411,9 @@ def _cost(line_of, n, j):
             b += 1
         run = b - a + 1
         if v:
-            total += 3.0 if run <= 2 else 0.0
+            total += (3.0 if stroke == 2 else 60.0) if run <= stroke else 0.0
         elif a > 0 and b < n - 1:
-            total += 1.5 if run <= 2 else 0.2
+            total += 60.0 if run <= 1 else 1.5 if run <= 2 else 0.2
     return total
 
 
@@ -388,7 +432,7 @@ def _pick(costs, k, zone):
     return list(best[2]) if best else []
 
 
-def reduced(size):
+def reduced(size, light=False):
     """Les lettres d'une taille reduite ("90" ou "75") : caractere -> rangees de 0/1, sur la grille fine reduite.
     Rend aussi le nombre de rangees au-dessus de la ligne de base."""
     letter, accent, under, width = SIZES[size]
@@ -399,26 +443,27 @@ def reduced(size):
     bands = [(range(0, 2), accent), (range(2, 6), 1), (range(6, 2 * ABOVE), letter - 1), (range(2 * ABOVE, n), under)]
     above = 2 * ABOVE - sum(k for band, k in bands[:3])
     out = {}
-    for c, rows in _fine().items():
+    stroke = 1 if light else 2
+    for c, rows in (_light() if light else _fine()).items():
         cols = list(zip(*rows))
         drop = set()
         for band, k in bands:
-            drop |= set(_pick([_cost(cols, n, j) for j in range(n)], k, band))
+            drop |= set(_pick([_cost(cols, n, j, stroke) for j in range(n)], k, band))
         rows = [r for j, r in enumerate(rows) if j not in drop]
         w = len(rows[0])
-        k = w - max(1, round(w * width))
-        cut = set(_pick([_cost(rows, w, j) for j in range(w)], k, range(w)))
+        k = w - max(1, int(w * width + 0.5))
+        cut = set(_pick([_cost(rows, w, j, stroke) for j in range(w)], k, range(w)))
         out[c] = [[v for j, v in enumerate(r) if j not in cut] for r in rows]
     return out, above
 
 
-def ttf_reduced(path, size):
+def ttf_reduced(path, size, light=False):
     """Une taille reduite en police TrueType : a la taille 24, un pixel de sa grille fine vaut un pixel de l'image
     (comme la police classique a la taille 24, dont chaque pixel en vaut deux)."""
     from fontTools.fontBuilder import FontBuilder
     from fontTools.pens.ttGlyphPen import TTGlyphPen
     unit = 3                                         # 72 unites par cadratin : 24 pixels fins
-    letters, above = reduced(size)
+    letters, above = reduced(size, light)
     glyphs = {".notdef": TTGlyphPen(None).glyph(), "space": TTGlyphPen(None).glyph()}
     space = round(8 * SIZES[size][3]) * unit
     advances, cmap = {".notdef": space, "space": space}, {32: "space", 160: "space"}
@@ -447,7 +492,7 @@ def ttf_reduced(path, size):
     fb.setupHorizontalMetrics({n: (advances[n], 0) for n in glyphs})
     below = len(next(iter(letters.values()))) - above
     fb.setupHorizontalHeader(ascent=above * unit, descent=-below * unit)
-    fb.setupNameTable({"familyName": "Crossfight Texte " + size, "styleName": "Regular"})
+    fb.setupNameTable({"familyName": "Crossfight Texte " + size, "styleName": "Light" if light else "Regular"})
     fb.setupOS2(sTypoAscender=above * unit, sTypoDescender=-below * unit, usWinAscent=above * unit, usWinDescent=below * unit)
     fb.setupPost()
     fb.save(path)
@@ -573,6 +618,9 @@ def main() -> int:
         for size in SIZES:
             ttf_reduced(ROOT / "tools" / "police" / f"crossfight_texte_{size}.ttf", size)
             print(f"tools/police/crossfight_texte_{size}.ttf")
+        # La -25 % en graisse fine (traits d'un seul pixel) : crossfight_texte_75_fin.ttf.
+        ttf_reduced(ROOT / "tools" / "police" / "crossfight_texte_75_fin.ttf", "75", light=True)
+        print("tools/police/crossfight_texte_75_fin.ttf")
         return 0
     pack = sys.argv[1] == "--pack"
     out = ROOT / "resourcepack-prive" if pack else Path(sys.argv[1])

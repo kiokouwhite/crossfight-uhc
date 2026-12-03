@@ -93,8 +93,8 @@ def wrap(text, font, width):
 # un pixel de l'image : les lettres restent nettes, sans etirement.
 STEP, TITLE_STEP = 14, 15
 GAP, PAD = 4, 3                   # entre l'icone et le texte ; entre le texte et le bord de la carte
-TITLE_FONT = ImageFont.truetype(str(FONT.with_name("crossfight_texte_75.ttf")), 24)
-BODY_FONT = ImageFont.truetype(str(FONT.with_name("crossfight_texte_75.ttf")), 24)
+TITLE_FONT = ImageFont.truetype(str(FONT.with_name("crossfight_texte_75_fin.ttf")), 24)
+BODY_FONT = ImageFont.truetype(str(FONT.with_name("crossfight_texte_75_fin.ttf")), 24)
 
 
 def body_wrap(text, font=None, width=None):
