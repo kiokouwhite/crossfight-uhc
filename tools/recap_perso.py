@@ -42,7 +42,7 @@ POIDS = {"ARME": 1.0, "CAPACITÉS": 1.35, "ULTIME": 0.62}
 # prefixe de leurs textures.
 RENDUS = {"marth_falchion": "t", "marth_sainte_falchion": "sainte_t"}
 # Les armes sans rendu 3D ni icone : leur version en pixels du pack prive (textures/item/arme_pixel/<nom>.png).
-ARMES_PIXEL = {"byleth_sword": "epee_createur"}
+ARMES_PIXEL = {}
 TYPES = {"Actif": "ACTIF", "Passif": "PASSIF", "Ultime": "ULTIME"}
 
 
@@ -137,15 +137,18 @@ def titre_bande(texte, largeur, bs, pp, rgb):
     return out
 
 
+MARGE = 48                            # entre le texte d'une carte et ses bords gauche et droit
+
+
 def mise_en_page(cw, chh):
     """Ou vont l'icone et le texte d'une carte : etroite (moins de 520 pixels), l'icone en haut et le texte dessous ;
     sinon l'icone a gauche. Rend (etroite, taille de l'icone, largeur et hauteur du texte, haut du texte)."""
     haut_in = 30                                      # sous le cartouche du nom
     if cw < 520:
         place = min(136, round((chh - haut_in) * 0.42))
-        return True, place, cw - 40, chh - haut_in - place - 22, haut_in + place + 12
+        return True, place, cw - 2 * MARGE, chh - haut_in - place - 22, haut_in + place + 12
     place = min(150, chh - 60)
-    return False, place, cw - 64 - place, chh - haut_in - 16, haut_in
+    return False, place, cw - 24 - place - 2 * MARGE, chh - haut_in - 16, haut_in
 
 
 def texte_de(a, desc):
@@ -182,8 +185,10 @@ def carte(img, a, x0, y0, cw, chh, avec_type, desc, bs, pp, rgb, k_texte=None):
         else:
             img.alpha_composite(el, (round(x0 + 24 + place / 2 - ic.width / 2) - 20, round(y0 + haut_in + (chh - haut_in) / 2 - ic.height / 2) - 20))
     k = k_texte or taille_texte(a, cw, chh, desc, bs)
-    d = oc.paragraphe(texte_de(a, desc), bs.UI_TEXT, 12, larg, 11, bs.CREAM, bs.NAVY_DARK, k)
-    cx = x0 + cw / 2 if etroite else x0 + 40 + place + larg / 2
+    if not ic and not etroite:
+        larg = cw - 2 * MARGE                     # sans icone, le texte prend toute la carte
+    d = oc.paragraphe(texte_de(a, desc), bs.UI_TEXT, 12, larg, 11, bs.CREAM, bs.NAVY_DARK, k, justifie=True)
+    cx = x0 + cw / 2 if etroite or not ic else x0 + 24 + place + MARGE + larg / 2
     img.alpha_composite(d, (round(cx - d.width / 2), round(y0 + ty + haut_t / 2 - d.height / 2)))
     if avec_type:
         # Le type, dans le coin haut droit de la carte, a la couleur du personnage.

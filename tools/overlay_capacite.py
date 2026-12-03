@@ -104,11 +104,12 @@ def texte_pixel(text, police, taille, couleur, ombre, k):
     return gros(im.crop(im.getbbox()), k)
 
 
-def paragraphe(text, police, taille, largeur, interligne, couleur, ombre, k):
+def paragraphe(text, police, taille, largeur, interligne, couleur, ombre, k, justifie=False):
     """Un paragraphe coupe en lignes de largeur pixels d'image au plus, centrees, agrandi k fois. Un retour a la ligne
-    du texte force une nouvelle ligne."""
+    du texte force une nouvelle ligne. justifie : les lignes vont d'un bord a l'autre (les mots ecartes), sauf la derniere
+    de chaque paragraphe, calee a gauche."""
     font = ImageFont.truetype(str(police), taille)
-    lignes = []
+    lignes, pleines = [], set()
     for morceau in text.split("\n"):
         # Pas de coupure avant « : », « % », « », « ! », « ? », « ; », ni apres « : ces signes restent avec leur mot.
         mots = []
@@ -124,16 +125,33 @@ def paragraphe(text, police, taille, largeur, interligne, couleur, ombre, k):
                 ligne = essai
             else:
                 lignes.append(ligne)
+                pleines.add(len(lignes) - 1)
                 ligne = mot
         lignes.append(ligne)
     lw = max(int(font.getlength(l)) for l in lignes) + 4
+    if justifie:
+        lw = max(lw, int(largeur / k))
     im = Image.new("RGBA", (lw, interligne * len(lignes) + 4), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     d.fontmode = "1"
     for i, l in enumerate(lignes):
+        if justifie:
+            # Les mots repartis sur toute la largeur (au pixel), sauf sur la derniere ligne d'un paragraphe.
+            mots = l.split(" ")
+            libre = lw - 2 - sum(font.getlength(m) for m in mots)
+            pas = libre / (len(mots) - 1) if i in pleines and len(mots) > 1 else font.getlength(" ")
+            x = 1.0
+            for m in mots:
+                d.text((round(x), i * interligne + 1), m, font=font, fill=ombre + (255,))
+                d.text((round(x), i * interligne), m, font=font, fill=couleur + (255,))
+                x += font.getlength(m) + pas
+            continue
         x = (lw - font.getlength(l)) / 2
         d.text((x, i * interligne + 1), l, font=font, fill=ombre + (255,))
         d.text((x, i * interligne), l, font=font, fill=couleur + (255,))
+    if justifie:
+        box = im.getbbox()
+        return gros(im.crop((0, box[1], lw, box[3])), k)
     return gros(im.crop(im.getbbox()), k)
 
 
