@@ -369,7 +369,7 @@ def descriptions():
     for line in f.read_text(encoding="utf-8").splitlines() if f.exists() else []:
         if "\t" in line and not line.startswith("#"):
             key, text = line.split("\t", 1)
-            out[key.strip()] = text.replace("\\n", " ").strip()
+            out[key.strip()] = text.replace("\\n", "\n" if key.strip().endswith(".site") else " ").strip()
     return out
 
 
@@ -462,6 +462,9 @@ def tile(c, colors, thumbs, big=False):
 def ability(a, desc, private):
     # (le temps de chargement a son étiquette : la phrase qui le redit en fin de description est retirée)
     text = re.sub(r"\s*Temps de chargement\s*:[^.]*\.?\s*$", "", desc.get(a["id"], a["description"]))
+    # Une capacité peut avoir un texte plus détaillé pour le site seul (« <id>.site » dans tools/descriptions.txt,
+    # un paragraphe par ligne) : les overlays et les récapitulatifs gardent le texte court.
+    paragraphs = desc.get(a["id"] + ".site", text).split("\n")
     name = desc.get(a["id"] + ".nom", a["name"])
     ic = icon(a["id"])
     kind = a["type"]
@@ -470,11 +473,9 @@ def ability(a, desc, private):
         tags.append(f'<span class="tag">Temps de chargement : {a["cooldown"]} s</span>')
     if a.get("weapon"):
         tags.append('<span class="tag">Sur l\'arme</span>')
-    elif a.get("item"):
-        tags.append('<span class="tag">Objet</span>')
     pic = f'<img class="aicon" src="{ic}" alt="">' if ic else f'<span class="aicon t-{slug(kind)}">{esc(kind[0])}</span>'
     return (f'<article class="move" data-find="{esc(name.lower())}">{pic}<div class="mbody"><h4>{esc(name)}</h4>'
-            f'<div class="tags">{"".join(tags)}</div><p>{esc(text)}</p></div></article>')
+            f'<div class="tags">{"".join(tags)}</div>{"".join(f"<p>{esc(t)}</p>" for t in paragraphs)}</div></article>')
 
 
 def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
