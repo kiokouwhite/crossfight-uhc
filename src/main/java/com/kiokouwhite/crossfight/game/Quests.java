@@ -608,6 +608,8 @@ public final class Quests implements Listener {
             Location at = e.getKey();
             boolean near = false;
             if (at.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) for (Player p : at.getWorld().getPlayers()) if (p.getLocation().distanceSquared(at) < 96 * 96) { near = true; break; }
+            // La montee : seul le prochain drapeau est plante ; le suivant n'apparait qu'une fois celui-ci passe.
+            if (q.kind() == Kind.CLIMB && !at.equals(r.spots.keySet().iterator().next())) near = false;
             Entity shown = e.getValue();
             if (shown != null && (!near || !shown.isValid())) { retirer(shown); e.setValue(null); shown = null; }
             if (near && shown == null) e.setValue(q.kind() == Kind.CLIMB ? flag(at, r.order.indexOf(at) + 1, r.home) : item(at, q.icon()));
