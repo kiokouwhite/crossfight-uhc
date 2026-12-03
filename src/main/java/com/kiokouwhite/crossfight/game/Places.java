@@ -96,8 +96,8 @@ public final class Places implements Listener {
             "firelink", new double[]{64.5, 73, 71.5, 180},
             // La ville du chateau d'Hyrule : sur la place du marche, devant la fontaine, face a la porte de la ville.
             "hyrule", new double[]{3382.5, 57, 945.5, 0},
-            // Sun-Speckled Terrace : dehors, au pied de la tour, sur la corniche d'ou part la montee.
-            "terrace", new double[]{823.5, 42, 1001.5, 135});
+            // Sun-Speckled Terrace : dehors, au pied de la tour, au milieu du chemin d'ou part la montee.
+            "terrace", new double[]{824.5, 42, 994.5, 180});
 
     private final CrossfightPlugin plugin;
     private final NamespacedKey mark, guide;
