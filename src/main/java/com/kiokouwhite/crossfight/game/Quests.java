@@ -355,6 +355,28 @@ public final class Quests implements Listener {
 
     /** Un objet lumineux qui tourne, visible a travers les murs. */
     private Entity item(Location at, Material icon) {
+        Entity e = itemSeul(at, icon);
+        // Un drapeau : le jeu ne dessine pas le contour lumineux d'une banniere. Un mat de lumiere rouge, lui, se voit
+        // a travers les murs : il monte du drapeau et le suit (son passager), et part avec lui (retirer).
+        if (icon.name().endsWith("_BANNER")) e.addPassenger(at.getWorld().spawn(e.getLocation(), org.bukkit.entity.BlockDisplay.class, d -> {
+            d.setPersistent(false);
+            d.setBlock(Material.RED_CONCRETE.createBlockData());
+            d.setBrightness(new Display.Brightness(15, 15));
+            d.setGlowing(true);
+            d.setGlowColorOverride(org.bukkit.Color.RED);
+            d.setViewRange(8f);
+            d.setTransformation(new Transformation(new Vector3f(-0.09f, -0.6f, -0.09f), new Quaternionf(), new Vector3f(0.18f, 6f, 0.18f), new Quaternionf()));
+        }));
+        return e;
+    }
+
+    /** Retire un objet de quete et ce qui l'accompagne (le mat de lumiere d'un drapeau). */
+    private static void retirer(Entity e) {
+        for (Entity passager : e.getPassengers()) passager.remove();
+        e.remove();
+    }
+
+    private Entity itemSeul(Location at, Material icon) {
         return at.getWorld().spawn(at.clone().add(0, 0.6, 0), ItemDisplay.class, d -> {
             d.setPersistent(false);
             d.setItemStack(new ItemStack(icon));
@@ -414,7 +436,7 @@ public final class Quests implements Listener {
                                 continue;
                             }
                             Entity e = r.spots.remove(at);
-                            if (e != null) e.remove();
+                            if (e != null) retirer(e);
                             p.playSound(p.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1f, 1.2f);
                             if (q.kind() == Kind.CARRY) { r.carrier = p.getUniqueId(); r.carriedFrom = at; }
                             else { r.done++; tell(r, q); if (r.done >= q.count() || r.spots.isEmpty()) finish(r, q); }
@@ -513,7 +535,7 @@ public final class Quests implements Listener {
             boolean near = false;
             if (at.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) for (Player p : at.getWorld().getPlayers()) if (p.getLocation().distanceSquared(at) < 96 * 96) { near = true; break; }
             Entity shown = e.getValue();
-            if (shown != null && (!near || !shown.isValid())) { shown.remove(); e.setValue(null); shown = null; }
+            if (shown != null && (!near || !shown.isValid())) { retirer(shown); e.setValue(null); shown = null; }
             if (near && shown == null) e.setValue(item(at, q.icon()));
             // Un tintement, toutes les deux secondes, pour qui est a portee d'oreille (32 blocs). Le son est joue tout
             // pres du joueur, dans la direction de l'objet : on l'entend fort, et l'on sait d'ou il vient ; plus on est
@@ -534,7 +556,7 @@ public final class Quests implements Listener {
         if (r.boss != null) { r.boss.remove(); r.boss = null; }
         r.things.forEach(Entity::remove);
         r.things.clear();
-        for (Entity e : r.spots.values()) if (e != null) e.remove();
+        for (Entity e : r.spots.values()) if (e != null) retirer(e);
         r.spots.clear();
     }
 
