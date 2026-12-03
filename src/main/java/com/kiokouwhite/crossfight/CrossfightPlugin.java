@@ -112,6 +112,10 @@ public final class CrossfightPlugin extends JavaPlugin {
         weaponLevels = new com.kiokouwhite.crossfight.game.WeaponLevels(this);
         pm.registerEvents(weaponLevels, this);
         pm.registerEvents(ryuk, this);
+        sukuna = new com.kiokouwhite.crossfight.game.SukunaFingers(this);
+        pm.registerEvents(sukuna, this);
+        oneForAll = new com.kiokouwhite.crossfight.game.OneForAll(this);
+        pm.registerEvents(oneForAll, this);
         pm.registerEvents(rumbling, this);
         pm.registerEvents(nagaWish, this);
         pm.registerEvents(armorUpgrades, this);
@@ -228,6 +232,10 @@ public final class CrossfightPlugin extends JavaPlugin {
     private com.kiokouwhite.crossfight.game.WeaponLevels weaponLevels;
     public com.kiokouwhite.crossfight.game.WeaponLevels weaponLevels() { return weaponLevels; }
     public com.kiokouwhite.crossfight.game.RyukBoredom ryuk() { return ryuk; }
+    private com.kiokouwhite.crossfight.game.SukunaFingers sukuna;
+    public com.kiokouwhite.crossfight.game.SukunaFingers sukuna() { return sukuna; }
+    private com.kiokouwhite.crossfight.game.OneForAll oneForAll;
+    public com.kiokouwhite.crossfight.game.OneForAll oneForAll() { return oneForAll; }
     public com.kiokouwhite.crossfight.game.Rumbling rumbling() { return rumbling; }
     public com.kiokouwhite.crossfight.game.NagaWish nagaWish() { return nagaWish; }
     public com.kiokouwhite.crossfight.game.ArmorUpgrades armorUpgrades() { return armorUpgrades; }

@@ -72,6 +72,13 @@ public final class Rules {
         add("triforce", "game.triforce-chance", 10, 0, 100, "%", "Chances, a chaque debut de partie, que le Temple du Temps se dresse pres de la ville du chateau d'Hyrule avec la Triforce dedans");
         add("ennui-de-ryuk", "game.ryuk-chance", 10, 0, 100, "%", "Chances que l'Ennui de Ryuk arrive a sa minute : un Death Note tombe dans un lieu de la map");
         add("ennui-de-ryuk-minute", "game.ryuk-minute", 30, 0, 600, "min", "Minute de l'Ennui de Ryuk");
+        add("doigts-de-sukuna", "game.sukuna-chance", 10, 0, 100, "%", "Chances que les doigts de Sukuna tombent sur la map a leur minute");
+        add("doigts-de-sukuna-minute", "game.sukuna-minute", 25, 0, 600, "min", "Minute des doigts de Sukuna");
+        add("doigts-de-sukuna-nombre", "game.sukuna-fingers", 5, 1, 20, "", "Nombre de doigts de Sukuna qui tombent");
+        add("one-for-all", "game.ofa-chance", 10, 0, 100, "%", "Chances qu'un joueur tire au sort recoive le One for All a sa minute");
+        add("one-for-all-minute", "game.ofa-minute", 10, 0, 600, "min", "Minute de la Transmission du One for All");
+        add("one-for-all-palier", "game.ofa-step-minutes", 5, 1, 120, "min", "One for All : minutes entre deux paliers de 5 % de degats");
+        add("one-for-all-braises", "game.ofa-ember-minutes", 5, 1, 120, "min", "One for All : minutes pendant lesquelles le donneur garde ses braises");
         add("ennui-de-ryuk-retour", "game.ryuk-heart-minutes", 20, 1, 120, "min", "Death Note : minutes entre deux coeurs rendus a celui dont le nom a ete ecrit");
         add("regna-ferox", "game.events.regna-ferox", 30, 0, 600, "min", "Minute de l'evenement Regna Ferox");
         add("match-found", "game.events.match-found", 40, 0, 600, "min", "Minute de l'evenement Match Found");

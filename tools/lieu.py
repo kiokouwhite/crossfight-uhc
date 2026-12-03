@@ -3,7 +3,7 @@
 
 Usage :  python3 tools/lieu.py <dossier du monde> <nom> [--titre "..."] [--auteur "..."] [--source <adresse>]
                                [--seuil 3] [--boite x1,z1,x2,z2] [--sol y] [--coeur x,z] [--profondeur 12] [--hauteur 240]
-                               [--creuse] [--sortie <dossier>] [--serveur 4556] [--sans <bloc>@<hauteur>]
+                               [--creuse] [--gouffre] [--sortie <dossier>] [--serveur 4556] [--sans <bloc>@<hauteur>]
 
 Lit les chunks du monde (toutes versions : avant la 1.13, des numeros de blocs ; depuis, des palettes) et note, pour
 chacun, combien de sortes de blocs "batis" il contient (ce qui n'est ni terrain ni vegetation). La construction est le
@@ -13,6 +13,8 @@ plus grand ensemble de chunks batis qui se touchent. De la :
   coeur   la ou la construction est la plus dense : c'est autour de lui qu'elle est recadree sur une petite map
 --sans minecraft:white_wool@100 enleve du monde copie tous les blocs de cette sorte a cette hauteur ou plus haut, dans la
 boite : un nuage pose au-dessus de la construction, qui serait sinon copie avec elle.
+--gouffre : une ile volante (Laputa). La boite garde toute sa hauteur, du dessous de l'ile a son sommet, et la fiche dit
+« pose: gouffre » : le plugin la pose aussi haut que le monde le permet, au-dessus d'un gouffre creuse dans le terrain.
 --boite, --sol et --coeur remplacent ce que l'outil a trouve, quand il se trompe. La boite ne descend pas a plus de
 --profondeur blocs sous le sol (le terrain de la map fera le reste) et ne monte pas a plus de --hauteur blocs au-dessus
 (au-dela, le lieu ne tiendrait pas sous le ciel de Minecraft une fois pose sur le terrain).
@@ -230,11 +232,14 @@ def option(argv, name, default=None):
 def main() -> int:
     argv = list(sys.argv)
     carve = "--creuse" in argv
-    argv = [a for a in argv if a != "--creuse"]
+    pit = "--gouffre" in argv
+    argv = [a for a in argv if a not in ("--creuse", "--gouffre")]
     title, author, source = option(argv, "--titre", ""), option(argv, "--auteur", ""), option(argv, "--source", "")
     threshold = int(option(argv, "--seuil", 3))
     box_arg, ground_arg, heart_arg = option(argv, "--boite"), option(argv, "--sol"), option(argv, "--coeur")
     depth, height = int(option(argv, "--profondeur", 12)), int(option(argv, "--hauteur", 240))
+    if pit:                                   # une ile volante : toute sa hauteur, du dessous au sommet
+        depth = height = 100000
     out_root = Path(option(argv, "--sortie", str(ROOT / "prive" / "structures")))
     server = int(option(argv, "--serveur", 4556))
     without = option(argv, "--sans")
@@ -360,6 +365,8 @@ def main() -> int:
         print(f"{gone} blocs {block} enleves a partir de y = {int(floor or 0)}")
     lines = [f"# Fiche du lieu {name} (tools/lieu.py). Coordonnees dans son monde d'origine.",
              f"boite: [{x1}, {y1}, {z1}, {x2}, {y2}, {z2}]", f"sol: {ground}", f"coeur: [{hx}, {hz}]", f"sous-sol: {'creuse' if carve else 'garde'}"]
+    if pit:
+        lines.append("pose: gouffre")
     for key, value in (("titre", title), ("auteur", author), ("source", source)):
         if value:
             lines.append(f"{key}: \"{value}\"")

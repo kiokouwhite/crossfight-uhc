@@ -74,7 +74,7 @@ public final class Structures implements Listener {
 
     /** Un lieu disponible : sa fiche (la boite, le sol et le coeur sont dans les coordonnees de son monde d'origine). */
     public record Sheet(String name, File folder, String world, int x1, int y1, int z1, int x2, int y2, int z2, int ground, int heartX, int heartZ,
-                        boolean carve, String title, String author, String source) {
+                        boolean carve, boolean floating, String title, String author, String source) {
         public int sx() { return x2 - x1 + 1; }
         public int sy() { return y2 - y1 + 1; }
         public int sz() { return z2 - z1 + 1; }
@@ -201,6 +201,17 @@ public final class Structures implements Listener {
         return s;
     }
 
+    /** Vrai si ce lieu est une ile volante, posee au-dessus d'un gouffre (pose: gouffre dans sa fiche). */
+    public boolean floating(Placed p) {
+        Sheet s = sheet(p.name());
+        return s != null && s.floating();
+    }
+
+    /** La hauteur du terrain au bord du gouffre d'une ile volante. */
+    public int rim(Placed p) {
+        return plugin.getConfig().getInt("structures.posees." + p.world() + "." + p.name() + ".bord", 64);
+    }
+
     /** Le niveau du sol d'un lieu pose, la ou l'on marche (le bas de sa boite, si sa fiche n'est plus la). */
     public int level(Placed p) {
         String path = "structures.posees." + p.world() + "." + p.name() + ".niveau";
@@ -220,7 +231,7 @@ public final class Structures implements Listener {
         List<Integer> heart = y.getIntegerList("coeur");
         return new Sheet(name, dir, sourceName(dir, y.getString("monde", "monde")), x1, y1, z1, x2, y2, z2, y.getInt("sol", y1),
                 heart.size() == 2 ? heart.get(0) : (x1 + x2) / 2, heart.size() == 2 ? heart.get(1) : (z1 + z2) / 2,
-                y.getString("sous-sol", "garde").equals("creuse"), y.getString("titre", ""), y.getString("auteur", ""), y.getString("source", ""));
+                y.getString("sous-sol", "garde").equals("creuse"), y.getString("pose", "").equals("gouffre"), y.getString("titre", ""), y.getString("auteur", ""), y.getString("source", ""));
     }
 
     /** Le nom, pour le serveur, du monde d'origine d'un lieu : son dossier, vu depuis celui des mondes du serveur. */
@@ -378,7 +389,7 @@ public final class Structures implements Listener {
         final boolean resume = before != null && before.x() == x0 && before.z() == z0 && saved.size() == 2;
         final int[] cut = resume ? new int[]{saved.get(0), saved.get(1), before.sx(), before.sz()} : cut(s, max);
         // Le contour : une tache irreguliere pour un lieu recadre, a peine arrondie pour un lieu pose en entier.
-        final int rag = resume ? shape(w, before) : !plugin.getConfig().getBoolean("structures.contour", true) ? 0 : cut[2] < s.sx() || cut[3] < s.sz() ? 2 : 3;
+        final int rag = resume ? shape(w, before) : !plugin.getConfig().getBoolean("structures.contour", true) || s.floating() ? 0 : cut[2] < s.sx() || cut[3] < s.sz() ? 2 : 3;
         ragged.put(w.getName() + "/" + s.name(), rag);
         final Placed outline = new Placed(s.name(), w.getName(), x0, 0, z0, cut[2], s.sy(), cut[3]);
         final int minY = Math.max(s.y1(), from.getMinHeight()), maxY = Math.min(s.y2(), from.getMaxHeight() - 1);
@@ -392,7 +403,8 @@ public final class Structures implements Listener {
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
                 final Socle.Decision dec;
                 try {
-                    dec = Socle.decide(volume, inside, s.ground() - minY);
+                    // Une ile volante (pose: gouffre) n'a pas de socle : elle est posee entiere, au-dessus d'un gouffre.
+                    dec = s.floating() ? Socle.floating(volume, inside) : Socle.decide(volume, inside, s.ground() - minY);
                     Socle.dump(s.name(), volume, inside, dec, cut[0], cut[1], minY, s.ground() - minY);
                 } catch (Throwable ex) {
                     plugin.getLogger().log(java.util.logging.Level.SEVERE, "Lieu " + s.name() + " : socle non calcule", ex);
@@ -444,6 +456,8 @@ public final class Structures implements Listener {
             plugin.getConfig().set(key(w, s.name()) + ".boite", List.of(box.x(), box.y(), box.z(), box.sx(), box.sy(), box.sz()));
             plugin.getConfig().set(key(w, s.name()) + ".decoupe", List.of(cut[0], cut[1]));
             plugin.getConfig().set(key(w, s.name()) + ".niveau", level);
+            // (une ile volante : la hauteur du terrain au bord de son gouffre)
+            plugin.getConfig().set(key(w, s.name()) + ".bord", s.floating() ? heights.get(heights.size() / 2) : null);
             plugin.getConfig().set(key(w, s.name()) + ".sol", sol);
             plugin.getConfig().set(key(w, s.name()) + ".avancement", 0);
             plugin.getConfig().set(key(w, s.name()) + ".contour", rag);
@@ -948,10 +962,12 @@ public final class Structures implements Listener {
                 plugin.getLogger().warning("Lieu " + s.name() + " : il n'est pas pose, son monde ne peut pas servir (" + no + ").");
                 continue;
             }
-            int[] cut = cut(s, max);
+            // Une ile volante n'est jamais recadree : coupee, elle montrerait des pans droits en plein ciel.
+            final int room = s.floating() ? Math.max(max, Math.max(s.sx(), s.sz())) : max;
+            int[] cut = cut(s, room);
             int[] at = before != null ? new int[]{before.x(), before.z()} : s.name().equals(middle) ? new int[]{-cut[2] / 2, -cut[3] / 2} : spot(w, s.name(), cut[2], cut[3]);
             if (at == null) { plugin.getLogger().warning("Lieu " + s.name() + " : aucun emplacement libre sur cette map (" + cut[2] + " x " + cut[3] + " blocs)."); continue; }
-            if (place(Bukkit.getConsoleSender(), s, w, at[0], at[1], max, () -> scatter(w))) {
+            if (place(Bukkit.getConsoleSender(), s, w, at[0], at[1], room, () -> scatter(w))) {
                 // Les admins en ligne suivent la pose : les lieux arrivent l'un apres l'autre, une minute chacun environ.
                 int done = finished(w).size();
                 for (org.bukkit.entity.Player pl : Bukkit.getOnlinePlayers()) if (pl.hasPermission("crossfight.admin"))

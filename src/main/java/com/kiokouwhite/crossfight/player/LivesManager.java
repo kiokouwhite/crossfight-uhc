@@ -44,6 +44,8 @@ public final class LivesManager {
         }
         cf.addLife(-1);
         plugin.ryuk().onLifeLost(p);
+        plugin.sukuna().onLifeLost(p);
+        plugin.oneForAll().onLifeLost(p);
         plugin.lifeReport().lifeLost(p);
         plugin.abilities().unequip(p);
 
@@ -91,6 +93,8 @@ public final class LivesManager {
         if (!cf.isAlive()) return;
         cf.addLife(-1);
         plugin.ryuk().onLifeLost(p);
+        plugin.sukuna().onLifeLost(p);
+        plugin.oneForAll().onLifeLost(p);
         plugin.lifeReport().lifeLost(p);
         if (cf.lives() > 0) {
             Msg.send(p, "<red>Tu perds une vie (" + why + "). <gray>Il t'en reste <red>" + cf.lives() + "</red>.");

@@ -22,6 +22,8 @@ public final class GameEvents {
 
     public void onMinute(int minute) {
         plugin.ryuk().onMinute(minute);
+        plugin.sukuna().onMinute(minute);
+        plugin.oneForAll().onMinute(minute);
         if (minute == minuteOf("lootbox", 20)) {
             plugin.lootbox().wave();
         }

@@ -311,6 +311,50 @@ final class Socle {
      * vides) se juge sur toute la decoupe ; le contour ne limite que ce qui est pose, et les colonnes qui votent pour
      * le niveau.
      */
+    /** Jusqu'ou le gouffre d'une ile volante deborde d'elle, en blocs. */
+    static final int PIT = 14;
+
+    /**
+     * Une ile volante : pas de socle. Tout le volume est le lieu (le niveau est son plus bas etage : rien n'est donne
+     * au sol, rien n'est comble), et le terrain est creuse sous elle et a {@link #PIT} blocs autour : un gouffre.
+     * Les colonnes plus loin de l'ile ne sont pas posees : le terrain y reste.
+     */
+    static Decision floating(Volume v, boolean[] inside) {
+        final int W = v.w, H = v.h, D = v.d, N = W * D, M = DOUBLE - 1;
+        final Kinds k = kinds();
+        // La distance (de Manhattan, en deux passes) de chaque colonne a la plus proche colonne de l'ile.
+        final int[] far = new int[N];
+        for (int n = 0; n < N; n++) {
+            boolean content = false;
+            for (int y = 0; y < H && !content; y++) content = !k.air[v.ids[y * N + n] & M];
+            far[n] = content ? 0 : 1 << 20;
+        }
+        for (int z = 0; z < D; z++) for (int x = 0; x < W; x++) {
+            int n = z * W + x;
+            if (x > 0) far[n] = Math.min(far[n], far[n - 1] + 1);
+            if (z > 0) far[n] = Math.min(far[n], far[n - W] + 1);
+        }
+        for (int z = D - 1; z >= 0; z--) for (int x = W - 1; x >= 0; x--) {
+            int n = z * W + x;
+            if (x < W - 1) far[n] = Math.min(far[n], far[n + 1] + 1);
+            if (z < D - 1) far[n] = Math.min(far[n], far[n + W] + 1);
+        }
+        final Decision d = new Decision();
+        d.sol = 0;
+        d.skip = new boolean[N];
+        d.dig = new short[N];
+        d.capY = new short[N];
+        d.capId = new short[N];
+        int kept = 0;
+        for (int n = 0; n < N; n++) {
+            d.capY[n] = -1;
+            d.skip[n] = !inside[n] || far[n] > PIT;
+            if (!d.skip[n]) kept++;
+        }
+        d.note = "ile volante, gouffre de " + kept + " colonnes sur " + N;
+        return d;
+    }
+
     static Decision decide(Volume v, boolean[] inside, int sheet) {
         final int W = v.w, H = v.h, D = v.d, N = W * D;
         final short[] ids = v.ids;

@@ -48,6 +48,16 @@ game:
   # Chances (%), a chaque debut de partie, que le Temple du Temps se dresse pres de la ville du chateau d'Hyrule avec la Triforce
   triforce-chance: 10
   ryuk-minute: 30
+  # Les doigts de Sukuna (evenement aleatoire) : chances qu'ils tombent a leur minute, et combien
+  sukuna-chance: 10
+  sukuna-minute: 25
+  sukuna-fingers: 5
+  # La Transmission du One for All (evenement aleatoire) : chances qu'un joueur le recoive a sa minute, minutes entre
+  # deux paliers de degats, minutes de braises du donneur
+  ofa-chance: 10
+  ofa-minute: 10
+  ofa-step-minutes: 5
+  ofa-ember-minutes: 5
   ryuk-heart-minutes: 20
   # Les morts ne sont plus dites dans le chat : toutes les N minutes, le bilan des vies perdues s'ecrit dans le ciel
   life-report-minutes: 20
