@@ -77,7 +77,7 @@ public final class Places implements Listener {
             Map.entry("potions", new Use("Potions", Material.BREWING_STAND, "une potion au choix chez Anna, toutes les 10 minutes")),
             Map.entry("marchand", new Use("Marchand", Material.EMERALD, "quatre objets de lootbox contre des diamants, changes toutes les 10 minutes")),
             Map.entry("nourriture", new Use("Roulette", Material.GOLDEN_APPLE, "la roulette d'Anna : 3 a 10 pommes dorees, toutes les 10 minutes")),
-            Map.entry("experience", new Use("Experience", Material.EXPERIENCE_BOTTLE, "de l'experience tant qu'on y reste")),
+            Map.entry("experience", new Use("Experience", Material.EXPERIENCE_BOTTLE, "le jeu de tir d'Anna : de l'experience a chaque vaisseau abattu, autant qu'on veut")),
             Map.entry("amelioration", new Use("Améliorations d'armure", Material.DIAMOND_CHESTPLATE, "une Amélioration d'armure de plus à fabriquer, puis une toutes les 20 minutes")),
             Map.entry("simulation", new Use("Simulation", Material.PRISMARINE_SHARD, "la simulation d'Anna : une course ou l'arme gagne de l'experience, 100 points toutes les 20 minutes au plus")),
             Map.entry("lootbox", new Use("Lootbox", Material.ENDER_CHEST, "une lootbox garantie a l'evenement")));
@@ -387,7 +387,6 @@ public final class Places implements Listener {
             for (Player pl : w.getPlayers()) {
                 Location at = pl.getLocation();
                 boolean inside = at.getX() >= p.x() && at.getX() < p.x() + p.sx() && at.getZ() >= p.z() && at.getZ() < p.z() + p.sz();
-                if (inside && running && use.equals("experience") && plugin.quests().unlocked(pl, p.name()) && plugin.players().get(pl).isAlive() && pl.getGameMode() == org.bukkit.GameMode.SURVIVAL) pl.giveExp(mood("experience") > 0 ? 4 : mood("experience") < 0 ? 1 : 2);
                 if (!station || !inside && at.distanceSquared(new Location(w, p.x() + p.sx() / 2.0, at.getY(), p.z() + p.sz() / 2.0)) > 96 * 96) continue;
                 Location spot = spot(w, p);
                 if (spot != null && at.distanceSquared(spot) < 64 * 64) near = true;

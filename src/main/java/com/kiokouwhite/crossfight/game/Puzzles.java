@@ -66,6 +66,15 @@ public final class Puzzles implements Listener {
         Msg.actionBar(p, g.hint());
     }
 
+    /** Ouvre le jeu de tir d'Anna (Terrace) a ce joueur, devant ce pilier ; {@code mood} dit si l'experience est doublee (1) ou divisee par deux (-1). */
+    public void openShooter(Player p, Location pillar, java.util.function.IntSupplier mood) {
+        close(p);
+        PanelGame g = new Shooter(plugin, p, pillar, new Random(), mood);
+        games.put(p.getUniqueId(), g);
+        calm(p, g);
+        Msg.actionBar(p, g.hint());
+    }
+
     /** Les salles de la simulation : dans le monde des salles de forge (Rhythm, qui les protege), loin de ses enclumes. */
     private static final int ROOM_FLOOR = 100, ROOM_GAP = 64, ROOM_Z = 1000;
     private final Map<UUID, Location> origins = new HashMap<>();

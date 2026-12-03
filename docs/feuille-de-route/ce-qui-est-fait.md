@@ -14,7 +14,7 @@
   | Pearl | perles à ramasser | potions d'Anna | quête d'origine |
   | Central Town | quatre énigmes (tablette, circuit, établi, puzzle) | marchand d'objets de lootbox | refait |
   | Arcadia | casse-briques (15 pommes) | roulette de pommes dorées | refait |
-  | Terrace | montée par cinq drapeaux | expérience dans le lieu | refait |
+  | Terrace | montée par cinq drapeaux | jeu de tir d'Anna (expérience) | refait |
   | Quartier général | une offre à payer | carte des joueurs, fiches, traque | refait |
   | Beacon | quatre reliques à ramasser | lootbox garantie | quête d'origine |
   | Forest of Hope | trois pièces à rapporter | chasse aux pièces | quête d'origine |
