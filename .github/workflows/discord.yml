@@ -15,6 +15,9 @@ on:
       medias:
         description: Des images ou des vidéos du dossier annonces/, séparées par des espaces (la première image s'affiche en grand)
         required: false
+      lien:
+        description: Une adresse écrite au-dessus de l'annonce, dont Discord affiche l'aperçu (une vidéo)
+        required: false
 jobs:
   annonce:
     runs-on: ubuntu-latest
@@ -31,4 +34,5 @@ jobs:
           TITRE: ${{ inputs.titre }}
           TEXTE: ${{ inputs.texte }}
           MEDIAS: ${{ inputs.medias }}
+          LIEN: ${{ inputs.lien }}
         run: python3 tools/annonce_discord.py

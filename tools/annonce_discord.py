@@ -4,6 +4,7 @@
 Usage (c'est .github/workflows/discord.yml qui l'appelle ; rien n'est annoncé tout seul) :
   DISCORD_WEBHOOK=...  TITRE=...  TEXTE=...  MEDIAS="annonces/runner.png annonces/runner.mp4"  python3 tools/annonce_discord.py
 
+LIEN : une adresse (https://...) écrite au-dessus de l'annonce ; Discord en affiche l'aperçu (le lecteur d'une vidéo).
 TEXTE : les « \\n » écrits tels quels deviennent des retours à la ligne.
 MEDIAS : des fichiers du dépôt, séparés par des espaces ou des virgules, pris dans le dossier annonces/. La première image
 (png, jpg, gif, webp) s'affiche en grand dans le message ; les autres fichiers (autres images, vidéos mp4, mov, webm)
@@ -47,6 +48,10 @@ def main() -> int:
     if first is not None:
         embed["image"] = {"url": "attachment://" + first.name}
     payload = {"username": "Crossfight UHC", "embeds": [embed]}
+    # LIEN : une adresse écrite au-dessus de l'annonce, hors du cadre, pour que Discord en montre l'aperçu (une vidéo).
+    lien = os.environ.get("LIEN", "").strip()
+    if lien.startswith("https://"):
+        payload["content"] = lien[:500]
     if not files:
         data, content = json.dumps(payload).encode(), "application/json"
     else:
