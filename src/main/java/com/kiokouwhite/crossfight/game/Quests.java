@@ -337,11 +337,13 @@ public final class Quests implements Listener {
                         int hx = r.home.getBlockX(), hz = r.home.getBlockZ();
                         for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) for (int dy = -2; dy <= 2; dy++) {
                             double far = Math.hypot(dx, dz);
-                            if (far < 1 || far > 4) continue;
+                            if (far < 2 || far > 5) continue;
                             org.bukkit.block.Block b = w.getBlockAt(hx + dx, from + dy, hz + dz);
                             if (!b.getRelative(0, -1, 0).getType().isSolid() || !b.isPassable() || b.isLiquid() || !b.getRelative(0, 1, 0).isPassable() || !b.getRelative(0, 2, 0).isPassable()) continue;
                             // (tout pres d'elle, et loin de celui qui lui parle : il ne doit pas le valider sans bouger)
-                            double cost = Math.abs(far - 1.5) + 2 * Math.abs(dy) - 0.6 * Math.hypot(hx + dx + 0.5 - p.getLocation().getX(), hz + dz + 0.5 - p.getLocation().getZ());
+                            // (et sur son cote : ni devant elle, ou il la cacherait, ni dans son dos)
+                            double yaw = Math.toRadians(r.home.getYaw()), ahead = (-Math.sin(yaw) * dx + Math.cos(yaw) * dz) / far;
+                            double cost = Math.abs(far - 2.5) + 2 * Math.abs(dy) + 4 * Math.abs(ahead) - 0.3 * Math.hypot(hx + dx + 0.5 - p.getLocation().getX(), hz + dz + 0.5 - p.getLocation().getZ());
                             if (cost < least) { least = cost; near = b.getLocation().add(0.5, 0, 0.5); }
                         }
                         if (near != null) { chosen.add(near); continue; }
@@ -349,13 +351,16 @@ public final class Quests implements Listener {
                     double want = from + (best + 1 - from) * (double) (k - 1) / flags, t = (double) (k - 1) / flags;
                     double lx = r.home.getX() + (r.target.getX() - r.home.getX()) * t, lz = r.home.getZ() + (r.target.getZ() - r.home.getZ()) * t;
                     int[] pick = null;
-                    double low = Double.MAX_VALUE;
-                    for (int[] g : ground) {
-                        boolean close = false;
-                        for (Location c : chosen) if (Math.hypot(c.getX() - g[0], c.getZ() - g[2]) < 6) { close = true; break; }
-                        if (close || Math.hypot(r.target.getX() - g[0], r.target.getZ() - g[2]) < 6) continue;
-                        double cost = Math.abs(g[1] + 1 - want) + 0.08 * Math.hypot(g[0] - lx, g[2] - lz);
-                        if (cost < low) { low = cost; pick = g; }
+                    // (a douze blocs d'Anna au moins : le premier drapeau est le seul a cote d'elle ; a defaut, n'importe ou)
+                    for (int away = 12; away >= 0 && pick == null; away -= 12) {
+                        double low = Double.MAX_VALUE;
+                        for (int[] g : ground) {
+                            boolean close = Math.hypot(r.home.getX() - g[0], r.home.getZ() - g[2]) < away;
+                            for (Location c : chosen) if (Math.hypot(c.getX() - g[0], c.getZ() - g[2]) < 6) { close = true; break; }
+                            if (close || Math.hypot(r.target.getX() - g[0], r.target.getZ() - g[2]) < 6) continue;
+                            double cost = Math.abs(g[1] + 1 - want) + 0.08 * Math.hypot(g[0] - lx, g[2] - lz);
+                            if (cost < low) { low = cost; pick = g; }
+                        }
                     }
                     if (pick != null) chosen.add(new Location(w, pick[0] + 0.5, pick[1] + 1, pick[2] + 0.5));
                 }

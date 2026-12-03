@@ -95,7 +95,9 @@ public final class Places implements Listener {
             // Le Sanctuaire de Lige-Feu : dans la fosse du feu de camp, au pied du sanctuaire, face au feu.
             "firelink", new double[]{64.5, 73, 71.5, 180},
             // La ville du chateau d'Hyrule : sur la place du marche, devant la fontaine, face a la porte de la ville.
-            "hyrule", new double[]{3382.5, 57, 945.5, 0});
+            "hyrule", new double[]{3382.5, 57, 945.5, 0},
+            // Sun-Speckled Terrace : dehors, au pied de la tour, sur la corniche d'ou part la montee.
+            "terrace", new double[]{823.5, 42, 1001.5, 135});
 
     private final CrossfightPlugin plugin;
     private final NamespacedKey mark, guide;
