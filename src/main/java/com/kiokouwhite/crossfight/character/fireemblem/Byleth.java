@@ -327,6 +327,9 @@ public final class Byleth extends Character implements Listener {
         }
     }
 
+    /** Les lignes du Tutorat recu par ce joueur, pour le bas du tableau de droite (Tutorat.sidebar). */
+    public static List<String> tutoratLines(Player student) { return Tutorat.sidebar(student); }
+
     /**
      * Tutorat : Byleth choisit une categorie pour l'allie le plus proche, qui gagne
      * 50 a 90 XP. A 100 XP, un niveau (max 4 par categorie).
@@ -346,6 +349,25 @@ public final class Byleth extends Character implements Listener {
         /** Les eleves fictifs du mode test (un joueur seul) : leur progression n'a aucun effet. */
         private final Map<String, Progress> placeholders = new HashMap<>();
         private static final String[] CATEGORIES = {"Maitrise d'arme", "Entrainement physique", "Amelioration de capacite"};
+        private static final String[] SHORT = {"arme", "physique", "capacites"};
+        /** Le Tutorat du jeu (un seul Byleth par partie) : le tableau de droite y lit la progression de chaque eleve. */
+        private static Tutorat current;
+        { current = this; }
+
+        /**
+         * Ce que le tableau de droite ecrit en bas pour un eleve de Byleth : une ligne par categorie ou il a progresse,
+         * avec son niveau et son XP (« Tutorat arme niv. 2 40/100 », sans XP au niveau maximum). Vide pour qui n'a rien appris.
+         */
+        static List<String> sidebar(Player student) {
+            Progress pr = current == null ? null : current.progress.get(student.getUniqueId());
+            if (pr == null) return List.of();
+            List<String> out = new java.util.ArrayList<>();
+            for (int cat = 0; cat < 3; cat++) {
+                if (pr.level[cat] <= 0 && pr.xp[cat] <= 0) continue;
+                out.add("<gold>Tutorat <white>" + SHORT[cat] + " <yellow>niv. " + pr.level[cat] + (pr.level[cat] >= 4 ? "" : " <gray>" + (int) pr.xp[cat] + "/100"));
+            }
+            return out;
+        }
 
         Tutorat() {
             super("byleth_tutorat", "Tutorat", "Fait progresser un allie, ou qu'il soit, dans une categorie : arme, physique ou capacites.",

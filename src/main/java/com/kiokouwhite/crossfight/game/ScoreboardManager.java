@@ -401,6 +401,8 @@ public final class ScoreboardManager {
                 }
             }
         }
+        // Tout en bas : ce que Byleth a enseigne a ce joueur (Tutorat), tant que la partie se joue.
+        if (game.state() == GameState.RUNNING || game.state() == GameState.TEST) lines.addAll(com.kiokouwhite.crossfight.character.fireemblem.Byleth.tutoratLines(p));
         lines.add("<dark_gray><st>" + " ".repeat(40));
         return lines;
     }
