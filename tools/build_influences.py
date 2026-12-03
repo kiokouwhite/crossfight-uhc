@@ -279,7 +279,7 @@ def render(a, who, row, text, ally, rec, font, slide=0.0, seconds=None, small=No
         title = bp.fit(title, font, TEXT_W)
         left = x - bp.GAP - TEXT_W - bp.PAD
         d.rectangle([left, y, W - MARGIN - 1, y + h - 1], fill=bp.PANEL, outline=edge)
-        d.text((left + bp.PAD, y + 2), title, font=font, fill=TITLE_ALLY if ally else TITLE_ENEMY)
+        bp.body_text(im, left + bp.PAD, y + 2, title, TITLE_ALLY if ally else TITLE_ENEMY, bp.TITLE)
         for k, line in enumerate(lines):
             bp.body_text(im, left + bp.PAD, y + 3 + bp.TITLE_STEP + k * bp.STEP, line)
     d.rectangle([x, y, x + CELL - 1, y + CELL - 1], fill=bp.PANEL, outline=edge)

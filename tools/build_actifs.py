@@ -97,7 +97,7 @@ def render(character, j, text, font, small, rec, slide=0.0, seconds=None, weapon
     if text:
         tx = MARGIN + CELL + bp.GAP
         for k, line in enumerate(names):
-            d.text((tx, y + 2 + k * bp.TITLE_STEP), line, font=font, fill=bp.GOLD)
+            bp.body_text(im, tx, y + 2 + k * bp.TITLE_STEP, line, bp.GOLD, bp.TITLE)
         for k, line in enumerate(lines):
             bp.body_text(im, tx, y + 3 + len(names) * bp.TITLE_STEP + k * bp.STEP, line)
     if seconds:
