@@ -269,17 +269,17 @@ def render(a, who, row, text, ally, rec, font, slide=0.0, seconds=None, small=No
             lines = bp.body_wrap(text_of(a, 2, ally), font, TEXT_W)
         if len(lines) > MAX_LINES:        # encore trop long : coupe, avec des points de suspension
             lines = lines[:MAX_LINES]
-            while lines[-1] and d.textlength(lines[-1] + "…", font=font) * bp.BODY > TEXT_W:
+            while lines[-1] and d.textlength(lines[-1] + "…", font=bp.BODY_FONT) > TEXT_W:
                 lines[-1] = lines[-1].rsplit(" ", 1)[0] if " " in lines[-1] else lines[-1][:-1]
             lines[-1] += "…"
         h = bp.card_height(1, len(lines))
         title = f"{accent(a['name'])} · {who}"
-        if d.textlength(title, font=font) > TEXT_W:      # trop large : le nom seul
+        if d.textlength(title, font=bp.TITLE_FONT) > TEXT_W:      # trop large : le nom seul
             title = accent(a["name"])
         title = bp.fit(title, font, TEXT_W)
         left = x - bp.GAP - TEXT_W - bp.PAD
         d.rectangle([left, y, W - MARGIN - 1, y + h - 1], fill=bp.PANEL, outline=edge)
-        bp.body_text(im, left + bp.PAD, y + 2, title, TITLE_ALLY if ally else TITLE_ENEMY, bp.TITLE)
+        bp.body_text(im, left + bp.PAD, y + 2, title, TITLE_ALLY if ally else TITLE_ENEMY, True)
         for k, line in enumerate(lines):
             bp.body_text(im, left + bp.PAD, y + 3 + bp.TITLE_STEP + k * bp.STEP, line)
     d.rectangle([x, y, x + CELL - 1, y + CELL - 1], fill=bp.PANEL, outline=edge)

@@ -88,42 +88,31 @@ def wrap(text, font, width):
     return lines
 
 
-# Le texte sous le titre : 15 % plus petit que le titre. La police est dessinee dix fois trop grande puis reduite, pour
-# que ses pixels restent reguliers ; ses lignes sont plus serrees que celles du titre.
-# Le titre lui-meme est a 90 % de la taille de la police ; le texte du dessous, 15 % plus petit que lui.
-TITLE = 0.9
-BODY, STEP, TITLE_STEP = TITLE * 0.85, 14, 16
+# Le titre et le texte du dessous ont chacun leur police, redessinee a sa taille (tools/build_police.py --ttf) : le
+# titre 10 % plus petit que la police classique, le texte 25 % plus petit. A la taille 24, un pixel de ces polices vaut
+# un pixel de l'image : les lettres restent nettes, sans etirement.
+STEP, TITLE_STEP = 14, 17
 GAP, PAD = 4, 3                   # entre l'icone et le texte ; entre le texte et le bord de la carte
-_BIG, _LINES = {}, {}
+TITLE_FONT = ImageFont.truetype(str(FONT.with_name("crossfight_texte_90.ttf")), 24)
+BODY_FONT = ImageFont.truetype(str(FONT.with_name("crossfight_texte_75.ttf")), 24)
 
 
-def body_wrap(text, font, width=None):
-    """Coupe le texte du dessous a la largeur de la carte, a sa taille reduite."""
-    return wrap(text, font, (TEXT_W if width is None else width) / BODY)
+def body_wrap(text, font=None, width=None):
+    """Coupe le texte du dessous a la largeur de la carte, dans sa police."""
+    return wrap(text, BODY_FONT, TEXT_W if width is None else width)
 
 
-def body_text(im, x, y, line, fill=WHITE, scale=None):
-    """Ecrit une ligne du texte du dessous, a sa taille reduite."""
-    scale = BODY if scale is None else scale
-    key = (line, tuple(fill), scale)
-    if key not in _LINES:
-        big = _BIG.setdefault(0, ImageFont.truetype(str(FONT), 240))
-        w = max(1, int(ImageDraw.Draw(Image.new("L", (1, 1))).textlength(line, font=big)) + 10)
-        mask = Image.new("L", (w, 300), 0)
-        md = ImageDraw.Draw(mask)
-        md.fontmode = "1"
-        md.text((0, 0), line, font=big, fill=255)
-        mask = mask.resize((max(1, round(w * scale / 10)), round(300 * scale / 10)), Image.BOX)
-        out = Image.new("RGBA", mask.size, tuple(fill[:3]) + (0,))
-        out.putalpha(mask)
-        _LINES[key] = out
-    im.alpha_composite(_LINES[key], (x, y))
+def body_text(im, x, y, line, fill=WHITE, title=False):
+    """Ecrit une ligne du texte du dessous (ou du titre) dans sa police, sans lissage."""
+    d = ImageDraw.Draw(im)
+    d.fontmode = "1"
+    d.text((x, y), line, font=TITLE_FONT if title else BODY_FONT, fill=tuple(fill))
 
 
 def text_width(names, lines, font):
     """La largeur du texte d'une carte : sa ligne la plus longue (titre a sa taille, dessous reduit)."""
     d = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
-    return int(max([d.textlength(n, font=font) for n in names] + [d.textlength(l, font=font) * BODY for l in lines] + [0])) + 1
+    return int(max([d.textlength(n, font=TITLE_FONT) for n in names] + [d.textlength(l, font=BODY_FONT) for l in lines] + [0])) + 1
 
 
 def card_right(names, lines, font):
@@ -139,7 +128,7 @@ def card_height(names, lines):
 def fit(name, font, width=None):
     """Le nom d'une capacite sur une ligne : s'il depasse la largeur du texte de la carte, il est coupe au dernier mot
     qui tient et finit par des points de suspension."""
-    width = (TEXT_W if width is None else width) / TITLE
+    width, font = TEXT_W if width is None else width, TITLE_FONT
     d = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
     if d.textlength(name, font=font) <= width:
         return name
@@ -311,7 +300,7 @@ def draw_weapon(im, d, character, text, font, variant=""):
         im.alpha_composite(weapon_icon(character), (MARGIN + 4, y + 4))
     if text:
         tx = MARGIN + CELL + GAP
-        body_text(im, tx, y + 2, title, (230, 232, 245, 255), TITLE)
+        body_text(im, tx, y + 2, title, (230, 232, 245, 255), True)
         for k, line in enumerate(lines):
             body_text(im, tx, y + 3 + TITLE_STEP + k * STEP, line)
 
@@ -329,7 +318,7 @@ def row_height(a, text, font):
 
 def title_lines(a, font, width=None):
     """Le nom de la capacite, sur une ligne ou sur deux s'il depasse la largeur du texte."""
-    return wrap(accent(a["name"]), font, (TEXT_W if width is None else width) / TITLE)
+    return wrap(accent(a["name"]), TITLE_FONT, TEXT_W if width is None else width)
 
 
 def block_height(character, text, font, weapon=False, variant=""):
@@ -408,7 +397,7 @@ def render(character, mask, text, rec, font, frame=0, cross=0, only=None, weapon
             tx = MARGIN + CELL + GAP
             names = title_lines(a, font)
             for k, line in enumerate(names):
-                body_text(im, tx, y + 2 + k * TITLE_STEP, line, GOLD if lit else (215, 195, 150, 255), TITLE)
+                body_text(im, tx, y + 2 + k * TITLE_STEP, line, GOLD if lit else (215, 195, 150, 255), True)
             for k, line in enumerate(lines):
                 body_text(im, tx, y + 3 + len(names) * TITLE_STEP + k * STEP, line)
         y += h + 4

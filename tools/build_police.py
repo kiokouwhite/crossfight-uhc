@@ -329,6 +329,129 @@ def ttf(path):
     path.parent.mkdir(parents=True, exist_ok=True)
     fb.save(path)
 
+
+# ---------------------------------------------------------------- les tailles reduites du dessin « demi »
+# Une police en pixels ne se reduit pas de 10 % en l'etirant : ses traits deviendraient inegaux. Chaque taille est donc
+# redessinee, sur une grille deux fois plus fine que le dessin classique (un pixel classique = 2 x 2 pixels fins) : on
+# retire des rangees (les memes pour toutes les lettres, pour garder la ligne de base et la hauteur d'x) et des colonnes
+# (choisies lettre par lettre) la ou cela resserre un creux ou raccourcit un trait long, jamais la ou cela amincirait un
+# trait. Les traits gardent ainsi leurs deux pixels d'epaisseur.
+ABOVE, BELOW = 8, 2                                  # la grille commune : 8 rangees au-dessus de la ligne, 2 dessous
+SIZES = {"90": (1, 0, 0, 0.9), "75": (3, 1, 1, 0.75)}  # rangees fines retirees (lettre, accent, sous la ligne), largeur
+
+
+def _fine():
+    """Toutes les lettres sur la grille fine commune : caractere -> rangees de 0/1 (20 rangees)."""
+    out = {}
+    for table, above in ((D, 7), (D_HIGH, 8)):
+        for c, rows in table.items():
+            w = max(len(r) for r in rows)
+            rows = ["." * w] * (ABOVE - above) + [r.ljust(w, ".") for r in rows]
+            rows += ["." * w] * (ABOVE + BELOW - len(rows))
+            w = max(max(len(r.rstrip(".")) for r in rows), 1)
+            out[c] = [[1 if ch == "#" else 0 for ch in r[:w] for _ in (0, 1)] for r in rows for _ in (0, 1)]
+    return out
+
+
+def _cost(line_of, n, j):
+    """Ce que coute le retrait de la ligne fine j (une colonne ; ou une rangee, la lettre etant transposee) : lourd si
+    elle amincit un trait, leger si elle resserre un creux ferme, nul dans un trait long ou dans le vide."""
+    total = 0.0
+    for line in line_of:
+        v = line[j]
+        a = j
+        while a > 0 and line[a - 1] == v:
+            a -= 1
+        b = j
+        while b < n - 1 and line[b + 1] == v:
+            b += 1
+        run = b - a + 1
+        if v:
+            total += 3.0 if run <= 2 else 0.0
+        elif a > 0 and b < n - 1:
+            total += 1.5 if run <= 2 else 0.2
+    return total
+
+
+def _pick(costs, k, zone):
+    """Les k lignes fines les moins couteuses a retirer dans la zone, jamais deux du meme pixel classique, et les plus
+    espacees possible a cout egal."""
+    from itertools import combinations
+    best = None
+    for combo in combinations(zone, k):
+        if len({j // 2 for j in combo}) < k:
+            continue
+        gaps = [b - a for a, b in zip(combo, combo[1:])]
+        score = (round(sum(costs[j] for j in combo), 3), -min(gaps) if gaps else 0, combo)
+        if best is None or score < best:
+            best = score
+    return list(best[2]) if best else []
+
+
+def reduced(size):
+    """Les lettres d'une taille reduite ("90" ou "75") : caractere -> rangees de 0/1, sur la grille fine reduite.
+    Rend aussi le nombre de rangees au-dessus de la ligne de base."""
+    letter, accent, under, width = SIZES[size]
+    n = 2 * (ABOVE + BELOW)
+    # Les bandes de la grille fine et ce que chacune perd : l'accent des capitales, les hampes (avec les accents et les
+    # points des minuscules), la hauteur d'x, le dessous de la ligne. Chaque bande perd autant de rangees pour toutes
+    # les lettres (la ligne de base et la hauteur d'x ne bougent pas), mais chaque lettre choisit lesquelles.
+    bands = [(range(0, 2), accent), (range(2, 6), 1), (range(6, 2 * ABOVE), letter - 1), (range(2 * ABOVE, n), under)]
+    above = 2 * ABOVE - sum(k for band, k in bands[:3])
+    out = {}
+    for c, rows in _fine().items():
+        cols = list(zip(*rows))
+        drop = set()
+        for band, k in bands:
+            drop |= set(_pick([_cost(cols, n, j) for j in range(n)], k, band))
+        rows = [r for j, r in enumerate(rows) if j not in drop]
+        w = len(rows[0])
+        k = w - max(1, round(w * width))
+        cut = set(_pick([_cost(rows, w, j) for j in range(w)], k, range(w)))
+        out[c] = [[v for j, v in enumerate(r) if j not in cut] for r in rows]
+    return out, above
+
+
+def ttf_reduced(path, size):
+    """Une taille reduite en police TrueType : a la taille 24, un pixel de sa grille fine vaut un pixel de l'image
+    (comme la police classique a la taille 24, dont chaque pixel en vaut deux)."""
+    from fontTools.fontBuilder import FontBuilder
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    unit = 3                                         # 72 unites par cadratin : 24 pixels fins
+    letters, above = reduced(size)
+    glyphs = {".notdef": TTGlyphPen(None).glyph(), "space": TTGlyphPen(None).glyph()}
+    space = round(8 * SIZES[size][3]) * unit
+    advances, cmap = {".notdef": space, "space": space}, {32: "space", 160: "space"}
+    for c, rows in letters.items():
+        pen = TTGlyphPen(None)
+        for r, row in enumerate(rows):
+            y = (above - 1 - r) * unit
+            x = 0
+            while x < len(row):
+                if not row[x]:
+                    x += 1
+                    continue
+                end = x
+                while end < len(row) and row[end]:
+                    end += 1
+                pen.moveTo((x * unit, y)); pen.lineTo((x * unit, y + unit)); pen.lineTo((end * unit, y + unit)); pen.lineTo((end * unit, y)); pen.closePath()
+                x = end
+        name = "u%04X" % ord(c)
+        glyphs[name] = pen.glyph()
+        advances[name] = (len(rows[0]) + 2) * unit
+        cmap[ord(c)] = name
+    fb = FontBuilder(24 * unit, isTTF=True)
+    fb.setupGlyphOrder(list(glyphs))
+    fb.setupCharacterMap(cmap)
+    fb.setupGlyf(glyphs)
+    fb.setupHorizontalMetrics({n: (advances[n], 0) for n in glyphs})
+    below = len(next(iter(letters.values()))) - above
+    fb.setupHorizontalHeader(ascent=above * unit, descent=-below * unit)
+    fb.setupNameTable({"familyName": "Crossfight Texte " + size, "styleName": "Regular"})
+    fb.setupOS2(sTypoAscender=above * unit, sTypoDescender=-below * unit, usWinAscent=above * unit, usWinDescent=below * unit)
+    fb.setupPost()
+    fb.save(path)
+
 # ---------------------------------------------------------------- le dessin « carree » : ses accents
 # Les accents, poses dans les deux rangees du haut (une lettre large de 5 ; de 3 pour le i).
 ACCENTS = {"aigu": "...#. ..#..", "grave": ".#... ..#..", "circonflexe": "..#.. .#.#.", "trema": ".#.#. ....."}
@@ -446,6 +569,10 @@ def main() -> int:
         # La police « demi » en TrueType, dans le depot (un dessin fait ici) : tools/police/crossfight_texte.ttf.
         ttf(ROOT / "tools" / "police" / "crossfight_texte.ttf")
         print("tools/police/crossfight_texte.ttf :", len(D) + len(D_HIGH), "lettres")
+        # Ses deux tailles reduites (10 % et 25 %), redessinees : crossfight_texte_90.ttf et crossfight_texte_75.ttf.
+        for size in SIZES:
+            ttf_reduced(ROOT / "tools" / "police" / f"crossfight_texte_{size}.ttf", size)
+            print(f"tools/police/crossfight_texte_{size}.ttf")
         return 0
     pack = sys.argv[1] == "--pack"
     out = ROOT / "resourcepack-prive" if pack else Path(sys.argv[1])
