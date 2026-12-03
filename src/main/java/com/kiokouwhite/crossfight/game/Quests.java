@@ -84,6 +84,8 @@ public final class Quests implements Listener {
         /** Les objets a ramasser (ou le repere du sommet) : ou ils sont, et ce qui les montre quand un joueur est pres. */
         final Map<Location, Entity> spots = new java.util.LinkedHashMap<>();
         Location target, home;
+        /** La montee : les drapeaux dans leur ordre (le numero d'un drapeau est son rang ici, plus un). */
+        final List<Location> order = new ArrayList<>();
         int wait;
         UUID carrier;
         Location carriedFrom;
@@ -327,7 +329,24 @@ public final class Quests implements Listener {
                 int from = r.home.getBlockY(), flags = q.count() - 1;
                 List<Location> chosen = new ArrayList<>();
                 for (int k = 1; k <= flags; k++) {
-                    double want = from + (best + 1 - from) * (double) k / (flags + 1), t = (double) k / (flags + 1);
+                    // Le premier drapeau est plante a cote d'Anna, a sa hauteur ; les suivants montent.
+                    if (k == 1) {
+                        // (cherche autour d'elle, a sa hauteur : elle peut se tenir sous un toit, loin du sol a ciel ouvert)
+                        Location near = null;
+                        double least = Double.MAX_VALUE;
+                        int hx = r.home.getBlockX(), hz = r.home.getBlockZ();
+                        for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) for (int dy = -2; dy <= 2; dy++) {
+                            double far = Math.hypot(dx, dz);
+                            if (far < 1 || far > 4) continue;
+                            org.bukkit.block.Block b = w.getBlockAt(hx + dx, from + dy, hz + dz);
+                            if (!b.getRelative(0, -1, 0).getType().isSolid() || !b.isPassable() || b.isLiquid() || !b.getRelative(0, 1, 0).isPassable() || !b.getRelative(0, 2, 0).isPassable()) continue;
+                            // (tout pres d'elle, et loin de celui qui lui parle : il ne doit pas le valider sans bouger)
+                            double cost = Math.abs(far - 1.5) + 2 * Math.abs(dy) - 0.6 * Math.hypot(hx + dx + 0.5 - p.getLocation().getX(), hz + dz + 0.5 - p.getLocation().getZ());
+                            if (cost < least) { least = cost; near = b.getLocation().add(0.5, 0, 0.5); }
+                        }
+                        if (near != null) { chosen.add(near); continue; }
+                    }
+                    double want = from + (best + 1 - from) * (double) (k - 1) / flags, t = (double) (k - 1) / flags;
                     double lx = r.home.getX() + (r.target.getX() - r.home.getX()) * t, lz = r.home.getZ() + (r.target.getZ() - r.home.getZ()) * t;
                     int[] pick = null;
                     double low = Double.MAX_VALUE;
@@ -342,6 +361,7 @@ public final class Quests implements Listener {
                 }
                 for (Location c : chosen) r.spots.put(c, null);
                 r.spots.put(r.target.clone(), null);
+                r.order.addAll(r.spots.keySet());
             }
             case REACH -> {
                 // Le sommet : le plus haut bloc du lieu, cherche de quatre en quatre.
@@ -364,19 +384,58 @@ public final class Quests implements Listener {
 
     /** Un objet lumineux qui tourne, visible a travers les murs. */
     private Entity item(Location at, Material icon) {
-        Entity e = itemSeul(at, icon);
-        // Un drapeau : le jeu ne dessine pas le contour lumineux d'une banniere. Un mat de lumiere rouge, lui, se voit
-        // a travers les murs : il monte du drapeau et le suit (son passager), et part avec lui (retirer).
-        if (icon.name().endsWith("_BANNER")) e.addPassenger(at.getWorld().spawn(e.getLocation(), org.bukkit.entity.BlockDisplay.class, d -> {
+        return itemSeul(at, icon);
+    }
+
+    /** Une piece d'un drapeau : un bloc etire, pose a `from` (depuis le pied du mat), tourne de `turn` degres autour de l'axe du regard. */
+    private static void piece(Entity root, Material m, float x, float y, float z, float sx, float sy, float sz, float turn, boolean glow) {
+        root.addPassenger(root.getWorld().spawn(root.getLocation(), org.bukkit.entity.BlockDisplay.class, d -> {
             d.setPersistent(false);
-            d.setBlock(Material.RED_CONCRETE.createBlockData());
+            d.setBlock(m.createBlockData());
             d.setBrightness(new Display.Brightness(15, 15));
-            d.setGlowing(true);
-            d.setGlowColorOverride(org.bukkit.Color.RED);
             d.setViewRange(8f);
-            d.setTransformation(new Transformation(new Vector3f(-0.09f, -0.6f, -0.09f), new Quaternionf(), new Vector3f(0.18f, 6f, 0.18f), new Quaternionf()));
+            if (glow) { d.setGlowing(true); d.setGlowColorOverride(org.bukkit.Color.RED); }
+            d.setTransformation(new Transformation(new Vector3f(x, y, z), new Quaternionf().rotateZ((float) Math.toRadians(turn)), new Vector3f(sx, sy, sz), new Quaternionf()));
         }));
-        return e;
+    }
+
+    /**
+     * Un drapeau de la montee : un mat sur son socle, une traverse tenue par deux haubans, une banniere rouge a
+     * losange et ses pompons, tourne vers `toward` (Anna). Le contour de la banniere brille en rouge a travers les
+     * murs, et son numero flotte au-dessus, lisible de partout. Tout suit le mat (ses passagers) et part avec lui.
+     */
+    private Entity flag(Location at, int number, Location toward) {
+        Location foot = at.clone();
+        if (toward != null && toward.getWorld() == at.getWorld()) foot.setYaw((float) Math.toDegrees(Math.atan2(-(toward.getX() - at.getX()), toward.getZ() - at.getZ())));
+        foot.setPitch(0);
+        Entity root = at.getWorld().spawn(foot, org.bukkit.entity.BlockDisplay.class, d -> {
+            d.setPersistent(false);
+            d.setBlock(Material.DARK_OAK_PLANKS.createBlockData());
+            d.setBrightness(new Display.Brightness(15, 15));
+            d.setViewRange(8f);
+            d.setTransformation(new Transformation(new Vector3f(-0.05f, 0f, -0.05f), new Quaternionf(), new Vector3f(0.1f, 3.0f, 0.1f), new Quaternionf()));   // le mat
+        });
+        piece(root, Material.DARK_OAK_PLANKS, -0.28f, 0f, -0.28f, 0.56f, 0.1f, 0.56f, 0, false);                // le socle
+        piece(root, Material.DARK_OAK_PLANKS, -0.17f, 0.1f, -0.17f, 0.34f, 0.1f, 0.34f, 0, false);
+        piece(root, Material.POLISHED_BLACKSTONE, -0.55f, 2.52f, 0.05f, 1.1f, 0.05f, 0.05f, 0, false);          // la traverse
+        piece(root, Material.POLISHED_BLACKSTONE, -0.52f, 2.55f, 0.02f, 0.66f, 0.04f, 0.04f, 39f, false);       // les haubans
+        piece(root, Material.POLISHED_BLACKSTONE, 0f, 2.97f, 0.02f, 0.66f, 0.04f, 0.04f, -39f, false);
+        piece(root, Material.RED_CONCRETE, -0.48f, 0.82f, 0.08f, 0.96f, 1.7f, 0.04f, 0, true);                  // la banniere
+        piece(root, Material.RED_WOOL, 0f, 1.67f - 0.34f, 0.115f, 0.48f, 0.48f, 0.012f, 45f, false);            // son losange
+        piece(root, Material.RED_CONCRETE_POWDER, 0f, 1.67f - 0.17f, 0.125f, 0.24f, 0.24f, 0.012f, 45f, false);
+        for (int k = 0; k < 5; k++) piece(root, Material.POLISHED_BLACKSTONE, -0.44f + k * 0.21f, 0.74f, 0.08f, 0.04f, 0.08f, 0.04f, 0, false);   // les pompons
+        root.addPassenger(at.getWorld().spawn(foot, org.bukkit.entity.TextDisplay.class, d -> {
+            d.setPersistent(false);
+            d.text(Msg.mm("<red><bold>" + number));
+            d.setBillboard(Display.Billboard.CENTER);
+            d.setSeeThrough(true);
+            d.setShadowed(true);
+            d.setBackgroundColor(org.bukkit.Color.fromARGB(0, 0, 0, 0));
+            d.setBrightness(new Display.Brightness(15, 15));
+            d.setViewRange(8f);
+            d.setTransformation(new Transformation(new Vector3f(0f, 3.25f, 0f), new Quaternionf(), new Vector3f(3f, 3f, 3f), new Quaternionf()));
+        }));
+        return root;
     }
 
     /** Retire un objet de quete et ce qui l'accompagne (le mat de lumiere d'un drapeau). */
@@ -438,10 +497,10 @@ public final class Quests implements Listener {
                     show(r, q);
                     for (Location at : new ArrayList<>(r.spots.keySet())) {
                         for (Player p : team) {
-                            if (p.isDead() || p.getGameMode() == GameMode.SPECTATOR || !p.getWorld().equals(at.getWorld()) || p.getLocation().distanceSquared(at) > (q.kind() == Kind.CLIMB ? 9 : 4)) continue;
-                            // La montee : le drapeau du sommet ne compte qu'une fois tous les autres passes.
-                            if (q.kind() == Kind.CLIMB && at.equals(r.target) && r.spots.size() > 1) {
-                                if (beat % 4 == 0) Msg.actionBar(p, "<yellow>Il te reste " + (r.spots.size() - 1) + " drapeau" + (r.spots.size() > 2 ? "x" : "") + " plus bas : passe d'abord par eux.");
+                            if (p.isDead() || p.getGameMode() == GameMode.SPECTATOR || !p.getWorld().equals(at.getWorld()) || p.getLocation().distanceSquared(at) > (q.kind() == Kind.CLIMB ? 2.6 : 4)) continue;   // un drapeau : il faut le toucher (le premier est a cote d'Anna)
+                            // La montee : les drapeaux se passent dans l'ordre de leur numero.
+                            if (q.kind() == Kind.CLIMB && !at.equals(r.spots.keySet().iterator().next())) {
+                                if (beat % 4 == 0) Msg.actionBar(p, "<yellow>Passe d'abord par le drapeau n° " + (r.order.indexOf(r.spots.keySet().iterator().next()) + 1) + ".");
                                 continue;
                             }
                             Entity e = r.spots.remove(at);
@@ -545,7 +604,7 @@ public final class Quests implements Listener {
             if (at.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) for (Player p : at.getWorld().getPlayers()) if (p.getLocation().distanceSquared(at) < 96 * 96) { near = true; break; }
             Entity shown = e.getValue();
             if (shown != null && (!near || !shown.isValid())) { retirer(shown); e.setValue(null); shown = null; }
-            if (near && shown == null) e.setValue(item(at, q.icon()));
+            if (near && shown == null) e.setValue(q.kind() == Kind.CLIMB ? flag(at, r.order.indexOf(at) + 1, r.home) : item(at, q.icon()));
             // Un tintement, toutes les deux secondes, pour qui est a portee d'oreille (32 blocs). Le son est joue tout
             // pres du joueur, dans la direction de l'objet : on l'entend fort, et l'on sait d'ou il vient ; plus on est
             // pres, plus il est fort.

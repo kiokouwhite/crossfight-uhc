@@ -251,7 +251,7 @@ LIEUX = [
      "L'étalage d'Anna : quatre objets de Lootbox à acheter en diamants (2 à 8 selon le tier), changés toutes les 10 minutes."),
     ("arcadia", "Blossoming Arcadia", "#c9699a", "Pommes dorées", "La récolte : un casse-briques, où il faut rattraper quinze pommes.",
      "La roulette d'Anna : de 3 à 10 pommes dorées, une fois toutes les 10 minutes."),
-    ("terrace", "Sun-Speckled Terrace", "#c9a23a", "Expérience", "L'ascension : passer par cinq drapeaux, jusqu'à celui du sommet.",
+    ("terrace", "Sun-Speckled Terrace", "#c9a23a", "Expérience", "L'ascension : passer dans l'ordre par cinq drapeaux numérotés, du premier à côté d'Anna jusqu'à celui du sommet.",
      "2 points d'expérience par seconde tant que l'on reste dans le lieu."),
     ("beacon", "Beacon Academy", "#b84a4a", "Lootbox", "L'initiation : retrouver les quatre reliques de l'académie.",
      "À chaque événement Lootbox, une Lootbox de plus tombe à coup sûr à l'académie."),
