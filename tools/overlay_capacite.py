@@ -336,8 +336,9 @@ def composer(cid, a, description):
     img.alpha_composite(lueur(boite_d, bs.NAVY_DARK, 8), (dx - bm * K_BOITE - 16, by - 16))
     img.alpha_composite(boite_d, (dx - bm * K_BOITE, by))
     # La description : TEXTE fois plus grande que les pixels des boites (x3,6) si elle tient, sinon x3, puis plus petite.
-    interieur_l = boite_d.width - 2 * (bm + 8) * K_BOITE
-    interieur_h = boite_d.height - 2 * (bm + 6) * K_BOITE
+    # (une vraie marge autour du texte : 16 pixels du pack de chaque cote, 10 en haut et en bas)
+    interieur_l = boite_d.width - 2 * (bm + 16) * K_BOITE
+    interieur_h = boite_d.height - 2 * (bm + 10) * K_BOITE
     for k in (K_BOITE * TEXTE, K_BOITE, 2 * TEXTE, 2):
         desc = paragraphe(description, bs.UI_TEXT, 12, interieur_l, 11, bs.CREAM, bs.NAVY_DARK, k)
         if desc.height <= interieur_h:
