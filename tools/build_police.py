@@ -369,6 +369,10 @@ def _slim(rows):
     return rows
 
 
+LIGHT_ACCENTS = {"aigu": "..# .#.", "grave": "#.. .#.", "circonflexe": ".#. #.#", "trema": "#.# ..."}
+LIGHT_MARKS = {c: name for name, chars in {"aigu": "éÉ", "grave": "èàùÈÀÙ", "circonflexe": "êâûôÊÂÛÔ", "trema": "ëüäË"}.items() for c in chars}
+
+
 def _light():
     """Toutes les lettres en graisse fine, sur la grille fine commune : traits d'un seul pixel fin. Chaque pixel
     classique de la lettre amincie devient un point, relie a ses voisins (a droite, dessous, et en diagonale quand
@@ -377,6 +381,10 @@ def _light():
     for c, rows in _fine(({c: _slim(r) for c, r in D.items()}, 7), ({c: _slim(r) for c, r in D_HIGH.items()}, 8)).items():
         src = [r[::2] for r in rows[::2]]
         h, w = len(src), len(src[0])
+        top = next((y for y, r in enumerate(src) if any(r)), 0)
+        if c in LIGHT_MARKS and w == 3:              # l'accent redessine pour un trait fin
+            for k, row in enumerate(LIGHT_ACCENTS[LIGHT_MARKS[c]].split()):
+                src[top + k] = [1 if ch == "#" else 0 for ch in row]
         ink = lambda y, x: 0 <= y < h and 0 <= x < w and src[y][x]
         g = [[0] * (2 * w - 1) for _ in range(2 * h)]
         for y in range(h):
@@ -386,13 +394,17 @@ def _light():
                 g[2 * y][2 * x] = 1
                 if ink(y, x + 1):
                     g[2 * y][2 * x + 1] = 1
-                if ink(y + 1, x):
+                if ink(y + 1, x) and not (y == top + 1 and c in LIGHT_MARKS):   # l'accent ne touche pas sa lettre
                     g[2 * y + 1][2 * x] = 1
-                # en diagonale : un coin arrondi (le trait du haut avance d'un pixel, celui du bas monte d'un pixel)
-                if ink(y + 1, x + 1) and not ink(y, x + 1) and not ink(y + 1, x):
-                    g[2 * y][2 * x + 1] = g[2 * y + 1][2 * x + 2] = 1
-                if ink(y + 1, x - 1) and not ink(y, x - 1) and not ink(y + 1, x):
-                    g[2 * y][2 * x - 1] = g[2 * y + 1][2 * x - 2] = 1
+                # en diagonale : un coin arrondi. Sous un trait vertical (le bas d'un u), le trait descend d'un pixel
+                # et celui du bas vient a sa rencontre ; sinon le trait du haut avance et celui du bas monte.
+                for side in (1, -1):
+                    if ink(y + 1, x + side) and not ink(y, x + side) and not ink(y + 1, x):
+                        # (la pointe d'un v, d'un w ou d'un y reste une pointe)
+                        if ink(y - 1, x) and (ink(y + 1, x + 2 * side) or c not in "vVwWyYxX") and not (y == top + 2 and c in LIGHT_MARKS):
+                            g[2 * y + 1][2 * x] = g[2 * y + 2][2 * x + side] = 1
+                        else:
+                            g[2 * y][2 * x + side] = g[2 * y + 1][2 * x + 2 * side] = 1
         out[c] = g
     return out
 
@@ -411,7 +423,8 @@ def _cost(line_of, n, j, stroke=2):
             b += 1
         run = b - a + 1
         if v:
-            total += (3.0 if stroke == 2 else 60.0) if run <= stroke else 0.0
+            # amincir un trait coute cher ; raccourcir un trait court (la queue d'une virgule) coute un peu
+            total += (3.0 if stroke == 2 else 60.0) if run <= stroke else 0.05 * max(0, 8 - run)
         elif a > 0 and b < n - 1:
             total += 60.0 if run <= 1 else 1.5 if run <= 2 else 0.2
     return total
@@ -451,11 +464,11 @@ def reduced(size, light=False):
             # pixels, horizontaux d'un seul), dans la largeur de la lettre normale.
             rows = [[1 if v or (j and r[j - 1]) else 0 for j, v in enumerate(list(r) + [0])] for r in rows]
             n_cols = len(rows[0])
-        cols = list(zip(*rows))
-        drop = set()
-        for band, k in bands:
-            drop |= set(_pick([_cost(cols, n, j, stroke) for j in range(n)], k, band))
-        rows = [r for j, r in enumerate(rows) if j not in drop]
+        # Du bas vers le haut, en recomptant apres chaque bande : ce qu'une bande a retire change ce que coute la suivante.
+        for band, k in reversed(bands):
+            cols = list(zip(*rows))
+            drop = set(_pick([_cost(cols, len(rows), j, stroke) for j in range(len(rows))], k, band))
+            rows = [r for j, r in enumerate(rows) if j not in drop]
         w = len(rows[0])
         k = w - max(1, int(w * width + 0.5))
         if light == "moyen":
