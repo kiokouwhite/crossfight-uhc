@@ -50,6 +50,9 @@ game:
   ryuk-minute: 30
   # Les doigts de Sukuna (evenement aleatoire) : chances qu'ils tombent a leur minute, et combien
   sukuna-chance: 10
+  # La Fleche (evenement aleatoire) : chances qu'elle tombe dans un lieu a sa minute
+  arrow-chance: 10
+  arrow-minute: 35
   sukuna-minute: 25
   sukuna-fingers: 5
   # La Transmission du One for All (evenement aleatoire) : chances qu'un joueur le recoive a sa minute, minutes entre

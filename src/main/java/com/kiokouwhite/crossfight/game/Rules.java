@@ -75,6 +75,8 @@ public final class Rules {
         add("echos", "structures.nombre-echos", -1, -1, 20, "", "Nombre d'Echos tires au sort a la creation de la map (-1 : d'apres la bordure)");
         add("equipes-par-ancrage", "structures.equipes-par-ancrage", 0, 0, 50, "", "Equipes qui peuvent tenir le privilege d'un meme Ancrage (0 : une equipe sur six et demie)");
         add("joueurs-par-echo", "structures.joueurs-par-echo", 0, 0, 100, "", "Joueurs qui peuvent tenir le privilege d'un meme Echo (0 : trois joueurs sur dix)");
+        add("la-fleche", "game.arrow-chance", 10, 0, 100, "%", "Chances que la Fleche tombe dans un lieu de la map a sa minute");
+        add("la-fleche-minute", "game.arrow-minute", 35, 0, 600, "min", "Minute de la Fleche");
         add("doigts-de-sukuna", "game.sukuna-chance", 10, 0, 100, "%", "Chances que les doigts de Sukuna tombent sur la map a leur minute");
         add("doigts-de-sukuna-minute", "game.sukuna-minute", 25, 0, 600, "min", "Minute des doigts de Sukuna");
         add("doigts-de-sukuna-nombre", "game.sukuna-fingers", 5, 1, 20, "", "Nombre de doigts de Sukuna qui tombent");

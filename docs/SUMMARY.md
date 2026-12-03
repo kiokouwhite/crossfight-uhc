@@ -16,6 +16,7 @@
   * [L'Ennui de Ryuk](deroulement-d-une-partie/l-ennui-de-ryuk.md)
   * [Les doigts de Sukuna](deroulement-d-une-partie/les-doigts-de-sukuna.md)
   * [La Transmission du One for All](deroulement-d-une-partie/la-transmission-du-one-for-all.md)
+  * [La Flèche](deroulement-d-une-partie/la-fleche.md)
   * [Événement Regna Ferox](deroulement-d-une-partie/evenement-regna-ferox.md)
   * [Événement Omori](deroulement-d-une-partie/evenement-omori.md)
   * [Scénarios](deroulement-d-une-partie/scenarios.md)

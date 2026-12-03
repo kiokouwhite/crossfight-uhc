@@ -114,6 +114,8 @@ public final class CrossfightPlugin extends JavaPlugin {
         pm.registerEvents(ryuk, this);
         sukuna = new com.kiokouwhite.crossfight.game.SukunaFingers(this);
         pm.registerEvents(sukuna, this);
+        standArrow = new com.kiokouwhite.crossfight.game.StandArrow(this);
+        pm.registerEvents(standArrow, this);
         oneForAll = new com.kiokouwhite.crossfight.game.OneForAll(this);
         pm.registerEvents(oneForAll, this);
         pm.registerEvents(rumbling, this);
@@ -232,6 +234,8 @@ public final class CrossfightPlugin extends JavaPlugin {
     private com.kiokouwhite.crossfight.game.WeaponLevels weaponLevels;
     public com.kiokouwhite.crossfight.game.WeaponLevels weaponLevels() { return weaponLevels; }
     public com.kiokouwhite.crossfight.game.RyukBoredom ryuk() { return ryuk; }
+    private com.kiokouwhite.crossfight.game.StandArrow standArrow;
+    public com.kiokouwhite.crossfight.game.StandArrow standArrow() { return standArrow; }
     private com.kiokouwhite.crossfight.game.SukunaFingers sukuna;
     public com.kiokouwhite.crossfight.game.SukunaFingers sukuna() { return sukuna; }
     private com.kiokouwhite.crossfight.game.OneForAll oneForAll;

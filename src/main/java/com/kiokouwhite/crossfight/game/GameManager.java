@@ -376,6 +376,7 @@ public final class GameManager {
         plugin.rumbling().reset();
         plugin.ryuk().reset();
         plugin.sukuna().reset();
+        plugin.standArrow().reset();
         plugin.oneForAll().reset();
         plugin.weaponLevels().reset();
         plugin.triforce().roll();

@@ -490,6 +490,13 @@ public final class CfCommand implements TabExecutor {
                         Msg.send(sender, "<green>Pour " + n + " joueurs : <white>bordure de " + radius + " blocs<green>, tous les Ancrages et <white>" + plugin.structures().echoCount()
                                 + " Echo(s)<green> tires au sort. <gray>Les lieux sont poses a la creation de la map : <white>/cf regenere</white> pour une map a cette taille.");
                     }
+                    case "fleche" -> {
+                        // /cf fleche [lancer|objet] : la Fleche (test).
+                        String what = args.length > 1 ? args[1].toLowerCase() : "";
+                        if (what.equals("lancer")) { if (!plugin.standArrow().drop()) Msg.send(sender, "<red>Aucun lieu sur cette map."); }
+                        else if (what.equals("objet") && sender instanceof Player p) p.getInventory().addItem(com.kiokouwhite.crossfight.game.StandArrow.arrow(com.kiokouwhite.crossfight.game.StandArrow.USES));
+                        else Msg.send(sender, "<yellow>/cf fleche lancer|objet");
+                    }
                     case "sukuna" -> {
                         // /cf sukuna [lancer|doigt] : les doigts de Sukuna (test).
                         String what = args.length > 1 ? args[1].toLowerCase() : "";
@@ -1171,7 +1178,7 @@ public final class CfCommand implements TabExecutor {
         if (args.length == 1) {
             List<String> subs = new ArrayList<>(List.of("status", "licences", "perso", "team", "map", "choose", "pack", "scenario", "ferox", "passif", "scoreboard", "hud"));
             if (!sender.hasPermission("crossfight.admin") && isHost(sender)) subs.addAll(List.of("start", "stop", "lobby", "regenere", "setsize", "regle", "avantage", "outils", "desactiver", "activer"));
-            if (sender.hasPermission("crossfight.admin")) subs.addAll(List.of("avantage", "maj", "admin", "structure", "quete", "tp", "rythme", "pearl", "omori", "lootbox", "loot", "naga", "sukuna", "ofa", "prevoir", "terrassement", "ryuk", "triforce", "arme", "outils", "desactiver", "activer", "regle", "start", "stop", "lobby", "regenere", "setsize", "setborder", "setpvp", "give", "ult", "heal", "mannequin", "test", "annonce", "change", "clear", "ally", "duo", "credits", "titan", "aura", "delta", "kills", "tome", "burst", "sante", "shoja", "son", "musique", "pose", "effet", "dialogue", "demo"));
+            if (sender.hasPermission("crossfight.admin")) subs.addAll(List.of("avantage", "maj", "admin", "structure", "quete", "tp", "rythme", "pearl", "omori", "lootbox", "loot", "naga", "sukuna", "ofa", "fleche", "prevoir", "terrassement", "ryuk", "triforce", "arme", "outils", "desactiver", "activer", "regle", "start", "stop", "lobby", "regenere", "setsize", "setborder", "setpvp", "give", "ult", "heal", "mannequin", "test", "annonce", "change", "clear", "ally", "duo", "credits", "titan", "aura", "delta", "kills", "tome", "burst", "sante", "shoja", "son", "musique", "pose", "effet", "dialogue", "demo"));
             for (String sub : subs) if (sub.startsWith(args[0].toLowerCase())) out.add(sub);
         } else if (args.length == 2) {
             switch (args[0].toLowerCase()) {
