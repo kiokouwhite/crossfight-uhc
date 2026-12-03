@@ -91,9 +91,9 @@ def wrap(text, font, width):
 # Le titre et le texte du dessous ont chacun leur police, redessinee a sa taille (tools/build_police.py --ttf) : le
 # titre 10 % plus petit que la police classique, le texte 25 % plus petit. A la taille 24, un pixel de ces polices vaut
 # un pixel de l'image : les lettres restent nettes, sans etirement.
-STEP, TITLE_STEP = 14, 17
+STEP, TITLE_STEP = 14, 15
 GAP, PAD = 4, 3                   # entre l'icone et le texte ; entre le texte et le bord de la carte
-TITLE_FONT = ImageFont.truetype(str(FONT.with_name("crossfight_texte_90.ttf")), 24)
+TITLE_FONT = ImageFont.truetype(str(FONT.with_name("crossfight_texte_75.ttf")), 24)
 BODY_FONT = ImageFont.truetype(str(FONT.with_name("crossfight_texte_75.ttf")), 24)
 
 
