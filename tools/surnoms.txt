@@ -3,3 +3,4 @@
 marth        Le Roi-Héros
 byleth       Le Démon cendré
 ruby         Le Petit Chaperon Rouge
+takumi       Le Prince Sauvage
