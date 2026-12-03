@@ -7,13 +7,20 @@ Une arme en 3D (tools/build_falchion.py, tools/build_armes.py) garde son modele 
 dans l'inventaire et la barre d'acces rapide, le jeu montre a sa place une image plate, posee comme celles de
 Minecraft (la poignee en bas a gauche, la pointe en haut a droite). Les images sont dessinees ici, a la main :
   textures/item/arme_pixel/<nom>.png        falchion, falchion_sainte, epee_createur, yumi_fujin, yumi_fujin_tire_0 a 2
+
+et, pour chacune, un modele plat (models/item/arme_pixel/<nom>.json). Les objets de Minecraft que ces armes remplacent
+(assets/minecraft/items/*.json) sont retouches : la ou ils montrent le modele 3D d'une arme, ils montrent son image
+quand l'objet est dans une case (display_context "gui"). A relancer apres build_falchion.py ou build_armes.py, qui
+reecrivent ces objets ; le relancer deux fois ne change rien.
 """
+import json
 import sys
 from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "resourcepack-prive" / "assets" / "crossfight" / "textures" / "item" / "arme_pixel"
+ASSETS = ROOT / "resourcepack-prive" / "assets"
+OUT = ASSETS / "crossfight" / "textures" / "item" / "arme_pixel"
 
 # Les deux epees sont dessinees en 32 x 32, par une regle : pour chaque point, sa place le long de l'epee (t, de 0 au
 # pommeau a 31 a la pointe, sur la diagonale) et son ecart a l'axe (d, en diagonales : negatif du cote eclaire).
@@ -236,6 +243,42 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, im in ims.items():
         im.save(OUT / f"{name}.png")
+    models = ASSETS / "crossfight" / "models" / "item" / "arme_pixel"
+    models.mkdir(parents=True, exist_ok=True)
+    for name in ims:
+        (models / f"{name}.json").write_text(json.dumps(
+            {"parent": "minecraft:item/generated", "textures": {"layer0": f"crossfight:item/arme_pixel/{name}"}}, indent=1) + "\n", encoding="utf-8")
+
+    def flat(node):
+        """Le meme arbre, ou chaque modele 3D d'une arme dessinee cede la place a son image dans une case."""
+        if not isinstance(node, dict):
+            return node
+        if node.get("type") == "minecraft:select" and node.get("property") == "minecraft:display_context":
+            return node                                        # deja fait
+        if node.get("type") == "minecraft:model":
+            name = node.get("model", "").rsplit("/", 1)[-1]
+            if node.get("model", "").startswith("crossfight:") and name in ims:
+                return {"type": "minecraft:select", "property": "minecraft:display_context",
+                        "cases": [{"when": "gui", "model": {"type": "minecraft:model", "model": f"crossfight:item/arme_pixel/{name}"}}],
+                        "fallback": node}
+            return node
+        return {k: ([flat(e) if not isinstance(e, dict) or "model" not in e or "type" in e else dict(e, model=flat(e["model"])) for e in v]
+                    if isinstance(v, list) else flat(v)) for k, v in node.items()}
+
+    for path in sorted((ASSETS / "minecraft" / "items").glob("*.json")):
+        item = json.loads(path.read_text(encoding="utf-8"))
+        model = item.get("model", {})
+        if model.get("type") != "minecraft:select" or model.get("property") != "minecraft:custom_model_data":
+            continue
+        changed = False
+        for case in model.get("cases", []):
+            if case.get("when") in ims and "_tire_" not in str(case.get("when")):      # pas l'arc bande d'un pantin
+                new = flat(case["model"])
+                changed |= new != case["model"]
+                case["model"] = new
+        if changed:
+            path.write_text(json.dumps(item, indent=1) + "\n", encoding="utf-8")
+            print("retouche :", path.relative_to(ROOT))
     print("armes en pixel art :", ", ".join(ims))
     return 0
 
