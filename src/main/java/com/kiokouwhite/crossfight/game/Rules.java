@@ -72,6 +72,9 @@ public final class Rules {
         add("triforce", "game.triforce-chance", 10, 0, 100, "%", "Chances, a chaque debut de partie, que le Temple du Temps se dresse pres de la ville du chateau d'Hyrule avec la Triforce dedans");
         add("ennui-de-ryuk", "game.ryuk-chance", 10, 0, 100, "%", "Chances que l'Ennui de Ryuk arrive a sa minute : un Death Note tombe dans un lieu de la map");
         add("ennui-de-ryuk-minute", "game.ryuk-minute", 30, 0, 600, "min", "Minute de l'Ennui de Ryuk");
+        add("echos", "structures.nombre-echos", -1, -1, 20, "", "Nombre d'Echos tires au sort a la creation de la map (-1 : d'apres la bordure)");
+        add("equipes-par-ancrage", "structures.equipes-par-ancrage", 0, 0, 50, "", "Equipes qui peuvent tenir le privilege d'un meme Ancrage (0 : une equipe sur six et demie)");
+        add("joueurs-par-echo", "structures.joueurs-par-echo", 0, 0, 100, "", "Joueurs qui peuvent tenir le privilege d'un meme Echo (0 : trois joueurs sur dix)");
         add("doigts-de-sukuna", "game.sukuna-chance", 10, 0, 100, "%", "Chances que les doigts de Sukuna tombent sur la map a leur minute");
         add("doigts-de-sukuna-minute", "game.sukuna-minute", 25, 0, 600, "min", "Minute des doigts de Sukuna");
         add("doigts-de-sukuna-nombre", "game.sukuna-fingers", 5, 1, 20, "", "Nombre de doigts de Sukuna qui tombent");

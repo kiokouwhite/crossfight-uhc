@@ -259,6 +259,12 @@ LIEUX = [
     ("regna-ferox", "Arène de Regna Ferox", "#9a4f2c", "Duel d'équipes", "Pas de quête : à la 30e minute, deux équipes volontaires s'y affrontent.",
      "L'équipe gagnante reçoit le contenu d'une Lootbox de tier IV ; chaque joueur de l'équipe battue perd une vie."),
 ]
+# Les Échos : les lieux tirés au sort à chaque map (les autres sont des Ancrages, toujours là).
+SORTES = {
+    False: "Un Ancrage est sur toutes les maps. Sa quête se fait en équipe, et son privilège se tient par équipes : une équipe sur six et demie peut le tenir en même temps (2 équipes pour 30 joueurs en trios).",
+    True: "Un Écho n'est pas sur toutes les maps : quelques-uns sont tirés au sort à la création de chaque map (2 pour une bordure de 850 blocs). Sa quête est individuelle, et son privilège n'est qu'au joueur qui l'a faite : trois joueurs sur dix peuvent le tenir en même temps (9 pour 30 joueurs).",
+}
+ECHOS = {"pearl", "central-town", "beacon", "forest-of-hope"}
 WIP_TAG = ' <span class="tag wip">WIP</span>'
 TEAM = {"TRIO": "Trio", "DUO": "Duo", "SOLO": "Solitaire"}
 VOIE_COLOR = {"destruction": "#e0564f", "chasse": "#4fb86a", "harmonie": "#45b5c9", "nihilite": "#9a6fd8"}
@@ -587,9 +593,9 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
 
 def place_page(pid, name, color, label, quest, gain):
     return (f'<section class="view" id="lieu-{pid}" data-title="{esc(name)}" hidden style="--c:{color}">'
-            f'<nav class="crumbs"><a href="#accueil">Accueil</a> › Lieux › {esc(name)}</nav>'
+            f'<nav class="crumbs"><a href="#accueil">Accueil</a> › Lieux › {"Échos" if pid in ECHOS else "Ancrages"} › {esc(name)}</nav>'
             f'<h2>{esc(name)} <span class="tag">{esc(label)}</span>{WIP_TAG if name in WIP else ""}</h2>'
-            f'<div class="panel place"><h3>La quête</h3><p>{esc(quest)}</p><h3>Ce que le lieu rapporte</h3><p>{esc(gain)}</p></div>'
+            f'<div class="panel place"><h3>{"Écho" if pid in ECHOS else "Ancrage"}</h3><p>{esc(SORTES[pid in ECHOS]) if pid != "regna-ferox" else "L'arène est sur toutes les maps."}</p><h3>La quête</h3><p>{esc(quest)}</p><h3>Ce que le lieu rapporte</h3><p>{esc(gain)}</p></div>'
             f'<p class="note">Deux équipes au plus gardent l\'avantage d\'un lieu. Toutes les 20 minutes, un lieu est renforcé et un autre affaibli : '
             f'voir <a href="#m-renforcement-des-lieux">Renforcement des lieux</a>.</p></section>')
 
@@ -799,8 +805,11 @@ def build(private):
              f'<div><h3>Liens</h3><div class="btns"><a class="btn" href="https://github.com/kiokouwhite/crossfight-uhc" rel="noopener">Dépôt GitHub</a>'
              f'<a class="btn" href="https://github.com/kiokouwhite/crossfight-uhc/raw/main/dist/CrossfightUHC.jar" rel="noopener">Télécharger le plugin</a></div></div>'
              + (f'<div><h3>Dernières mises à jour</h3><ul class="log">{log}</ul></div>' if log else ""))
-    places = "".join(f'<a class="place-link" href="#lieu-{pid}" style="--c:{color}" data-find="{esc(name.lower())}"><span class="tname">{esc(name)}{WIP_TAG if name in WIP else ""}</span>'
-                     f'<small>{esc(label)}</small></a>' for pid, name, color, label, _, _ in LIEUX)
+    def links(echo):
+        return "".join(f'<a class="place-link" href="#lieu-{pid}" style="--c:{color}" data-find="{esc(name.lower())}"><span class="tname">{esc(name)}{WIP_TAG if name in WIP else ""}</span>'
+                       f'<small>{esc(label)}</small></a>' for pid, name, color, label, _, _ in LIEUX if (pid in ECHOS) == echo)
+    places = (f'<p style="margin:6px 0 0;font-size:.85em;opacity:.75"><b>Ancrages</b> : toujours sur la map, quête et privilège par équipe.</p>{links(False)}'
+              f'<p style="margin:6px 0 0;font-size:.85em;opacity:.75"><b>Échos</b> : quelques-uns tirés au sort à chaque map, quête et privilège par joueur.</p>{links(True)}')
     home = (f'<section class="view" id="accueil" data-title="">'
             f'<div class="home"><div class="panel">{left}</div><div class="panel"><h3>Personnages</h3>{middle}</div>'
             f'<div class="panel"><h3>Lieux</h3><div class="places">{places}</div></div></div>'

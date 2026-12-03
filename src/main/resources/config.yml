@@ -188,7 +188,16 @@ structures:
   # Combien d'equipes peuvent garder le privilege d'un meme lieu (0 : pas de limite). Quand un lieu est complet, une
   # equipe qui se lance dans sa quete fait prevenir celles qui le tiennent ; si elle la termine, elle choisit laquelle
   # perd son privilege (l'equipe ecartee peut refaire la quete).
-  equipes-par-lieu: 2
+  # Les Echos : les lieux tires au sort a la creation de chaque map (leur quete et leur privilege sont a chaque joueur).
+  # Tout autre lieu est un Ancrage : il est sur toutes les maps, et son privilege se tient par equipes.
+  echos: [pearl, central_town, beacon, forest_of_hope, laputa]
+  # Nombre d'Echos par map (-1 : d'apres le rayon de la bordure : 0 sous 650, 1 sous 775, 2 sous 925, 3 sous 1125,
+  # 4 sous 1325, 5 sous 1500, 6 au-dela)
+  nombre-echos: -1
+  # Places d'un lieu : equipes par Ancrage (0 : une equipe sur six et demie, une au moins), joueurs par Echo
+  # (0 : trois joueurs sur dix, deux au moins)
+  equipes-par-ancrage: 0
+  joueurs-par-echo: 0
   # L'evenement des lieux : toutes les "intervalle" minutes de partie, un lieu pose au hasard est renforce et un autre
   # affaibli, jusqu'au tirage suivant (potions : une de chaque / une toutes les 20 minutes ; forge en musique : materiaux
   # doubles et netherite pour un A en difficile / materiaux divises par deux ; enchantements gratuits / deux fois plus chers...)

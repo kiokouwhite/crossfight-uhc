@@ -364,9 +364,9 @@ public final class CfCommand implements TabExecutor {
                                 if (advice != null) Msg.send(sender, "<yellow>Cette map n'a aucun lieu : <gray>" + advice);
                                 for (var s : sheets) {
                                     String no = st.unusable(s);
-                                    String where = no != null ? "<red>monde inutilisable, " + no : "<gray>pas encore pose";
+                                    String where = no != null ? "<red>monde inutilisable, " + no : !st.inPlay(plugin.game().world(), s.name()) ? "<dark_gray>pas tire au sort pour cette map" : "<gray>pas encore pose";
                                     for (var p : st.placed(plugin.game().world())) if (p.name().equals(s.name())) where = "<green>en " + (p.x() + p.sx() / 2) + " " + (p.z() + p.sz() / 2) + " (" + p.sx() + " x " + p.sz() + ")";
-                                    Msg.send(sender, "<white>" + s.name() + " <gray>" + s.sx() + " x " + s.sy() + " x " + s.sz() + (s.author().isEmpty() ? "" : ", par " + s.author()) + " : " + where);
+                                    Msg.send(sender, (st.echo(s.name()) ? "<aqua>[Echo] " : "<gold>[Ancrage] ") + "<white>" + s.name() + " <gray>" + s.sx() + " x " + s.sy() + " x " + s.sz() + (s.author().isEmpty() ? "" : ", par " + s.author()) + " : " + where);
                                 }
                                 Msg.send(sender, "<gray>/cf structure monde <nom>, fiche <nom> <x1> <y1> <z1> <x2> <y2> <z2> <sol> [creuse], placer <nom> [x z] [cote], disperser");
                             }
@@ -479,6 +479,16 @@ public final class CfCommand implements TabExecutor {
                             Msg.send(sender, "<yellow>/cf triforce lancer|arreter <gray>(en cours : " + (plugin.triforce().active() ? "oui" : "non") + ")");
                             for (String line : plugin.triforce().where()) Msg.send(sender, line);
                         }
+                    }
+                    case "prevoir" -> {
+                        // /cf prevoir <joueurs> : regle la bordure d'apres le nombre de joueurs attendus, et dit ce que la map recevra.
+                        int n;
+                        try { n = Integer.parseInt(args.length > 1 ? args[1] : ""); } catch (NumberFormatException ex) { Msg.send(sender, "<yellow>/cf prevoir <joueurs>"); return true; }
+                        int radius = n <= 12 ? 600 : n <= 20 ? 700 : n <= 30 ? 850 : n <= 40 ? 1000 : n <= 60 ? 1250 : n <= 80 ? 1400 : 1600;
+                        String wrong = plugin.game().rules().set(com.kiokouwhite.crossfight.game.Rules.rule("bordure"), String.valueOf(radius));
+                        if (wrong != null) { Msg.send(sender, "<red>" + wrong); return true; }
+                        Msg.send(sender, "<green>Pour " + n + " joueurs : <white>bordure de " + radius + " blocs<green>, tous les Ancrages et <white>" + plugin.structures().echoCount()
+                                + " Echo(s)<green> tires au sort. <gray>Les lieux sont poses a la creation de la map : <white>/cf regenere</white> pour une map a cette taille.");
                     }
                     case "sukuna" -> {
                         // /cf sukuna [lancer|doigt] : les doigts de Sukuna (test).
@@ -1161,7 +1171,7 @@ public final class CfCommand implements TabExecutor {
         if (args.length == 1) {
             List<String> subs = new ArrayList<>(List.of("status", "licences", "perso", "team", "map", "choose", "pack", "scenario", "ferox", "passif", "scoreboard", "hud"));
             if (!sender.hasPermission("crossfight.admin") && isHost(sender)) subs.addAll(List.of("start", "stop", "lobby", "regenere", "setsize", "regle", "avantage", "outils", "desactiver", "activer"));
-            if (sender.hasPermission("crossfight.admin")) subs.addAll(List.of("avantage", "maj", "admin", "structure", "quete", "tp", "rythme", "pearl", "omori", "lootbox", "loot", "naga", "sukuna", "ofa", "terrassement", "ryuk", "triforce", "arme", "outils", "desactiver", "activer", "regle", "start", "stop", "lobby", "regenere", "setsize", "setborder", "setpvp", "give", "ult", "heal", "mannequin", "test", "annonce", "change", "clear", "ally", "duo", "credits", "titan", "aura", "delta", "kills", "tome", "burst", "sante", "shoja", "son", "musique", "pose", "effet", "dialogue", "demo"));
+            if (sender.hasPermission("crossfight.admin")) subs.addAll(List.of("avantage", "maj", "admin", "structure", "quete", "tp", "rythme", "pearl", "omori", "lootbox", "loot", "naga", "sukuna", "ofa", "prevoir", "terrassement", "ryuk", "triforce", "arme", "outils", "desactiver", "activer", "regle", "start", "stop", "lobby", "regenere", "setsize", "setborder", "setpvp", "give", "ult", "heal", "mannequin", "test", "annonce", "change", "clear", "ally", "duo", "credits", "titan", "aura", "delta", "kills", "tome", "burst", "sante", "shoja", "son", "musique", "pose", "effet", "dialogue", "demo"));
             for (String sub : subs) if (sub.startsWith(args[0].toLowerCase())) out.add(sub);
         } else if (args.length == 2) {
             switch (args[0].toLowerCase()) {

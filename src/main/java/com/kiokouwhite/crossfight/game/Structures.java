@@ -132,6 +132,74 @@ public final class Structures implements Listener {
         return out;
     }
 
+    // ------------------------------------------------------------------ Ancrages et Echos
+
+    /**
+     * Les deux sortes de lieux. Un Ancrage porte une mecanique centrale du jeu : il est sur toutes les maps, et son
+     * privilege se tient par equipes. Un Echo donne un avantage dont on peut se passer : seuls quelques-uns, tires au
+     * sort, sont sur chaque map, et sa quete comme son privilege sont a chaque joueur. Les Echos sont ceux que nomme
+     * structures.echos ; tout autre lieu est un Ancrage.
+     */
+    public boolean echo(String name) {
+        return plugin.getConfig().getStringList("structures.echos").contains(name);
+    }
+
+    /** Combien d'Echos une map recoit : la regle "echos", ou (-1) un nombre compte d'apres le rayon de la bordure. */
+    public int echoCount() {
+        int fixed = plugin.game().rules().value("echos");
+        if (fixed >= 0) return fixed;
+        int border = plugin.game().rules().value("bordure");
+        return border < 650 ? 0 : border < 775 ? 1 : border < 925 ? 2 : border < 1125 ? 3 : border < 1325 ? 4 : border < 1500 ? 5 : 6;
+    }
+
+    /**
+     * Les Echos de cette map, tires au sort une fois pour toutes a sa creation (structures.tirage.<monde>), parmi ceux
+     * qui ont un dossier et une quete. Un Echo deja pose sur la map (une map d'avant le tirage) y reste.
+     */
+    public List<String> drawn(World w) {
+        String path = "structures.tirage." + w.getName();
+        if (plugin.getConfig().isList(path)) return plugin.getConfig().getStringList(path);
+        List<String> pool = new ArrayList<>();
+        for (Sheet s : sheets()) if (echo(s.name()) && Quests.QUESTS.containsKey(s.name()) && unusable(s) == null) pool.add(s.name());
+        Collections.shuffle(pool);
+        List<String> out = new ArrayList<>(pool.subList(0, Math.min(pool.size(), echoCount())));
+        Collections.sort(out);
+        plugin.getConfig().set(path, out);
+        plugin.saveConfig();
+        List<String> titles = new ArrayList<>();
+        for (String n : out) titles.add(title(n));
+        plugin.getLogger().info("Echos de la map " + w.getName() + " : " + (out.isEmpty() ? "aucun" : String.join(", ", titles)) + ".");
+        return out;
+    }
+
+    /** Vrai si ce lieu a sa place sur cette map : un Ancrage, un Echo tire au sort, ou un lieu qui y est deja. */
+    public boolean inPlay(World w, String name) {
+        return !echo(name) || find(w, name) != null || drawn(w).contains(name);
+    }
+
+    /** Les lieux de cette map : les Ancrages et les Echos tires au sort. */
+    public List<Sheet> sheets(World w) {
+        List<Sheet> out = sheets();
+        out.removeIf(s -> !inPlay(w, s.name()));
+        return out;
+    }
+
+    /**
+     * Combien peuvent garder le privilege de ce lieu (0 : autant qu'on veut). Un Ancrage : des equipes, la regle
+     * "equipes-par-ancrage", ou (0) une equipe sur six et demie, une au moins. Un Echo : des joueurs, la regle
+     * "joueurs-par-echo", ou (0) trois joueurs sur dix, deux au moins. Equipes et joueurs sont ceux de la partie.
+     */
+    public int seats(String name) {
+        int teams = 0, players = 0;
+        for (com.kiokouwhite.crossfight.team.Team t : plugin.teams().all()) if (!t.members().isEmpty()) { teams++; players += t.members().size(); }
+        if (echo(name)) {
+            int fixed = plugin.game().rules().value("joueurs-par-echo");
+            return fixed > 0 ? fixed : Math.max(2, (int) Math.round(players * 0.3));
+        }
+        int fixed = plugin.game().rules().value("equipes-par-ancrage");
+        return fixed > 0 ? fixed : Math.max(1, (int) Math.round(teams / 6.5));
+    }
+
     // ------------------------------------------------------------------ les fiches
 
     /** Les lieux disponibles sur ce serveur (un dossier et sa fiche chacun). */
@@ -348,7 +416,7 @@ public final class Structures implements Listener {
         int fixed = plugin.getConfig().getInt("structures.taille-max", 0);
         if (fixed > 0) return Math.max(32, fixed);
         int border = plugin.game().rules().value("bordure"), margin = plugin.getConfig().getInt("structures.marge", 60);
-        int count = Math.max(1, sheets().size());
+        int count = Math.max(1, sheets(w).size());
         double side = (2.0 * border - 2 * margin) * Math.sqrt(0.30 / count);
         return Math.max(64, (int) side / 16 * 16);
     }
@@ -948,7 +1016,7 @@ public final class Structures implements Listener {
     public void scatter(World w) {
         if (!enabled() || working) return;
         String middle = plugin.getConfig().getString("structures.centre", "jouki");
-        List<Sheet> all = sheets();
+        List<Sheet> all = sheets(w);
         all.sort(java.util.Comparator.comparing(s -> !s.name().equals(middle)));
         final int max = share(w);
         for (Sheet s : all) {

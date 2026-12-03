@@ -67,7 +67,7 @@ public final class Quests implements Listener {
             Map.entry("arcadia", new Quest("La récolte", "Anna", "Bonjour, Héros ! Je suis Anna. Les pommes de ces jardins sont prises dans un mur de briques… Parle-moi pour jouer au casse-briques : casse les briques, rattrape les pommes qui en tombent. Quinze pommes, et tu ne manqueras plus jamais de vivres !", Kind.BREAKOUT, 15, Material.APPLE, "pommes", "Quelle belle récolte ! Reparle-moi toutes les dix minutes : ma roulette t'offrira de trois à dix pommes dorées, jusqu'à la fin de la partie !")),
             Map.entry("terrace", new Quest("L'ascension", "Anna", "Bonjour, Héros ! Je suis Anna. On dit que, de là-haut, on apprend plus en un regard qu'en mille combats. Je n'ai pas le pied assez sûr… J'ai planté des drapeaux tout le long de la montée : passe par chacun d'eux, puis atteins celui du sommet. Un seul d'entre vous suffit.", Kind.CLIMB, 5, Material.RED_BANNER, "drapeaux", "Tu l'as fait ! Désormais, ton équipe gagne de l'expérience rien qu'en restant ici, sur la terrasse, jusqu'à la fin de la partie !")),
             Map.entry("beacon", new Quest("L'initiation", "Anna", "Bonjour, Héros ! Je suis Anna. L'académie cache quatre reliques, et sans elles ses caisses de ravitaillement restent fermées. Retrouve-les, et la prochaine livraison tombera ici même !", Kind.COLLECT, 4, Material.GOLDEN_HORSE_ARMOR, "reliques", "Les quatre reliques, bravo ! Les caisses de ravitaillement sont rouvertes : à chaque vague, une caisse tombera ici même, à l'académie !")),
-            Map.entry("forest_of_hope", new Quest("Les pièces du vaisseau", "Anna", "Bonjour, Héros ! Je suis Anna. Mon vaisseau s'est disloqué en traversant la Fissure, et trois de ses pièces sont tombées dans la forêt. Elles sont lourdes : rapporte-les-moi une par une, et les trésors de ce bois seront à toi !", Kind.CARRY, 3, Material.NETHERITE_SCRAP, "pièces", "Mon vaisseau est sauvé, merci ! En échange, les trésors de ce bois sont à ton équipe : cinq pièces y sont cachées, trouve-les pour gagner tes récompenses !")),
+            Map.entry("forest_of_hope", new Quest("Les pièces du vaisseau", "Anna", "Bonjour, Héros ! Je suis Anna. Mon vaisseau s'est disloqué en traversant la Fissure, et trois de ses pièces sont tombées dans la forêt. Elles sont lourdes : rapporte-les-moi une par une, et les trésors de ce bois seront à toi !", Kind.CARRY, 3, Material.NETHERITE_SCRAP, "pièces", "Mon vaisseau est sauvé, merci ! En échange, les trésors de ce bois sont à toi : cinq pièces y sont cachées, trouve-les pour gagner tes récompenses !")),
             Map.entry("hyrule", new Quest("Les rubis du marché", "Anna", "Bonjour, Héros ! Je suis Anna. Le forgeron du château ne travaille que pour qui paie comptant, et ma bourse s'est déchirée en traversant la Fissure : dix rubis ont roulé dans les rues de la ville. Retrouve-les, et il travaillera pour ton équipe !", Kind.COLLECT, 10, Material.EMERALD, "rubis", "Dix rubis, le compte y est ! Le forgeron est payé : tu peux fabriquer une Amélioration d'armure de plus dès maintenant, puis une nouvelle toutes les vingt minutes, jusqu'à la fin de la partie !")),
             Map.entry("firelink", new Quest("Les éclats de titanite", "Anna", "Bonjour, Héros ! Je suis Anna. La forge de ce sanctuaire est froide, et il me faut de la titanite pour la rallumer. Des carcasses rôdent autour de moi, et chacune en porte un éclat : abats-les toutes les cinq, puis va allumer le feu de camp. Je m'occupe du reste !", Kind.KILL, 5, Material.PRISMARINE_SHARD, "éclats", "Le feu brûle, la forge chante ! Reparle-moi quand tu veux : je te plonge dans ma simulation, une course où ton arme gagne de l'expérience à chaque pièce ramassée. Cent points au plus toutes les vingt minutes, jusqu'à la fin de la partie !")),
             Map.entry("jouki", new Quest("Quartier général", "Anna", "Bonjour, Héros ! Je suis Anna. Ce quartier général est à louer : 5 diamants, 10 pommes dorées ou 20 niveaux, et il est à ton équipe. D'ici, ta carte montre tous les joueurs, tu ouvres leur fiche et tu les traques à la boussole. Une seule équipe le tient à la fois !", Kind.OFFER, 1, Material.FILLED_MAP, "", "")));
@@ -132,14 +132,23 @@ public final class Quests implements Listener {
         return t != null ? "e" + t.id() : p.getUniqueId().toString();
     }
 
+    /**
+     * Qui mene la quete d'un lieu : l'equipe du joueur pour un Ancrage, le joueur seul pour un Echo (sa quete et son
+     * privilege sont a lui, pas a son equipe).
+     */
+    private String keyOf(Player p, String place) {
+        return place != null && plugin.structures().echo(place) ? p.getUniqueId().toString() : teamOf(p);
+    }
+
+    /** Les joueurs en ligne que designe cette cle : les membres d'une equipe, ou le joueur seul. */
     private List<Player> members(String team) {
         List<Player> out = new ArrayList<>();
-        for (Player p : Bukkit.getOnlinePlayers()) if (teamOf(p).equals(team)) out.add(p);
+        for (Player p : Bukkit.getOnlinePlayers()) if (teamOf(p).equals(team) || p.getUniqueId().toString().equals(team)) out.add(p);
         return out;
     }
 
     private Run run(Player p, String place) {
-        Map<String, Run> m = runs.get(teamOf(p));
+        Map<String, Run> m = runs.get(keyOf(p, place));
         return m == null ? null : m.get(place);
     }
 
@@ -224,7 +233,7 @@ public final class Quests implements Listener {
         Quest q = QUESTS.get(place);
         Structures.Placed box = placed(p.getWorld(), place);
         if (q == null || box == null) return false;
-        Run r = new Run(teamOf(p), place);
+        Run r = new Run(keyOf(p, place), place);
         r.home = npc != null ? npc.clone() : p.getLocation();
         runs.computeIfAbsent(r.team, k -> new HashMap<>()).put(place, r);
         contest(r, q);
@@ -692,7 +701,7 @@ public final class Quests implements Listener {
         clear(r);
         if (q.kind() == Kind.FISH) for (Player m : members(r.team)) { takeRod(m); Catch c = catches.remove(m.getUniqueId()); if (c != null) drop(m, c); }
         // Le lieu est-il complet ? Alors l'equipe doit d'abord choisir qui en perd le privilege.
-        int cap = cap();
+        int cap = cap(r.place);
         r.pending = true;                                  // le temps de compter : holders() ne compte pas une equipe en attente
         r.pending = cap > 0 && holders(r.place).size() >= cap;
         for (Player m : members(r.team)) {
@@ -701,7 +710,7 @@ public final class Quests implements Listener {
         }
         if (r.pending) {
             for (Player m : members(r.team)) {
-                Msg.send(m, "<gold>" + placeName(r.place) + " <yellow>est complet : choisis l'équipe qui perd son privilège. <gray>(reparle à " + q.giver() + " si tu fermes le menu)");
+                Msg.send(m, "<gold>" + placeName(r.place) + " <yellow>est complet : choisis " + (solo(r.place) ? "le joueur" : "l'équipe") + " qui perd son privilège. <gray>(reparle à " + q.giver() + " si tu fermes le menu)");
                 openEject(m, r);
             }
             return;
@@ -712,7 +721,10 @@ public final class Quests implements Listener {
     // ------------------------------------------------------------------ les places d'un lieu
 
     /** Combien d'equipes peuvent garder le privilege d'un meme lieu (0 : autant qu'on veut). */
-    private int cap() { return Math.max(0, plugin.getConfig().getInt("structures.equipes-par-lieu", 2)); }
+    private int cap(String place) { return plugin.structures().seats(place); }
+
+    /** Vrai si les places de ce lieu se comptent en joueurs (un Echo), et non en equipes (un Ancrage). */
+    private boolean solo(String place) { return plugin.structures().echo(place); }
 
     /** Les equipes qui ont le privilege de ce lieu. */
     private List<String> holders(String place) {
@@ -737,26 +749,27 @@ public final class Quests implements Listener {
 
     /** Ce qu'on dit des places d'un lieu : "1 place libre sur 2", "complet (2 équipes)". */
     private String seats(String place) {
-        int cap = cap(), taken = holders(place).size();
-        if (cap == 0) return "<gray>" + taken + (taken > 1 ? " équipes ont" : " équipe a") + " ce privilège";
+        int cap = cap(place), taken = holders(place).size();
+        boolean solo = solo(place);
+        if (cap == 0) return "<gray>" + taken + (solo ? (taken > 1 ? " joueurs ont" : " joueur a") : (taken > 1 ? " équipes ont" : " équipe a")) + " ce privilège";
         int left = Math.max(0, cap - taken);
-        return left == 0 ? "<red>complet <gray>(" + cap + (cap > 1 ? " équipes)" : " équipe)") : "<green>" + left + (left > 1 ? " places libres" : " place libre") + " <gray>sur " + cap;
+        return left == 0 ? "<red>complet <gray>(" + cap + (solo ? (cap > 1 ? " joueurs)" : " joueur)") : (cap > 1 ? " équipes)" : " équipe)")) : "<green>" + left + (left > 1 ? " places libres" : " place libre") + " <gray>sur " + cap;
     }
 
     /** Une equipe se lance dans la quete d'un lieu : on lui dit ce qu'il reste de places ; s'il est complet, ceux qui le tiennent sont prevenus. */
     private void contest(Run r, Quest q) {
-        int cap = cap();
+        int cap = cap(r.place);
         if (cap == 0) return;
         List<String> held = holders(r.place);
         for (Player m : members(r.team)) Msg.send(m, "<gold>" + placeName(r.place) + " <gray>: " + seats(r.place) + "<gray>.");
         if (held.size() < cap) return;
         for (Player m : members(r.team)) {
-            Msg.send(m, "<red>Ce lieu est complet. <yellow>Les équipes qui le tiennent sont averties de ta quête : si tu la termines, tu choisiras laquelle perd son privilège.");
+            Msg.send(m, "<red>Ce lieu est complet. <yellow>" + (solo(r.place) ? "Les joueurs qui le tiennent sont avertis de ta quête : si tu la termines, tu choisiras lequel perd son privilège." : "Les équipes qui le tiennent sont averties de ta quête : si tu la termines, tu choisiras laquelle perd son privilège.") + "");
             m.playSound(m.getLocation(), Sound.BLOCK_BELL_USE, 1f, 0.7f);
         }
         for (String team : held) for (Player m : members(team)) {
             m.showTitle(net.kyori.adventure.title.Title.title(Msg.mm("<red><bold>Privilège menacé"), Msg.mm("<white>" + placeName(r.place))));
-            Msg.send(m, teamName(r.team) + " <red>tente la quête de <gold>" + placeName(r.place) + "<red> : si elle la termine, ton équipe peut perdre son privilège. Défends-le !");
+            Msg.send(m, teamName(r.team) + " <red>tente la quête de <gold>" + placeName(r.place) + "<red> : " + (solo(r.place) ? "s'il la termine, tu peux perdre ton privilège" : "si elle la termine, ton équipe peut perdre son privilège") + ". Défends-le !");
             m.playSound(m.getLocation(), Sound.BLOCK_BELL_USE, 1f, 0.7f);
         }
     }
@@ -770,17 +783,17 @@ public final class Quests implements Listener {
         for (Player m : members(r.team)) {
             Msg.send(m, "<yellow>" + q.giver() + " <gray>: <white>" + q.thanks());
             if (rumour != null) { Msg.send(m, "<yellow>" + q.giver() + " <gray>: <gold>" + rumour); m.playSound(m.getLocation(), Sound.BLOCK_BELL_RESONATE, 0.7f, 1.3f); }
-            Msg.send(m, use == null ? "<green>Quête terminée : <white>" + q.title() + "<green>." : "<green>Quête terminée : <white>" + q.title() + "<green>. <gold>" + use + " <green>est débloqué pour ton équipe jusqu'à la fin de la partie.");
+            Msg.send(m, use == null ? "<green>Quête terminée : <white>" + q.title() + "<green>." : "<green>Quête terminée : <white>" + q.title() + "<green>. <gold>" + use + " <green>est débloqué pour " + (solo(r.place) ? "toi" : "ton équipe") + " jusqu'à la fin de la partie.");
         }
         // L'annonce a tous les autres.
         for (Player other : Bukkit.getOnlinePlayers()) {
-            if (teamOf(other).equals(r.team)) continue;
+            if (members(r.team).contains(other)) continue;
             Msg.send(other, teamName(r.team) + " <yellow>a terminé la quête de <gold>" + placeName(r.place) + (use == null ? "" : " <gray>(" + use + ")")
                     + (ejected == null ? "" : " <yellow>et en a écarté " + teamName(ejected)) + "<yellow>. " + seats(r.place) + "<gray>.");
             other.playSound(other.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8f, 1.2f);
         }
-        if (cap() > 0 && holders(r.place).size() >= cap()) for (Player m : members(r.team))
-            Msg.send(m, "<gray>Ce lieu est maintenant complet : une équipe qui terminera sa quête pourra écarter la tienne. Tu seras averti si quelqu'un s'y lance.");
+        if (cap(r.place) > 0 && holders(r.place).size() >= cap(r.place)) for (Player m : members(r.team))
+            Msg.send(m, "<gray>Ce lieu est maintenant complet : " + (solo(r.place) ? "un joueur qui terminera sa quête pourra t'écarter" : "une équipe qui terminera sa quête pourra écarter la tienne") + ". Tu seras averti si quelqu'un s'y lance.");
     }
 
     /** Le menu qui demande quelle equipe perd son privilege : une tete par equipe qui tient le lieu. */
@@ -791,7 +804,7 @@ public final class Quests implements Listener {
 
         Eject(Run run, Player p) {
             this.run = run;
-            inv = Bukkit.createInventory(this, 54, Places.dressed(p, '\uE005', "Quelle équipe perd son privilège ?"));
+            inv = Bukkit.createInventory(this, 54, Places.dressed(p, '\uE005', solo(run.place) ? "Quel joueur perd son privilège ?" : "Quelle équipe perd son privilège ?"));
             for (String team : holders(run.place)) {
                 if (teams.size() >= 7) break;
                 ItemStack head = new ItemStack(Material.PLAYER_HEAD);
@@ -812,7 +825,7 @@ public final class Quests implements Listener {
                 }
                 if (first != null) meta.setOwningPlayer(Bukkit.getOfflinePlayer(first));
                 meta.displayName(Msg.mm(teamName(team)).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
-                lore.add(Msg.mm("<red>Clic : elle perd le privilège de ce lieu").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
+                lore.add(Msg.mm(solo(run.place) ? "<red>Clic : il perd le privilège de ce lieu" : "<red>Clic : elle perd le privilège de ce lieu").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
                 meta.lore(lore);
                 head.setItemMeta(meta);
                 inv.setItem(19 + teams.size(), head);
@@ -829,7 +842,7 @@ public final class Quests implements Listener {
 
     private void openEject(Player p, Run r) {
         // Entre-temps, une place a pu se liberer : alors il n'y a plus personne a ecarter.
-        if (cap() == 0 || holders(r.place).size() < cap()) { closeEject(r.team); grant(r, QUESTS.get(r.place), null); return; }
+        if (cap(r.place) == 0 || holders(r.place).size() < cap(r.place)) { closeEject(r.team); grant(r, QUESTS.get(r.place), null); return; }
         p.openInventory(new Eject(r, p).inv);
     }
 
@@ -852,7 +865,7 @@ public final class Quests implements Listener {
             for (Player m : members(out)) {
                 m.closeInventory();                                         // le menu d'Anna, s'il etait ouvert
                 m.showTitle(net.kyori.adventure.title.Title.title(Msg.mm("<red><bold>Privilège perdu"), Msg.mm("<white>" + placeName(r.place))));
-                Msg.send(m, teamName(r.team) + " <red>a terminé la quête de <gold>" + placeName(r.place) + " <red>et a écarté ton équipe" + (use == null ? "" : " : <gold>" + use + " <red>ne t'est plus ouvert") + ". <yellow>Refais la quête pour reprendre ta place.");
+                Msg.send(m, teamName(r.team) + " <red>a terminé la quête de <gold>" + placeName(r.place) + " <red>et " + (solo(r.place) ? "t'a écarté" : "a écarté ton équipe") + (use == null ? "" : " : <gold>" + use + " <red>ne t'est plus ouvert") + ". <yellow>Refais la quête pour reprendre ta place.");
                 m.playSound(m.getLocation(), Sound.ENTITY_WITHER_HURT, 0.8f, 0.8f);
             }
         }
@@ -1175,7 +1188,7 @@ public final class Quests implements Listener {
         Map<String, Run> m = runs.get(owner[0]);
         Run r = m == null || owner.length < 2 ? null : m.get(owner[1]);
         if (r == null || r.boss == null || r.finished) return;
-        if (!teamOf(p).equals(r.team)) { Msg.actionBar(p, "<red>Ce Titan est la quête d'une autre équipe."); return; }
+        if (!members(r.team).contains(p)) { Msg.actionBar(p, "<red>Ce Titan est la quête d'une autre équipe."); return; }
         boolean dead = r.boss.hit(p);
         r.done = TitanBoss.HITS - r.boss.hitsLeft();
         if (dead) finish(r, QUESTS.get(r.place));
@@ -1225,14 +1238,18 @@ public final class Quests implements Listener {
         Quest q = QUESTS.get(place);
         if (q == null) return false;
         Run r = run(p, place);
-        if (r == null) { r = new Run(teamOf(p), place); r.home = p.getLocation(); runs.computeIfAbsent(r.team, k -> new HashMap<>()).put(place, r); }
+        if (r == null) { r = new Run(keyOf(p, place), place); r.home = p.getLocation(); runs.computeIfAbsent(r.team, k -> new HashMap<>()).put(place, r); }
         if (!r.finished) finish(r, q);
         return true;
     }
 
     /** Oublie la quete d'un lieu (ou toutes, si place est null) pour l'equipe de ce joueur. */
     public void forget(Player p, String place) {
-        Map<String, Run> m = runs.get(teamOf(p));
+        // Les quetes de son equipe (Ancrages) et les siennes (Echos).
+        for (String key : new java.util.LinkedHashSet<>(List.of(teamOf(p), p.getUniqueId().toString()))) forget(p, place, runs.get(key));
+    }
+
+    private void forget(Player p, String place, Map<String, Run> m) {
         if (m == null) return;
         for (Run r : new ArrayList<>(m.values())) if (place == null || r.place.equals(place)) { clear(r); m.remove(r.place); if (QUESTS.get(r.place).kind() == Kind.FISH) { takeRod(p); Catch c = catches.remove(p.getUniqueId()); if (c != null) drop(p, c); } }
     }
