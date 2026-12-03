@@ -43,24 +43,6 @@ SAINTE_COLOURS = dict(FALCHION_COLOURS, **{
     "g": (86, 76, 52), "G": (222, 206, 160), "H": (40, 74, 170), "h": (22, 44, 112), "P": (236, 224, 184), "p": (170, 156, 112),
 })
 
-CREATEUR = """
-..............oo
-.............oBo
-...........ooBbo
-..........oBBbo.
-.........oBbdo..
-.......ooBbo....
-.oo...oBBbo.....
-oBBo.oBbdo......
-oBbBoBbo........
-.oobEBo.........
-...oBbBBo.......
-..obooBbBo......
-.obo..obBBo.....
-obo....oBbo.....
-odo.....oo......
-.o..............
-"""
 CREATEUR_COLOURS = {"o": (64, 58, 34), "B": (216, 210, 164), "b": (170, 162, 112), "d": (112, 104, 62), "E": (232, 120, 60)}
 
 BOW_WOOD, BOW_SHADE, BOW_EDGE = (176, 182, 196), (120, 126, 142), (58, 62, 76)
@@ -74,6 +56,33 @@ def grid(text, colours):
         for x, c in enumerate(row):
             if c != ".":
                 im.putpixel((x, y), colours[c] + (255,))
+    return im
+
+
+def createur():
+    """L'Epee du Createur : tout sur la meme diagonale (pommeau, poignee, pierre, lame), la garde en travers."""
+    c = CREATEUR_COLOURS
+    px = {}
+    for x in range(6, 15):                                     # la lame, dentelee d'un cote
+        px[(x, 15 - x)] = c["B"]
+        if x < 14:
+            px[(x, 16 - x)] = c["d"] if x % 3 == 0 else c["b"]
+    px[(5, 10)] = c["E"]                                       # la pierre, au milieu de la garde
+    for x, y in ((4, 9), (3, 8), (6, 11), (7, 12)):            # la garde, et ses deux bouts evases
+        px[(x, y)] = c["B"]
+    for x, y in ((2, 7), (3, 7), (2, 8), (8, 12), (8, 13), (7, 13)):
+        px[(x, y)] = c["b"]
+    for x, y in ((4, 11), (3, 12), (2, 13)):                   # la poignee, droite
+        px[(x, y)] = c["b"]
+    px[(1, 14)] = c["d"]                                       # le pommeau
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for (x, y) in list(px):                                    # le cerne
+        for dx, dy in ((-1, 0), (0, -1), (1, 0), (0, 1)):
+            q = (x + dx, y + dy)
+            if q not in px and 0 <= q[0] < 16 and 0 <= q[1] < 16:
+                im.putpixel(q, c["o"] + (255,))
+    for q, colour in px.items():
+        im.putpixel(q, colour + (255,))
     return im
 
 
@@ -119,7 +128,7 @@ def bow(pull):
 
 def images():
     out = {"falchion": grid(FALCHION, FALCHION_COLOURS), "falchion_sainte": grid(FALCHION, SAINTE_COLOURS),
-           "epee_createur": grid(CREATEUR, CREATEUR_COLOURS), "yumi_fujin": bow(0)}
+           "epee_createur": createur(), "yumi_fujin": bow(0)}
     for i, pull in enumerate((1, 3, 5)):
         out[f"yumi_fujin_tire_{i}"] = bow(pull)
     return out
