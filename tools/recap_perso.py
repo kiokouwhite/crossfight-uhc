@@ -187,7 +187,7 @@ def carte(img, a, x0, y0, cw, chh, avec_type, desc, bs, pp, rgb, k_texte=None):
     k = k_texte or taille_texte(a, cw, chh, desc, bs)
     if not ic and not etroite:
         larg = cw - 2 * MARGE                     # sans icone, le texte prend toute la carte
-    d = oc.paragraphe(texte_de(a, desc), bs.UI_TEXT, 12, larg, 11, bs.CREAM, bs.NAVY_DARK, k, justifie=True)
+    d = oc.paragraphe(texte_de(a, desc), bs.UI_TEXT, 12, larg, 11, bs.CREAM, bs.NAVY_DARK, k)
     cx = x0 + cw / 2 if etroite or not ic else x0 + 24 + place + MARGE + larg / 2
     img.alpha_composite(d, (round(cx - d.width / 2), round(y0 + ty + haut_t / 2 - d.height / 2)))
     if avec_type:
