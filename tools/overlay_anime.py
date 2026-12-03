@@ -14,6 +14,7 @@ Ecrit dans <dossier> (WebM VP9 et MOV ProRes 4444, a transparence) :
                                              droite en trois tranches decalees, une trainee lumineuse sur le bord
   <personnage>_<capacite>_textes_sortie.*    leur depart (SORTIE secondes), dans le meme sens
   <personnage>_<capacite>_<n>_textes.png     la page n d'une description (tools/descriptions.txt : <id>.2, <id>.3...)
+  <personnage>_<capacite>_<n>_textes_entree.*  la page n qui arrive seule, comme une capacite (cartouches, icone, description)
   <personnage>_<capacite>_<n-1>_vers_<n>.*   le passage d'une page a la suivante : seule la description change (l'ancienne
                                              part, la nouvelle arrive) ; les cartouches du haut et l'icone restent fixes
   <personnage>_volet.*                       des traits a la couleur du personnage qui couvrent la fenetre seule
@@ -225,6 +226,11 @@ def main():
             f.write_text(page(css, corps), encoding="utf-8")
             rendre(f, PAGE, travail, out / f"{cid}_{cle}_{n - 1}_vers_{n}")
             avant, prefixe_avant = desc, f"{cle}_p{n}_"
+            # La page n arrivant seule, comme une capacite : cartouches, icone et sa description entrent ensemble.
+            f = travail / f"{cle}_{n}_entree.html"
+            f.write_text(page(css, elements_html([e for e in couches[cle] if e[0] != "description"], f"{cle}_", "entre", 0)
+                              + elements_html([desc], f"{cle}_p{n}_", "entre", 0)), encoding="utf-8")
+            rendre(f, ENTREE, travail, out / f"{cid}_{cle}_{n}_textes_entree")
     for f in sorted(out.glob(f"{cid}_*textes*")) + sorted(out.glob(f"{cid}_*_vers_*")) + sorted(out.glob(f"{cid}_volet.*")) + [out / f"{cid}_overlay_base.png", out / f"{cid}_changement_apercu.mp4"]:
         if not f.exists():
             continue
