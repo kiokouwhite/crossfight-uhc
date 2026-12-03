@@ -13,7 +13,7 @@ Ecrit dans <dossier> (WebM VP9 et MOV ProRes 4444, a transparence) :
   <personnage>_<capacite>_textes_entree.*    leur arrivee (ENTREE secondes) : chaque element se devoile de gauche a
                                              droite en trois tranches decalees, une trainee lumineuse sur le bord
   <personnage>_<capacite>_textes_sortie.*    leur depart (SORTIE secondes), dans le meme sens
-  <personnage>_<capacite>_<n>_textes.png     la page n d'une description (tools/descriptions.txt : <id>.2, <id>.3...)
+  <personnage>_<capacite>_<n>_textes.png     la page n d'une description (tools/descriptions.txt : <id>.2, <id>.3... ; <id>.1 remplace la page 1)
   <personnage>_<capacite>_<n>_textes_entree.*  la page n qui arrive seule, comme une capacite (cartouches, icone, description)
   <personnage>_<capacite>_<n-1>_vers_<n>.*   le passage d'une page a la suivante : seule la description change (l'ancienne
                                              part, la nouvelle arrive) ; les cartouches du haut et l'icone restent fixes
@@ -151,7 +151,7 @@ def main():
     couches, pages = {}, {}
     for a in caps:
         cle = a["id"].removeprefix(cid + "_")
-        base, elements = oc.composer(cid, a, textes.get(a["id"], a["description"]))
+        base, elements = oc.composer(cid, a, textes.get(a["id"] + ".1", textes.get(a["id"], a["description"])))
         couches[cle] = elements
         for nom, img, x, y in elements:
             img.save(travail / f"{cle}_{nom}.png")
@@ -160,7 +160,7 @@ def main():
             seul.alpha_composite(img, (x, y))
         if not verifier:
             seul.save(out / f"{cid}_{cle}_textes.png", optimize=True)
-        suite = sorted((k for k in textes if k.startswith(a["id"] + ".") and k.split(".")[-1].isdigit()), key=lambda k: int(k.split(".")[-1]))
+        suite = sorted((k for k in textes if k.startswith(a["id"] + ".") and k.split(".")[-1].isdigit() and int(k.split(".")[-1]) > 1), key=lambda k: int(k.split(".")[-1]))
         for k in suite:
             n = int(k.split(".")[-1])
             _, el_n = oc.composer(cid, a, textes[k])
