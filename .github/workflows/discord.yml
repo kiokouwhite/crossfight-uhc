@@ -13,7 +13,7 @@ on:
         description: Le texte de l'annonce
         required: false
       medias:
-        description: Des images ou des vidéos du dossier annonces/, séparées par des espaces (la première image s'affiche en grand)
+        description: Des images ou des vidéos du dossier annonces/, séparées par des espaces (une par cadre quand le texte est coupé par des lignes ---)
         required: false
       lien:
         description: Une adresse écrite au-dessus de l'annonce, dont Discord affiche l'aperçu (une vidéo)
