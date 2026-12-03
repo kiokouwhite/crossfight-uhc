@@ -449,6 +449,10 @@ public final class Byleth extends Character implements Listener {
                     Material.BOOK, 15 * 60);
         }
 
+        /** Le Tutorat n'a pas d'effet sur Byleth : pas de carte a gauche (le gain de l'eleve s'ecrit a droite). */
+        @Override
+        public boolean hudShown(Player p) { return false; }
+
         @Override
         public boolean activate(Player p, CfPlayer cf, AbilityState st) {
             // Mannequin en troisieme personne : son eleve est le testeur qui le pilote. Pas de choix d'allie, on passe
