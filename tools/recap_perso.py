@@ -41,6 +41,8 @@ POIDS = {"ARME": 1.0, "CAPACITÉS": 1.35, "ULTIME": 0.62}
 # Les armes en 3D du pack prive, rendues comme l'animation de l'Embleme de Feu (tools/build_embleme_anim.py) : le
 # prefixe de leurs textures.
 RENDUS = {"marth_falchion": "t", "marth_sainte_falchion": "sainte_t"}
+# Les armes sans rendu 3D ni icone : leur version en pixels du pack prive (textures/item/arme_pixel/<nom>.png).
+ARMES_PIXEL = {"byleth_sword": "epee_createur"}
 TYPES = {"Actif": "ACTIF", "Passif": "PASSIF", "Ultime": "ULTIME"}
 
 
@@ -77,6 +79,8 @@ def icone(a, taille):
         except Exception:
             pass
     src = ROOT / "resourcepack-prive" / "assets" / "crossfight" / "textures" / "item" / "icone" / (a["id"] + ".png")
+    if not src.exists() and a["id"] in ARMES_PIXEL:
+        src = src.parent.parent / "arme_pixel" / (ARMES_PIXEL[a["id"]] + ".png")
     if src.exists():
         ic = Image.open(src).convert("RGBA")
         return oc.gros(ic, max(1, taille // ic.height))
@@ -187,7 +191,14 @@ def carte(img, a, x0, y0, cw, chh, avec_type, desc, bs, pp, rgb, k_texte=None):
         t = oc.texte_pixel(TYPES[a["type"]], bs.UI_TITLE, 17, clair, bs.NAVY_DARK, 2)
         img.alpha_composite(t, (x0 + cw - t.width - 30, y0 + haut_in + 4))
     nom_el = desc.get(a["id"] + ".nom", a["name"]).upper()
-    img.alpha_composite(cartouches("", nom_el, 2, bs, pp, rgb), (x0 + 6, y0 - 34))
+    nom_img = cartouches("", nom_el, 2, bs, pp, rgb)
+    # Un nom plus large que sa carte est reduit pour ne pas deborder sur la carte voisine.
+    bas = 0
+    if nom_img.width > cw + 14:
+        r = (cw + 14) / nom_img.width
+        bas = round(nom_img.height * (1 - r) / 2)
+        nom_img = nom_img.resize((round(nom_img.width * r), round(nom_img.height * r)), Image.LANCZOS)
+    img.alpha_composite(nom_img, (x0 + 6, y0 - 34 + bas))
 
 
 def fiche(cid):
