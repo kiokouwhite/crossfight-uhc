@@ -590,10 +590,15 @@ h3{font-size:1.35rem;color:var(--dim);font-weight:600;margin:22px 0 10px;text-tr
 .btns{display:grid;gap:8px}
 .btn{display:block;text-align:center;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--fg);font-weight:600}
 .btn:hover{border-color:var(--accent);text-decoration:none}
-.lic{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:16px 0 8px;font:600 1.15rem var(--display);letter-spacing:.05em;text-transform:uppercase}
+.lic{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:16px 0 8px;font:600 1.15rem var(--display);letter-spacing:.05em;text-transform:uppercase}
 .lic:first-of-type{margin-top:0}
 .lic small{font:500 .8rem var(--body);color:var(--dim);text-transform:none;letter-spacing:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.grid.mid{display:flex;flex-wrap:wrap;justify-content:center}
+.grid.mid>*{width:84px}
+.fmt{margin:22px 0 4px;padding-bottom:4px;border-bottom:1px solid var(--line,#2a3040);text-align:center;font:700 1.3rem var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.fmt:first-of-type{margin-top:0}
+.fmt+.grid{margin-top:12px}
 .tile{position:relative;display:block;aspect-ratio:1;border-radius:6px;overflow:hidden;background:color-mix(in srgb,var(--c) 55%,#10131a);border:2px solid color-mix(in srgb,var(--c) 70%,#000)}
 .tile img{width:100%;height:100%;object-fit:cover;display:block}
 .tile .initial{position:absolute;inset:0;display:grid;place-items:center;font:700 2.6rem var(--display);color:#fff;opacity:.9}
@@ -688,9 +693,16 @@ def build(private):
     for group, items in groups.items():
         left += f"<h3>{esc(group)}</h3><div class=\"btns\">" + "".join(f'<a class="btn" href="#{pid}">{esc(label)}{WIP_TAG if label in WIP else ""}</a>' for label, pid in items) + "</div>"
     middle = ""
-    for lic in guide:
-        middle += (f'<div class="lic"><a href="#l-{lic["id"]}">{esc(lic["name"].title())}</a><small>{TEAM.get(lic["team"], lic["team"])}</small></div>'
-                   f'<div class="grid">' + "".join(tile(c, colors, thumbs) for c in lic["characters"]) + "</div>")
+    # les personnages ranges par format, chaque licence et ses cartes au milieu
+    for team, heading in (("TRIO", "Équipes de trois"), ("DUO", "Groupes duo"), ("SOLO", "Personnages solitaires")):
+        lics = [l for l in guide if l["team"] == team]
+        if not lics:
+            continue
+        middle += f'<div class="fmt">{heading}</div>'
+        for lic in lics:
+            # (les solitaires n'ont pas de licence : le titre du format suffit)
+            middle += (("" if team == "SOLO" else f'<div class="lic"><a href="#l-{lic["id"]}">{esc(lic["name"].title())}</a></div>') +
+                       f'<div class="grid mid">' + "".join(tile(c, colors, thumbs) for c in lic["characters"]) + "</div>")
     logo = ROOT / "tools" / "logo" / "crossfight_uhc.svg"
     logo_html = f'<div class="logo">{re.sub(r"<\\?xml[^>]*\\?>", "", logo.read_text(encoding="utf-8"))}</div>' if logo.exists() else ""
     log = "".join(f"<li><time>{esc(d)}</time>{esc(s)}</li>" for d, s in updates())
