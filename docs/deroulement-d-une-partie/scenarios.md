@@ -10,3 +10,4 @@ Des scénarios UHC de confort, à cocher avant la partie avec l'objet « Scénar
 | `fastsmelting` Fast Smelting | Les fours cuisent 4 fois plus vite |
 | `vanillaplus` Vanilla+ | Le gravier donne toujours du silex ; tous les feuillages donnent des pommes (3 %) |
 | `cateyes` Cat Eyes | Vision nocturne permanente pendant la partie |
+| `coeurcorrompu` Cœur corrompu | **En chantier (WIP)** : affiché dans la liste, il ne peut pas encore être coché et ne fait rien. L'idée : à 20 minutes de jeu, 10 % de chance qu'un joueur d'une équipe de trois ait le cœur corrompu ; il doit alors gagner seul, et chaque vie qu'il retire à un de ses anciens alliés lui donne un avantage (lesquels : à définir) |

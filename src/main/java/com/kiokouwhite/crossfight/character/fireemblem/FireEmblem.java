@@ -46,11 +46,42 @@ public final class FireEmblem {
         var cf = CrossfightPlugin.get().players().get(viewer);
         Support s = support();
         if (s == null || cf == null || cf.character() == null || cf.character().licence() == null || !cf.character().licence().id().equals("fire_emblem")) return "";
+        if (drawsBar(viewer)) return "";                    // la barre le dit, sous la ligne de l'allie (bar)
         Pair pair = ally == null ? null : s.pairs.get(Support.key(viewer.getUniqueId(), ally.getUniqueId()));
         int level = pair == null ? 0 : pair.level;
         return " <gold>" + RANKS[level] + (level >= 4 ? "" : " <gray>" + (int) (pair == null ? 0 : pair.progress) + "/100");
     }
     public static final String[] RANKS = {"-", "C", "B", "A", "S"};
+
+    /** Vrai si ce joueur voit la barre de Soutien dessinee (le pack complet charge : tools/build_tableau.py). */
+    public static boolean drawsBar(Player viewer) {
+        return com.kiokouwhite.crossfight.util.Sounds.has("font.tableau") && com.kiokouwhite.crossfight.util.Sounds.hasPackLoaded(viewer);
+    }
+
+    /**
+     * Les lignes ecrites sous celle d'un allie, pour un joueur de Fire Emblem qui a le pack : la barre de leur Soutien,
+     * remplie selon sa jauge, la lettre du rang dessus ; puis le nombre sur 100 (pas au rang S, ou la barre est pleine).
+     * Vide pour les autres licences, ou sans le pack (tag ecrit alors le rang sur la ligne de l'allie).
+     */
+    public static java.util.List<String> bar(Player viewer, Player ally) {
+        var cf = CrossfightPlugin.get().players().get(viewer);
+        Support s = support();
+        if (s == null || cf == null || cf.character() == null || cf.character().licence() == null || !cf.character().licence().id().equals("fire_emblem")
+                || !drawsBar(viewer)) return java.util.List.of();
+        Pair pair = ally == null ? null : s.pairs.get(Support.key(viewer.getUniqueId(), ally.getUniqueId()));
+        int level = pair == null ? 0 : Math.max(0, Math.min(4, pair.level));
+        int progress = level >= 4 ? 100 : (int) Math.max(0, Math.min(100, pair == null ? 0 : pair.progress));
+        // (tools/build_tableau.py : une barre par rang et par pas de remplissage, 46 pas ; puis les chiffres et la barre oblique)
+        char glyph = (char) (0xE400 + 64 * level + Math.round(progress * 46 / 100f));
+        java.util.List<String> out = new java.util.ArrayList<>();
+        out.add("<white><font:crossfight:tableau>" + glyph + "</font>");
+        if (level < 4) {
+            StringBuilder number = new StringBuilder();
+            for (char c : (progress + "/100").toCharArray()) number.append((char) (0xE600 + (c == '/' ? 10 : c - '0')));
+            out.add("<gray><font:crossfight:tableau>" + number + "</font>");
+        }
+        return out;
+    }
 
     private FireEmblem() {}
 

@@ -63,7 +63,7 @@ public final class ScoreboardManager {
         if (showsLogo(p)) for (int i = 0; i < LOGO_LINES; i++) lines.add(0, "");
         // Le jeu ne montre que 15 lignes : au-dela, le trait du haut laisse sa place pour que celui du bas reste a l'ecran.
         if (lines.size() > 15) {
-            for (int i = 0; i < lines.size() - 1; i++) if (lines.get(i).contains("\u2501\u2501\u2501")) { lines.remove(i); break; }
+            for (int i = 0; i < lines.size() - 1; i++) if (lines.get(i).contains("<st>")) { lines.remove(i); break; }
         }
         Objective obj = board.registerNewObjective("cf", Criteria.DUMMY, title(p));
         // Pendant le choix du personnage, le tableau laisse l'ecran aux cartes (la barre du haut donne le temps). Un joueur
@@ -76,13 +76,46 @@ public final class ScoreboardManager {
         // (un format de nombre fixe par ligne), et son entree, faite de codes de couleur seuls, n'affiche rien.
         int score = lines.size();
         Map<String, String> icons = icons(p);
+        // Avec le pack complet, les lignes sont centrees dans le tableau au lieu d'etre justifiees a droite (centred).
+        boolean centre = centres(p);
+        int half = centre ? (Math.max(SEPARATOR_WIDTH, showsLogo(p) && showsPanel(p) && plugin.places().questPanel(p) != null ? PANEL_WIDTH + 1 : 0) + 5) / 2 : 0;
         for (String line : lines) {
             String entry = "\u00A7" + Integer.toHexString(score / 16) + "\u00A7" + Integer.toHexString(score % 16);
             org.bukkit.scoreboard.Score sc = obj.getScore(entry);
             sc.setScore(score--);
-            sc.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.fixed(Msg.mm(flip(line, icons))));
+            net.kyori.adventure.text.Component text = Msg.mm(centre && !line.contains("<st>") ? flip(line, icons).strip() : flip(line, icons));
+            sc.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.fixed(centre ? centred(text, half) : text));
         }
         if (p.getScoreboard() != board) p.setScoreboard(board);
+    }
+
+    // Le jeu aligne les lignes du tableau a droite. Pour les centrer sans connaitre la largeur des lettres, chaque ligne
+    // est ecrite entre deux copies d'elle-meme dans les polices tableau_demi et tableau_demi2 (tools/build_tableau.py),
+    // ou chaque caractere recule de la moitie de sa largeur : la ligne n'avance plus et se trouve centree sur son point
+    // de depart. Un dernier deplacement, de la moitie de la largeur du tableau, amene ce point au milieu.
+    private static final net.kyori.adventure.key.Key HALF = net.kyori.adventure.key.Key.key(com.kiokouwhite.crossfight.util.Sounds.NS, "tableau_demi"),
+            HALF_2 = net.kyori.adventure.key.Key.key(com.kiokouwhite.crossfight.util.Sounds.NS, "tableau_demi2");
+    /** La largeur que les traits donnent au tableau : 40 espaces de 4 pixels, et les 7 du « : » que le jeu compte entre le nom et le score. */
+    private static final int SEPARATOR_WIDTH = 40 * 4 + 7;
+    /** Ce que les polices de centrage connaissent : la police du jeu (tools/build_police.py), les tetes, la barre de Soutien et ses chiffres. */
+    private static final java.util.regex.Pattern CENTRABLE = java.util.regex.Pattern.compile(
+            "[ !\"#%'()*+,\\-./0-9:;<=>?A-Z\\[\\]_a-z|«°·»×àâäçèéêëîïôùûüœ–—’•…✔✕❤ÀÂÇÈÉÊËÎÏÔÙÛ\uE200-\uE2FF\uE400-\uE60A]+");
+
+    private boolean centres(Player p) {
+        return com.kiokouwhite.crossfight.util.Sounds.has("font.tableau_demi") && com.kiokouwhite.crossfight.util.Sounds.has("font.quete")
+                && com.kiokouwhite.crossfight.util.Sounds.has("font.police_texte") && com.kiokouwhite.crossfight.util.Sounds.hasPackLoaded(p);
+    }
+
+    /** Cette ligne, centree a {@code half} pixels du bord droit du tableau ; telle quelle si elle est vide, barree, ou ecrite avec un signe inconnu. */
+    private static net.kyori.adventure.text.Component centred(net.kyori.adventure.text.Component line, int half) {
+        String plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(line);
+        if (plain.isBlank() || !CENTRABLE.matcher(plain).matches()) return line;
+        var white = net.kyori.adventure.text.format.NamedTextColor.WHITE;
+        // (dans un composant vide : sinon la ligne heriterait de la police de la premiere copie)
+        return net.kyori.adventure.text.Component.empty().append(net.kyori.adventure.text.Component.text(plain).font(HALF).color(white))
+                .append(line)
+                .append(net.kyori.adventure.text.Component.text(plain).font(HALF_2).color(white))
+                .append(net.kyori.adventure.text.Component.text(shift(half)).font(QUEST_FONT).color(white));
     }
 
     /** Le logo dans la police "crossfight:logo" du pack (tools/build_logo.js) : ses deux moities, recollees. */
@@ -324,12 +357,15 @@ public final class ScoreboardManager {
                     if (ally == p) continue;
                     allies.add(allyLine(com.kiokouwhite.crossfight.util.Heads.tag(p, ally), ally.getName(), ally.getHealth(), maxHealth(ally), !ally.isDead(), plugin.downs().isDown(ally))
                             + com.kiokouwhite.crossfight.character.fireemblem.FireEmblem.tag(p, ally));
+                    allies.addAll(com.kiokouwhite.crossfight.character.fireemblem.FireEmblem.bar(p, ally));
                 }
                 if (allies.isEmpty()) {
                     List<String> faces = com.kiokouwhite.crossfight.util.Heads.known();
-                    for (int i = 1; i <= 2; i++)
+                    for (int i = 1; i <= 2; i++) {
                         allies.add(allyLine(faces.isEmpty() ? "" : com.kiokouwhite.crossfight.util.Heads.tag(p, faces.get((i - 1) % faces.size())), "Allie" + i, 20.0, 20.0, true)
                                 + com.kiokouwhite.crossfight.character.fireemblem.FireEmblem.tag(p, null));
+                        allies.addAll(com.kiokouwhite.crossfight.character.fireemblem.FireEmblem.bar(p, null));
+                    }
                 }
                 lines.addAll(allies);
             }
@@ -357,6 +393,7 @@ public final class ScoreboardManager {
                         CfPlayer acf = plugin.players().get(ally);
                         allies.add(allyLine(com.kiokouwhite.crossfight.util.Heads.tag(p, ally), ally.getName(), ally.getHealth(), maxHealth(ally), acf.isAlive() && !ally.isDead(), plugin.downs().isDown(ally))
                                 + com.kiokouwhite.crossfight.character.fireemblem.FireEmblem.tag(p, ally));
+                        allies.addAll(com.kiokouwhite.crossfight.character.fireemblem.FireEmblem.bar(p, ally));
                     }
                     lines.addAll(allies);
                 } else {

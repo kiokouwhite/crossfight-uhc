@@ -786,6 +786,9 @@ font.quete_demi2
 font.quete_jauge
 font.quete_recul
 font.runner
+font.tableau
+font.tableau_demi
+font.tableau_demi2
 font.tetes
 font.tutorat
 fonticone.aida_bulle.e100

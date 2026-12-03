@@ -47,14 +47,25 @@ public final class Scenarios implements Listener {
         TIMBER("timber", "Timber", Material.OAK_LOG, "Casser une buche fait tomber tout l'arbre"),
         FAST_SMELTING("fastsmelting", "Fast Smelting", Material.FURNACE, "Les fours cuisent 4 fois plus vite"),
         VANILLA_PLUS("vanillaplus", "Vanilla+", Material.FLINT, "Le gravier donne toujours du silex, tous les feuillages donnent des pommes"),
-        CAT_EYES("cateyes", "Cat Eyes", Material.ENDER_EYE, "Vision nocturne permanente pendant la partie");
+        CAT_EYES("cateyes", "Cat Eyes", Material.ENDER_EYE, "Vision nocturne permanente pendant la partie"),
+        // En chantier (wip) : il figure dans la liste, mais ne peut pas etre coche et ne fait encore rien. L'idee : a 20
+        // minutes de jeu, 10 % de chance qu'un joueur d'une equipe de trois ait le coeur corrompu ; il doit alors gagner
+        // seul, et chaque vie qu'il retire a un de ses anciens allies lui donne un avantage (lesquels : a definir).
+        CORRUPTED_HEART("coeurcorrompu", "Coeur corrompu (WIP)", Material.WITHER_ROSE,
+                "En chantier. A 20 minutes, 10 % de chance qu'un joueur d'un trio ait le coeur corrompu : il doit gagner seul", true);
 
         private final String id, label, help;
         private final Material icon;
+        private final boolean wip;
 
-        Scenario(String id, String label, Material icon, String help) {
-            this.id = id; this.label = label; this.icon = icon; this.help = help;
+        Scenario(String id, String label, Material icon, String help) { this(id, label, icon, help, false); }
+
+        Scenario(String id, String label, Material icon, String help, boolean wip) {
+            this.id = id; this.label = label; this.icon = icon; this.help = help; this.wip = wip;
         }
+
+        /** Vrai pour un scenario en chantier : annonce dans la liste, pas encore jouable. */
+        public boolean wip() { return wip; }
 
         public String id() { return id; }
         public String label() { return label; }
@@ -63,8 +74,8 @@ public final class Scenarios implements Listener {
 
         /** Par son nom, quelle que soit sa graphie ("Hasty Boys", "hasty-boys", "hastyboys"). */
         public static Scenario parse(String raw) {
-            String x = raw.toLowerCase(Locale.ROOT).replaceAll("[^a-z+]", "").replace("+", "plus");
-            for (Scenario s : values()) if (s.id.equals(x)) return s;
+            String x = raw.toLowerCase(Locale.ROOT).replace("œ", "oe").replaceAll("[^a-z+]", "").replace("+", "plus");
+            for (Scenario s : values()) if (s.id.equals(x) || (s.wip && (s.id + "wip").equals(x))) return s;
             return null;
         }
     }
@@ -96,9 +107,10 @@ public final class Scenarios implements Listener {
 
     public Scenarios(CrossfightPlugin plugin) { this.plugin = plugin; }
 
-    public boolean on(Scenario s) { return plugin.getConfig().getBoolean("scenarios." + s.id(), false); }
+    public boolean on(Scenario s) { return !s.wip() && plugin.getConfig().getBoolean("scenarios." + s.id(), false); }
 
     public void set(Scenario s, boolean on) {
+        if (s.wip()) return;                                // en chantier : rien a cocher
         plugin.getConfig().set("scenarios." + s.id(), on);
         plugin.saveConfig();
         if (s == Scenario.CAT_EYES) tickCatEyes();

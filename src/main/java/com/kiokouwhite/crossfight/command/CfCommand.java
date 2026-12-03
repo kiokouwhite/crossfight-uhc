@@ -199,6 +199,7 @@ public final class CfCommand implements TabExecutor {
                         // /cf scenario <nom> [oui|non] : coche ou decoche un scenario.
                         var s = com.kiokouwhite.crossfight.game.Scenarios.Scenario.parse(args[1]);
                         if (s == null) { Msg.send(sender, "<red>Scenario inconnu : " + args[1] + ". <gray>/cf scenario pour la liste."); return true; }
+                        if (s.wip()) { Msg.send(sender, "<gray>" + s.label() + " est en chantier : il ne peut pas encore etre active."); return true; }
                         boolean on = args.length < 3 ? !plugin.scenarios().on(s) : List.of("oui", "on", "true", "1", "vrai").contains(args[2].toLowerCase(java.util.Locale.ROOT));
                         plugin.scenarios().set(s, on);
                         Msg.broadcast("<light_purple>Scenario <white>" + s.label() + (on ? " <green>active" : " <red>desactive") + " <gray>(" + sender.getName() + ")");

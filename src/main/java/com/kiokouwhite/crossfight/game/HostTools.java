@@ -596,8 +596,8 @@ public final class HostTools implements Listener {
         for (int i = 0; i < all.length; i++) {
             var s = all[i];
             boolean on = plugin.scenarios().on(s);
-            ItemStack it = Items.of(s.icon(), (on ? "<green><bold>" : "<gray>") + s.label() + (on ? " <white>active" : " <dark_gray>desactive"),
-                    List.of(s.help(), "", "<yellow>Clic <gray>: " + (on ? "desactiver" : "activer")));
+            ItemStack it = Items.of(s.icon(), (on ? "<green><bold>" : "<gray>") + s.label() + (s.wip() ? "" : on ? " <white>active" : " <dark_gray>desactive"),
+                    s.wip() ? List.of(s.help(), "", "<dark_gray>Pas encore jouable") : List.of(s.help(), "", "<yellow>Clic <gray>: " + (on ? "desactiver" : "activer")));
             it.editMeta(m -> {
                 m.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
                 m.setEnchantmentGlintOverride(on);
@@ -615,6 +615,7 @@ public final class HostTools implements Listener {
         int i = e.getRawSlot() - SCENARIO_FIRST;
         var all = Scenarios.Scenario.values();
         if (i < 0 || i >= all.length) return;
+        if (all[i].wip()) return;
         boolean on = !plugin.scenarios().on(all[i]);
         plugin.scenarios().set(all[i], on);
         fill(menu);
