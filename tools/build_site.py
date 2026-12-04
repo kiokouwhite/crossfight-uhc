@@ -67,7 +67,7 @@ PAGES = [
     ("Événements aléatoires", "La Flèche", "La Flèche"),
 ]
 # Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
-WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule", "Beacon Academy", "Forest of Hope", "L'Ennui de Ryuk", "La Triforce", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche"}
+WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule", "Beacon Academy", "Forest of Hope", "L'Ennui de Ryuk", "La Triforce", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche", "Quartier général"}
 # Les pages écrites ici (celles que le README ne décrit pas pour un joueur) : le titre de la partie, puis son texte en Markdown.
 # Les quatre voies : (clé, nom, archétype, ce que fait un personnage de cette voie).
 VOIES = [
