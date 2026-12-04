@@ -20,8 +20,9 @@ import java.util.function.IntSupplier;
  * dans le gout des jeux MS-DOS : ecran noir, les seize couleurs de l'EGA, des vaisseaux faits de gros carres, des bips.
  * Le vaisseau du joueur, en bas, suit le viseur et tire tout seul ; les vaisseaux ennemis descendent par vagues, de
  * plus en plus serrees. Chaque vaisseau abattu donne de l'experience (1, 2 ou 5 points selon sa taille ; doublee ou
- * divisee par deux par l'evenement des lieux). Trois vies ; la partie perdue, un clic en relance une. On y joue autant
- * qu'on veut.
+ * divisee par deux par l'evenement des lieux). Les vaisseaux abattus a la suite font un combo, qui multiplie cette
+ * experience : x2 a 5 vaisseaux, x3 a 10, x4 a 20, x5 a 35. Le combo retombe a zero si l'on est touche, ou apres
+ * quatre secondes sans rien abattre. Trois vies ; la partie perdue, un clic en relance une. On y joue autant qu'on veut.
  */
 final class Shooter extends PanelGame {
 
@@ -33,6 +34,9 @@ final class Shooter extends PanelGame {
 
     /** Le terrain, en blocs depuis le milieu du tableau. */
     private static final double LEFT = -1.65, RIGHT = 1.65, TOP = 1.3, FLOOR = -1.5, SHIP_V = -1.25;
+    /** Le combo : a partir de combien de vaisseaux abattus a la suite l'experience est multipliee par 2, 3, 4, 5 ; et combien de ticks il tient sans rien abattre. */
+    private static final int[] COMBO_AT = {5, 10, 20, 35};
+    private static final int COMBO_TICKS = 80;
     private static final int STARS = 14, SHOTS = 10, FOES = 10, BOLTS = 6, BLASTS = 4, LIVES = 3;
     /** Par sorte d'ennemi (chasseur, zigzag, croiseur) : largeur, hauteur, vies, experience, vitesse de descente. */
     private static final double[] FOE_W = {0.2, 0.24, 0.42}, FOE_H = {0.16, 0.16, 0.26}, FOE_SPEED = {0.024, 0.018, 0.009};
@@ -52,9 +56,9 @@ final class Shooter extends PanelGame {
     final int[] foeKind = new int[FOES], foeHp = new int[FOES], foeAge = new int[FOES];
     final boolean[] foeOn = new boolean[FOES];
     /** Le vaisseau du joueur : sa coque, ses ailes, sa verriere, sa flamme. */
-    TextDisplay hull, wings, glass, flame, scoreText, livesText, expText, banner, again;
+    TextDisplay hull, wings, glass, flame, scoreText, livesText, expText, banner, again, comboText, comboBar;
     double shipU;
-    int age, score, earned, lives = LIVES, kills, safe, nextFoe = 30;
+    int age, score, earned, lives = LIVES, kills, safe, nextFoe = 30, combo, comboLeft;
     boolean over;
 
     Shooter(CrossfightPlugin plugin, Player player, Location pillar, Random random, IntSupplier mood) {
@@ -121,6 +125,8 @@ final class Shooter extends PanelGame {
         hull = sprite(0.12, 0.24, 0.044, WHITE);
         glass = sprite(0.06, 0.07, 0.048, BLUE);
         flame = sprite(0.06, 0.07, 0.04, YELLOW);
+        comboText = text(0, TOP - 0.2, "", 0.6f);
+        comboBar = rect(0, TOP - 0.24, 0.8, 0.025, 0.05, NONE);
         banner = text(0, 0.25, "", 1.4f);
         again = text(0, -0.15, "", 0.6f);
         boxes();
@@ -133,6 +139,26 @@ final class Shooter extends PanelGame {
         expText.text(Msg.mm("<#ffff55>EXP <white>+" + earned));
     }
 
+    /** Par combien le combo multiplie l'experience. */
+    private int times() {
+        int m = 1;
+        for (int at : COMBO_AT) if (combo >= at) m++;
+        return m;
+    }
+
+    private void comboHud() {
+        if (combo < 2) { comboText.text(net.kyori.adventure.text.Component.empty()); paint(comboBar, NONE); return; }
+        int m = times();
+        comboText.text(Msg.mm((m >= 4 ? "<#ff5555>" : m >= 2 ? "<#ffff55>" : "<#ff55ff>") + "COMBO " + combo + (m > 1 ? "  <white>EXP x" + m : "")));
+    }
+
+    private void dropCombo() {
+        if (combo >= COMBO_AT[0]) player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 0.6f, 0.6f);
+        combo = 0;
+        comboLeft = 0;
+        comboHud();
+    }
+
     private void beep(float pitch, float volume) {
         player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, volume, pitch);
     }
@@ -143,6 +169,9 @@ final class Shooter extends PanelGame {
         over = false;
         score = 0;
         kills = 0;
+        combo = 0;
+        comboLeft = 0;
+        comboHud();
         lives = LIVES;
         safe = 30;
         nextFoe = 30;
@@ -190,6 +219,7 @@ final class Shooter extends PanelGame {
         if (safe > 0 || over) return;
         lives--;
         safe = 40;
+        dropCombo();
         blast(shipU, SHIP_V);
         player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.5f);
         if (lives <= 0) {
@@ -211,13 +241,20 @@ final class Shooter extends PanelGame {
         blast(foeU[k], foeV[k]);
         hideFoe(k);
         kills++;
-        score += FOE_EXP[kind] * 10;
+        int before = times();
+        combo++;
+        comboLeft = COMBO_TICKS;
+        int by = times();
+        score += FOE_EXP[kind] * 10 * by;
         if (plugin.game().isRunning() && plugin.players().get(player).isAlive() && player.getGameMode() == org.bukkit.GameMode.SURVIVAL) {
-            int m = mood.getAsInt(), exp = m > 0 ? FOE_EXP[kind] * 2 : m < 0 ? Math.max(1, FOE_EXP[kind] / 2) : FOE_EXP[kind];
+            int m = mood.getAsInt(), base = FOE_EXP[kind] * by, exp = m > 0 ? base * 2 : m < 0 ? Math.max(1, base / 2) : base;
             player.giveExp(exp);
             earned += exp;
         }
         beep(kind == 2 ? 0.6f : 0.9f, 0.8f);
+        // un palier de combo franchi : deux notes qui montent
+        if (by > before) { player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 1f, 1.2f + 0.15f * by); player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, 1.2f + 0.15f * by); }
+        comboHud();
         hud();
     }
 
@@ -240,6 +277,13 @@ final class Shooter extends PanelGame {
         if (over) return;
         if (aimed) shipU = Math.max(LEFT + 0.18, Math.min(RIGHT - 0.18, cu));
         if (safe > 0) safe--;
+        // le combo s'eteint si l'on n'abat rien : sa barre se vide
+        if (combo > 0 && --comboLeft <= 0) dropCombo();
+        if (combo >= 2) {
+            double w = 0.8 * comboLeft / COMBO_TICKS;
+            resize(comboBar, Math.max(0.01, w), 0.025);
+            paint(comboBar, times() >= 4 ? RED : times() >= 2 ? YELLOW : MAGENTA);
+        }
         // le vaisseau clignote tant qu'il est invulnerable
         boolean seen = safe == 0 || age % 4 < 2;
         paint(hull, seen ? WHITE : NONE);
@@ -313,5 +357,5 @@ final class Shooter extends PanelGame {
         }
     }
 
-    @Override String hint() { return "<aqua>Vise pour déplacer ton vaisseau : il tire tout seul. Chaque vaisseau abattu donne de l'expérience."; }
+    @Override String hint() { return "<aqua>Vise pour déplacer ton vaisseau : il tire tout seul. Chaque vaisseau abattu donne de l'expérience, et les enchaîner la multiplie."; }
 }

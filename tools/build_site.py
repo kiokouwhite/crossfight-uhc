@@ -252,7 +252,7 @@ LIEUX = [
     ("arcadia", "Blossoming Arcadia", "#c9699a", "Pommes dorées", "La récolte : un casse-briques, où il faut rattraper quinze pommes.",
      "La roulette d'Anna : de 3 à 10 pommes dorées, une fois toutes les 10 minutes."),
     ("terrace", "Sun-Speckled Terrace", "#c9a23a", "Expérience", "L'ascension : passer dans l'ordre par cinq drapeaux numérotés, du premier à côté d'Anna jusqu'à celui du sommet.",
-     "Anna ouvre son jeu de tir, dans le goût des jeux MS-DOS : le vaisseau suit le viseur et tire tout seul, chaque vaisseau ennemi abattu donne 1, 2 ou 5 points d'expérience. Trois vies par partie, et on rejoue autant qu'on veut."),
+     "Anna ouvre son jeu de tir, dans le goût des jeux MS-DOS : le vaisseau suit le viseur et tire tout seul, chaque vaisseau ennemi abattu donne 1, 2 ou 5 points d'expérience. Enchaîner les vaisseaux fait monter un combo qui multiplie l\'expérience, jusqu\'à x5. Trois vies par partie, et on rejoue autant qu'on veut."),
     ("beacon", "Beacon Academy", "#b84a4a", "Lootbox", "L'initiation : retrouver les quatre reliques de l'académie.",
      "À chaque événement Lootbox, une Lootbox de plus tombe à coup sûr à l'académie."),
     ("forest-of-hope", "Forest of Hope", "#4f9a55", "Chasse aux pièces", "Les pièces du vaisseau : rapporter trois pièces à Anna, une par une ; qui en porte une est ralenti.",
