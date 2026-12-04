@@ -178,4 +178,4 @@ Temps de chargement : 30 secondes
 
 ### Maîtresse de la Connaissance
 
-Pendant 30 secondes, Hano recoit 5 tomes supplémentaires enchantés au hasard, à usage unique.
+Pendant 30 secondes, Hano reçoit 5 tomes supplémentaires enchantés au hasard, à usage unique.

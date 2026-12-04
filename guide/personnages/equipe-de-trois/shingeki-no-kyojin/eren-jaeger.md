@@ -16,7 +16,7 @@ Style Haine : si le grappin attrape un adversaire, Eren lui fonce dessus et lui 
 
 Temps de chargement : 20 secondes
 
-### Elimination Morale
+### Élimination Morale
 
 (Passif) Eren gagne 0.2 point de Force supplémentaire par kill de l'adversaire qu'il frappe.
 

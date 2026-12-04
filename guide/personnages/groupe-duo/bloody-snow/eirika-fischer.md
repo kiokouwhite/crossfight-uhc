@@ -32,4 +32,4 @@ Temps de chargement : 45 secondes
 
 ### Exécution Atroce
 
-Chaque adversaire à 30 blocs subit des dégâts selon ses marques (1 : 2 cœurs, 2 : 3, 3 : 4, 4 : 5, 5 : 8), puis recoit une marque. Eirika regagne la vie retirée, le surplus en absorption.
+Chaque adversaire à 30 blocs subit des dégâts selon ses marques (1 : 2 cœurs, 2 : 3, 3 : 4, 4 : 5, 5 : 8), puis reçoit une marque. Eirika regagne la vie retirée, le surplus en absorption.

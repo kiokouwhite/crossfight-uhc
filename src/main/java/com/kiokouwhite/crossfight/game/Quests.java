@@ -44,8 +44,12 @@ import java.util.UUID;
  * la lance pour l'equipe du joueur. Une quete finie debloque le service du lieu pour toute l'equipe, jusqu'a la fin de
  * la partie. Chaque equipe fait la sienne : rien n'est partage entre equipes, mais rien n'empeche de venir gener.
  *
- * Quatre sortes de quetes :
- *   - ramasser : des objets lumineux apparaissent dans le lieu, il faut passer dessus (perles, modules, recolte, reliques) ;
+ * Les Echos ont tous la meme quete : trois enigmes tirees au hasard dans la reserve (Puzzles), chacune derriere un
+ * pilier ; le lieu ne change que leur habillage (PuzzleTheme). Les Ancrages ont chacun la leur.
+ *
+ * Les sortes de quetes :
+ *   - enigmes : des piliers autour du personnage, chacun ouvre une enigme (les Echos) ;
+ *   - ramasser : des objets lumineux apparaissent dans le lieu, il faut passer dessus ;
  *   - porter : pareil, mais un seul objet a la fois, qui ralentit son porteur, a rapporter au personnage (pieces du vaisseau) ;
  *   - vaincre : des monstres a tuer (l'entrainement), ou un Titan qui ne craint que les coups dans le dos ou d'en haut ;
  *   - atteindre : rejoindre le point le plus haut du lieu (l'ascension, la pagode).
@@ -62,12 +66,12 @@ public final class Quests implements Listener {
     public static final Map<String, Quest> QUESTS = Map.ofEntries(
             Map.entry("garreg_mach", new Quest("La partie de pêche", "Anna", "Bonjour, Héros ! Je suis Anna, et la Fissure Temporelle m'a déposée en plein monastère. Les élèves ne m'ouvriront leur bibliothèque que contre un bon repas… Prends cette canne, vise l'eau de l'étang et pêche-moi dix poissons : quand ça mord, ferre vite, puis arrête le cercle au cœur de la cible !", Kind.FISH, 10, Material.COD, "poissons", "Quelle pêche, Héros ! Les élèves se régalent et m'ont ouvert leur bibliothèque : reviens me parler, pose l'objet de ton choix, et je l'enchante au niveau que tu veux : 1, 2 ou 5 niveaux. Protection pour l'armure, Puissance pour l'arc, Efficacité pour les outils… C'est pour ton équipe, jusqu'à la fin de la partie !")),
             Map.entry("shiganshina", new Quest("La chasse au Titan", "Anna", "Bonjour, Héros ! Je suis Anna. J'allais rouvrir la forge du quartier, mais un Titan s'est installé devant la porte… Il faudra cent coups pour l'abattre, et il ne se laissera pas faire : esquive sa charge et ses pierres, détourne les yeux quand il te fixe, et fuis quand il te court après. Débarrasse-m'en, et la forge est à toi !", Kind.TITAN, 100, Material.IRON_SWORD, "coups", "Tu l'as terrassé ! La forge du quartier rouvre, et ici on forge en musique : reviens me parler, choisis un air et frappe le métal en rythme. Neuf airs, du plus facile au plus difficile ; mieux tu frappes, plus tu forges de fer, d'or et de diamants. De quoi t'équiper sans descendre à la mine !")),
-            Map.entry("pearl", new Quest("Les perles englouties", "Anna", "Bonjour, Héros ! Je suis Anna, et je profite de la Fissure Temporelle pour faire des affaires. Hélas, pendant ma téléportation dans ce monde, j'ai perdu mes précieuses perles… Retrouve-les toutes les cinq, et je te promets une belle récompense !", Kind.COLLECT, 5, Material.HEART_OF_THE_SEA, "perles", "Mes perles ! Merci, Héros ! Comme promis, voici ta récompense : fais un clic droit sur moi et choisis une potion, c'est offert. Force, Vitesse, Poison, Faiblesse ou Lenteur : une toutes les 10 minutes, jusqu'à la fin de la partie !")),
-            Map.entry("central_town", new Quest("Les quatre piliers", "Anna", "Bonjour, Héros ! Je suis Anna. Mon étal est prêt, mais la ville dort : ses quatre piliers se sont éteints autour de moi. Chacun cache une énigme différente : une tablette de pièces dorées, un circuit à rebrancher, un objet à refaire sur une table de craft, et un puzzle à reformer. Résous-la, et il se rallumera. Rallume-les tous les quatre, et ma boutique t'ouvre ses portes !", Kind.PUZZLE, 4, Material.AMETHYST_SHARD, "piliers", "Les quatre piliers brillent, la ville se réveille ! Ma boutique est ouverte : reparle-moi, et tu trouveras quatre objets de lootbox à acheter en diamants. L'étalage change toutes les dix minutes, jusqu'à la fin de la partie !")),
+            Map.entry("pearl", new Quest("Les trois énigmes", "Anna", "Bonjour, Héros ! Je suis Anna, et je profite de la Fissure Temporelle pour faire des affaires. En arrivant, j'ai réveillé trois piliers, et chacun garde une énigme. Clique sur un pilier pour l'ouvrir : résous-les toutes les trois, et je te promets une belle récompense !", Kind.PUZZLE, 3, Material.HEART_OF_THE_SEA, "énigmes", "Les trois piliers brillent, merci, Héros ! Comme promis, voici ta récompense : fais un clic droit sur moi et choisis une potion, c'est offert. Force, Vitesse, Poison, Faiblesse ou Lenteur : une toutes les 10 minutes, jusqu'à la fin de la partie !")),
+            Map.entry("central_town", new Quest("Les trois énigmes", "Anna", "Bonjour, Héros ! Je suis Anna. Mon étal est prêt, mais la ville dort : trois piliers se sont éteints autour de moi, et chacun cache une énigme. Clique sur un pilier pour l'ouvrir : résous-la, et il se rallumera. Rallume-les tous les trois, et ma boutique t'ouvre ses portes !", Kind.PUZZLE, 3, Material.AMETHYST_SHARD, "énigmes", "Les trois piliers brillent, la ville se réveille ! Ma boutique est ouverte : reparle-moi, et tu trouveras quatre objets de lootbox à acheter en diamants. L'étalage change toutes les dix minutes, jusqu'à la fin de la partie !")),
             Map.entry("arcadia", new Quest("La récolte", "Anna", "Bonjour, Héros ! Je suis Anna. Les pommes de ces jardins sont prises dans un mur de briques… Parle-moi pour jouer au casse-briques : casse les briques, rattrape les pommes qui en tombent. Quinze pommes, et tu ne manqueras plus jamais de vivres !", Kind.BREAKOUT, 15, Material.APPLE, "pommes", "Quelle belle récolte ! Reparle-moi toutes les dix minutes : ma roulette t'offrira de trois à dix pommes dorées, jusqu'à la fin de la partie !")),
             Map.entry("terrace", new Quest("L'ascension", "Anna", "Bonjour, Héros ! Je suis Anna. On dit que, de là-haut, on apprend plus en un regard qu'en mille combats. Je n'ai pas le pied assez sûr… J'ai planté des drapeaux tout le long de la montée : passe par chacun d'eux, puis atteins celui du sommet. Un seul d'entre vous suffit.", Kind.CLIMB, 5, Material.RED_BANNER, "drapeaux", "Tu l'as fait ! De là-haut, j'ai rapporté une vieille machine : reparle-moi quand tu veux pour y jouer. Ton vaisseau tire tout seul, vise pour le déplacer : chaque vaisseau ennemi abattu te donne de l'expérience, autant de fois que tu veux, jusqu'à la fin de la partie !")),
-            Map.entry("beacon", new Quest("L'initiation", "Anna", "Bonjour, Héros ! Je suis Anna. L'académie cache quatre reliques, et sans elles ses caisses de ravitaillement restent fermées. Retrouve-les, et la prochaine livraison tombera ici même !", Kind.COLLECT, 4, Material.GOLDEN_HORSE_ARMOR, "reliques", "Les quatre reliques, bravo ! Les caisses de ravitaillement sont rouvertes : à chaque vague, une caisse tombera ici même, à l'académie !")),
-            Map.entry("forest_of_hope", new Quest("Les pièces du vaisseau", "Anna", "Bonjour, Héros ! Je suis Anna. Mon vaisseau s'est disloqué en traversant la Fissure, et trois de ses pièces sont tombées dans la forêt. Elles sont lourdes : rapporte-les-moi une par une, et les trésors de ce bois seront à toi !", Kind.CARRY, 3, Material.NETHERITE_SCRAP, "pièces", "Mon vaisseau est sauvé, merci ! En échange, les trésors de ce bois sont à toi : cinq pièces y sont cachées, trouve-les pour gagner tes récompenses !")),
+            Map.entry("beacon", new Quest("Les trois énigmes", "Anna", "Bonjour, Héros ! Je suis Anna. Les caisses de ravitaillement de l'académie restent fermées tant que ses trois piliers dorment, et chacun garde une énigme. Clique sur un pilier pour l'ouvrir : résous-les toutes les trois, et la prochaine livraison tombera ici même !", Kind.PUZZLE, 3, Material.GOLDEN_HORSE_ARMOR, "énigmes", "Les trois piliers brillent, bravo ! Les caisses de ravitaillement sont rouvertes : à chaque vague, une caisse tombera ici même, à l'académie !")),
+            Map.entry("forest_of_hope", new Quest("Les trois énigmes", "Anna", "Bonjour, Héros ! Je suis Anna. Mon vaisseau s'est posé en catastrophe dans cette forêt, et trois piliers se sont dressés autour de lui. Chacun garde une énigme : clique sur un pilier pour l'ouvrir, résous-les toutes les trois, et les trésors de ce bois seront à toi !", Kind.PUZZLE, 3, Material.NETHERITE_SCRAP, "énigmes", "Les trois piliers brillent, merci ! En échange, les trésors de ce bois sont à toi : cinq pièces y sont cachées, trouve-les pour gagner tes récompenses !")),
             Map.entry("hyrule", new Quest("Les pots du marché", "Anna", "Bonjour, Héros ! Je suis Anna. Le forgeron du château ne travaille que pour qui paie comptant. Les marchands de la ville cachent leurs rubis dans des pots, posés un peu partout dans les rues : casse-les ! Il y en a des vides, mais rapporte-m'en dix et il travaillera pour ton équipe !", Kind.POTS, 10, Material.EMERALD, "rubis", "Dix rubis, le compte y est ! Le forgeron est payé, et il a taillé pour chacun de vous un module d'amélioration… resté pris dans la pierre. Reparle-moi et dégage-le à coups de tir : plus tu touches de cibles, plus vite la pierre cède. Le module se charge ensuite vingt minutes dans ton inventaire, puis devient une Amélioration d'armure. Garde la ville : si une autre équipe te la prend, tu auras cinq minutes pour la reprendre !")),
             Map.entry("firelink", new Quest("Les éclats de titanite", "Anna", "Bonjour, Héros ! Je suis Anna. La forge de ce sanctuaire est froide, et il me faut de la titanite pour la rallumer. Des carcasses rôdent autour de moi, et chacune en porte un éclat : abats-les toutes les cinq, puis va allumer le feu de camp. Je m'occupe du reste !", Kind.KILL, 5, Material.PRISMARINE_SHARD, "éclats", "Le feu brûle, la forge chante ! Reparle-moi quand tu veux : je te plonge dans ma simulation, une course où ton arme gagne de l'expérience à chaque pièce ramassée. Cent points au plus toutes les vingt minutes, jusqu'à la fin de la partie !")),
             Map.entry("jouki", new Quest("Quartier général", "Anna", "Bonjour, Héros ! Je suis Anna. Ce quartier général est à louer : 5 diamants, 10 pommes dorées ou 20 niveaux, et il est à ton équipe. D'ici, ta carte montre tous les joueurs, tu ouvres leur fiche et tu les traques à la boussole. Une seule équipe le tient à la fois !", Kind.OFFER, 1, Material.FILLED_MAP, "", "")));
@@ -93,6 +97,11 @@ public final class Quests implements Listener {
         List<Location> shore;
         /** Les pots du marche : ceux qui cachent un rubis (les autres sont vides). */
         final java.util.Set<Location> full = new java.util.HashSet<>();
+        /** Les enigmes des piliers (un Echo) : la i-ieme est celle du pilier i, tirees au hasard dans la reserve. */
+        final List<String> riddles = new ArrayList<>();
+        /** Ou se dresse chaque pilier (un Echo), et ceux qui sont rallumes (leur enigme est resolue). */
+        final List<Location> pillars = new ArrayList<>();
+        final java.util.Set<Integer> lit = new java.util.HashSet<>();
         Run(String team, String place) { this.team = team; this.place = place; }
     }
 
@@ -100,7 +109,6 @@ public final class Quests implements Listener {
     private final NamespacedKey mark, pillar, rod;
     /** Les pecheurs : ou en est la prise de chacun. */
     private final Map<UUID, Catch> catches = new HashMap<>();
-    private final Tablet tablet;
     private final Puzzles puzzles;
     public Puzzles puzzles() { return puzzles; }
     /** Le pilier que chaque joueur ne voit plus, le temps de son epreuve. */
@@ -112,13 +120,11 @@ public final class Quests implements Listener {
         this.plugin = plugin;
         this.mark = new NamespacedKey(plugin, "quete_cible");
         this.pillar = new NamespacedKey(plugin, "quete_pilier");
-        this.tablet = new Tablet(plugin);
         this.puzzles = new Puzzles(plugin);
         Bukkit.getPluginManager().registerEvents(puzzles, plugin);
         this.rod = new NamespacedKey(plugin, "quete_canne");
         Bukkit.getScheduler().runTaskTimer(plugin, this::fish, 100L, 1L);
         Bukkit.getScheduler().runTaskTimer(plugin, this::bosses, 100L, 1L);
-        Bukkit.getPluginManager().registerEvents(tablet, plugin);
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 100L, 5L);
     }
 
@@ -317,33 +323,16 @@ public final class Quests implements Listener {
             }
             case FISH -> { for (Player m : members(r.team)) giveRod(m); }
             case PUZZLE -> {
-                // Quatre piliers eteints autour du personnage : chacun ouvre une tablette a qui clique dessus.
-                int[][] around = {{5, 0}, {-5, 0}, {0, 5}, {0, -5}};
+                // Des piliers eteints autour du personnage (a cinq blocs, de part et d'autre de lui et dans son dos) : chacun
+                // ouvre une enigme, tiree au hasard dans la reserve, habillee aux couleurs du lieu.
+                r.riddles.addAll(Puzzles.draw(q.count(), new java.util.Random()));
+                double yaw = Math.toRadians(r.home.getYaw());
                 for (int i = 0; i < q.count(); i++) {
-                    org.bukkit.block.Block b = plugin.worldMap().standAt(w, r.home.getBlockX() + around[i][0], r.home.getBlockZ() + around[i][1]);
-                    Location at = b == null || Math.abs(b.getY() + 1 - r.home.getBlockY()) > 4 ? r.home.clone().add(around[i][0], 0, around[i][1]) : new Location(w, b.getX() + 0.5, b.getY() + 1, b.getZ() + 0.5);
-                    final String tag = r.team + "/" + place + "/" + i;
-                    r.things.add(w.spawn(at, org.bukkit.entity.BlockDisplay.class, d -> {
-                        d.setPersistent(false);
-                        d.setBlock(Material.CRYING_OBSIDIAN.createBlockData());
-                        d.setGlowing(true);
-                        d.setGlowColorOverride(org.bukkit.Color.AQUA);
-                        d.setBrightness(new Display.Brightness(15, 15));
-                        d.setTransformation(new Transformation(new Vector3f(-0.35f, 0f, -0.35f), new Quaternionf(), new Vector3f(0.7f, 2.4f, 0.7f), new Quaternionf()));
-                    }));
-                    r.things.add(w.spawn(at, org.bukkit.entity.Interaction.class, d -> {
-                        d.setPersistent(false);
-                        d.setInteractionWidth(1.1f);
-                        d.setInteractionHeight(2.5f);
-                        d.getPersistentDataContainer().set(pillar, PersistentDataType.STRING, tag);
-                    }));
-                    r.things.add(w.spawn(at.clone().add(0, 2.8, 0), org.bukkit.entity.TextDisplay.class, d -> {
-                        d.setPersistent(false);
-                        d.setBillboard(Display.Billboard.CENTER);
-                        d.setBrightness(new Display.Brightness(15, 15));
-                        d.setViewRange(0.4f);
-                        d.text(Msg.mm("<aqua>Pilier éteint\n<white>clic droit"));
-                    }));
+                    double a = yaw + Math.toRadians(60 + 360.0 * i / q.count());
+                    int dx = (int) Math.round(-Math.sin(a) * 5), dz = (int) Math.round(Math.cos(a) * 5);
+                    org.bukkit.block.Block b = plugin.worldMap().standAt(w, r.home.getBlockX() + dx, r.home.getBlockZ() + dz);
+                    r.pillars.add(b == null || Math.abs(b.getY() + 1 - r.home.getBlockY()) > 4 ? r.home.clone().add(dx, 0, dz) : new Location(w, b.getX() + 0.5, b.getY() + 1, b.getZ() + 0.5));
+                    raise(r, i);
                 }
             }
             case CLIMB -> {
@@ -627,7 +616,7 @@ public final class Quests implements Listener {
         // une epreuve fermee (resolue ou non) : son pilier reparait
         hiddenPillars.entrySet().removeIf(e -> {
             Player p = Bukkit.getPlayer(e.getKey());
-            if (p != null && (tablet.isOpen(p) || puzzles.isOpen(p))) return false;
+            if (p != null && puzzles.isOpen(p)) return false;
             if (p != null) for (Entity x : e.getValue()) if (x.isValid()) p.showEntity(plugin, x);
             return true;
         });
@@ -692,7 +681,21 @@ public final class Quests implements Listener {
                         }
                     }
                 }
-                case PUZZLE -> { }
+                case PUZZLE -> {
+                    // Les piliers ne sont pas sauvegardes avec le monde : si le lieu s'est decharge (plus personne autour),
+                    // ils ont disparu. On les redresse, chacun dans son etat, des qu'un membre de l'equipe revient.
+                    if (beat % 4 != 0) break;
+                    showPillars(r, team);
+                    for (int i = 0; i < r.pillars.size(); i++) {
+                        Location at = r.pillars.get(i);
+                        if (!at.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4) || standing(r, at, r.lit.contains(i))) continue;
+                        boolean near = false;
+                        for (Player p : team) if (p.getWorld().equals(at.getWorld()) && p.getLocation().distanceSquared(at) < 48 * 48) { near = true; break; }
+                        if (!near) continue;
+                        topple(r, at);
+                        raise(r, i);
+                    }
+                }
                 case POTS -> show(r, q);
                 case FISH -> shore(r, team);
                 case REACH -> {
@@ -1299,11 +1302,7 @@ public final class Quests implements Listener {
     }
 
     /** Pour les essais (/cf tablette) : une tablette a trois blocs et demi devant le joueur, sans quete. */
-    public void tryTablet(Player p) {
-        Vector look = p.getLocation().getDirection().setY(0);
-        if (look.lengthSquared() < 0.01) look = new Vector(0, 0, 1);
-        tablet.open(p, p.getLocation().add(look.normalize().multiply(4.2)), who -> Msg.send(who, "<green>Tablette résolue."));
-    }
+    public void tryTablet(Player p) { tryPuzzle(p, "tablette", null); }
 
     /** Le casse-briques d'Arcadia : il se dresse devant Anna ; chaque pomme rattrapee compte pour l'equipe, la quinzieme finit la quete. */
     private void breakout(Player p, Run r, Quest q, Location npc) {
@@ -1320,10 +1319,11 @@ public final class Quests implements Listener {
         });
     }
 
-    /** Pour les essais (/cf enigme <nom>) : une enigme a trois blocs et demi devant le joueur, sans quete. */
-    public void tryPuzzle(Player p, String kind) {
-        tablet.close(p);
-        if (kind.equals("tablette")) { puzzles.close(p); tryTablet(p); return; }
+    /**
+     * Pour les essais (/cf enigme <nom> [lieu]) : une enigme a trois blocs et demi devant le joueur, sans quete, habillee
+     * comme les enigmes de ce lieu ({@code place} null : le tableau ordinaire).
+     */
+    public void tryPuzzle(Player p, String kind, String place) {
         if (kind.equals("tir")) {
             Vector ahead = p.getLocation().getDirection().setY(0);
             if (ahead.lengthSquared() < 0.01) ahead = new Vector(0, 0, 1);
@@ -1339,10 +1339,83 @@ public final class Quests implements Listener {
         }
         Vector look = p.getLocation().getDirection().setY(0);
         if (look.lengthSquared() < 0.01) look = new Vector(0, 0, 1);
-        puzzles.open(p, kind, p.getLocation().add(look.normalize().multiply(4.2)), who -> Msg.send(who, "<green>Énigme résolue."));
+        puzzles.open(p, kind, p.getLocation().add(look.normalize().multiply(4.2)), place, who -> Msg.send(who, "<green>Énigme résolue."));
     }
 
-    /** Un clic sur un pilier : la tablette se dresse devant lui, pour un membre de l'equipe a qui il appartient. */
+    /**
+     * Dresse le pilier i d'un Echo, dans son etat : eteint, avec son enigme (le bloc, sa boite de clic et son etiquette),
+     * ou rallume. Rien de tout ca n'est sauvegarde avec le monde : si le lieu se decharge, tick() le redresse au retour.
+     */
+    private void raise(Run r, int i) {
+        Location at = r.pillars.get(i);
+        World w = at.getWorld();
+        PuzzleTheme theme = PuzzleTheme.of(r.place);
+        boolean on = r.lit.contains(i);
+        Material block = on ? (theme != null ? theme.lit : Material.SEA_LANTERN) : (theme != null ? theme.pillar : Material.CRYING_OBSIDIAN);
+        org.bukkit.Color glow = on ? (theme != null ? theme.litGlow : org.bukkit.Color.YELLOW) : (theme != null ? theme.glow : org.bukkit.Color.AQUA);
+        // Seul celui qui mene la quete (le joueur, pour un Echo) voit ses piliers : chacun a les siens, aux memes endroits.
+        org.bukkit.entity.BlockDisplay column = w.spawn(at, org.bukkit.entity.BlockDisplay.class, d -> {
+            d.setPersistent(false);
+            d.setVisibleByDefault(false);
+            d.setBlock(block.createBlockData());
+            d.setGlowing(true);
+            d.setGlowColorOverride(glow);
+            d.setBrightness(new Display.Brightness(15, 15));
+            d.setTransformation(new Transformation(new Vector3f(-0.35f, 0f, -0.35f), new Quaternionf(), new Vector3f(0.7f, 2.4f, 0.7f), new Quaternionf()));
+        });
+        List<Entity> made = new ArrayList<>(List.of(column));
+        // rallume, il ne demande plus rien : il sort de ce qui reste a faire (r.things, que montre /cf quete montrer)
+        if (on) r.spots.put(at, column);
+        else {
+            String tag = r.team + "/" + r.place + "/" + i;
+            made.add(w.spawn(at, org.bukkit.entity.Interaction.class, d -> {
+                d.setPersistent(false);
+                d.setVisibleByDefault(false);
+                d.setInteractionWidth(1.1f);
+                d.setInteractionHeight(2.5f);
+                d.getPersistentDataContainer().set(pillar, PersistentDataType.STRING, tag);
+            }));
+            made.add(w.spawn(at.clone().add(0, 2.8, 0), org.bukkit.entity.TextDisplay.class, d -> {
+                d.setPersistent(false);
+                d.setVisibleByDefault(false);
+                d.setBillboard(Display.Billboard.CENTER);
+                d.setBrightness(new Display.Brightness(15, 15));
+                d.setViewRange(0.4f);
+                d.text(Msg.mm("<aqua>" + Puzzles.title(r.riddles.get(i)) + "\n<white>clic droit"));
+            }));
+            r.things.addAll(made);
+        }
+        for (Player m : members(r.team)) for (Entity x : made) m.showEntity(plugin, x);
+    }
+
+    /** Remontre ses piliers a celui qui ne les voit plus (il s'est reconnecte), sauf pendant une de ses epreuves. */
+    private void showPillars(Run r, List<Player> team) {
+        for (Player m : team) {
+            if (puzzles.isOpen(m)) continue;
+            for (Entity x : r.things) if (x.isValid() && !m.canSee(x)) m.showEntity(plugin, x);
+            for (Entity x : r.spots.values()) if (x != null && x.isValid() && !m.canSee(x)) m.showEntity(plugin, x);
+        }
+    }
+
+    /** Retire ce qui se dresse a l'endroit d'un pilier d'Echo (eteint ou rallume). */
+    private void topple(Run r, Location at) {
+        for (Entity x : new ArrayList<>(r.things)) if (x.getLocation().getBlockX() == at.getBlockX() && x.getLocation().getBlockZ() == at.getBlockZ()) { r.things.remove(x); x.remove(); }
+        Entity old = r.spots.remove(at);
+        if (old != null) old.remove();
+    }
+
+    /** Vrai si le pilier d'Echo dresse la est tout entier dans le monde (ses entites n'ont pas disparu avec le lieu). */
+    private boolean standing(Run r, Location at, boolean on) {
+        if (on) { Entity e = r.spots.get(at); return e != null && e.isValid(); }
+        int alive = 0;
+        for (Entity x : r.things) if (x.getLocation().getBlockX() == at.getBlockX() && x.getLocation().getBlockZ() == at.getBlockZ()) {
+            if (!x.isValid()) return false;
+            alive++;
+        }
+        return alive > 0;
+    }
+
+    /** Un clic sur un pilier : son enigme se dresse devant lui, pour celui (ou l'equipe) a qui il appartient. */
     @EventHandler
     public void onPillar(org.bukkit.event.player.PlayerInteractEntityEvent e) {
         String tag = e.getRightClicked().getPersistentDataContainer().get(pillar, PersistentDataType.STRING);
@@ -1350,25 +1423,27 @@ public final class Quests implements Listener {
         e.setCancelled(true);
         if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) return;
         Player p = e.getPlayer();
-        if (tablet.isOpen(p) || puzzles.isOpen(p)) return; // son casse-tete est ouvert : le clic est pour lui
+        if (puzzles.isOpen(p)) return; // son casse-tete est ouvert : le clic est pour lui
         String[] t = tag.split("/");
         Run r = run(p, t[1]);
         if (r == null || r.finished || !r.team.equals(t[0])) { Msg.actionBar(p, "<gray>Ce pilier attend une autre équipe : parle à Anna pour avoir les tiens."); return; }
         final Entity clicked = e.getRightClicked();
-        // chaque pilier a son enigme : la tablette, le circuit, l'etabli, le puzzle
-        int index = t.length > 2 && t[2].matches("\\d+") ? Integer.parseInt(t[2]) % 4 : 0;
-        java.util.function.BiConsumer<Location, java.util.function.Consumer<Player>> puzzle = index == 0 ? (at, done) -> tablet.open(p, at, done) : (at, done) -> puzzles.open(p, Puzzles.KINDS.get(index - 1), at, done);
+        // chaque pilier a son enigme, tiree au lancement de la quete
+        int index = t.length > 2 && t[2].matches("\\d+") ? Integer.parseInt(t[2]) : 0;
+        String kind = index < r.riddles.size() ? r.riddles.get(index) : Puzzles.KINDS.get(index % Puzzles.KINDS.size());
+        java.util.function.BiConsumer<Location, java.util.function.Consumer<Player>> puzzle = (at, done) -> puzzles.open(p, kind, at, r.place, done);
         // tant que son epreuve est ouverte, le joueur ne voit plus ce pilier (ni sa lueur, ni son etiquette) : rien ne gene le tableau
         List<Entity> gone = new ArrayList<>();
         for (Entity x : r.things) if (x.getLocation().getBlockX() == clicked.getLocation().getBlockX() && x.getLocation().getBlockZ() == clicked.getLocation().getBlockZ()) { p.hideEntity(plugin, x); gone.add(x); }
         hiddenPillars.put(p.getUniqueId(), gone);
         puzzle.accept(clicked.getLocation(), who -> {
-            if (r.finished || !clicked.isValid()) return;
+            if (r.finished || r.lit.contains(index)) return;
             // Le pilier se rallume : il n'a plus rien a demander.
             Location at = clicked.getLocation();
-            for (Entity x : new ArrayList<>(r.things)) if (x.getLocation().getBlockX() == at.getBlockX() && x.getLocation().getBlockZ() == at.getBlockZ()) {
-                if (x instanceof org.bukkit.entity.BlockDisplay d) { d.setBlock(Material.SEA_LANTERN.createBlockData()); d.setGlowColorOverride(org.bukkit.Color.YELLOW); r.spots.put(at.clone().add(0, 0.01 * r.done, 0), d); r.things.remove(x); }
-                else { r.things.remove(x); x.remove(); }
+            r.lit.add(index);
+            if (index < r.pillars.size()) {
+                topple(r, r.pillars.get(index));
+                raise(r, index);
             }
             r.done++;
             at.getWorld().playSound(at, Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.3f);
@@ -1446,8 +1521,13 @@ public final class Quests implements Listener {
         Run r = run(p, place);
         if (r == null || r.finished) return -1;
         List<Location> at = new ArrayList<>();
-        at.addAll(r.spots.keySet());
-        for (Entity e : r.things) if (e.isValid()) at.add(e.getLocation());
+        if (QUESTS.get(r.place).kind() == Kind.PUZZLE) {
+            // les piliers encore eteints (chacun est fait de trois entites, et les rallumes sont dans spots)
+            for (int i = 0; i < r.pillars.size(); i++) if (!r.lit.contains(i)) at.add(r.pillars.get(i));
+        } else {
+            at.addAll(r.spots.keySet());
+            for (Entity e : r.things) if (e.isValid()) at.add(e.getLocation());
+        }
         for (Location l : at) Msg.raw(p, "<gray>- <white>" + l.getBlockX() + " " + l.getBlockY() + " " + l.getBlockZ() + " <gray>(a " + (int) l.distance(p.getLocation()) + " blocs) <click:run_command:'/tp " + l.getBlockX() + " " + l.getBlockY() + " " + l.getBlockZ() + "'><yellow>[y aller]</click>");
         new org.bukkit.scheduler.BukkitRunnable() {
             int n = 0;
@@ -1489,7 +1569,6 @@ public final class Quests implements Listener {
     /** Une partie commence, ou la map change : tout repart de zero. */
     public void reset() {
         plugin.rhythm().reset();
-        tablet.reset();
         puzzles.reset();
         for (Map<String, Run> m : runs.values()) for (Run r : m.values()) clear(r);
         runs.clear();

@@ -20,7 +20,7 @@ Temps de chargement : 8 secondes
 
 (Actif) Un dash de 5 blocs par seconde tant que le rythme est tenu (re-clic entre 0.7 et 1.3 s) ; rater le rythme bloque le dash 15 secondes. Immunisé aux projectiles pendant le dash ; percuter un ennemi arrête le dash et lui inflige 2 cœurs.
 
-### Special Grenade
+### Spécial Grenade
 
 (Actif) Une grenade jetée au sol explose une seconde plus tard : 3 cœurs aux adversaires à 3 blocs.
 

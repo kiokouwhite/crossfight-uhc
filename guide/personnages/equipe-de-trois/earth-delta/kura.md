@@ -30,7 +30,7 @@ Temps de chargement : 15 secondes
 
 ### Récompense méritée
 
-(Passif) Débloquée à 8 kills : Kura recoit le nom d'un adversaire ; si elle le tue, elle gagne Force (Force IV max) et une nouvelle cible.
+(Passif) Débloquée à 8 kills : Kura reçoit le nom d'un adversaire ; si elle le tue, elle gagne Force (Force IV max) et une nouvelle cible.
 
 ## Ultime
 

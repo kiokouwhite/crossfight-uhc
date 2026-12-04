@@ -12,7 +12,7 @@ Voie de la Destruction
 
 ### Nuée de Papillons
 
-(Actif) Netsu incarne un clone de 4 cœurs pendant 30 secondes : les coups qu'elle recoit frappent le clone. Quand il est tue, elle s'envole en nuée de papillons (10 s) et un clic droit la fait réapparaître la ou elle vise.
+(Actif) Netsu incarne un clone de 4 cœurs pendant 30 secondes : les coups qu'elle reçoit frappent le clone. Quand il est tue, elle s'envole en nuée de papillons (10 s) et un clic droit la fait réapparaître la ou elle vise.
 
 Temps de chargement : 1 minute
 

@@ -2,7 +2,7 @@
 
 ## Particularité
 
-Soutien entre alliés à moins de 10 blocs : chaque niveau (C a S) donne Force, Vitesse ou Résistance 0.5.
+Soutien entre alliés : la jauge monte avec le temps passe à moins de 100 blocs et les dégâts infligés à moins de 10 blocs ; chaque niveau (C a S) donne Force, Vitesse ou Résistance 0.5 à moins de 10 blocs.
 
 ## Personnages
 

@@ -6,13 +6,13 @@ Voie de la Nihilité
 
 ### Dash électrique
 
-(Actif) Remi fonce en avant sur 10 blocs dans une traînée magenta bordée d'eclairs, qui reste 5 secondes : Lenteur et 1 cœur par seconde aux ennemis dedans.
+(Actif) Remi fonce en avant sur 10 blocs dans une traînée magenta bordée d'éclairs, qui reste 5 secondes : Lenteur et 1 cœur par seconde aux ennemis dedans.
 
 Temps de chargement : 25 secondes
 
 ### Électricité
 
-(Actif) Remi lance un eclair qui serpente vers l'adversaire le plus proche devant elle, sur 10 blocs (8 blocs par seconde). S'il le touche, l'adversaire est électrisé : immobilisé 2 secondes et 1.5 cœur de dégâts.
+(Actif) Remi lance un éclair qui serpente vers l'adversaire le plus proche devant elle, sur 10 blocs (8 blocs par seconde). S'il le touche, l'adversaire est électrisé : immobilisé 2 secondes et 1.5 cœur de dégâts.
 
 Temps de chargement : 10 secondes
 
@@ -26,4 +26,4 @@ Temps de chargement : 10 secondes
 
 ### Dôme électrique
 
-Pendant 15 secondes, un dôme électrique de 40 blocs de large : des eclairs tombent à l'intérieur, les ennemis dedans perdent 1 cœur par seconde, ont Lenteur et sont électrisés.
+Pendant 15 secondes, un dôme électrique de 40 blocs de large : des éclairs tombent à l'intérieur, les ennemis dedans perdent 1 cœur par seconde, ont Lenteur et sont électrisés.

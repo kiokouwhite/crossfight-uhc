@@ -16,7 +16,12 @@ abstract class PanelGame extends Panel {
     int solvedAt = -1;
 
     PanelGame(CrossfightPlugin plugin, Player player, Location pillar, double width, double height, Consumer<Player> solved) {
-        super(plugin, player, pillar, width, height);
+        this(plugin, player, pillar, width, height, null, solved);
+    }
+
+    /** Pareil, aux couleurs (et avec le pack, aux images) d'un Echo : {@code theme} null, le tableau ordinaire. */
+    PanelGame(CrossfightPlugin plugin, Player player, Location pillar, double width, double height, PuzzleTheme theme, Consumer<Player> solved) {
+        super(plugin, player, pillar, width, height, theme);
         this.solved = solved;
     }
 

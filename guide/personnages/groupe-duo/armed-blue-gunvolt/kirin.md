@@ -16,7 +16,7 @@ Voie de la Destruction
 
 ### Arc Chain
 
-(Actif) Utilisable dans les 4 secondes après une teleportation : toutes les cibles marquées perdent de la vie, 1 cœur pour une cible, jusqu'à 4 cœurs avec 4 cibles ou plus.
+(Actif) Utilisable dans les 4 secondes après une téléportation : toutes les cibles marquées perdent de la vie, 1 cœur pour une cible, jusqu'à 4 cœurs avec 4 cibles ou plus.
 
 Temps de chargement : 10 secondes
 

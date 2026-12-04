@@ -16,7 +16,7 @@ import java.util.Random;
 import java.util.function.Consumer;
 
 /**
- * Le circuit : le second casse-tete des piliers (la quete de Central Town). Une grille de tuiles portant des fils ; une
+ * Le circuit : une enigme du Drifter (Central Town), dans la reserve des enigmes des Echos. Une grille de tuiles portant des fils ; une
  * source (orange) et deux lampes (rouges). Un clic sur une tuile la fait pivoter d'un quart de tour. Le courant part de
  * la source et court le long des fils qui se touchent : on le voit avancer. Le circuit est resolu quand il atteint les
  * deux lampes. Chaque circuit est tire au hasard, et toujours soluble : les fils utiles sont traces d'abord (un chemin
@@ -28,9 +28,7 @@ final class Circuit extends PanelGame {
     /** Les ouvertures d'une tuile : haut 1, droite 2, bas 4, gauche 8. */
     private static final int[] DX = {0, 1, 0, -1}, DY = {-1, 0, 1, 0};
     private static final double CELL = 0.6, LEFT = -N * CELL / 2, TOP = 1.05;
-    private static final Color BACK = Color.fromARGB(235, 12, 14, 36), TILE = Color.fromARGB(255, 34, 40, 76), AIMED = Color.fromARGB(255, 70, 80, 130),
-            WIRE = Color.fromARGB(255, 120, 130, 165), LIVE = Color.fromARGB(255, 255, 176, 56), SOURCE = Color.fromARGB(255, 255, 140, 30),
-            LAMP_OFF = Color.fromARGB(255, 200, 50, 60), LAMP_ON = Color.fromARGB(255, 110, 240, 120);
+    private static final Color AIMED = Color.fromARGB(255, 70, 80, 130);
 
     final int[] mask = new int[N * N];
     final int source;
@@ -40,8 +38,8 @@ final class Circuit extends PanelGame {
     final int[] dist = new int[N * N];                    // la distance a la source le long des fils, -1 hors courant
     int flow, hover = -1, lit;
 
-    Circuit(CrossfightPlugin plugin, Player player, Location pillar, Random r, Consumer<Player> solved) {
-        super(plugin, player, pillar, 3.6, 3.6, solved);
+    Circuit(CrossfightPlugin plugin, Player player, Location pillar, Random r, PuzzleTheme theme, Consumer<Player> solved) {
+        super(plugin, player, pillar, 3.6, 3.6, theme, solved);
         // un arbre au hasard sur la grille, depuis la source : il donne un chemin vers chaque case
         int[] parent = new int[N * N];
         java.util.Arrays.fill(parent, -2);
@@ -90,14 +88,14 @@ final class Circuit extends PanelGame {
         plate(0, TOP - N * CELL / 2, N * CELL + 0.06, N * CELL + 0.06);
         header(0, TOP + 0.34, "<aqua>Amène le courant aux deux lampes", 0.6f);
         // la legende : un carre de couleur et son nom (dans la police du tableau, qui n'a pas de carre plein)
-        Object[][] legend = {{-1.29, -1.0, SOURCE, "source"}, {-0.64, -0.14, LAMP_OFF, "lampe éteinte"}, {0.46, 0.96, LAMP_ON, "lampe allumée"}};
+        Object[][] legend = {{-1.29, -1.0, accent2, "source"}, {-0.64, -0.14, bad, "lampe éteinte"}, {0.46, 0.96, good, "lampe allumée"}};
         for (int k = 0; k < legend.length; k++) {
             Object[] l = legend[k];
             if (drawn) orb(k, (double) l[0], TOP + 0.17, 0.16, 0.03);
             else rect((double) l[0], TOP + 0.17, 0.09, 0.09, 0.03, (Color) l[2]);
             label((double) l[1], TOP + 0.1, "<gray>" + l[3], 0.5f);
         }
-        label(0, -height / 2 + 0.06, "<yellow>Clic <gray>: tourner la tuile   <yellow>Accroupi <gray>: fermer", 0.6f);
+        label(0, -height / 2 + 0.06, "<yellow>Clic <gray>: tourner la tuile   <yellow>Accroupi <gray>: fermer", 0.55f);
         for (int c = 0; c < N * N; c++) {
             tiles[c] = tile(tu(c), tv(c), CELL - 0.04, CELL - 0.04, 0.02, dark);
             boolean end = c == source || lamps.contains(c);
@@ -140,10 +138,10 @@ final class Circuit extends PanelGame {
         int reached = 0;
         for (int c = 0; c < N * N; c++) {
             boolean live = dist[c] >= 0 && dist[c] <= flow;
-            paint(tiles[c], c == hover && solvedAt < 0 ? (drawn ? Color.fromARGB(255, 132, 140, 200) : AIMED) : dark);
-            Color wire = live ? LIVE : drawn ? Color.fromARGB(255, 206, 212, 242) : WIRE;
-            if (c == source) { if (!drawn) hubs[c].setBackgroundColor(SOURCE); }
-            else if (lamps.contains(c)) { if (drawn) orb(hubs[c], live ? 2 : 1); else hubs[c].setBackgroundColor(live ? LAMP_ON : LAMP_OFF); if (live) reached++; }
+            paint(tiles[c], c == hover && solvedAt < 0 ? (theme != null ? pointed : drawn ? Color.fromARGB(255, 132, 140, 200) : AIMED) : dark);
+            Color wire = live ? accent : this.wire;
+            if (c == source) { if (!drawn) hubs[c].setBackgroundColor(accent2); }
+            else if (lamps.contains(c)) { if (drawn) orb(hubs[c], live ? 2 : 1); else hubs[c].setBackgroundColor(live ? good : bad); if (live) reached++; }
             else hubs[c].setBackgroundColor(mask[c] == 0 ? NONE : wire);
             for (int d = 0; d < 4; d++) arms[c][d].setBackgroundColor((mask[c] & 1 << d) != 0 ? wire : NONE);
         }

@@ -8,13 +8,13 @@ Voie de la Destruction
 
 #### Puissance
 
-(Activable) Pyra-Mira donne Fire Aspect et Fire Résistance. Clic droit : Hiro charge sa Puissance (+3 par seconde, 100 max) ; re-clic pour arrêter. Pendant la charge, l'épée n'enflamme plus. La Puissance alimente ses pouvoirs.
+(Activable) Pyra-Mira donne Fire Aspect et Fire Résistance. Clic droit : Hiro charge sa Puissance (+3 par seconde, 100 max) ; re-clic pour arrêter. La Puissance alimente ses pouvoirs.
 
 ## Pouvoirs
 
 ### Dash Explosif
 
-(Activable) Activable : Hiro vole en avant à 6 blocs par seconde en depensant 3 Puissance par seconde. S'il a vole plus de 3 secondes, une explosion éclate quand il s'arrête.
+(Activable) Activable : Hiro vole en avant à 3 blocs par seconde en depensant 3 Puissance par seconde. S'il a vole plus de 3 secondes, une explosion éclate quand il s'arrête.
 
 ### Grenade Enflammée
 

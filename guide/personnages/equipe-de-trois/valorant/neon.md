@@ -12,9 +12,9 @@ Voie de la Chasse
 
 (Activable) Neon gagne Vitesse II mais ne peut pas frapper au corps a corps. Jauge de 100 : -5 par seconde active, +1 par seconde au repos.
 
-### Eclair Relais
+### Éclair Relais
 
-(Actif) Neon lance un eclair qui rebondit une fois sur le sol. À chaque impact, un cercle électrique apparait puis explose une seconde plus tard sur 15 blocs de large, immobilisant les adversaires touches pendant 3 secondes.
+(Actif) Neon lance un éclair qui rebondit une fois sur le sol. À chaque impact, un cercle électrique apparait puis explose une seconde plus tard sur 15 blocs de large, immobilisant les adversaires touches pendant 3 secondes.
 
 Temps de chargement : 10 secondes
 

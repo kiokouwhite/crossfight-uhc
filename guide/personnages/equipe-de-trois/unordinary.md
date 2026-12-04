@@ -2,7 +2,7 @@
 
 ## Particularité
 
-Pas d'arme attitrée : chacun craft une épée d'Aura (ingredient, ingredient, baton en colonne) dont l'actif et les dégâts dependent du craft.
+Chacun commence avec un Couteau et fabrique une seule épée d'Aura (ingredient, ingredient, baton en colonne), dont l'actif et les dégâts dependent de la recette ; le Couteau disparait alors.
 
 ## Commun à la licence
 

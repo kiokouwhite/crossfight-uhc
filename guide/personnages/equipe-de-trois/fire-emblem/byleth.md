@@ -4,9 +4,9 @@ Voie de l'Harmonie
 
 ## Arme
 
-### Épée du Createur
+### Épée du Créateur
 
-(Actif) Clic droit : Byleth se fige et son épée s'étend presque instantanément tout droit sur 10 blocs pour ramener le joueur attrape.
+(Actif) Clic droit : Byleth se fige et son épée s'étend presque instantanément tout droit sur 30 blocs pour ramener le joueur attrape.
 
 Temps de chargement : 10 secondes
 

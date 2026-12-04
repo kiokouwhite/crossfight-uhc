@@ -20,7 +20,7 @@ Voie de la Chasse
 
 Temps de chargement : 15 secondes
 
-### Gout du risque
+### Goût du risque
 
 (Actif) Pendant 5 secondes, Kaze a Force III mais ne frappe plus qu'à 2 blocs.
 

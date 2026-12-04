@@ -14,7 +14,7 @@ import java.util.Random;
 import java.util.function.Consumer;
 
 /**
- * Le puzzle : une enigme des piliers (la quete de Central Town). Une image de 12 x 12 points est decoupee en neuf
+ * Le puzzle : une enigme du Drifter (Central Town), dans la reserve des enigmes des Echos. Une image de 12 x 12 points est decoupee en neuf
  * pieces carrees, melangees a gauche ; a droite, le cadre vide, et dessous le modele en petit. On clique une piece pour
  * la prendre, elle suit le viseur (calee sur les cases au-dessus du cadre), on clique pour la poser ; une piece posee
  * sur une case occupee renvoie l'autre a sa place. Le puzzle est resolu quand le cadre montre l'image (deux pieces
@@ -32,7 +32,6 @@ final class Jigsaw extends PanelGame {
 
     private static final double PX = 0.14, PIECE = K * PX, FRAME_LEFT = 0.5, FRAME_TOP = 1.2, HOME_LEFT = -2.05, HOME_TOP = 1.1, HOME_PITCH = 0.56;
     private static final double MINI = 0.045, MINI_LEFT = FRAME_LEFT + (P * PIECE - SIDE * MINI) / 2, MINI_TOP = -0.78;
-    private static final Color BACK = Color.fromARGB(235, 12, 14, 36), SLOT = Color.fromARGB(255, 34, 40, 76), AIMED = Color.fromARGB(255, 70, 80, 130);
 
     /** Les tableaux du jeu qui servent d'image, avec le pack (tools/build_puzzle_font.py, meme ordre) : 48 x 48 points, neuf pieces de 16. */
     private static final int PAINTINGS = 9;
@@ -47,8 +46,8 @@ final class Jigsaw extends PanelGame {
     final int[] slot = new int[P * P];                    // la case du cadre ou est chaque piece, -1 dans le tas
     int held = -1, hover = -1;
 
-    Jigsaw(CrossfightPlugin plugin, Player player, Location pillar, Random r, Consumer<Player> solved) {
-        super(plugin, player, pillar, 5.0, 3.7, solved);
+    Jigsaw(CrossfightPlugin plugin, Player player, Location pillar, Random r, PuzzleTheme theme, Consumer<Player> solved) {
+        super(plugin, player, pillar, 5.0, 3.7, theme, solved);
         painted = com.kiokouwhite.crossfight.util.Sounds.has("font.puzzle") && com.kiokouwhite.crossfight.util.Sounds.hasPackLoaded(player);
         painting = r.nextInt(PAINTINGS);
         String[] rows = PICTURES[r.nextInt(PICTURES.length)];

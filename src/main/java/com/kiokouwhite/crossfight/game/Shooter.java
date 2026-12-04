@@ -94,11 +94,6 @@ final class Shooter extends PanelGame {
         return d;
     }
 
-    /** Pose un rectangle de hauteur b par son milieu. */
-    private void move(TextDisplay d, double u, double v, double b, double depth) {
-        d.teleport(spot(u, v - b / 2, depth));
-    }
-
     void build() {
         // l'ecran : un cadre gris, le noir dedans
         rect(0, 0, width, height, 0, GRAY);

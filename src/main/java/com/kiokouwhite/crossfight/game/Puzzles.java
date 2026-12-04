@@ -25,15 +25,51 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Les enigmes des piliers de Central Town qui se jouent sur un tableau dresse dans le monde (PanelGame) : le circuit
- * (des fils a tourner), l'etabli (refaire un objet sur une table de craft), le puzzle (les pieces d'une image a
- * remettre en place). Cette classe tient l'enigme ouverte de chaque joueur et lui passe ses clics, la touche F et les
- * ticks. La tablette (Tablet) a sa propre classe.
+ * Les tableaux dresses dans le monde (PanelGame) : les enigmes des Echos, le casse-briques d'Arcadia, le jeu de tir de
+ * Terrace, la simulation de Firelink, le tir d'Hyrule. Cette classe tient le tableau ouvert de chaque joueur et lui passe
+ * ses clics, la touche F et les ticks.
+ *
+ * La reserve des enigmes des Echos : les quatre du Drifter (Central Town : la tablette, le circuit, l'etabli, le
+ * puzzle), et dix autres, chacune inspiree d'un jeu : les jouets (Mario vs. Donkey Kong), le poeme (Silent Hill), qui
+ * est-ce ? (les avatars a composer soi-meme), la guerre d'encre (Splatoon), les charmes (Hollow Knight), le reflet
+ * (Pocket Mirror), le pendu (Omori), les menteurs (Ib), le reve qui boucle (Yume Nikki) et les poupees (Mad Father).
+ * Leur logique, sans Bukkit et testee, est dans game.enigme. La quete d'un Echo en tire trois au hasard ; le lieu ne
+ * change que leur habillage (PuzzleTheme).
  */
 public final class Puzzles implements Listener {
 
-    /** Les enigmes, par nom (celui de /cf enigme). */
-    public static final List<String> KINDS = List.of("circuit", "etabli", "puzzle");
+    /** La reserve des enigmes, par nom (celui de /cf enigme), et le titre de chacune (au-dessus de son pilier). */
+    private static final java.util.LinkedHashMap<String, String> TITLES = new java.util.LinkedHashMap<>();
+    static {
+        TITLES.put("tablette", "La tablette");
+        TITLES.put("circuit", "Le circuit");
+        TITLES.put("etabli", "L'établi");
+        TITLES.put("puzzle", "Le puzzle");
+        TITLES.put("jouets", "Les jouets");
+        TITLES.put("poeme", "Le poème");
+        TITLES.put("portrait", "Qui est-ce ?");
+        TITLES.put("encre", "La guerre d'encre");
+        TITLES.put("charmes", "Les charmes");
+        TITLES.put("reflet", "Le reflet");
+        TITLES.put("pendu", "Le pendu");
+        TITLES.put("menteurs", "Les menteurs");
+        TITLES.put("reve", "Le rêve qui boucle");
+        TITLES.put("poupees", "Les poupées");
+    }
+    public static final List<String> KINDS = List.copyOf(TITLES.keySet());
+
+    /** Le titre d'une enigme de la reserve. */
+    public static String title(String kind) { return TITLES.getOrDefault(kind, kind); }
+
+    /** {@code n} enigmes differentes, tirees au hasard dans la reserve. */
+    public static List<String> draw(int n, Random r) {
+        List<String> all = new ArrayList<>(KINDS);
+        java.util.Collections.shuffle(all, r);
+        return new ArrayList<>(all.subList(0, Math.min(n, all.size())));
+    }
+
+    /** Les lieux qui ont un habillage d'enigmes (ceux de /cf enigme <nom> <lieu>). */
+    public static java.util.Set<String> themed() { return PuzzleTheme.places(); }
 
     private final CrossfightPlugin plugin;
     private final Map<UUID, PanelGame> games = new HashMap<>();
@@ -43,14 +79,29 @@ public final class Puzzles implements Listener {
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 100L, 1L);
     }
 
-    /** Ouvre cette enigme a ce joueur, devant ce pilier ; {@code solved} est appele quand il la resout. */
-    public void open(Player p, String kind, Location pillar, Consumer<Player> solved) {
+    /**
+     * Ouvre cette enigme a ce joueur, devant ce pilier, habillee comme les enigmes de ce lieu ({@code place} null ou sans
+     * habillage : le tableau ordinaire) ; {@code solved} est appele quand il la resout.
+     */
+    public void open(Player p, String kind, Location pillar, String place, Consumer<Player> solved) {
         close(p);
         Random r = new Random();
+        PuzzleTheme t = PuzzleTheme.of(place);
         PanelGame g = switch (kind) {
-            case "etabli" -> new Workbench(plugin, p, pillar, r, solved);
-            case "puzzle" -> new Jigsaw(plugin, p, pillar, r, solved);
-            default -> new Circuit(plugin, p, pillar, r, solved);
+            case "tablette" -> new Tablet(plugin, p, pillar, r, t, solved);
+            case "etabli" -> new Workbench(plugin, p, pillar, r, t, solved);
+            case "puzzle" -> new Jigsaw(plugin, p, pillar, r, t, solved);
+            case "jouets" -> new Toys(plugin, p, pillar, r, t, solved);
+            case "poeme" -> new Bells(plugin, p, pillar, r, t, solved);
+            case "portrait" -> new WhoIsIt(plugin, p, pillar, r, t, solved);
+            case "encre" -> new Ink(plugin, p, pillar, r, t, solved);
+            case "charmes" -> new CharmBoard(plugin, p, pillar, r, t, solved);
+            case "reflet" -> new Mirror(plugin, p, pillar, r, t, solved);
+            case "pendu" -> new Gallows(plugin, p, pillar, r, t, solved);
+            case "menteurs" -> new Gallery(plugin, p, pillar, r, t, solved);
+            case "reve" -> new Dream(plugin, p, pillar, r, t, solved);
+            case "poupees" -> new Dolls(plugin, p, pillar, r, t, solved);
+            default -> new Circuit(plugin, p, pillar, r, t, solved);
         };
         games.put(p.getUniqueId(), g);
         calm(p, g);
@@ -199,7 +250,8 @@ public final class Puzzles implements Listener {
     private void calm(Player p, PanelGame g) {
         List<org.bukkit.entity.Entity> gone = new ArrayList<>();
         for (org.bukkit.entity.Entity e : p.getNearbyEntities(48, 48, 48)) {
-            if (!e.isGlowing() || e instanceof Player || g.all.contains(e)) continue;
+            // seulement ce qu'il voit : restore() remontre ce qu'on a cache ici (pas les piliers des autres joueurs)
+            if (!e.isGlowing() || e instanceof Player || g.all.contains(e) || !p.canSee(e)) continue;
             p.hideEntity(plugin, e);
             gone.add(e);
         }

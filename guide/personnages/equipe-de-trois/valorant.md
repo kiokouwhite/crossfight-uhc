@@ -2,13 +2,13 @@
 
 ## Particularité
 
-Pas d'arme attitrée : armes blanches par paliers (tous les 3 kills) et armes a feu achetées avec des crédits.
+Pas d'arme attitrée : une catégorie d'arme blanche choisie en début de partie, qui monte d'un palier tous les 2 niveaux d'arme, et des armes a feu achetées avec des crédits.
 
 ## Commun à la licence
 
 ### Boutique d'armes
 
-(Actif) Acheté une arme a feu avec tes crédits : 500 au depart, +100 toutes les 10 minutes, +100 par kill (max 400), +400 par équipe éliminée (max 900).
+(Actif) Acheté une arme a feu avec tes crédits : 500 au départ, +100 toutes les 10 minutes, +100 par kill (max 400), +400 par équipe éliminée (max 900).
 
 ### Arme a feu
 

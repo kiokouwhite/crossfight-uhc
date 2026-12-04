@@ -14,11 +14,11 @@ Voie de la Nihilité
 
 ### Aura Lumineuse
 
-(Intervertible) Kishi choisit un allié : il recoit Force égale au nombre de cônes de lumière (Force IV max), tant qu'il reste choisi.
+(Intervertible) Kishi choisit un allié : il reçoit Force égale au nombre de cônes de lumière (Force IV max), tant qu'il reste choisi.
 
 ### Lumière Étincelante
 
-(Actif) L'ennemi le plus proche (15 blocs) est aveugle pendant 3 secondes. Cout : 1 cône de lumière.
+(Actif) L'ennemi le plus proche (15 blocs) est aveugle pendant 3 secondes. Coût : 1 cône de lumière.
 
 ## Ultime
 

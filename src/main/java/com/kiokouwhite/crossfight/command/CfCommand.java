@@ -238,11 +238,20 @@ public final class CfCommand implements TabExecutor {
                         if (sender instanceof Player) return onCommand(sender, cmd, label, new String[]{"quete", "montrer", "pearl"});
                     }
                     case "enigme", "enigmes", "circuit", "etabli", "puzzle", "briques", "tir" -> {
-                        // Essayer une enigme des piliers de Central Town, sans la quete : /cf enigme <tablette|circuit|etabli|puzzle>
+                        // Essayer une enigme de la reserve des Echos, sans la quete : /cf enigme <nom> [lieu] (le lieu donne l'habillage)
                         if (!(sender instanceof Player sp)) return true;
-                        String kind = args[0].toLowerCase().startsWith("enigme") ? (args.length > 1 ? args[1].toLowerCase() : "") : args[0].toLowerCase();
-                        if (!kind.equals("tablette") && !kind.equals("briques") && !kind.equals("tir") && !com.kiokouwhite.crossfight.game.Puzzles.KINDS.contains(kind)) { Msg.send(sender, "<yellow>/cf enigme <tablette|circuit|etabli|puzzle|briques>"); return true; }
-                        plugin.quests().tryPuzzle(sp, kind);
+                        boolean named = args[0].toLowerCase().startsWith("enigme");
+                        String kind = named ? (args.length > 1 ? args[1].toLowerCase() : "") : args[0].toLowerCase();
+                        String place = named && args.length > 2 ? args[2].toLowerCase() : null;
+                        if (!kind.equals("briques") && !kind.equals("tir") && !com.kiokouwhite.crossfight.game.Puzzles.KINDS.contains(kind)) {
+                            Msg.send(sender, "<yellow>/cf enigme <" + String.join("|", com.kiokouwhite.crossfight.game.Puzzles.KINDS) + "|briques|tir> [lieu]");
+                            return true;
+                        }
+                        if (place != null && !com.kiokouwhite.crossfight.game.Puzzles.themed().contains(place)) {
+                            Msg.send(sender, "<yellow>Lieux habillés : " + String.join(", ", new java.util.TreeSet<>(com.kiokouwhite.crossfight.game.Puzzles.themed())));
+                            return true;
+                        }
+                        plugin.quests().tryPuzzle(sp, kind, place);
                         return true;
                     }
                     case "tablette" -> {
@@ -1206,7 +1215,7 @@ public final class CfCommand implements TabExecutor {
                 case "tp" -> out.add("quete");
                 case "rythme", "concert", "forge" -> { out.addAll(plugin.rhythm().ids()); out.add("recharger"); out.add("resultat"); }
                 case "pearl" -> out.add("glowing");
-                case "enigme", "enigmes" -> out.addAll(List.of("tablette", "circuit", "etabli", "puzzle", "briques", "tir"));
+                case "enigme", "enigmes" -> { out.addAll(com.kiokouwhite.crossfight.game.Puzzles.KINDS); out.addAll(List.of("briques", "tir")); }
                 case "marchand" -> out.add("nouveau");
                 case "qg" -> out.addAll(List.of("prendre", "liberer", "voir"));
                 case "evenement", "evenements" -> { out.add("tirer"); out.add("arreter"); out.addAll(plugin.placeEvents().places()); }
@@ -1229,6 +1238,8 @@ public final class CfCommand implements TabExecutor {
             }
         } else if (args.length == 3 && (args[0].equalsIgnoreCase("quete") || args[0].equalsIgnoreCase("quetes") || args[0].equalsIgnoreCase("tp") && args[1].equalsIgnoreCase("quete"))) {
             out.addAll(com.kiokouwhite.crossfight.game.Quests.QUESTS.keySet());
+        } else if (args.length == 3 && (args[0].equalsIgnoreCase("enigme") || args[0].equalsIgnoreCase("enigmes"))) {
+            for (String place : new java.util.TreeSet<>(com.kiokouwhite.crossfight.game.Puzzles.themed())) if (place.startsWith(args[2].toLowerCase())) out.add(place);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("test") && args[1].equalsIgnoreCase("selection")) {
             for (Licence l : plugin.characters().licences()) out.add(l.id());
         } else if (args.length == 3 && args[0].equalsIgnoreCase("test") && isThirdPersonArg(args[1])) {

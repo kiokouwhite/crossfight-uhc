@@ -21,12 +21,12 @@ Chaque équipe fait sa propre quête. Une autre équipe ne peut pas te la voler,
 |---|---|---|---|
 | Garreg Mach | La partie de pêche | Pêcher dix poissons à l'étang avec la canne d'Anna | Enchantement : reparle à Anna, clique l'objet à enchanter, puis choisis le niveau : I (1 niveau), II (2 niveaux) ou III (5 niveaux ; pas sur le diamant) |
 | Shiganshina | La chasse au Titan | Abattre un Titan en cent coups, en esquivant ses cinq attaques | Forge : on y forge en musique chez Anna, pour du fer, de l'or et des diamants |
-| Pearl | Les perles englouties | Retrouver cinq perles au cœur de la ville | Une potion offerte par Anna, toutes les 10 minutes |
-| Central Town | Les quatre piliers | Rallumer quatre piliers en résolvant l'énigme de chacun | Marchand : Anna vend quatre objets de lootbox contre des diamants, et change d'étalage toutes les dix minutes |
+| Pearl | Les trois énigmes | Résoudre les énigmes des trois piliers d'Anna | Une potion offerte par Anna, toutes les 10 minutes |
+| Central Town | Les trois énigmes | Résoudre les énigmes des trois piliers d'Anna | Marchand : Anna vend quatre objets de lootbox contre des diamants, et change d'étalage toutes les dix minutes |
 | Arcadia | La récolte | Rattraper quinze pommes au casse-briques | Roulette : toutes les dix minutes, Anna te fait gagner de 3 à 10 pommes dorées |
 | Terrace | L'ascension | Monter au sommet en passant par tous les drapeaux | De l'expérience tant que tu restes dans le lieu |
-| Beacon | L'initiation | Retrouver quatre reliques | À chaque événement Lootbox, une caisse tombe ici |
-| Forest of Hope | Les pièces du vaisseau | Rapporter trois pièces à Anna, une par une | La chasse aux pièces cachées du lieu |
+| Beacon | Les trois énigmes | Résoudre les énigmes des trois piliers d'Anna | À chaque événement Lootbox, une caisse tombe ici |
+| Forest of Hope | Les trois énigmes | Résoudre les énigmes des trois piliers d'Anna | La chasse aux pièces cachées du lieu |
 | Quartier général | (pas de quête) | Payer Anna : 5 diamants, 10 pommes dorées ou 20 niveaux | La carte montre tous les joueurs ; on ouvre leur fiche et on les traque |
 
 ## Le détail des quêtes
@@ -51,16 +51,22 @@ Les récompenses s'additionnent : chaque note que tu atteins te donne la sienne.
 
 **Le casse-briques (Arcadia).** Parle à Anna : un mur de briques se dresse devant toi. Ta raquette suit ton viseur, un clic lance la balle. Certaines briques portent une pomme et dessinent un motif : casse-les, et rattrape chaque pomme qui tombe avec la raquette. Quand toutes les briques à pomme sont cassées, un nouveau mur arrive, avec un autre motif. Toutes les pommes de ton équipe s'additionnent, et à quinze le lieu est à vous. Si la balle t'échappe, elle revient sur la raquette : tu ne perds rien.
 
-**Les objets à trouver (Pearl, Beacon).** Ils brillent, entourés de jaune, et tintent quand tu approches : plus le son est fort, plus tu es près. Il suffit de passer dessus.
-
-**Les énigmes des piliers (Central Town).** Quatre piliers éteints apparaissent autour d'Anna, et chacun cache une énigme différente. Un clic droit sur un pilier dresse un tableau devant toi : tu y joues en visant et en cliquant, et tu le fermes en t'accroupissant. Résous l'énigme, et le pilier se rallume.
+**Les énigmes des piliers (Pearl, Central Town, Beacon, Forest of Hope).** Dans ces quatre lieux, la quête est la même : trois piliers éteints se dressent autour d'Anna, et chacun garde une énigme. Tes trois énigmes sont tirées au hasard pour toi parmi quatorze, et tes piliers ne sont qu'à toi : un autre joueur voit les siens. Un clic droit sur un pilier dresse un tableau devant toi : tu y joues en visant et en cliquant, et tu le fermes en t'accroupissant (rouvert, il te propose une nouvelle énigme du même genre). Résous l'énigme, et le pilier se rallume ; rallume les trois, et le lieu est à toi. Chaque lieu dessine ses tableaux à sa façon, mais les énigmes sont les mêmes partout.
 
 - **La tablette.** À gauche la figure à obtenir, à droite une grille, en bas trois pièces dorées. Clique une pièce pour l'attraper, amène-la sur la grille, clique pour la poser ; la touche F la tourne. Là où deux pièces se recouvrent, les cases s'annulent : sers-t'en pour creuser la figure.
 - **Le circuit.** Une source orange, deux lampes rouges, et des tuiles de fils. Clique une tuile pour la faire pivoter : le courant doit courir de la source jusqu'aux deux lampes.
 - **L'établi.** Un objet t'est montré : refais sa recette sur la table de craft, avec les ingrédients proposés (attention aux intrus). Prends un ingrédient, puis clique les cases où le poser ; clique une case garnie pour la vider.
 - **Le puzzle.** Une image découpée en neuf pièces mélangées : prends-les une à une et remets-les dans le cadre, d'après le modèle.
-
-**Les pièces du vaisseau (Forest of Hope).** Tu n'en portes qu'une à la fois, et tu es ralenti tant que tu la portes. Si tu meurs, la pièce retourne où elle était.
+- **Les jouets.** Un jouet mécanique avance tout seul : il fait demi-tour contre un mur, tombe dans les trous et se casse sur les pics. Pose tes blocs dans les cases marquées (un pont, un mur), puis lance-le avec le bouton ou la touche F : il doit atteindre la porte. S'il se casse, il revient au départ et tes blocs restent.
+- **Le poème.** Le poème nomme quatre des sept cloches et dit, à mots couverts, dans quel ordre les sonner. Sonne-les, un clic chacune ; si le chant est faux, tout se tait et tu recommences.
+- **Qui est-ce ?** Lis le témoignage, puis clique le seul des douze visages qui lui correspond (cheveux, chapeau, lunettes, bouche). Un mauvais choix, et tout change.
+- **La guerre d'encre.** Clique dans une direction : ton rouleau file jusqu'au mur et repeint tout ce qu'il traverse. Repeins tout le sol avant d'avoir usé tes coups ; la touche F recommence.
+- **Les charmes.** Porte des charmes (un clic pour porter ou retirer) qui donnent exactement les signes demandés, sans dépasser tes encoches.
+- **Le reflet.** Fais marcher la fille avec les flèches : à gauche et à droite, son reflet va à l'opposé ; en haut et en bas, il la suit. Sers-toi des murs pour les décaler, jusqu'à ce que les deux soient sur leur marque en même temps. La touche F recommence.
+- **Le pendu.** Lis la devinette et clique les lettres du mot. Six erreurs, et c'est un autre mot.
+- **Les menteurs.** Cinq tableaux parlent, et tu sais combien mentent (un menteur ne dit que du faux). Clique celui qui cache la clé ; un mauvais choix, et la galerie change.
+- **Le rêve qui boucle.** Clique les flèches pour faire glisser les rangées et les colonnes : ce qui sort d'un côté revient de l'autre. Reproduis la figure du rêve, à sa place. La touche F recommence.
+- **Les poupées.** Clique vers où marcher : la fille pousse les poupées, mais ne peut pas les tirer. Assieds-les toutes les deux sur les chaises ; si une poupée est coincée, la touche F remet tout en place.
 
 **La montée aux drapeaux (Terrace).** Cinq drapeaux brillent le long de la montée, visibles à travers les murs ; le dernier est tout en haut. Passe par les quatre premiers, dans l'ordre que tu veux, puis atteins celui du sommet : il ne compte que si tu as passé tous les autres. Un seul membre de l'équipe suffit.
 

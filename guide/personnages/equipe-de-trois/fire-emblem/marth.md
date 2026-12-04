@@ -14,7 +14,7 @@ Temps de chargement : 1 minute
 
 ### Contre
 
-(Actif) Marth prend la pose, immobile : s'il recoit un coup dans la seconde, il ne subit rien, renvoie les dégâts d'un grand coup d'épée qui projette l'adversaire au loin, puis l'immobilisé 1 seconde.
+(Actif) Marth prend la pose, immobile : s'il reçoit un coup dans la seconde, il ne subit rien, renvoie les dégâts d'un grand coup d'épée qui projette l'adversaire au loin, puis l'immobilisé 1 seconde.
 
 Temps de chargement : 5 secondes
 

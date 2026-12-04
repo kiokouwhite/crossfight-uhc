@@ -17,7 +17,7 @@ import java.util.Random;
 import java.util.function.Consumer;
 
 /**
- * L'etabli : une enigme des piliers (la quete de Central Town). Un objet est montre ; a cote, une table de craft vide
+ * L'etabli : une enigme du Drifter (Central Town), dans la reserve des enigmes des Echos. Un objet est montre ; a cote, une table de craft vide
  * (3 x 3) et, dessous, six ingredients (ceux de la recette et des intrus). On clique un ingredient pour le prendre, il
  * suit le viseur, et chaque clic sur une case de la table en pose un (on en a autant qu'on veut) ; un clic a vide sur
  * une case garnie la vide. L'enigme est resolue quand la table montre la recette de l'objet, a n'importe quel endroit
@@ -65,8 +65,7 @@ final class Workbench extends PanelGame {
             Material.COAL, Material.REDSTONE, Material.LEATHER, Material.FLINT, Material.FEATHER, Material.PAPER, Material.WHEAT, Material.BOOK, Material.SAND};
 
     private static final double CELL = 0.5, GRID_LEFT = -0.05, GRID_TOP = 1.2, TRAY_V = -0.95, TRAY_PITCH = 0.6;
-    private static final Color BACK = Color.fromARGB(235, 12, 14, 36), SLOT = Color.fromARGB(255, 34, 40, 76), AIMED = Color.fromARGB(255, 70, 80, 130),
-            WOOD = Color.fromARGB(255, 92, 64, 40), GOOD = Color.fromARGB(255, 60, 150, 80);
+    private static final Color WOOD = Color.fromARGB(255, 92, 64, 40), GOOD = Color.fromARGB(255, 60, 150, 80);
 
     final Recipe recipe;
     final List<Material> tray = new ArrayList<>();
@@ -77,8 +76,8 @@ final class Workbench extends PanelGame {
     Material held;
     int hover = -1;
 
-    Workbench(CrossfightPlugin plugin, Player player, Location pillar, Random r, Consumer<Player> solved) {
-        super(plugin, player, pillar, 4.4, 3.5, solved);
+    Workbench(CrossfightPlugin plugin, Player player, Location pillar, Random r, PuzzleTheme theme, Consumer<Player> solved) {
+        super(plugin, player, pillar, 4.4, 3.5, theme, solved);
         recipe = RECIPES[r.nextInt(RECIPES.length)];
         for (int i = 1; i < recipe.key().length; i += 2) tray.add((Material) recipe.key()[i]);
         List<Material> extras = new ArrayList<>(List.of(EXTRAS));
@@ -97,7 +96,7 @@ final class Workbench extends PanelGame {
         item(-1.35, 0.55, 0.8, 0.04, new ItemStack(recipe.result()));
         label(-0.45, 0.42, "<white>←", 1.0f);
         label(GRID_LEFT + 1.5 * CELL, GRID_TOP + 0.1, "<white>Table de craft", 0.7f);
-        if (drawn) plate(GRID_LEFT + 1.5 * CELL, GRID_TOP - 1.5 * CELL, 3 * CELL + 0.06, 3 * CELL + 0.06);
+        if (drawn || theme != null) plate(GRID_LEFT + 1.5 * CELL, GRID_TOP - 1.5 * CELL, 3 * CELL + 0.06, 3 * CELL + 0.06);
         else rect(GRID_LEFT + 1.5 * CELL, GRID_TOP - 1.5 * CELL, 3 * CELL + 0.12, 3 * CELL + 0.12, 0.015, WOOD);
         for (int c = 0; c < 9; c++) {
             double u = GRID_LEFT + (c % 3 + 0.5) * CELL, v = GRID_TOP - (c / 3 + 0.5) * CELL;
@@ -109,7 +108,7 @@ final class Workbench extends PanelGame {
             slots[i] = tile(trayU(i), TRAY_V, 0.5, 0.5, 0.02, empty);
             item(trayU(i), TRAY_V, 0.36, 0.04, new ItemStack(tray.get(i)));
         }
-        label(0, -height / 2 + 0.06, "<yellow>Clic <gray>: prendre / poser / retirer   <yellow>Accroupi <gray>: fermer", 0.6f);
+        label(0, -height / 2 + 0.06, "<yellow>Clic <gray>: prendre / poser / retirer   <yellow>Accroupi <gray>: fermer", 0.55f);
         moving = item(0, 0, 0.36, 0.07, new ItemStack(Material.AIR));
         moving.setTeleportDuration(2);
         boxes();
@@ -142,7 +141,7 @@ final class Workbench extends PanelGame {
             placed[cell].setItemStack(new ItemStack(grid[cell] == null ? Material.AIR : grid[cell]));
             if (matches(false) || matches(true)) {
                 hold(null);
-                for (TextDisplay c : cells) paint(c, GOOD);
+                for (TextDisplay c : cells) paint(c, theme != null ? good : GOOD);
                 win(Sound.BLOCK_ANVIL_USE);
             }
         } else if (held != null) {
