@@ -32,7 +32,7 @@ public final class PlaceEvents {
             Map.entry("nourriture", new String[]{"la roulette donne de 6 à 10 pommes dorées", "la roulette ne donne que 3 à 6 pommes dorées"}),
             Map.entry("experience", new String[]{"expérience doublée", "expérience divisée par deux"}),
             Map.entry("lootbox", new String[]{"deux lootbox garanties au lieu d'une", "plus de lootbox garantie"}),
-            Map.entry("amelioration", new String[]{"une Amélioration d'armure toutes les 10 minutes", "une Amélioration d'armure toutes les 40 minutes seulement"}),
+            Map.entry("amelioration", new String[]{"le module d'amélioration se charge en 10 minutes", "le module d'amélioration met 40 minutes à se charger"}),
             Map.entry("chasse", new String[]{"4 diamants par pièce trouvée", "1 seul diamant par pièce trouvée"}),
             Map.entry("simulation", new String[]{"100 points d'arme toutes les 10 minutes dans la simulation", "100 points d'arme toutes les 40 minutes seulement dans la simulation"}));
 

@@ -236,7 +236,7 @@ Cet événement n'est pas encore conçu : pour l'instant, le jeu se contente de 
 | Sun-Speckled Terrace | Expérience doublée | Expérience divisée par deux |
 | Beacon Academy | Deux Lootbox garanties au lieu d'une | Plus de Lootbox garantie |
 | Forest of Hope | 4 diamants par pièce trouvée | 1 seul diamant par pièce trouvée |
-| Ville du château d'Hyrule | Une Amélioration d'armure toutes les 10 minutes | Une Amélioration d'armure toutes les 40 minutes seulement |
+| Ville du château d'Hyrule | Le module d'amélioration se charge en 10 minutes | Le module d'amélioration met 40 minutes à se charger |
 | Sanctuaire de Lige-Feu | 100 points d'arme toutes les 10 minutes dans la simulation | 100 points d'arme toutes les 40 minutes seulement |""",
 }
 # Les lieux de la map : (identifiant, nom, couleur, ce qu'on y gagne en un mot, la quête d'Anna, ce que le lieu rapporte).
@@ -258,7 +258,7 @@ LIEUX = [
     ("forest-of-hope", "Forest of Hope", "#4f9a55", "Chasse aux pièces", "Les pièces du vaisseau : rapporter trois pièces à Anna, une par une ; qui en porte une est ralenti.",
      "Cinq pièces cachées dans le lieu : 2 diamants et de l'expérience par pièce trouvée, le contenu d'une Lootbox à la troisième."),
     ("hyrule", "Ville du château d'Hyrule", "#3f9a7a", "Améliorations d'armure", "Les pots du marché : des pots sont posés dans les rues de la ville. On les casse d'un coup : certains sont vides, d'autres cachent un rubis. Il en faut dix. Anna attend sur la place du marché, devant la fontaine.",
-     "Une Amélioration d'armure de plus à fabriquer tout de suite, puis une nouvelle toutes les 20 minutes."),
+     "Le tir d'Anna : un module d'amélioration pris dans la pierre, à dégager en touchant des boules (de 30 à 10 secondes selon ta vitesse). Il se charge 20 minutes dans l'inventaire, puis devient une Amélioration d'armure. Si une autre équipe prend ta place, tu as 5 minutes pour la reprendre, sinon le module s'éteint."),
     ("firelink", "Sanctuaire de Lige-Feu", "#c07a3a", "Simulation d'Anna", "Les éclats de titanite : abattre les cinq carcasses qui rôdent autour d'Anna, chacune porte un éclat, puis allumer le feu de camp.",
      "Anna plonge le joueur dans sa simulation : une course vue de côté, où l'arme gagne 1 point d'expérience par pièce ramassée. 100 points au plus toutes les 20 minutes."),
     ("quartier-general", "Quartier général", "#6b7280", "Carte et traque", "Pas de quête : Anna le loue à une équipe pour 5 diamants, 10 pommes dorées ou 20 niveaux. Une seule équipe le tient à la fois.",

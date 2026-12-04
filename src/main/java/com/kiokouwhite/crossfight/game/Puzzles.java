@@ -75,6 +75,15 @@ public final class Puzzles implements Listener {
         Msg.actionBar(p, g.hint());
     }
 
+    /**
+     * Ouvre le tir d'Hyrule a ce joueur : le module d'amelioration ({@code prize}, tel qu'il se montre) est pris dans la
+     * pierre ; {@code solved} est appele quand la pierre cede. Il se joue dans une salle noire, a bonne distance du
+     * tableau (devant Anna, on est souvent trop pres pour viser) ; sans le monde des salles, devant ce pilier (Anna).
+     */
+    public void openGridshot(Player p, Location pillar, org.bukkit.inventory.ItemStack prize, Consumer<Player> solved) {
+        openInRoom(p, pillar, at -> new Gridshot(plugin, p, at, new Random(), prize, solved));
+    }
+
     /** Les salles de la simulation : dans le monde des salles de forge (Rhythm, qui les protege), loin de ses enclumes. */
     private static final int ROOM_FLOOR = 100, ROOM_GAP = 64, ROOM_Z = 1000;
     private final Map<UUID, Location> origins = new HashMap<>();
@@ -100,11 +109,20 @@ public final class Puzzles implements Listener {
      * devant ce pilier.
      */
     public void openRunner(Player p, Location pillar) {
+        // Sur place, plus haut que les autres tableaux : au Sanctuaire, Anna est dans une fosse, et le bas du tableau s'enfoncait dans ses marches.
+        openInRoom(p, pillar.clone().add(0, 1.2, 0), at -> new Runner(plugin, p, at, new Random()));
+    }
+
+    /**
+     * Un tableau qui se joue dans une salle noire (la simulation, le tir d'Hyrule) : le joueur y est emmene, seul devant
+     * le tableau (dresse par {@code make} devant le point qu'on lui donne), et revient d'ou il venait quand il le ferme.
+     * Sans le monde des salles, le tableau se dresse sur place, devant {@code pillar}.
+     */
+    private void openInRoom(Player p, Location pillar, java.util.function.Function<Location, PanelGame> make) {
         close(p);
         org.bukkit.World w = plugin.rhythm().rooms();
         if (w == null) {
-            // Plus haut que les autres tableaux : au Sanctuaire, Anna est dans une fosse, et le bas du tableau s'enfoncait dans ses marches.
-            PanelGame g = new Runner(plugin, p, pillar.clone().add(0, 1.2, 0), new Random());
+            PanelGame g = make.apply(pillar);
             games.put(p.getUniqueId(), g);
             calm(p, g);
             Msg.actionBar(p, g.hint());
@@ -121,7 +139,7 @@ public final class Puzzles implements Listener {
         // Le tableau se dresse une fois le joueur arrive (il ne le verrait pas d'un autre monde).
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!p.isOnline() || !p.getWorld().equals(w) || !origins.containsKey(id) || games.containsKey(id)) return;
-            PanelGame g = new Runner(plugin, p, seat.clone().add(0, 0, 4.2), new Random());
+            PanelGame g = make.apply(seat.clone().add(0, 0, 4.2));
             games.put(id, g);
             Msg.actionBar(p, g.hint());
         }, 10L);
@@ -225,13 +243,16 @@ public final class Puzzles implements Listener {
         PanelGame g = games.get(e.getPlayer().getUniqueId());
         if (g == null) return;
         e.setCancelled(true);
-        if (e.getHand() == EquipmentSlot.HAND) g.click();
+        if (e.getHand() == EquipmentSlot.HAND && !g.strike(e.getRightClicked())) g.click();
     }
 
     @EventHandler
     public void onAttack(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) {
-        // le coup de bras qui suit fait le clic
-        if (games.containsKey(e.getPlayer().getUniqueId())) e.setCancelled(true);
+        PanelGame g = games.get(e.getPlayer().getUniqueId());
+        if (g == null) return;
+        e.setCancelled(true);
+        // le tir d'Hyrule sait quelle cible est touchee ; pour les autres, le coup de bras qui suit fait le clic
+        g.strike(e.getAttacked());
     }
 
     @EventHandler
@@ -244,9 +265,10 @@ public final class Puzzles implements Listener {
 
     @EventHandler
     public void onSneak(PlayerToggleSneakEvent e) {
-        if (e.isSneaking() && games.containsKey(e.getPlayer().getUniqueId())) {
+        PanelGame g = games.get(e.getPlayer().getUniqueId());
+        if (e.isSneaking() && g != null) {
             close(e.getPlayer());
-            Msg.actionBar(e.getPlayer(), "<gray>Énigme fermée : reclique sur le pilier pour réessayer.");
+            Msg.actionBar(e.getPlayer(), g.quit());
         }
     }
 

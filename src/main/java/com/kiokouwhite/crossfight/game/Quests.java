@@ -68,7 +68,7 @@ public final class Quests implements Listener {
             Map.entry("terrace", new Quest("L'ascension", "Anna", "Bonjour, Héros ! Je suis Anna. On dit que, de là-haut, on apprend plus en un regard qu'en mille combats. Je n'ai pas le pied assez sûr… J'ai planté des drapeaux tout le long de la montée : passe par chacun d'eux, puis atteins celui du sommet. Un seul d'entre vous suffit.", Kind.CLIMB, 5, Material.RED_BANNER, "drapeaux", "Tu l'as fait ! De là-haut, j'ai rapporté une vieille machine : reparle-moi quand tu veux pour y jouer. Ton vaisseau tire tout seul, vise pour le déplacer : chaque vaisseau ennemi abattu te donne de l'expérience, autant de fois que tu veux, jusqu'à la fin de la partie !")),
             Map.entry("beacon", new Quest("L'initiation", "Anna", "Bonjour, Héros ! Je suis Anna. L'académie cache quatre reliques, et sans elles ses caisses de ravitaillement restent fermées. Retrouve-les, et la prochaine livraison tombera ici même !", Kind.COLLECT, 4, Material.GOLDEN_HORSE_ARMOR, "reliques", "Les quatre reliques, bravo ! Les caisses de ravitaillement sont rouvertes : à chaque vague, une caisse tombera ici même, à l'académie !")),
             Map.entry("forest_of_hope", new Quest("Les pièces du vaisseau", "Anna", "Bonjour, Héros ! Je suis Anna. Mon vaisseau s'est disloqué en traversant la Fissure, et trois de ses pièces sont tombées dans la forêt. Elles sont lourdes : rapporte-les-moi une par une, et les trésors de ce bois seront à toi !", Kind.CARRY, 3, Material.NETHERITE_SCRAP, "pièces", "Mon vaisseau est sauvé, merci ! En échange, les trésors de ce bois sont à toi : cinq pièces y sont cachées, trouve-les pour gagner tes récompenses !")),
-            Map.entry("hyrule", new Quest("Les pots du marché", "Anna", "Bonjour, Héros ! Je suis Anna. Le forgeron du château ne travaille que pour qui paie comptant. Les marchands de la ville cachent leurs rubis dans des pots, posés un peu partout dans les rues : casse-les ! Il y en a des vides, mais rapporte-m'en dix et il travaillera pour ton équipe !", Kind.POTS, 10, Material.EMERALD, "rubis", "Dix rubis, le compte y est ! Le forgeron est payé : tu peux fabriquer une Amélioration d'armure de plus dès maintenant, puis une nouvelle toutes les vingt minutes, jusqu'à la fin de la partie !")),
+            Map.entry("hyrule", new Quest("Les pots du marché", "Anna", "Bonjour, Héros ! Je suis Anna. Le forgeron du château ne travaille que pour qui paie comptant. Les marchands de la ville cachent leurs rubis dans des pots, posés un peu partout dans les rues : casse-les ! Il y en a des vides, mais rapporte-m'en dix et il travaillera pour ton équipe !", Kind.POTS, 10, Material.EMERALD, "rubis", "Dix rubis, le compte y est ! Le forgeron est payé, et il a taillé pour chacun de vous un module d'amélioration… resté pris dans la pierre. Reparle-moi et dégage-le à coups de tir : plus tu touches de cibles, plus vite la pierre cède. Le module se charge ensuite vingt minutes dans ton inventaire, puis devient une Amélioration d'armure. Garde la ville : si une autre équipe te la prend, tu auras cinq minutes pour la reprendre !")),
             Map.entry("firelink", new Quest("Les éclats de titanite", "Anna", "Bonjour, Héros ! Je suis Anna. La forge de ce sanctuaire est froide, et il me faut de la titanite pour la rallumer. Des carcasses rôdent autour de moi, et chacune en porte un éclat : abats-les toutes les cinq, puis va allumer le feu de camp. Je m'occupe du reste !", Kind.KILL, 5, Material.PRISMARINE_SHARD, "éclats", "Le feu brûle, la forge chante ! Reparle-moi quand tu veux : je te plonge dans ma simulation, une course où ton arme gagne de l'expérience à chaque pièce ramassée. Cent points au plus toutes les vingt minutes, jusqu'à la fin de la partie !")),
             Map.entry("jouki", new Quest("Quartier général", "Anna", "Bonjour, Héros ! Je suis Anna. Ce quartier général est à louer : 5 diamants, 10 pommes dorées ou 20 niveaux, et il est à ton équipe. D'ici, ta carte montre tous les joueurs, tu ouvres leur fiche et tu les traques à la boussole. Une seule équipe le tient à la fois !", Kind.OFFER, 1, Material.FILLED_MAP, "", "")));
 
@@ -166,6 +166,21 @@ public final class Quests implements Listener {
         return r != null && r.finished && !r.pending;
     }
 
+    /** Qui tient le privilege d'un lieu pour ce joueur : son equipe (un Ancrage), ou lui seul (un Echo). */
+    public String holderKey(Player p, String place) { return keyOf(p, place); }
+
+    /**
+     * Vrai si celui que designe cette cle (holderKey) tient encore ce lieu : quete finie, et personne ne l'en a ecarte.
+     * Sans quete pour ce lieu, ou quetes coupees : toujours ; lieu detruit (le Grand Terrassement) : jamais.
+     */
+    public boolean held(String key, String place) {
+        if (plugin.rumbling().destroyed(place)) return false;
+        if (!on() || !QUESTS.containsKey(place)) return true;
+        Map<String, Run> m = runs.get(key);
+        Run r = m == null ? null : m.get(place);
+        return r != null && r.finished && !r.pending;
+    }
+
     /** Vrai si une equipe au moins a fini la quete de ce lieu (pour ce qui profite a tous, comme la caisse garantie). */
     public boolean anyUnlocked(String place) {
         if (plugin.rumbling().destroyed(place)) return false;
@@ -223,6 +238,7 @@ public final class Quests implements Listener {
             else if ("nourriture".equals(plugin.places().useOf(place))) plugin.places().openWheel(p);
             else if ("simulation".equals(plugin.places().useOf(place))) puzzles.openRunner(p, npc != null ? npc : r.home);
             else if ("experience".equals(plugin.places().useOf(place))) puzzles.openShooter(p, npc != null ? npc : r.home, () -> plugin.placeEvents().mood("experience"));
+            else if ("amelioration".equals(plugin.places().useOf(place))) plugin.armorUpgrades().forge(p, npc != null ? npc : r.home, place);
             else Msg.send(p, "<yellow>" + q.giver() + " <gray>: <white>" + q.thanks());
             return;
         }

@@ -26,6 +26,15 @@ abstract class PanelGame extends Panel {
     /** La touche F. */
     void onRotate() { }
 
+    /**
+     * Un coup ou un clic droit sur une entite du tableau (ses boites de clic, ou une cible) : vrai si l'enigme s'en
+     * charge elle-meme. Sinon, c'est un clic ordinaire (le viseur).
+     */
+    boolean strike(org.bukkit.entity.Entity hit) { return false; }
+
+    /** Ce qu'on dit au joueur qui ferme le tableau (accroupi). */
+    String quit() { return "<gray>Énigme fermée : reclique sur le pilier pour réessayer."; }
+
     /** Chaque tick, tant que l'enigme n'est pas resolue : le viseur est a jour. */
     abstract void onTick();
 

@@ -775,6 +775,7 @@ font.effets
 font.embleme
 font.enigme
 font.espace_blanc
+font.gridshot
 font.hud_texte
 font.hud_titre
 font.hud_titre_haut
