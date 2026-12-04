@@ -4,7 +4,8 @@
 Usage :  python3 tools/build_icones.py                              ecrit les icones dans le pack complet
          python3 tools/build_icones.py --apercu image.png [licence]   planche d'apercu d'une licence
 
-Une recette designe un dessin d'un pack de competences et sa couleur : "Wizard 23 vert", ou une fusion "fond + motif". Chaque pack
+Une recette designe un dessin d'un pack de competences et sa couleur : "Wizard 23 vert", ou une fusion "fond + motif"
+(motif au centre) ou "fond ++ motif" (motif dans le coin en bas a droite). Chaque pack
 contient 32 dessins, declines dans plusieurs couleurs (fichiers Original/32/<n>.png, un bloc de 32 par couleur).
 Les icones vont dans resourcepack-prive/ (images achetees, jamais versionnees) : une image, un modele et une
 definition d'objet "icone/<identifiant>" par capacite. tools/build_pack.py les declare ("icone.<identifiant>") et le
@@ -141,8 +142,8 @@ RECIPES = {
             ("Temps (tableau de droite)", "hud_temps", "Objets 342"),
             # La carte de la map (game/WorldMap) : le parchemin a la fleche du nord.
             ("Carte de la map", "carte", "Objets 1704"),
-            # Le module d'amelioration d'armure (game/ArmorUpgrades) : un plastron bleu, couleur diamant.
-            ("Module d'amélioration d'armure", "amelioration_armure", "Objets 5559"),
+            # Le module d'amelioration d'armure (game/ArmorUpgrades) : un plastron bleu, couleur diamant, et la fleche verte qui monte.
+            ("Module d'amélioration d'armure", "amelioration_armure", "Objets 5559 ++ Objets 3217"),
         ],
         "Eren Jaeger": [
             ("Charge tridimensionnelle", "eren_charge", "Warrior 9 vert"),
@@ -391,6 +392,11 @@ def icon(recipe: str) -> Image.Image:
         left, right = recipe.split(" / ")
         im = icon(left)
         im.paste(icon(right).crop((16, 0, 32, 32)), (16, 0))
+        return im
+    if " ++ " in recipe:                   # "fond ++ motif" : le motif, en 16 pixels, dans le coin en bas a droite (un bonus)
+        base, mark = recipe.split(" ++ ")
+        im = icon(base)
+        im.alpha_composite(icon_of(mark, 16), (16, 16))
         return im
     if " + " in recipe:
         base, mark = recipe.split(" + ")
