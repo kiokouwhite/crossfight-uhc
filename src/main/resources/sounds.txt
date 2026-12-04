@@ -1514,6 +1514,8 @@ model.lootbox
 model.yuki_aile
 model.yuki_aile_sang
 model.yumi_fujin
+model.zelda_pot
+model.zelda_rubis
 music.forge_aegleseeker
 music.forge_anemone
 music.forge_censored

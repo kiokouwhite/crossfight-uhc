@@ -486,15 +486,30 @@ public final class Quests implements Listener {
     private static final int POTS = 25;
 
     /**
-     * Un pot du marche : un pot decore pose au sol, et une zone de clic (Interaction) qui le couvre, pour le casser
-     * d'un coup (ou d'un clic droit). Seule l'equipe de la quete le voit : chaque equipe a ses pots.
+     * Un objet du pack prive fait d'un modele composite (tools/build_zelda.py : le pot et le rubis de Zelda). Chaque
+     * calque y porte sa propre rotation d'affichage, que seul le contexte FIXED applique.
+     */
+    private static ItemStack zelda(String name) {
+        ItemStack it = new ItemStack(Material.PAPER);
+        var meta = it.getItemMeta();
+        meta.setItemModel(new NamespacedKey(com.kiokouwhite.crossfight.util.Sounds.NS, name));
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    /**
+     * Un pot du marche : le pot d'Ocarina of Time avec le pack (un pot decore sans), pose au sol, et une zone de clic
+     * (Interaction) qui le couvre, pour le casser d'un coup (ou d'un clic droit). Seule l'equipe de la quete le voit :
+     * chaque equipe a ses pots.
      */
     private Entity pot(Location at, Run r) {
         List<Player> team = members(r.team);
+        boolean zelda = com.kiokouwhite.crossfight.util.Sounds.has("model.zelda_pot");
         ItemDisplay root = at.getWorld().spawn(at.clone(), ItemDisplay.class, d -> {
             d.setPersistent(false);
             d.setVisibleByDefault(false);
-            d.setItemStack(new ItemStack(Material.DECORATED_POT));
+            d.setItemStack(zelda ? zelda("zelda_pot") : new ItemStack(Material.DECORATED_POT));
+            if (zelda) d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
             d.setViewRange(1f);
             d.setTransformation(new Transformation(new Vector3f(0f, 0.5f, 0f), new Quaternionf(), new Vector3f(1f, 1f, 1f), new Quaternionf()));
         });
@@ -527,22 +542,41 @@ public final class Quests implements Listener {
         w.spawnParticle(Particle.BLOCK, mid, 30, 0.25, 0.3, 0.25, Material.TERRACOTTA.createBlockData());
         w.playSound(mid, Sound.BLOCK_DECORATED_POT_SHATTER, 1f, 1f);
         if (r.full.remove(at)) {
-            // Un rubis : il jaillit du pot, flotte un instant au-dessus puis disparait.
+            // Un rubis : il jaillit du pot, flotte un instant au-dessus puis disparait. Avec le pack, celui de Zelda,
+            // qui tourne sur lui-meme ; sans, une emeraude toujours de face.
+            boolean zelda = com.kiokouwhite.crossfight.util.Sounds.has("model.zelda_rubis");
             ItemDisplay ruby = w.spawn(mid, ItemDisplay.class, d -> {
                 d.setPersistent(false);
-                d.setItemStack(new ItemStack(Material.EMERALD));
-                d.setBillboard(Display.Billboard.VERTICAL);
+                d.setItemStack(zelda ? zelda("zelda_rubis") : new ItemStack(Material.EMERALD));
+                if (zelda) d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
+                else d.setBillboard(Display.Billboard.VERTICAL);
                 d.setBrightness(new Display.Brightness(15, 15));
                 d.setGlowing(true);
                 d.setGlowColorOverride(org.bukkit.Color.LIME);
                 d.setInterpolationDuration(16);
                 d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(0.7f, 0.7f, 0.7f), new Quaternionf()));
             });
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                ruby.setInterpolationDelay(0);
-                ruby.setTransformation(new Transformation(new Vector3f(0f, 1.2f, 0f), new Quaternionf(), new Vector3f(0.9f, 0.9f, 0.9f), new Quaternionf()));
-            }, 2L);
-            Bukkit.getScheduler().runTaskLater(plugin, ruby::remove, 40L);
+            if (zelda) {
+                // Monte en 16 ticks en ralentissant, en tournant d'un tour toutes les 24 ticks, par pas de 4 ticks.
+                Bukkit.getScheduler().runTaskTimer(plugin, task -> {
+                    if (!ruby.isValid()) { task.cancel(); return; }
+                    int age = ruby.getTicksLived() + 4;
+                    if (age > 40) { ruby.remove(); task.cancel(); return; }
+                    double up = Math.min(1.0, age / 16.0);
+                    float rise = (float) (1.2 * (1 - (1 - up) * (1 - up)));
+                    float size = (float) (0.7 + 0.2 * up);
+                    ruby.setInterpolationDelay(0);
+                    ruby.setInterpolationDuration(4);
+                    ruby.setTransformation(new Transformation(new Vector3f(0f, rise, 0f), new Quaternionf().rotationY((float) Math.toRadians(age * 15.0)),
+                            new Vector3f(size, size, size), new Quaternionf()));
+                }, 2L, 4L);
+            } else {
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    ruby.setInterpolationDelay(0);
+                    ruby.setTransformation(new Transformation(new Vector3f(0f, 1.2f, 0f), new Quaternionf(), new Vector3f(0.9f, 0.9f, 0.9f), new Quaternionf()));
+                }, 2L);
+                Bukkit.getScheduler().runTaskLater(plugin, ruby::remove, 40L);
+            }
             p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.5f);
             p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.8f);
             r.done++;

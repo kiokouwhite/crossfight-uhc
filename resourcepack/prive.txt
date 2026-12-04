@@ -1491,6 +1491,8 @@ influence.yuki_ult.e.s
 model.epee_createur
 model.falchion
 model.yumi_fujin
+model.zelda_pot
+model.zelda_rubis
 music.forge_aegleseeker 147692
 music.forge_anemone 101147
 music.forge_censored 116497

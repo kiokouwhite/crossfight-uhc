@@ -20,3 +20,15 @@ inclus dans le pack de ressources pour la porter.
 
 Categories issues de packs CC-BY 3.0 : `electric`, `electric_dash`, `heal`, `trap`, `select`, et une
 partie de `magic` et `roar`. Les autres sont entierement CC0.
+
+# Credits des modeles 3D (pack complet seulement)
+
+Le rubis et le pot de la quete de la ville du chateau d'Hyrule sont tires de deux modeles 3D publies sur
+Sketchfab, convertis en modeles Minecraft (`tools/build_zelda.py`). Ils ne sont que dans le pack complet.
+
+This work is based on "Rubis_Zelda" (https://sketchfab.com/3d-models/rubis-zelda-0efd5cbc4c3d48c6b6ab8d0a19c061ee)
+by Elhiot (https://sketchfab.com/elhiot) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+This work is based on "Legend of Zelda Ocarina of Time - Pot"
+(https://sketchfab.com/3d-models/legend-of-zelda-ocarina-of-time-pot-5667b24a35914837a013a70316e1a6a6)
+by marvelmaster (https://sketchfab.com/marvelmaster) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
