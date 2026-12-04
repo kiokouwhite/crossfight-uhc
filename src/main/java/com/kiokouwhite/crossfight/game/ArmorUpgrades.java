@@ -61,6 +61,12 @@ public final class ArmorUpgrades implements Listener {
     public static ItemStack item() {
         ItemStack it = Items.of(Material.NETHER_STAR, "<aqua><bold>Amélioration d'armure",
                 List.of("<gray>Clic droit : une pièce d'armure en fer que tu portes,", "<gray>tirée au hasard, devient en diamant."));
+        // Avec le pack : son icone (tools/build_icones.py), a la place de l'etoile du Nether.
+        if (com.kiokouwhite.crossfight.util.Sounds.has("icone.amelioration_armure")) {
+            var meta = it.getItemMeta();
+            meta.setItemModel(new NamespacedKey(com.kiokouwhite.crossfight.util.Sounds.NS, "icone/amelioration_armure"));
+            it.setItemMeta(meta);
+        }
         return Items.tag(it, TAG, "1");
     }
 

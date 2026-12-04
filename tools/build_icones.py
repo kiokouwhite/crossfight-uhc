@@ -141,6 +141,8 @@ RECIPES = {
             ("Temps (tableau de droite)", "hud_temps", "Objets 342"),
             # La carte de la map (game/WorldMap) : le parchemin a la fleche du nord.
             ("Carte de la map", "carte", "Objets 1704"),
+            # Le module d'amelioration d'armure (game/ArmorUpgrades) : un plastron bleu, couleur diamant.
+            ("Module d'amélioration d'armure", "amelioration_armure", "Objets 5559"),
         ],
         "Eren Jaeger": [
             ("Charge tridimensionnelle", "eren_charge", "Warrior 9 vert"),
