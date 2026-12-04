@@ -16,8 +16,9 @@ import java.util.List;
  */
 public final class Weapons {
 
-    private static final NamespacedKey DAMAGE_KEY = new NamespacedKey("crossfight", "weapon_damage");
-    private static final NamespacedKey SPEED_KEY = new NamespacedKey("crossfight", "weapon_speed");
+    /** Les degats et la vitesse d'une arme du plugin (arme de personnage, de Lootbox...) : le Combat Test les reconnait. */
+    public static final NamespacedKey DAMAGE_KEY = new NamespacedKey("crossfight", "weapon_damage");
+    public static final NamespacedKey SPEED_KEY = new NamespacedKey("crossfight", "weapon_speed");
 
     private Weapons() {}
 

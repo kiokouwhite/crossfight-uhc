@@ -62,7 +62,7 @@
   * [4. Habillage et contenu](feuille-de-route/4-habillage-et-contenu.md)
   * [5. Avant d'ouvrir à d'autres joueurs](feuille-de-route/5-avant-d-ouvrir-a-d-autres-joueurs.md)
   * [À terre](feuille-de-route/a-terre.md)
-  * [Combat façon 1.7.10](feuille-de-route/combat-facon-1-7-10.md)
+  * [Combat : test, 1.7, 1.8 ou moderne](feuille-de-route/combat-test-1-7-1-8-ou-moderne.md)
   * [Mannequins adversaires](feuille-de-route/mannequins-adversaires.md)
 * [Documentation GitBook](documentation-gitbook.md)
 * [Site du guide](site-du-guide.md)

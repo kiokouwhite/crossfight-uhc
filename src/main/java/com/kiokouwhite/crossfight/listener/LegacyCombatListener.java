@@ -1,6 +1,7 @@
 package com.kiokouwhite.crossfight.listener;
 
 import com.kiokouwhite.crossfight.CrossfightPlugin;
+import com.kiokouwhite.crossfight.game.CombatMath;
 import com.kiokouwhite.crossfight.util.Effects;
 import com.kiokouwhite.crossfight.util.Mannequins;
 import org.bukkit.Bukkit;
@@ -23,18 +24,21 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Combat facon 1.7.10 (regle combat-1.7) :
+ * Combat facon 1.7.10 ou 1.8.9 (regle combat : 1.7 ou 1.8). Les deux versions se battaient pareil cote serveur ; ce qui les
+ * separe tient au jeu de chaque joueur (le delai apres un coup dans le vide de la 1.8 : le jeu d'aujourd'hui l'a deja). Pour tous les deux :
  *  - aucun temps de recharge d'attaque (spam clic a pleine puissance), pas d'attaque balayante ;
  *  - six coups par seconde au plus ; avec la regle clic-maintenu (non par defaut), un clic sur un ennemi enchaine ensuite
  *    les coups tout seul, a ce rythme, tant qu'il reste dans le viseur ;
  *  - le recul d'epoque : 0,4 a l'horizontale et a la verticale, la vitesse de la victime divisee par deux, et le
  *    coup en courant (ou Recul) qui pousse de 0,5 de plus dans le regard de l'attaquant ;
- *  - les coups critiques d'epoque : un bonus tire au hasard (jusqu'a la moitie des degats, plus un), et permis en courant ;
+ *  - les coups critiques d'epoque : en tombant, les degats de l'arme (Force comprise) font 1,5 fois plus, avant Tranchant, et meme en courant ;
  *  - Tranchant a 1,25 par niveau ; l'armure a 4 % par point, quelle que soit la force du coup ;
  *  - l'epee peut parer (regle blocage-epee, non par defaut) : clic droit maintenu, la moitie des degats, de tous les cotes (sauf l'epee dont
  *    le clic droit lance une capacite) ;
  *  - la canne a peche, les boules de neige et les oeufs repoussent les joueurs ;
  *  - pas de delai entre deux perles ; la pomme doree enchantee rend ses effets d'epoque ; les joueurs ne se poussent pas.
+ * En 1.7 seulement : on ne monte d'un pas que 0,5 bloc (0,6 depuis la 1.8), les perles ne font jamais naitre d'endermite, et la
+ * carotte et la pomme de terre cuite nourrissent d'un point de plus (elles ont perdu un point en 1.8).
  */
 public final class LegacyCombatListener implements Listener {
 
@@ -48,7 +52,12 @@ public final class LegacyCombatListener implements Listener {
     }
 
     public boolean enabled() {
-        return plugin.game().rules().on("combat-1.7");
+        return plugin.game().rules().combat().legacy();
+    }
+
+    /** Le combat de la 1.7.10 precisement (la 1.8 n'a que ce qui est commun). */
+    private boolean v17() {
+        return plugin.game().rules().combat() == com.kiokouwhite.crossfight.game.CombatMode.V17;
     }
 
     /** L'epee pare-t-elle ? */
@@ -86,11 +95,18 @@ public final class LegacyCombatListener implements Listener {
             .bypassedBy(io.papermc.paper.registry.keys.tags.DamageTypeTagKeys.BYPASSES_SHIELD)
             .build();
 
-    /** Supprime le temps de recharge d'attaque du joueur. */
+    /** Le pas de la 1.7 : 0,5 bloc au lieu de 0,6 (une modification, pour ne pas defaire la taille de titan d'Eren). */
+    private static final org.bukkit.NamespacedKey OLD_STEP = new org.bukkit.NamespacedKey("crossfight", "old_step");
+
+    /** Supprime le temps de recharge d'attaque du joueur (et le rend hors du combat 1.7 ou 1.8) ; le pas suit la version. */
     public void apply(Player p) {
         AttributeInstance speed = p.getAttribute(Attribute.ATTACK_SPEED);
-        if (speed == null) return;
-        speed.setBaseValue(enabled() ? NO_COOLDOWN_ATTACK_SPEED : 4.0);
+        if (speed != null) speed.setBaseValue(enabled() ? NO_COOLDOWN_ATTACK_SPEED : 4.0);
+        AttributeInstance step = p.getAttribute(Attribute.STEP_HEIGHT);
+        if (step == null) return;
+        boolean old = v17(), has = step.getModifier(OLD_STEP) != null;
+        if (old && !has) step.addTransientModifier(new org.bukkit.attribute.AttributeModifier(OLD_STEP, -0.1, org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER));
+        else if (!old && has) step.removeModifier(OLD_STEP);
     }
 
     @EventHandler
@@ -110,9 +126,9 @@ public final class LegacyCombatListener implements Listener {
     /** La reserve de coups : elle se remplit de 0,3 par tick ; un peu plus d'un coup d'avance, pour que des clics reguliers tiennent bien 6 par seconde. */
     private static final double RESERVE = 1.45;
     /** En ticks : le clic est tenu pour relache quand l'ennemi a quitte le viseur depuis ce temps. */
-    private static final int LOST = 12;
+    static final int LOST = 12;
     /** En blocs : l'enchainement tient tant que l'ennemi est dans le viseur jusqu'a cette distance (repousse, il reste vise) ; les coups, eux, ne partent qu'a portee. */
-    private static final double KEPT = 14.0;
+    static final double KEPT = 14.0;
 
     private static final class Rhythm {
         double ready = RESERVE;
@@ -155,7 +171,7 @@ public final class LegacyCombatListener implements Listener {
     }
 
     /** L'ennemi que le joueur a dans le viseur, jusqu'a cette distance et sans mur entre eux (le viseur est pris un peu large au-dela de la portee). */
-    private LivingEntity aimedAt(Player p, double reach) {
+    static LivingEntity aimedAt(Player p, double reach) {
         RayTraceResult hit = p.getWorld().rayTraceEntities(p.getEyeLocation(), p.getEyeLocation().getDirection(), reach, reach > 6 ? 0.7 : 0.3,
                 ent -> ent != p && ent instanceof LivingEntity le && (Effects.isEnemy(p, le) || Mannequins.isMannequin(le)));
         if (hit == null || !(hit.getHitEntity() instanceof LivingEntity target)) return null;
@@ -205,23 +221,22 @@ public final class LegacyCombatListener implements Listener {
 
     private final java.util.Random random = new java.util.Random();
 
-    /** Coups critiques et Tranchant de la 1.7, avant que les capacites ne lisent les degats. */
+    /**
+     * Coups critiques et Tranchant de la 1.7 et de la 1.8, avant que les capacites ne lisent les degats : en tombant, les degats
+     * de l'arme font 1,5 fois plus (meme en courant), puis Tranchant ajoute 1,25 par niveau.
+     */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onOldDamage(EntityDamageByEntityEvent e) {
         if (!enabled() || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK || !(e.getDamager() instanceof Player p) || Effects.isAbilityDamage()) return;
         int sharp = p.getInventory().getItemInMainHand().getEnchantmentLevel(org.bukkit.enchantments.Enchantment.SHARPNESS);
-        double modern = sharp > 0 ? 0.5 * sharp + 0.5 : 0;
-        double plain = Math.max(0, e.getDamage() - modern) / (e.isCritical() ? 1.5 : 1.0);
+        double plain = Math.max(0, e.getDamage() - CombatMath.modernSharpness(sharp)) / (e.isCritical() ? 1.5 : 1.0);
         @SuppressWarnings("deprecation")
         boolean falling = p.getFallDistance() > 0 && !p.isOnGround() && !p.isClimbing() && !p.isInWater() && !p.isInsideVehicle()
                 && !p.hasPotionEffect(org.bukkit.potion.PotionEffectType.BLINDNESS);
-        double bonus = 0;
-        if (falling && plain > 0) {
-            bonus = random.nextInt((int) (plain / 2 + 2));
-            // En courant, le jeu d'aujourd'hui ne montre pas le coup critique : on le montre.
-            if (!e.isCritical()) e.getEntity().getWorld().spawnParticle(org.bukkit.Particle.CRIT, e.getEntity().getLocation().add(0, 1, 0), 12, 0.3, 0.5, 0.3, 0.2);
-        }
-        e.setDamage(plain + bonus + 1.25 * sharp);
+        boolean crit = falling && plain > 0;
+        // En courant, le jeu d'aujourd'hui ne montre pas le coup critique : on le montre.
+        if (crit && !e.isCritical()) e.getEntity().getWorld().spawnParticle(org.bukkit.Particle.CRIT, e.getEntity().getLocation().add(0, 1, 0), 12, 0.3, 0.5, 0.3, 0.2);
+        e.setDamage(CombatMath.oldDamage(plain, crit, sharp));
     }
 
     /** L'armure de la 1.7 : 4 % par point, sans tenir compte de la force du coup. Le reste (Resistance, Protection, absorption) suit. */
@@ -307,6 +322,25 @@ public final class LegacyCombatListener implements Listener {
     }
 
     // ------------------------------------------------------------------ perles et pommes
+
+    /** En 1.7, les perles ne font jamais naitre d'endermite (une chance sur vingt depuis la 1.8). */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onEndermite(org.bukkit.event.entity.CreatureSpawnEvent e) {
+        if (e.getSpawnReason() == org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.ENDER_PEARL && v17()) e.setCancelled(true);
+    }
+
+    /** En 1.7, la carotte nourrit de 4 et la pomme de terre cuite de 6 (un point de moins depuis la 1.8), saturation comprise. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onOldFood(org.bukkit.event.player.PlayerItemConsumeEvent e) {
+        var type = e.getItem().getType();
+        if ((type != org.bukkit.Material.CARROT && type != org.bukkit.Material.BAKED_POTATO) || !v17()) return;
+        Player p = e.getPlayer();
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!p.isOnline()) return;
+            p.setFoodLevel(Math.min(20, p.getFoodLevel() + 1));
+            p.setSaturation((float) Math.min(p.getFoodLevel(), p.getSaturation() + 1.2));
+        });
+    }
 
     /** Pas de delai entre deux perles. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

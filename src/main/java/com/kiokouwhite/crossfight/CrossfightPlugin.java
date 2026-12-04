@@ -35,6 +35,7 @@ public final class CrossfightPlugin extends JavaPlugin {
     private ScoreboardManager scoreboardManager;
     private com.kiokouwhite.crossfight.game.TestMode testMode;
     private com.kiokouwhite.crossfight.listener.LegacyCombatListener legacyCombat;
+    private com.kiokouwhite.crossfight.listener.CombatTestListener combatTest;
     private com.kiokouwhite.crossfight.game.Downs downs;
     private com.kiokouwhite.crossfight.game.LifeReport lifeReport;
 
@@ -146,6 +147,9 @@ public final class CrossfightPlugin extends JavaPlugin {
         pm.registerEvents(legacyCombat, this);
         for (var p : getServer().getOnlinePlayers()) legacyCombat.apply(p);
         legacyCombat.start();
+        combatTest = new com.kiokouwhite.crossfight.listener.CombatTestListener(this);
+        pm.registerEvents(combatTest, this);
+        combatTest.start();
         downs = new com.kiokouwhite.crossfight.game.Downs(this);
         pm.registerEvents(downs, this);
         downs.start();

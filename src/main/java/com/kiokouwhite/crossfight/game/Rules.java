@@ -17,17 +17,26 @@ import java.util.UUID;
  */
 public final class Rules {
 
-    /** Une regle : son nom en jeu, sa cle dans config.yml, sa valeur par defaut, ses bornes, et ce qu'elle regle. */
-    public record Rule(String name, String path, int def, int min, int max, String unit, String help, boolean toggle) {}
+    /**
+     * Une regle : son nom en jeu, sa cle dans config.yml, sa valeur par defaut, ses bornes, et ce qu'elle regle.
+     * Une regle a choix (choices non vide) garde un nom dans config.yml ; sa valeur est alors la place de ce nom dans la liste.
+     */
+    public record Rule(String name, String path, int def, int min, int max, String unit, String help, boolean toggle, List<String> choices) {
+        public boolean choice() { return !choices.isEmpty(); }
+    }
 
     private static final Map<String, Rule> RULES = new LinkedHashMap<>();
 
     private static void add(String name, String path, int def, int min, int max, String unit, String help) {
-        RULES.put(name, new Rule(name, path, def, min, max, unit, help, false));
+        RULES.put(name, new Rule(name, path, def, min, max, unit, help, false, List.of()));
     }
 
     private static void toggle(String name, String path, boolean def, String help) {
-        RULES.put(name, new Rule(name, path, def ? 1 : 0, 0, 1, "", help, true));
+        RULES.put(name, new Rule(name, path, def ? 1 : 0, 0, 1, "", help, true, List.of()));
+    }
+
+    private static void choice(String name, String path, List<String> choices, String def, String help) {
+        RULES.put(name, new Rule(name, path, choices.indexOf(def), 0, choices.size() - 1, "", help, false, List.copyOf(choices)));
     }
 
     static {
@@ -55,9 +64,9 @@ public final class Rules {
         toggle("armes-en-fer", "game.iron-weapons", true, "L'arme de chaque personnage fait les degats d'une epee en fer (6)");
         add("annonce-vies", "game.life-report-minutes", 20, 1, 120, "min", "Toutes les N minutes, le bilan des vies perdues s'ecrit dans le ciel (les morts ne sont plus dites dans le chat)");
         toggle("a-terre", "game.downs", true, "En equipe, un coup mortel met a terre au lieu de tuer : un allie releve en 5 s (accroupi a cote), un ennemi acheve, sinon on perd 1 coeur toutes les 2 s");
-        toggle("combat-1.7", "pvp.legacy-combat", true, "Combat de la 1.7.10 : pas de delai d'attaque, 6 coups par seconde au plus, recul, coups critiques, armure et Tranchant d'epoque, canne a peche qui repousse");
-        toggle("clic-maintenu", "pvp.hold-to-attack", false, "Avec le combat 1.7 : apres un clic sur un ennemi, les coups s'enchainent seuls a 6 par seconde tant qu'il reste dans le viseur, meme repousse hors de portee");
-        toggle("blocage-epee", "pvp.sword-blocking", false, "Avec le combat 1.7 : le clic droit maintenu a l'epee pare la moitie des degats");
+        choice("combat", "pvp.combat", CombatMode.ids(), "test", "Le combat : test (Combat Test 8c de Mojang : attaque a pleine charge, charge jusqu'a 200 %, portee selon l'arme), 1.7 (1.7.10), 1.8 (1.8.9) ou moderne (celui de Minecraft aujourd'hui)");
+        toggle("clic-maintenu", "pvp.hold-to-attack", false, "Avec les combats test, 1.7 et 1.8 : apres un clic sur un ennemi, les coups s'enchainent seuls (en test des que l'attaque est chargee, sinon 6 par seconde) tant qu'il reste dans le viseur");
+        toggle("blocage-epee", "pvp.sword-blocking", false, "Avec les combats 1.7 et 1.8 : le clic droit maintenu a l'epee pare la moitie des degats");
         toggle("seau-de-lave", "game.lava-bucket", false, "Les seaux de lave peuvent etre vides");
         toggle("briquet", "game.flint-and-steel", false, "Les briquets (et boules de feu) peuvent allumer un feu");
         toggle("aura-fire-aspect", "game.aura-fire-aspect", false, "Les epees d'Aura peuvent recevoir Aura de feu (Fire Aspect)");
@@ -93,13 +102,22 @@ public final class Rules {
 
     private final CrossfightPlugin plugin;
 
-    public Rules(CrossfightPlugin plugin) { this.plugin = plugin; }
+    public Rules(CrossfightPlugin plugin) {
+        this.plugin = plugin;
+        // L'ancien interrupteur combat-1.7 a laisse la place a la regle combat.
+        if (plugin.getConfig().isSet("pvp.legacy-combat")) { plugin.getConfig().set("pvp.legacy-combat", null); plugin.saveConfig(); }
+    }
 
     public static List<Rule> all() { return new ArrayList<>(RULES.values()); }
 
     public static Rule rule(String name) { return RULES.get(name.toLowerCase(java.util.Locale.ROOT)); }
 
     public int value(Rule r) {
+        if (r.choice()) {
+            Object raw = plugin.getConfig().get(r.path());
+            int i = raw == null ? -1 : r.choices().indexOf(choiceName(r, String.valueOf(raw)));
+            return i < 0 ? r.def() : i;
+        }
         return r.toggle() ? (plugin.getConfig().getBoolean(r.path(), r.def() == 1) ? 1 : 0) : plugin.getConfig().getInt(r.path(), r.def());
     }
 
@@ -107,19 +125,42 @@ public final class Rules {
 
     public boolean on(String name) { return value(name) == 1; }
 
-    /** La valeur telle qu'on la lit : "oui", "non", "30 min", "1000 blocs"... */
+    /** Le combat de la partie (regle combat). */
+    public CombatMode combat() {
+        Rule r = RULES.get("combat");
+        return CombatMode.of(r.choices().get(value(r)));
+    }
+
+    /** Le nom d'un choix tel que la regle le range ("1.7.10" donne "1.7", "1.8.9" donne "1.8"). */
+    private static String choiceName(Rule r, String raw) {
+        String x = raw.trim().toLowerCase(java.util.Locale.ROOT);
+        return x.equals("1.7.10") ? "1.7" : x.equals("1.8.9") ? "1.8" : x;
+    }
+
+    /** Les choix d'une regle a choix, pour un message : "test, 1.7, 1.8 ou moderne". */
+    public static String choicesText(Rule r) {
+        List<String> c = r.choices();
+        return c.size() == 1 ? c.get(0) : String.join(", ", c.subList(0, c.size() - 1)) + " ou " + c.get(c.size() - 1);
+    }
+
+    /** La valeur telle qu'on la lit : "oui", "non", "30 min", "1000 blocs", "test"... */
     public String shown(Rule r) {
         int v = value(r);
+        if (r.choice()) return r.choices().get(v);
         return r.toggle() ? (v == 1 ? "oui" : "non") : v + (r.unit().isEmpty() ? "" : " " + r.unit());
     }
 
     /**
-     * Regle une valeur ("oui"/"non" pour un interrupteur, un nombre sinon). Rend null si c'est fait, sinon
-     * ce qui ne va pas. Ce qui peut l'etre est applique tout de suite (bordure, regeneration, jour).
+     * Regle une valeur ("oui"/"non" pour un interrupteur, un des choix pour une regle a choix, un nombre sinon). Rend null
+     * si c'est fait, sinon ce qui ne va pas. Ce qui peut l'etre est applique tout de suite (bordure, regeneration, jour).
      */
     public String set(Rule r, String raw) {
         int v;
-        if (r.toggle()) {
+        if (r.choice()) {
+            v = r.choices().indexOf(choiceName(r, raw));
+            if (v < 0) return choicesText(r);
+            plugin.getConfig().set(r.path(), r.choices().get(v));
+        } else if (r.toggle()) {
             String x = raw.toLowerCase(java.util.Locale.ROOT);
             if (List.of("oui", "on", "true", "1", "vrai").contains(x)) v = 1;
             else if (List.of("non", "off", "false", "0", "faux").contains(x)) v = 0;

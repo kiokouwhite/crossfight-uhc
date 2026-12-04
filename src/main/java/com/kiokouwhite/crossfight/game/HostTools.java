@@ -97,7 +97,7 @@ public final class HostTools implements Listener {
         dial("briquet", 40, Material.FLINT_AND_STEEL, 1);
         dial("aura-fire-aspect", 41, Material.BLAZE_ROD, 1);
         dial("roche-en-cobble", 42, Material.STONE_PICKAXE, 1);
-        dial("combat-1.7", 43, Material.FISHING_ROD, 1);
+        dial("combat", 43, Material.DIAMOND_SWORD, 1);
         dial("pommes-depart", 46, Material.APPLE, 1);
     }
 
@@ -237,7 +237,12 @@ public final class HostTools implements Listener {
             lore.add(r.help());
             lore.add("");
             if (r.toggle()) lore.add("<yellow>Clic <gray>: " + (rules.value(r) == 1 ? "desactiver" : "activer"));
-            else {
+            else if (r.choice()) {
+                for (int i = 0; i < r.choices().size(); i++)
+                    lore.add(i == rules.value(r) ? "<gold>> <white><bold>" + r.choices().get(i) : "<dark_gray>  " + r.choices().get(i));
+                lore.add("");
+                lore.add("<yellow>Clic gauche <gray>: suivant   <yellow>Clic droit <gray>: precedent");
+            } else {
                 String unit = r.unit().isEmpty() ? "" : " " + r.unit();
                 lore.add("<yellow>Clic gauche <gray>: +" + d.step() + unit + "   <yellow>Clic droit <gray>: -" + d.step() + unit);
                 if (r.max() - r.min() > d.step() * 5) lore.add("<yellow>Maj + clic <gray>: de " + d.step() * 5 + unit + " a la fois");
@@ -652,7 +657,10 @@ public final class HostTools implements Listener {
             if (rule == null) return;
             String wanted;
             if (rule.toggle()) wanted = rules.value(rule) == 1 ? "non" : "oui";
-            else {
+            else if (rule.choice()) {
+                int n = rule.choices().size();
+                wanted = rule.choices().get((rules.value(rule) + (e.isRightClick() ? n - 1 : 1)) % n);
+            } else {
                 int step = DIALS.get(rule.name()).step() * (e.isShiftClick() && rule.max() - rule.min() > DIALS.get(rule.name()).step() * 5 ? 5 : 1);
                 int v = rules.value(rule) + (e.isRightClick() ? -step : step);
                 wanted = String.valueOf(Math.max(rule.min(), Math.min(rule.max(), v)));

@@ -580,7 +580,8 @@ public final class CfCommand implements TabExecutor {
                         if (args.length < 3) { Msg.send(sender, "<yellow>" + r.name() + " : <white>" + rules.shown(r) + " <gray>- " + r.help()); return true; }
                         String wrong = rules.set(r, args[2]);
                         if (wrong != null) { Msg.send(sender, "<red>" + r.name() + " attend " + wrong + "."); return true; }
-                        Msg.broadcast("<yellow>Regle : <gold>" + r.help().toLowerCase(java.util.Locale.ROOT) + " <white>" + rules.shown(r) + " <gray>(" + sender.getName() + ")");
+                        if (r.choice()) Msg.broadcast("<yellow>Regle : <gold>" + r.name() + " <white>" + rules.shown(r) + " <gray>(" + sender.getName() + ")");
+                        else Msg.broadcast("<yellow>Regle : <gold>" + r.help().toLowerCase(java.util.Locale.ROOT) + " <white>" + rules.shown(r) + " <gray>(" + sender.getName() + ")");
                     }
                     case "avantage", "avantages" -> {
                         // /cf avantage : qui a quoi ; /cf avantage <joueur> : le sien ; /cf avantage <joueur> <pommes|armure|arme> <valeur> ;
@@ -1250,6 +1251,10 @@ public final class CfCommand implements TabExecutor {
             }
         } else if (args.length == 3 && args[0].equalsIgnoreCase("mannequin") && args[1].equalsIgnoreCase("adversaire")) {
             for (Licence l : plugin.characters().licences()) for (Character c : l.characters()) out.add(c.id());
+        } else if (args.length == 3 && List.of("regle", "regles", "rule", "rules", "config").contains(args[0].toLowerCase(java.util.Locale.ROOT))) {
+            var r = com.kiokouwhite.crossfight.game.Rules.rule(args[1]);
+            if (r != null && r.choice()) out.addAll(r.choices());
+            else if (r != null && r.toggle()) out.addAll(List.of("oui", "non"));
         } else if (args.length == 3 && args[0].equalsIgnoreCase("give")) {
             for (Licence l : plugin.characters().licences()) for (Character c : l.characters()) out.add(c.id());
         }
