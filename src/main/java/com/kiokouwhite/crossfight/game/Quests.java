@@ -53,7 +53,7 @@ import java.util.UUID;
  */
 public final class Quests implements Listener {
 
-    public enum Kind { COLLECT, CARRY, KILL, TITAN, REACH, CLIMB, PUZZLE, FISH, BREAKOUT, OFFER }
+    public enum Kind { COLLECT, CARRY, KILL, TITAN, REACH, CLIMB, PUZZLE, FISH, BREAKOUT, OFFER, POTS }
 
     /** Une quete : son nom, qui la donne, ce qu'il dit, sa sorte, combien (objets, monstres), l'objet montre. */
     public record Quest(String title, String giver, String says, Kind kind, int count, Material icon, String thing, String thanks) {}
@@ -68,7 +68,7 @@ public final class Quests implements Listener {
             Map.entry("terrace", new Quest("L'ascension", "Anna", "Bonjour, Héros ! Je suis Anna. On dit que, de là-haut, on apprend plus en un regard qu'en mille combats. Je n'ai pas le pied assez sûr… J'ai planté des drapeaux tout le long de la montée : passe par chacun d'eux, puis atteins celui du sommet. Un seul d'entre vous suffit.", Kind.CLIMB, 5, Material.RED_BANNER, "drapeaux", "Tu l'as fait ! De là-haut, j'ai rapporté une vieille machine : reparle-moi quand tu veux pour y jouer. Ton vaisseau tire tout seul, vise pour le déplacer : chaque vaisseau ennemi abattu te donne de l'expérience, autant de fois que tu veux, jusqu'à la fin de la partie !")),
             Map.entry("beacon", new Quest("L'initiation", "Anna", "Bonjour, Héros ! Je suis Anna. L'académie cache quatre reliques, et sans elles ses caisses de ravitaillement restent fermées. Retrouve-les, et la prochaine livraison tombera ici même !", Kind.COLLECT, 4, Material.GOLDEN_HORSE_ARMOR, "reliques", "Les quatre reliques, bravo ! Les caisses de ravitaillement sont rouvertes : à chaque vague, une caisse tombera ici même, à l'académie !")),
             Map.entry("forest_of_hope", new Quest("Les pièces du vaisseau", "Anna", "Bonjour, Héros ! Je suis Anna. Mon vaisseau s'est disloqué en traversant la Fissure, et trois de ses pièces sont tombées dans la forêt. Elles sont lourdes : rapporte-les-moi une par une, et les trésors de ce bois seront à toi !", Kind.CARRY, 3, Material.NETHERITE_SCRAP, "pièces", "Mon vaisseau est sauvé, merci ! En échange, les trésors de ce bois sont à toi : cinq pièces y sont cachées, trouve-les pour gagner tes récompenses !")),
-            Map.entry("hyrule", new Quest("Les rubis du marché", "Anna", "Bonjour, Héros ! Je suis Anna. Le forgeron du château ne travaille que pour qui paie comptant, et ma bourse s'est déchirée en traversant la Fissure : dix rubis ont roulé dans les rues de la ville. Retrouve-les, et il travaillera pour ton équipe !", Kind.COLLECT, 10, Material.EMERALD, "rubis", "Dix rubis, le compte y est ! Le forgeron est payé : tu peux fabriquer une Amélioration d'armure de plus dès maintenant, puis une nouvelle toutes les vingt minutes, jusqu'à la fin de la partie !")),
+            Map.entry("hyrule", new Quest("Les pots du marché", "Anna", "Bonjour, Héros ! Je suis Anna. Le forgeron du château ne travaille que pour qui paie comptant. Les marchands de la ville cachent leurs rubis dans des pots, posés un peu partout dans les rues : casse-les ! Il y en a des vides, mais rapporte-m'en dix et il travaillera pour ton équipe !", Kind.POTS, 10, Material.EMERALD, "rubis", "Dix rubis, le compte y est ! Le forgeron est payé : tu peux fabriquer une Amélioration d'armure de plus dès maintenant, puis une nouvelle toutes les vingt minutes, jusqu'à la fin de la partie !")),
             Map.entry("firelink", new Quest("Les éclats de titanite", "Anna", "Bonjour, Héros ! Je suis Anna. La forge de ce sanctuaire est froide, et il me faut de la titanite pour la rallumer. Des carcasses rôdent autour de moi, et chacune en porte un éclat : abats-les toutes les cinq, puis va allumer le feu de camp. Je m'occupe du reste !", Kind.KILL, 5, Material.PRISMARINE_SHARD, "éclats", "Le feu brûle, la forge chante ! Reparle-moi quand tu veux : je te plonge dans ma simulation, une course où ton arme gagne de l'expérience à chaque pièce ramassée. Cent points au plus toutes les vingt minutes, jusqu'à la fin de la partie !")),
             Map.entry("jouki", new Quest("Quartier général", "Anna", "Bonjour, Héros ! Je suis Anna. Ce quartier général est à louer : 5 diamants, 10 pommes dorées ou 20 niveaux, et il est à ton équipe. D'ici, ta carte montre tous les joueurs, tu ouvres leur fiche et tu les traques à la boussole. Une seule équipe le tient à la fois !", Kind.OFFER, 1, Material.FILLED_MAP, "", "")));
 
@@ -91,6 +91,8 @@ public final class Quests implements Listener {
         Location carriedFrom;
         /** Le bord de l'etang (peche) : les cases d'eau qui touchent la berge. Cherche une fois, pres d'Anna. */
         List<Location> shore;
+        /** Les pots du marche : ceux qui cachent un rubis (les autres sont vides). */
+        final java.util.Set<Location> full = new java.util.HashSet<>();
         Run(String team, String place) { this.team = team; this.place = place; }
     }
 
@@ -255,6 +257,20 @@ public final class Quests implements Listener {
                     if (at != null) r.spots.put(at, null);
                 }
                 if (r.spots.isEmpty()) { finish(r, q); return true; }
+            }
+            case POTS -> {
+                // Des pots dans les rues (a trois blocs au plus de la hauteur de la place d'Anna : jamais sur les toits),
+                // a six blocs au moins l'un de l'autre et d'Anna ; dix cachent un rubis.
+                List<Location> pots = new ArrayList<>();
+                for (int tries = 0; tries < POTS * 40 && pots.size() < POTS; tries++) {
+                    Location c = plugin.places().questSpot(w, box);
+                    if (c == null || c.distanceSquared(r.home) < 36 || Math.abs(c.getY() - r.home.getY()) > 3) continue;
+                    if (pots.stream().noneMatch(o -> o.distanceSquared(c) < 36)) pots.add(c);
+                }
+                for (Location c : pots) r.spots.put(c, null);
+                java.util.Collections.shuffle(pots);
+                r.full.addAll(pots.subList(0, Math.min(q.count(), pots.size())));
+                if (r.full.isEmpty()) { finish(r, q); return true; }
             }
             case KILL -> {
                 if ("firelink".equals(place)) {
@@ -450,6 +466,91 @@ public final class Quests implements Listener {
         e.remove();
     }
 
+    /** Combien de pots sont poses dans les rues pour la quete du marche. */
+    private static final int POTS = 25;
+
+    /**
+     * Un pot du marche : un pot decore pose au sol, et une zone de clic (Interaction) qui le couvre, pour le casser
+     * d'un coup (ou d'un clic droit). Seule l'equipe de la quete le voit : chaque equipe a ses pots.
+     */
+    private Entity pot(Location at, Run r) {
+        List<Player> team = members(r.team);
+        ItemDisplay root = at.getWorld().spawn(at.clone(), ItemDisplay.class, d -> {
+            d.setPersistent(false);
+            d.setVisibleByDefault(false);
+            d.setItemStack(new ItemStack(Material.DECORATED_POT));
+            d.setViewRange(1f);
+            d.setTransformation(new Transformation(new Vector3f(0f, 0.5f, 0f), new Quaternionf(), new Vector3f(1f, 1f, 1f), new Quaternionf()));
+        });
+        root.addPassenger(at.getWorld().spawn(at.clone(), org.bukkit.entity.Interaction.class, i -> {
+            i.setPersistent(false);
+            i.setVisibleByDefault(false);
+            i.setInteractionWidth(0.95f);
+            i.setInteractionHeight(1.0f);
+            i.getPersistentDataContainer().set(mark, PersistentDataType.STRING, "pot/" + r.team + "/" + r.place);
+        }));
+        for (Player m : team) { m.showEntity(plugin, root); for (Entity x : root.getPassengers()) m.showEntity(plugin, x); }
+        return root;
+    }
+
+    /** Un coup sur un pot du marche : il se brise, et l'on voit s'il cachait un rubis. */
+    private boolean smash(Player p, Entity hit) {
+        String tag = hit instanceof org.bukkit.entity.Interaction ? hit.getPersistentDataContainer().get(mark, PersistentDataType.STRING) : null;
+        if (tag == null || !tag.startsWith("pot/")) return false;
+        String[] t = tag.split("/", 3);
+        Map<String, Run> m = runs.get(t[1]);
+        Run r = m == null ? null : m.get(t[2]);
+        if (r == null || r.finished || !members(r.team).contains(p)) return true;
+        Location at = null;
+        for (Map.Entry<Location, Entity> e : r.spots.entrySet()) if (e.getValue() != null && e.getValue().getPassengers().contains(hit)) { at = e.getKey(); break; }
+        if (at == null) return true;
+        Quest q = QUESTS.get(r.place);
+        retirer(r.spots.remove(at));
+        World w = at.getWorld();
+        Location mid = at.clone().add(0, 0.5, 0);
+        w.spawnParticle(Particle.BLOCK, mid, 30, 0.25, 0.3, 0.25, Material.TERRACOTTA.createBlockData());
+        w.playSound(mid, Sound.BLOCK_DECORATED_POT_SHATTER, 1f, 1f);
+        if (r.full.remove(at)) {
+            // Un rubis : il jaillit du pot, flotte un instant au-dessus puis disparait.
+            ItemDisplay ruby = w.spawn(mid, ItemDisplay.class, d -> {
+                d.setPersistent(false);
+                d.setItemStack(new ItemStack(Material.EMERALD));
+                d.setBillboard(Display.Billboard.VERTICAL);
+                d.setBrightness(new Display.Brightness(15, 15));
+                d.setGlowing(true);
+                d.setGlowColorOverride(org.bukkit.Color.LIME);
+                d.setInterpolationDuration(16);
+                d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(0.7f, 0.7f, 0.7f), new Quaternionf()));
+            });
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                ruby.setInterpolationDelay(0);
+                ruby.setTransformation(new Transformation(new Vector3f(0f, 1.2f, 0f), new Quaternionf(), new Vector3f(0.9f, 0.9f, 0.9f), new Quaternionf()));
+            }, 2L);
+            Bukkit.getScheduler().runTaskLater(plugin, ruby::remove, 40L);
+            p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.5f);
+            p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.8f);
+            r.done++;
+            tell(r, q);
+            if (r.done >= q.count() || r.full.isEmpty()) finish(r, q);
+        } else {
+            Msg.actionBar(p, "<gray>Ce pot était vide.");
+        }
+        return true;
+    }
+
+    @EventHandler
+    public void onPotHit(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) {
+        if (smash(e.getPlayer(), e.getAttacked())) e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onPotClick(org.bukkit.event.player.PlayerInteractEntityEvent e) {
+        if (e.getRightClicked() instanceof org.bukkit.entity.Interaction && e.getRightClicked().getPersistentDataContainer().has(mark, PersistentDataType.STRING)) {
+            e.setCancelled(true);
+            if (e.getHand() == org.bukkit.inventory.EquipmentSlot.HAND) smash(e.getPlayer(), e.getRightClicked());
+        }
+    }
+
     private Entity itemSeul(Location at, Material icon) {
         return at.getWorld().spawn(at.clone().add(0, 0.6, 0), ItemDisplay.class, d -> {
             d.setPersistent(false);
@@ -542,6 +643,7 @@ public final class Quests implements Listener {
                     }
                 }
                 case PUZZLE -> { }
+                case POTS -> show(r, q);
                 case FISH -> shore(r, team);
                 case REACH -> {
                     show(r, q);
@@ -612,7 +714,8 @@ public final class Quests implements Listener {
             if (q.kind() == Kind.CLIMB && !at.equals(r.spots.keySet().iterator().next())) near = false;
             Entity shown = e.getValue();
             if (shown != null && (!near || !shown.isValid())) { retirer(shown); e.setValue(null); shown = null; }
-            if (near && shown == null) e.setValue(q.kind() == Kind.CLIMB ? flag(at, r.order.indexOf(at) + 1, r.home) : item(at, q.icon()));
+            if (near && shown == null) e.setValue(q.kind() == Kind.CLIMB ? flag(at, r.order.indexOf(at) + 1, r.home) : q.kind() == Kind.POTS ? pot(at, r) : item(at, q.icon()));
+            if (q.kind() == Kind.POTS) continue;          // les pots se cherchent a l'oeil : pas de tintement
             // Un tintement, toutes les deux secondes, pour qui est a portee d'oreille (32 blocs). Le son est joue tout
             // pres du joueur, dans la direction de l'objet : on l'entend fort, et l'on sait d'ou il vient ; plus on est
             // pres, plus il est fort.
