@@ -76,12 +76,33 @@ public final class Puzzles implements Listener {
     }
 
     /**
-     * Ouvre le tir d'Hyrule a ce joueur : le module d'amelioration ({@code prize}, tel qu'il se montre) est pris dans la
-     * pierre ; {@code solved} est appele quand la pierre cede. Il se joue dans une salle noire, a bonne distance du
-     * tableau (devant Anna, on est souvent trop pres pour viser) ; sans le monde des salles, devant ce pilier (Anna).
+     * Ouvre le tir d'Hyrule a ce joueur, sur place : le module d'amelioration ({@code prize}, tel qu'il se montre) est
+     * pris dans la pierre ; {@code solved} est appele quand la pierre cede. Le tableau flotte devant le joueur, a hauteur
+     * de ses yeux, dans le sens de son regard. Si Anna ({@code npc}) se tient derriere, il se pose devant elle ; si elle
+     * est trop pres pour cela, elle s'efface pour lui le temps du tir.
      */
-    public void openGridshot(Player p, Location pillar, org.bukkit.inventory.ItemStack prize, Consumer<Player> solved) {
-        openInRoom(p, pillar, at -> new Gridshot(plugin, p, at, new Random(), prize, solved));
+    public void openGridshot(Player p, Location npc, org.bukkit.inventory.ItemStack prize, Consumer<Player> solved) {
+        close(p);
+        Location eye = p.getEyeLocation();
+        org.bukkit.util.Vector dir = eye.getDirection().setY(0);
+        if (dir.lengthSquared() < 1e-4) dir = npc.toVector().subtract(eye.toVector()).setY(0);
+        if (dir.lengthSquared() < 1e-4) dir = new org.bukkit.util.Vector(0, 0, 1);
+        dir.normalize();
+        org.bukkit.util.Vector to = npc.toVector().subtract(eye.toVector()).setY(0);
+        double along = to.dot(dir), aside = Math.abs(to.dot(new org.bukkit.util.Vector(-dir.getZ(), 0, dir.getX())));
+        // Anna est-elle dans le champ du tableau ? Alors il se pose devant elle, ou elle s'efface.
+        boolean behind = along > 0 && aside < along * Gridshot.SIZE * 2.2 + 0.5;
+        double d = Gridshot.room(eye, dir);
+        if (behind && along - 0.45 >= Gridshot.NEAR) d = Math.min(d, along - 0.45);
+        PanelGame g = new Gridshot(plugin, p, Gridshot.pillar(eye, dir, d), d, new Random(), prize, solved);
+        games.put(p.getUniqueId(), g);
+        calm(p, g);
+        if (behind && along - 0.45 < d) for (org.bukkit.entity.Entity e : npc.getWorld().getNearbyEntities(npc, 0.4, 0.4, 0.4)) {
+            if (!(e instanceof org.bukkit.entity.Mannequin) || g.all.contains(e)) continue;
+            p.hideEntity(plugin, e);
+            hidden.get(p.getUniqueId()).add(e);
+        }
+        Msg.actionBar(p, g.hint());
     }
 
     /** Les salles de la simulation : dans le monde des salles de forge (Rhythm, qui les protege), loin de ses enclumes. */
@@ -114,9 +135,9 @@ public final class Puzzles implements Listener {
     }
 
     /**
-     * Un tableau qui se joue dans une salle noire (la simulation, le tir d'Hyrule) : le joueur y est emmene, seul devant
-     * le tableau (dresse par {@code make} devant le point qu'on lui donne), et revient d'ou il venait quand il le ferme.
-     * Sans le monde des salles, le tableau se dresse sur place, devant {@code pillar}.
+     * Un tableau qui se joue dans une salle noire (la simulation) : le joueur y est emmene, seul devant le tableau
+     * (dresse par {@code make} devant le point qu'on lui donne), et revient d'ou il venait quand il le ferme. Sans le
+     * monde des salles, le tableau se dresse sur place, devant {@code pillar}.
      */
     private void openInRoom(Player p, Location pillar, java.util.function.Function<Location, PanelGame> make) {
         close(p);

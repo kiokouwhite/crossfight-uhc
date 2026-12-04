@@ -470,9 +470,10 @@ public final class Places implements Listener {
     public void onClick(PlayerInteractEntityEvent e) {
         String asked = e.getRightClicked().getPersistentDataContainer().get(guide, PersistentDataType.STRING);
         if (asked != null) {
-            // Le personnage de la quete : il dit ce qu'il attend.
+            // Le personnage de la quete : il dit ce qu'il attend. (Pas pendant un tableau : le tir d'Hyrule se joue devant
+            // Anna, et un clic sur elle le relancerait.)
             e.setCancelled(true);
-            if (e.getHand() == EquipmentSlot.HAND) {
+            if (e.getHand() == EquipmentSlot.HAND && !plugin.quests().puzzles().isOpen(e.getPlayer())) {
                 plugin.quests().talk(e.getPlayer(), asked, e.getRightClicked().getLocation());
                 e.getPlayer().playSound(e.getPlayer().getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
             }
