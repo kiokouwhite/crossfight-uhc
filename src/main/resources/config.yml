@@ -273,9 +273,11 @@ pvp:
   #    boucliers qui n'arretent que 5 degats, accroupi = bouclier leve...) ;
   #  - 1.7 : combat de la 1.7.10 (pas de temps de recharge, 6 coups par seconde au plus, recul et degats d'epoque) ;
   #  - 1.8 : combat de la 1.8.9 (le meme cote serveur, a quelques details pres) ;
-  #  - moderne : combat de Minecraft aujourd'hui.
+  #  - moderne : combat de Minecraft aujourd'hui ;
+  #  - bedrock : combat de Minecraft Bedrock tel qu'on le joue sur The Hive (pas de temps de recharge, 6 coups par seconde
+  #    au plus, degats des armes de Bedrock, ni critiques ni recul de plus en courant, bouclier leve en s'accroupissant).
   combat: test
-  # Avec les combats test, 1.7 et 1.8 : apres un clic sur un ennemi, les coups s'enchainent seuls tant qu'il reste dans le viseur
+  # Avec les combats test, 1.7, 1.8 et bedrock : apres un clic sur un ennemi, les coups s'enchainent seuls tant qu'il reste dans le viseur
   hold-to-attack: false
   # Avec les combats 1.7 et 1.8 : le clic droit maintenu a l'epee pare la moitie des degats
   sword-blocking: false

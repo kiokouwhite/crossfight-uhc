@@ -39,6 +39,11 @@ import java.util.UUID;
  *  - pas de delai entre deux perles ; la pomme doree enchantee rend ses effets d'epoque ; les joueurs ne se poussent pas.
  * En 1.7 seulement : on ne monte d'un pas que 0,5 bloc (0,6 depuis la 1.8), les perles ne font jamais naitre d'endermite, et la
  * carotte et la pomme de terre cuite nourrissent d'un point de plus (elles ont perdu un point en 1.8).
+ *
+ * Le combat bedrock (BedrockCombatListener) reprend d'ici ce qui n'a pas de temps de recharge : la pleine puissance a chaque
+ * clic, pas de balayage, les six coups par seconde et l'enchainement, et le recul (0,4 a l'horizontale et a la verticale,
+ * en l'air aussi). Mais a sa facon : courir ne pousse pas plus (comme sur The Hive), Recul pousse dans l'axe des deux
+ * joueurs et non dans le regard de l'attaquant, et la perle aussi repousse le joueur qu'elle touche.
  */
 public final class LegacyCombatListener implements Listener {
 
@@ -53,6 +58,15 @@ public final class LegacyCombatListener implements Listener {
 
     public boolean enabled() {
         return plugin.game().rules().combat().legacy();
+    }
+
+    /** Un combat sans temps de recharge : 1.7, 1.8 ou bedrock (ce qui suit cette regle sert aux trois). */
+    public boolean noCooldown() {
+        return plugin.game().rules().combat().noCooldown();
+    }
+
+    private boolean bedrock() {
+        return plugin.game().rules().combat() == com.kiokouwhite.crossfight.game.CombatMode.BEDROCK;
     }
 
     /** Le combat de la 1.7.10 precisement (la 1.8 n'a que ce qui est commun). */
@@ -98,10 +112,10 @@ public final class LegacyCombatListener implements Listener {
     /** Le pas de la 1.7 : 0,5 bloc au lieu de 0,6 (une modification, pour ne pas defaire la taille de titan d'Eren). */
     private static final org.bukkit.NamespacedKey OLD_STEP = new org.bukkit.NamespacedKey("crossfight", "old_step");
 
-    /** Supprime le temps de recharge d'attaque du joueur (et le rend hors du combat 1.7 ou 1.8) ; le pas suit la version. */
+    /** Supprime le temps de recharge d'attaque du joueur (et le rend hors des combats 1.7, 1.8 et bedrock) ; le pas suit la version. */
     public void apply(Player p) {
         AttributeInstance speed = p.getAttribute(Attribute.ATTACK_SPEED);
-        if (speed != null) speed.setBaseValue(enabled() ? NO_COOLDOWN_ATTACK_SPEED : 4.0);
+        if (speed != null) speed.setBaseValue(noCooldown() ? NO_COOLDOWN_ATTACK_SPEED : 4.0);
         AttributeInstance step = p.getAttribute(Attribute.STEP_HEIGHT);
         if (step == null) return;
         boolean old = v17(), has = step.getModifier(OLD_STEP) != null;
@@ -116,7 +130,7 @@ public final class LegacyCombatListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onSweep(EntityDamageByEntityEvent e) {
-        if (enabled() && e.getCause() == EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK) e.setCancelled(true);
+        if (noCooldown() && e.getCause() == EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK) e.setCancelled(true);
     }
 
     // ------------------------------------------------------------------ le rythme des coups
@@ -152,7 +166,7 @@ public final class LegacyCombatListener implements Listener {
     /** Chaque coup porte prend dans la reserve : au-dela de 6 par seconde, il ne part pas. Un vrai clic sur un ennemi ouvre l'enchainement. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onAttack(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) {
-        if (!enabled()) return;
+        if (!noCooldown()) return;
         Rhythm r = rhythm(e.getPlayer());
         if (r.ready < 1) { e.setCancelled(true); return; }
         r.ready -= 1;
@@ -161,7 +175,7 @@ public final class LegacyCombatListener implements Listener {
 
     /** Le clic gauche garde enfonce enchaine-t-il les coups ? */
     public boolean holds() {
-        return enabled() && plugin.game().rules().on("clic-maintenu");
+        return noCooldown() && plugin.game().rules().on("clic-maintenu");
     }
 
     /** La portee de frappe du joueur : elle suit l'attribut de portee d'interaction (capacites de "Reach"). */
@@ -271,14 +285,18 @@ public final class LegacyCombatListener implements Listener {
     /** Le recul calcule pour une victime, en attendant que le jeu envoie le sien. */
     private final Map<UUID, org.bukkit.util.Vector> knock = new HashMap<>();
 
+    @SuppressWarnings("deprecation")
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onKnock(EntityDamageByEntityEvent e) {
-        if (!enabled() || !(e.getEntity() instanceof LivingEntity victim) || Effects.isAbilityDamage()) return;
+        if (!noCooldown() || !(e.getEntity() instanceof LivingEntity victim) || Effects.isAbilityDamage()) return;
         Player attacker = null;
         boolean melee = false;
         if (e.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK && e.getDamager() instanceof Player p) { attacker = p; melee = true; }
         else if (e.getDamager() instanceof org.bukkit.entity.Projectile pr && pushes(pr) && pr.getShooter() instanceof Player p) attacker = p;
         if (attacker == null || attacker.equals(victim)) return;
+        // Un bouclier qui arrete tout le coup arrete aussi le recul.
+        var BLOCKING = EntityDamageEvent.DamageModifier.BLOCKING;
+        if (e.isApplicable(BLOCKING) && e.getDamage(BLOCKING) < 0 && e.getFinalDamage() <= 0) return;
         AttributeInstance firm = victim.getAttribute(Attribute.KNOCKBACK_RESISTANCE);
         if (firm != null && firm.getValue() >= 1) return;
         org.bukkit.util.Vector v = victim.getVelocity();
@@ -287,12 +305,14 @@ public final class LegacyCombatListener implements Listener {
         double far = Math.sqrt(dx * dx + dz * dz);
         double x = v.getX() / 2 - dx / far * 0.4, y = Math.min(0.4, v.getY() / 2 + 0.4), z = v.getZ() / 2 - dz / far * 0.4;
         if (melee) {
-            int extra = (attacker.isSprinting() ? 1 : 0) + attacker.getInventory().getItemInMainHand().getEnchantmentLevel(org.bukkit.enchantments.Enchantment.KNOCKBACK);
+            boolean bedrock = bedrock();
+            // A bedrock, courir ne pousse pas plus (comme sur The Hive) ; Recul pousse dans l'axe des deux joueurs.
+            int extra = (attacker.isSprinting() && !bedrock ? 1 : 0) + attacker.getInventory().getItemInMainHand().getEnchantmentLevel(org.bukkit.enchantments.Enchantment.KNOCKBACK);
             if (extra > 0) {
                 double yaw = Math.toRadians(attacker.getLocation().getYaw());
-                x += -Math.sin(yaw) * extra * 0.5;
+                x += (bedrock ? -dx / far : -Math.sin(yaw)) * extra * 0.5;
                 y += 0.1;
-                z += Math.cos(yaw) * extra * 0.5;
+                z += (bedrock ? -dz / far : Math.cos(yaw)) * extra * 0.5;
             }
         }
         org.bukkit.util.Vector push = new org.bukkit.util.Vector(x, y, z);
@@ -309,14 +329,16 @@ public final class LegacyCombatListener implements Listener {
         if (push != null) e.setVelocity(push);
     }
 
-    private static boolean pushes(org.bukkit.entity.Projectile pr) {
-        return pr instanceof org.bukkit.entity.FishHook || pr instanceof org.bukkit.entity.Snowball || pr instanceof org.bukkit.entity.Egg;
+    /** Ce qui repousse sans faire de degats : canne a peche, boule de neige, oeuf ; et la perle a bedrock. */
+    private boolean pushes(org.bukkit.entity.Projectile pr) {
+        return pr instanceof org.bukkit.entity.FishHook || pr instanceof org.bukkit.entity.Snowball || pr instanceof org.bukkit.entity.Egg
+                || (pr instanceof org.bukkit.entity.EnderPearl && bedrock());
     }
 
-    /** Canne a peche, boule de neige, oeuf : un coup sans degats, qui repousse comme en 1.7. */
+    /** Canne a peche, boule de neige, oeuf (et perle a bedrock) : un coup sans degats, qui repousse comme en 1.7. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onLightHit(org.bukkit.event.entity.ProjectileHitEvent e) {
-        if (!enabled() || !pushes(e.getEntity()) || !(e.getHitEntity() instanceof LivingEntity target) || !(e.getEntity().getShooter() instanceof Player p) || p.equals(target)) return;
+        if (!noCooldown() || !pushes(e.getEntity()) || !(e.getHitEntity() instanceof LivingEntity target) || !(e.getEntity().getShooter() instanceof Player p) || p.equals(target)) return;
         if (!plugin.game().isRunning() && !Mannequins.isMannequin(target)) return;
         target.damage(0.0001, org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.THROWN).withCausingEntity(p).withDirectEntity(e.getEntity()).build());
     }

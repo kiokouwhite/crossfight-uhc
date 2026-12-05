@@ -189,8 +189,8 @@ Les outils ne se jettent pas et ne se déplacent pas ; ils disparaissent au lanc
 | `briquet` | non | Sur « non », les briquets et les boules de feu n'allument rien (bloc, TNT, creeper). Sur « oui », ils allument un feu |
 | `aura-fire-aspect` | non | Sur « non », ni la table d'enchantement ni l'enclume ne donnent Aura de feu (Fire Aspect) aux épées d'Aura (unOrdinary). Sur « oui », elles peuvent la recevoir |
 | `roche-en-cobble` | oui | Dans le monde de jeu, toute roche minée qui n'est pas un minerai (pierre, ardoise des abîmes, granite, diorite, andésite, tuf, calcite, spéléothème, basalte, pierre noire) donne de la pierre taillée, qui s'empile par 99 (le maximum que Minecraft autorise) |
-| `combat` | test | Le combat : `test` (Combat Test 8c de Mojang), `1.7` (1.7.10), `1.8` (1.8.9) ou `moderne` (celui de Minecraft aujourd'hui), à changer à tout moment (détail plus bas, « Combat : test, 1.7, 1.8 ou moderne ») |
-| `clic-maintenu` | non | Sur « oui », avec les combats test, 1.7 et 1.8 : après un clic sur un ennemi, les coups s'enchaînent seuls tant qu'il reste dans le viseur (en test, dès que l'attaque est chargée ; en 1.7 et 1.8, à 6 par seconde) |
+| `combat` | test | Le combat : `test` (Combat Test 8c de Mojang), `1.7` (1.7.10), `1.8` (1.8.9), `moderne` (celui de Minecraft aujourd'hui) ou `bedrock` (celui de Minecraft Bedrock, comme sur The Hive), à changer à tout moment (détail plus bas, « Combat : test, 1.7, 1.8, moderne ou bedrock ») |
+| `clic-maintenu` | non | Sur « oui », avec les combats test, 1.7, 1.8 et bedrock : après un clic sur un ennemi, les coups s'enchaînent seuls tant qu'il reste dans le viseur (en test, dès que l'attaque est chargée ; en 1.7, 1.8 et bedrock, à 6 par seconde) |
 | `blocage-epee` | non | Sur « oui », avec les combats 1.7 et 1.8 : le clic droit maintenu à l'épée pare la moitié des dégâts (sauf l'épée dont le clic droit lance une capacité) |
 | `lootbox`, `regna-ferox`, `match-found`, `judgement`, `omori` | 20 à 60 min | Minute de chaque événement |
 | `lootbox-nombre` | 6 | Nombre de Lootbox qui apparaissent |
@@ -1042,9 +1042,9 @@ Règle `a-terre` (oui par défaut ; `game.downs`), dans `game/Downs.java`, comme
 - **Plus personne debout** : si tous ses alliés tombent, meurent ou quittent, ceux qui sont à terre meurent.
 - Le tableau des alliés montre un allié à terre en rouge, « À TERRE », avec sa vie restante.
 
-### Combat : test, 1.7, 1.8 ou moderne
+### Combat : test, 1.7, 1.8, moderne ou bedrock
 
-Règle `combat` (`pvp.combat` dans `config.yml`) : `test` par défaut, `1.7`, `1.8` ou `moderne`. Elle se change à tout moment, partie lancée comprise, avec `/cf regle combat <valeur>` ou avec l'épée en diamant du menu des règles (clic gauche : suivant, clic droit : précédent) ; le changement vaut tout de suite pour tous les joueurs.
+Règle `combat` (`pvp.combat` dans `config.yml`) : `test` par défaut, `1.7`, `1.8`, `moderne` ou `bedrock`. Elle se change à tout moment, partie lancée comprise, avec `/cf regle combat <valeur>` ou avec l'épée en diamant du menu des règles (clic gauche : suivant, clic droit : précédent) ; le changement vaut tout de suite pour tous les joueurs.
 
 | Valeur | Combat |
 |---|---|
@@ -1052,6 +1052,7 @@ Règle `combat` (`pvp.combat` dans `config.yml`) : `test` par défaut, `1.7`, `1
 | `1.7` | Le combat de la 1.7.10 (`listener/LegacyCombatListener.java`) |
 | `1.8` | Le combat de la 1.8.9 : celui de la 1.7 côté serveur, à trois détails près (plus bas) |
 | `moderne` | Le combat de Minecraft aujourd'hui, sans retouche (temps de recharge, balayage, boucliers d'aujourd'hui) |
+| `bedrock` | Le combat de Minecraft Bedrock tel qu'on le joue sur The Hive (`listener/BedrockCombatListener.java`, plus ce qu'il partage avec la 1.7 et la 1.8) |
 
 **Combat Test 8c** (`test`). Tout se fait côté serveur : le jeu des joueurs reste celui d'aujourd'hui, et sa jauge d'attaque montre la charge de l'arme en main. Les chiffres sont dans `game/CombatMath.java`, vérifiés par `CombatMathTest`.
 
@@ -1102,6 +1103,32 @@ Pas repris du Combat Test : ce que seul son jeu savait faire (la jauge jusqu'à 
 En 1.7 seulement : on ne monte d'un pas que 0,5 bloc (0,6 depuis la 1.8), les perles ne font jamais naître d'endermite (une chance sur vingt depuis la 1.8), et la carotte et la pomme de terre cuite nourrissent d'un point de plus (4 et 6 ; 3 et 5 depuis la 1.8). Le délai après un coup dans le vide, arrivé avec la 1.8, tient au jeu du joueur : le jeu d'aujourd'hui l'a, dans tous les modes.
 
 Ce qui reste d'aujourd'hui en 1.7 et en 1.8, parce que c'est le jeu du joueur qui le décide : la portée et la détection des coups, les animations, les sons d'attaque.
+
+Dans les trois combats sans délai d'attaque (1.7, 1.8, bedrock), un coup entièrement arrêté par un bouclier ne repousse pas celui qui se protège.
+
+**Bedrock** (`bedrock`). Le combat de Minecraft Bedrock tel qu'on le joue sur The Hive, côté serveur : le jeu des joueurs reste celui de Java. Il partage avec la 1.7 et la 1.8 l'absence de délai d'attaque et d'attaque balayante, les 6 coups par seconde au plus et le clic maintenu (règle `clic-maintenu`). Les chiffres sont dans `game/CombatMath.java`, vérifiés par `CombatMathTest`.
+
+- **Dégâts des armes de Bedrock**, Force comprise :
+
+| Arme | Bois ou or | Pierre ou cuivre | Fer | Diamant | Netherite |
+|---|---|---|---|---|---|
+| Épée | 5 | 6 | 7 | 8 | 9 |
+| Hache | 4 | 5 | 6 | 7 | 8 |
+| Pioche ou houe | 3 | 4 | 5 | 6 | 7 |
+| Pelle | 2 | 3 | 4 | 5 | 6 |
+
+- Le trident fait 9 ; la main nue et tout objet qui n'est ni arme ni outil, 1. La masse garde ses dégâts d'aujourd'hui, les armes des personnages et de la Lootbox les leurs. Une hache fabriquée ne blesse toujours ni joueur ni mannequin : ses dégâts de Bedrock ne valent que contre les créatures.
+- **Enchantements** : Tranchant +1,25 par niveau ; Châtiment et Fléau des arthropodes +2,5 par niveau contre leurs cibles ; Empalement +2,5 par niveau contre une cible dans l'eau ou sous la pluie (le trident lancé aussi). La somme est arrondie vers le bas : Tranchant V ajoute 6.
+- **Pas de coup critique** (The Hive les retire) : en tombant, un coup fait ses dégâts ordinaires.
+- **Recul** : le calcul de la 1.7 (0,4 à l'horizontale et 0,4 en hauteur, en l'air aussi), mais un coup porté en courant ne repousse pas plus. L'enchantement Recul ajoute 0,5 par niveau, à l'opposé de l'attaquant.
+- **Projectiles** : ils ne prennent pas l'élan du tireur. Une flèche d'arbalète fait toujours 9. Ses propres flèches ne touchent pas le tireur, donc pas d'envol à l'arc (The Hive le retire). Les boules de neige, les œufs, la canne à pêche et les perles repoussent les joueurs.
+- **Bouclier accroupi** : accroupi, un bouclier tenu dans une main ou l'autre se lève au bout de 5 ticks, sans clic droit. Il arrête tout ce qui vient de devant (180 degrés), sans dégâts ni recul : les coups de mêlée, les projectiles (sauf une flèche à Perforation), les explosions de creeper et de TNT allumée par un joueur. Il repousse l'attaquant au corps à corps (0,5). Un coup de hache le bloque 5 secondes. Il s'use des dégâts arrêtés, arrondis au-dessus, à partir de 3. Il se baisse le temps de frapper : il revient 5 ticks après chaque coup porté.
+- **Bouclier levé au clic droit** : celui d'aujourd'hui, mais il repousse lui aussi l'attaquant au corps à corps.
+- **Pomme dorée enchantée** : Régénération II pendant 30 secondes (20 aujourd'hui) ; le reste comme aujourd'hui.
+- **Régénération naturelle** (règle `regeneration`, non par défaut) : 1 PV toutes les 4 secondes au plus ; la saturation ne l'accélère pas (aujourd'hui, jusqu'à 1 PV toutes les demi-secondes, faim pleine et saturée).
+- Les coups critiques et l'élan des projectiles se coupent dans les réglages de Paper de chaque monde (`entities.behavior.disable-player-crits`, `misc.disable-relative-projectile-velocity`), sans toucher au fichier ; ils reviennent quand on quitte le combat bedrock.
+
+Pas repris de Bedrock : la boîte de collision d'un joueur accroupi, que The Hive garde à sa hauteur debout (sur Java, elle baisse à 1,5 bloc, et c'est le jeu de l'attaquant qui vise) ; l'absorption de plusieurs pommes dorées mangées à la suite, qui s'additionne sur Bedrock jusqu'à 8 cœurs (un bogue, MCPE-160490) ; l'usure du bouclier levé au clic droit, les durées des potions, la portée des perles et les sons. Les chiffres exacts du recul de The Hive ne sont pas publics : c'est le recul de base de Bedrock.
 
 ### Mannequins adversaires
 

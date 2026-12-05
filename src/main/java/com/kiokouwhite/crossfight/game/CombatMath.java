@@ -161,4 +161,51 @@ public final class CombatMath {
 
     /** Les soins instantanes : 6 par niveau au Combat Test (4, puis 8, aujourd'hui), soit 1,5 fois plus aux niveaux I et II. */
     public static final double INSTANT_HEALTH = 1.5;
+
+    // ------------------------------------------------------------------ Bedrock
+
+    /** Le rang du materiau a Bedrock : 0 bois et or, 1 pierre et cuivre, 2 fer, 3 diamant, 4 netherite. */
+    private static int bedrockTier(String material) {
+        String m = material.toUpperCase(Locale.ROOT);
+        if (m.startsWith("NETHERITE_")) return 4;
+        if (m.startsWith("DIAMOND_")) return 3;
+        if (m.startsWith("IRON_")) return 2;
+        if (m.startsWith("STONE_") || m.startsWith("COPPER_")) return 1;
+        return 0;
+    }
+
+    /**
+     * Les degats d'un objet en main a Bedrock (bois et or, pierre et cuivre, fer, diamant, netherite) : epee 5 a 9, hache
+     * 4 a 8, pioche et houe 3 a 7, pelle 2 a 6 ; trident 9 ; main nue et tout le reste 1. Rend -1 pour la masse, qui fait
+     * les memes degats qu'aujourd'hui.
+     */
+    public static double bedrockWeapon(String material) {
+        int t = bedrockTier(material);
+        return switch (kind(material)) {
+            case SWORD -> 5 + t;
+            case AXE -> 4 + t;
+            case PICKAXE, HOE -> 3 + t;
+            case SHOVEL -> 2 + t;
+            case TRIDENT -> 9;
+            case MACE -> -1;
+            case OTHER -> 1;
+        };
+    }
+
+    /**
+     * Les degats des enchantements a Bedrock : Tranchant 1,25 par niveau ; Chatiment, Fleau des arthropodes et Empalement
+     * 2,5 par niveau (a passer a 0 quand la cible n'y est pas sensible). La somme est arrondie a l'unite inferieure :
+     * Tranchant I a V donne 1, 2, 3, 5 et 6.
+     */
+    public static double bedrockEnchant(int sharpness, int smite, int bane, int impaling) {
+        return Math.floor(1.25 * sharpness + 2.5 * (smite + bane + impaling));
+    }
+
+    /** Une fleche d'arbalete fait toujours 9 degats a Bedrock. */
+    public static final double BEDROCK_CROSSBOW = 9.0;
+
+    /** Ce que perd un bouclier de Bedrock qui arrete un coup : les degats arrondis au-dessus, a partir de 3. */
+    public static int bedrockShieldWear(double damage) {
+        return damage >= 3 ? (int) Math.ceil(damage) : 0;
+    }
 }

@@ -42,7 +42,7 @@ PAGES = [
     ("Mécaniques", "Force", "Force"),
     ("Mécaniques", "Bonus fractionnaires", "Bonus fractionnaires"),
     ("Mécaniques", "À terre", "À terre"),
-    ("Mécaniques", "Combat", "Combat : test, 1.7, 1.8 ou moderne"),
+    ("Mécaniques", "Combat", "Combat : test, 1.7, 1.8, moderne ou bedrock"),
     ("Mécaniques", "Armures et armes", "Améliorations d'armure et armes en fer"),
     ("Mécaniques", "Niveaux d'armes", "Niveaux d'armes"),
     ("Mécaniques", "Sac à dos d'équipe", "Sac à dos d'équipe"),

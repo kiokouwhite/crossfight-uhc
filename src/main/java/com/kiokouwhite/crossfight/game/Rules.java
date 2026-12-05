@@ -64,8 +64,8 @@ public final class Rules {
         toggle("armes-en-fer", "game.iron-weapons", true, "L'arme de chaque personnage fait les degats d'une epee en fer (6)");
         add("annonce-vies", "game.life-report-minutes", 20, 1, 120, "min", "Toutes les N minutes, le bilan des vies perdues s'ecrit dans le ciel (les morts ne sont plus dites dans le chat)");
         toggle("a-terre", "game.downs", true, "En equipe, un coup mortel met a terre au lieu de tuer : un allie releve en 5 s (accroupi a cote), un ennemi acheve, sinon on perd 1 coeur toutes les 2 s");
-        choice("combat", "pvp.combat", CombatMode.ids(), "test", "Le combat : test (Combat Test 8c de Mojang : attaque a pleine charge, charge jusqu'a 200 %, portee selon l'arme), 1.7 (1.7.10), 1.8 (1.8.9) ou moderne (celui de Minecraft aujourd'hui)");
-        toggle("clic-maintenu", "pvp.hold-to-attack", false, "Avec les combats test, 1.7 et 1.8 : apres un clic sur un ennemi, les coups s'enchainent seuls (en test des que l'attaque est chargee, sinon 6 par seconde) tant qu'il reste dans le viseur");
+        choice("combat", "pvp.combat", CombatMode.ids(), "test", "Le combat : test (Combat Test 8c de Mojang : attaque a pleine charge, charge jusqu'a 200 %, portee selon l'arme), 1.7 (1.7.10), 1.8 (1.8.9), moderne (celui de Minecraft aujourd'hui) ou bedrock (celui de Bedrock comme sur The Hive : pas de temps de recharge, degats de Bedrock, ni critiques ni recul de plus en courant, bouclier leve accroupi)");
+        toggle("clic-maintenu", "pvp.hold-to-attack", false, "Avec les combats test, 1.7, 1.8 et bedrock : apres un clic sur un ennemi, les coups s'enchainent seuls (en test des que l'attaque est chargee, sinon 6 par seconde) tant qu'il reste dans le viseur");
         toggle("blocage-epee", "pvp.sword-blocking", false, "Avec les combats 1.7 et 1.8 : le clic droit maintenu a l'epee pare la moitie des degats");
         toggle("seau-de-lave", "game.lava-bucket", false, "Les seaux de lave peuvent etre vides");
         toggle("briquet", "game.flint-and-steel", false, "Les briquets (et boules de feu) peuvent allumer un feu");
@@ -137,7 +137,7 @@ public final class Rules {
         return x.equals("1.7.10") ? "1.7" : x.equals("1.8.9") ? "1.8" : x;
     }
 
-    /** Les choix d'une regle a choix, pour un message : "test, 1.7, 1.8 ou moderne". */
+    /** Les choix d'une regle a choix, pour un message : "test, 1.7, 1.8, moderne ou bedrock". */
     public static String choicesText(Rule r) {
         List<String> c = r.choices();
         return c.size() == 1 ? c.get(0) : String.join(", ", c.subList(0, c.size() - 1)) + " ou " + c.get(c.size() - 1);

@@ -36,6 +36,7 @@ public final class CrossfightPlugin extends JavaPlugin {
     private com.kiokouwhite.crossfight.game.TestMode testMode;
     private com.kiokouwhite.crossfight.listener.LegacyCombatListener legacyCombat;
     private com.kiokouwhite.crossfight.listener.CombatTestListener combatTest;
+    private com.kiokouwhite.crossfight.listener.BedrockCombatListener bedrockCombat;
     private com.kiokouwhite.crossfight.game.Downs downs;
     private com.kiokouwhite.crossfight.game.LifeReport lifeReport;
 
@@ -150,6 +151,9 @@ public final class CrossfightPlugin extends JavaPlugin {
         combatTest = new com.kiokouwhite.crossfight.listener.CombatTestListener(this);
         pm.registerEvents(combatTest, this);
         combatTest.start();
+        bedrockCombat = new com.kiokouwhite.crossfight.listener.BedrockCombatListener(this);
+        pm.registerEvents(bedrockCombat, this);
+        bedrockCombat.start();
         downs = new com.kiokouwhite.crossfight.game.Downs(this);
         pm.registerEvents(downs, this);
         downs.start();
@@ -201,6 +205,8 @@ public final class CrossfightPlugin extends JavaPlugin {
         if (gameManager != null) gameManager.shutdown();
         if (abilityEngine != null) abilityEngine.stop();
         if (scoreboardManager != null) scoreboardManager.stop();
+        // Le combat bedrock change des reglages de Paper en memoire : ils reprennent leur valeur.
+        if (bedrockCombat != null) bedrockCombat.stop();
         instance = null;
     }
 

@@ -106,4 +106,38 @@ class CombatMathTest {
         assertEquals(0.4, CombatMath.airKnockbackY(0.5, 0.4), 1e-9);
         assertEquals(0.2, CombatMath.airKnockbackY(-0.4, 0.4), 1e-9);
     }
+
+    /** Les tableaux des pages Sword, Axe, Pickaxe, Shovel, Hoe et Trident du wiki de Minecraft, colonne Bedrock Edition. */
+    @Test
+    void bedrockWeapons() {
+        String[] tiers = {"WOODEN", "GOLDEN", "STONE", "COPPER", "IRON", "DIAMOND", "NETHERITE"};
+        double[] rank = {0, 0, 1, 1, 2, 3, 4};
+        for (int i = 0; i < tiers.length; i++) {
+            assertEquals(5 + rank[i], CombatMath.bedrockWeapon(tiers[i] + "_SWORD"), 1e-9, tiers[i] + " sword");
+            assertEquals(4 + rank[i], CombatMath.bedrockWeapon(tiers[i] + "_AXE"), 1e-9, tiers[i] + " axe");
+            assertEquals(3 + rank[i], CombatMath.bedrockWeapon(tiers[i] + "_PICKAXE"), 1e-9, tiers[i] + " pickaxe");
+            assertEquals(3 + rank[i], CombatMath.bedrockWeapon(tiers[i] + "_HOE"), 1e-9, tiers[i] + " hoe");
+            assertEquals(2 + rank[i], CombatMath.bedrockWeapon(tiers[i] + "_SHOVEL"), 1e-9, tiers[i] + " shovel");
+        }
+        assertEquals(8, CombatMath.bedrockWeapon("DIAMOND_SWORD"));
+        assertEquals(9, CombatMath.bedrockWeapon("TRIDENT"));
+        assertEquals(1, CombatMath.bedrockWeapon("AIR"));
+        assertEquals(1, CombatMath.bedrockWeapon("STICK"));
+        assertEquals(-1, CombatMath.bedrockWeapon("MACE"));
+    }
+
+    /** Page Melee attack du wiki : a Bedrock, les degats des enchantements sont additionnes puis arrondis vers le bas. */
+    @Test
+    void bedrockEnchantmentsAreFloored() {
+        double[] sharpness = {0, 1, 2, 3, 5, 6};
+        for (int level = 0; level <= 5; level++)
+            assertEquals(sharpness[level], CombatMath.bedrockEnchant(level, 0, 0, 0), 1e-9, "Tranchant " + level);
+        // Tranchant I et Chatiment I : 3 et non 3,75.
+        assertEquals(3, CombatMath.bedrockEnchant(1, 1, 0, 0), 1e-9);
+        assertEquals(12, CombatMath.bedrockEnchant(0, 0, 0, 5), 1e-9);
+        assertEquals(9.0, CombatMath.BEDROCK_CROSSBOW);
+        assertEquals(0, CombatMath.bedrockShieldWear(2.9));
+        assertEquals(3, CombatMath.bedrockShieldWear(3));
+        assertEquals(8, CombatMath.bedrockShieldWear(7.2));
+    }
 }

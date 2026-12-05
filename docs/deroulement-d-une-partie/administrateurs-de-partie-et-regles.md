@@ -47,8 +47,8 @@ Les outils ne se jettent pas et ne se déplacent pas ; ils disparaissent au lanc
 | `briquet` | non | Sur « non », les briquets et les boules de feu n'allument rien (bloc, TNT, creeper). Sur « oui », ils allument un feu |
 | `aura-fire-aspect` | non | Sur « non », ni la table d'enchantement ni l'enclume ne donnent Aura de feu (Fire Aspect) aux épées d'Aura (unOrdinary). Sur « oui », elles peuvent la recevoir |
 | `roche-en-cobble` | oui | Dans le monde de jeu, toute roche minée qui n'est pas un minerai (pierre, ardoise des abîmes, granite, diorite, andésite, tuf, calcite, spéléothème, basalte, pierre noire) donne de la pierre taillée, qui s'empile par 99 (le maximum que Minecraft autorise) |
-| `combat` | test | Le combat : `test` (Combat Test 8c de Mojang), `1.7` (1.7.10), `1.8` (1.8.9) ou `moderne` (celui de Minecraft aujourd'hui), à changer à tout moment (détail plus bas, « Combat : test, 1.7, 1.8 ou moderne ») |
-| `clic-maintenu` | non | Sur « oui », avec les combats test, 1.7 et 1.8 : après un clic sur un ennemi, les coups s'enchaînent seuls tant qu'il reste dans le viseur (en test, dès que l'attaque est chargée ; en 1.7 et 1.8, à 6 par seconde) |
+| `combat` | test | Le combat : `test` (Combat Test 8c de Mojang), `1.7` (1.7.10), `1.8` (1.8.9), `moderne` (celui de Minecraft aujourd'hui) ou `bedrock` (celui de Minecraft Bedrock, comme sur The Hive), à changer à tout moment (détail plus bas, « Combat : test, 1.7, 1.8, moderne ou bedrock ») |
+| `clic-maintenu` | non | Sur « oui », avec les combats test, 1.7, 1.8 et bedrock : après un clic sur un ennemi, les coups s'enchaînent seuls tant qu'il reste dans le viseur (en test, dès que l'attaque est chargée ; en 1.7, 1.8 et bedrock, à 6 par seconde) |
 | `blocage-epee` | non | Sur « oui », avec les combats 1.7 et 1.8 : le clic droit maintenu à l'épée pare la moitié des dégâts (sauf l'épée dont le clic droit lance une capacité) |
 | `lootbox`, `regna-ferox`, `match-found`, `judgement`, `omori` | 20 à 60 min | Minute de chaque événement |
 | `lootbox-nombre` | 6 | Nombre de Lootbox qui apparaissent |
