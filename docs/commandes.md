@@ -9,6 +9,7 @@
 | `/cf ferox oui\|non` | Répondre à la proposition de Regna Ferox |
 | `/cf ferox lancer` | Ouvrir Regna Ferox tout de suite (admin, en partie) |
 | `/cf test omori` | Zone de test avec la porte d'Omori devant soi, pour essayer le boss (une seconde fois pour la retirer) |
+| `/cf test enigme [lieu]` | Un pilier par énigme de la réserve des Échos (quatorze), en cercle autour de soi : un clic droit ouvre l'énigme, habillée comme dans le lieu donné ; résolue, le pilier se rallume (une seconde fois sans lieu pour les retirer) |
 | `/cf omori lancer\|fermer\|phase <1-5>\|coups <n>` | Essayer l'événement Omori : l'ouvrir, le refermer, changer de phase, compter des coups (test) |
 | `/cf map` | La carte de la map, dans la main : le vrai terrain vu du ciel (forêts, eau, relief, lieux bâtis ; il se dessine en partant du centre la première fois), les lieux cernés à leur couleur avec leur nom (sans le pack, un point blanc au-dessus du nom), l'arène, la bordure, soi (pointeur blanc) et son équipe (marques bleues avec le nom). Avec le pack complet, le tour de la carte est le cadre du pack d'interface (`tools/build_selection.py`) et l'objet a une icône de parchemin dans l'inventaire (`tools/build_icones.py`). Pour un admin : clic droit avec la carte pour viser un endroit, clic pour s'y téléporter |
 | `/cf structure liste\|monde\|fiche\|placer\|disperser` | Les lieux posés au hasard sur la map : les lister (et la part que la bordure laisse à chacun), visiter le monde d'origine d'un lieu, écrire sa fiche, en poser un, poser ceux qui manquent (admin) |

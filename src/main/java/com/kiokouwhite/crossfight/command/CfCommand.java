@@ -713,6 +713,19 @@ public final class CfCommand implements TabExecutor {
                             else plugin.testMode().enterForest(sp);
                             return true;
                         }
+                        if (args.length > 1 && (args[1].equalsIgnoreCase("enigme") || args[1].equalsIgnoreCase("enigmes"))) {
+                            // Un pilier par enigme de la reserve autour de soi : /cf test enigme [lieu] ; sans lieu, une seconde fois pour les retirer.
+                            String place = args.length > 2 ? args[2].toLowerCase() : null;
+                            if (place != null && !com.kiokouwhite.crossfight.game.Puzzles.themed().contains(place)) {
+                                Msg.send(sp, "<yellow>Lieux habillés : " + String.join(", ", new java.util.TreeSet<>(com.kiokouwhite.crossfight.game.Puzzles.themed())));
+                                return true;
+                            }
+                            if (plugin.quests().hasTestPillars(sp) && place == null) {
+                                plugin.quests().clearTestPillars(sp);
+                                Msg.send(sp, "<gray>Piliers d'énigmes retirés.");
+                            } else plugin.quests().raiseTestPillars(sp, place);
+                            return true;
+                        }
                         if (args.length > 1 && args[1].equalsIgnoreCase("omori")) {
                             // La porte d'Omori devant soi, dans la zone de test ; une seconde fois pour la retirer.
                             if (plugin.omori().active() && plugin.testMode().isTester(sp)) {
@@ -1226,7 +1239,7 @@ public final class CfCommand implements TabExecutor {
                     for (Licence l : plugin.characters().licences()) { out.add(l.id()); for (Character c : l.characters()) out.add(c.id()); }
                 }
                 case "dialogue" -> { for (Licence l : plugin.characters().licences()) for (Character c : l.characters()) out.add(c.id()); }
-                case "test" -> out.addAll(List.of("duo", "third-person", "duo-third-person", "selection", "arbre", "omori"));
+                case "test" -> out.addAll(List.of("duo", "third-person", "duo-third-person", "selection", "arbre", "omori", "enigme"));
                 case "passif", "passifs", "scoreboard", "tableau" -> out.addAll(List.of("show", "hide"));
                 case "hud" -> { if (sender.hasPermission("crossfight.admin")) out.add("demo"); }
                 case "maj" -> { if (sender.hasPermission("crossfight.admin")) out.add("redemarrer"); }
@@ -1239,7 +1252,8 @@ public final class CfCommand implements TabExecutor {
             }
         } else if (args.length == 3 && (args[0].equalsIgnoreCase("quete") || args[0].equalsIgnoreCase("quetes") || args[0].equalsIgnoreCase("tp") && args[1].equalsIgnoreCase("quete"))) {
             out.addAll(com.kiokouwhite.crossfight.game.Quests.QUESTS.keySet());
-        } else if (args.length == 3 && (args[0].equalsIgnoreCase("enigme") || args[0].equalsIgnoreCase("enigmes"))) {
+        } else if (args.length == 3 && (args[0].equalsIgnoreCase("enigme") || args[0].equalsIgnoreCase("enigmes")
+                || args[0].equalsIgnoreCase("test") && (args[1].equalsIgnoreCase("enigme") || args[1].equalsIgnoreCase("enigmes")))) {
             for (String place : new java.util.TreeSet<>(com.kiokouwhite.crossfight.game.Puzzles.themed())) if (place.startsWith(args[2].toLowerCase())) out.add(place);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("test") && args[1].equalsIgnoreCase("selection")) {
             for (Licence l : plugin.characters().licences()) out.add(l.id());

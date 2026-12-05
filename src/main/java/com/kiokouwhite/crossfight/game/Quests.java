@@ -1342,6 +1342,113 @@ public final class Quests implements Listener {
         puzzles.open(p, kind, p.getLocation().add(look.normalize().multiply(4.2)), place, who -> Msg.send(who, "<green>Énigme résolue."));
     }
 
+    /** Les piliers d'essai de /cf test enigme : pour chaque testeur, le lieu de l'habillage et, par enigme, son pilier. */
+    private final Map<UUID, String> testPlace = new HashMap<>();
+    private final Map<UUID, Map<String, List<Entity>>> testPillars = new HashMap<>();
+
+    /** Vrai si ce joueur a ses piliers d'essai dresses. */
+    public boolean hasTestPillars(Player p) { return testPillars.containsKey(p.getUniqueId()); }
+
+    /**
+     * /cf test enigme [lieu] : un pilier par enigme de la reserve, en cercle autour du joueur (lui seul les voit). Un clic
+     * ouvre l'enigme, habillee comme dans le lieu ; resolue, le pilier se rallume et reste cliquable.
+     */
+    public void raiseTestPillars(Player p, String place) {
+        clearTestPillars(p);
+        Location home = p.getLocation();
+        World w = home.getWorld();
+        int n = Puzzles.KINDS.size();
+        double radius = 9, yaw = Math.toRadians(home.getYaw());
+        Map<String, List<Entity>> mine = new java.util.LinkedHashMap<>();
+        testPillars.put(p.getUniqueId(), mine);
+        if (place != null) testPlace.put(p.getUniqueId(), place);
+        for (int i = 0; i < n; i++) {
+            double a = yaw + 2 * Math.PI * i / n;
+            int dx = (int) Math.round(-Math.sin(a) * radius), dz = (int) Math.round(Math.cos(a) * radius);
+            org.bukkit.block.Block b = plugin.worldMap().standAt(w, home.getBlockX() + dx, home.getBlockZ() + dz);
+            Location at = b == null || Math.abs(b.getY() + 1 - home.getBlockY()) > 4
+                    ? new Location(w, home.getBlockX() + dx + 0.5, home.getBlockY(), home.getBlockZ() + dz + 0.5)
+                    : new Location(w, b.getX() + 0.5, b.getY() + 1, b.getZ() + 0.5);
+            String kind = Puzzles.KINDS.get(i);
+            mine.put(kind, testPillar(p, at, kind, false));
+        }
+        Msg.send(p, "<white>" + n + " piliers autour de toi, un par énigme : <aqua>clic droit</aqua> pour l'ouvrir."
+                + (place != null ? " <gray>Habillage : " + place + "." : "")
+                + " <gray><white>/cf test enigme</white> à nouveau pour les retirer.");
+    }
+
+    /** Retire les piliers d'essai de ce joueur. */
+    public void clearTestPillars(Player p) {
+        testPlace.remove(p.getUniqueId());
+        Map<String, List<Entity>> mine = testPillars.remove(p.getUniqueId());
+        if (mine != null) for (List<Entity> l : mine.values()) for (Entity x : l) x.remove();
+    }
+
+    /** Un pilier d'essai : le bloc (eteint ou rallume), sa boite de clic et son etiquette, vus du seul testeur. */
+    private List<Entity> testPillar(Player p, Location at, String kind, boolean on) {
+        World w = at.getWorld();
+        PuzzleTheme theme = PuzzleTheme.of(testPlace.get(p.getUniqueId()));
+        Material block = on ? (theme != null ? theme.lit : Material.SEA_LANTERN) : (theme != null ? theme.pillar : Material.CRYING_OBSIDIAN);
+        org.bukkit.Color glow = on ? (theme != null ? theme.litGlow : org.bukkit.Color.YELLOW) : (theme != null ? theme.glow : org.bukkit.Color.AQUA);
+        List<Entity> made = new ArrayList<>();
+        made.add(w.spawn(at, org.bukkit.entity.BlockDisplay.class, d -> {
+            d.setPersistent(false);
+            d.setVisibleByDefault(false);
+            d.setBlock(block.createBlockData());
+            d.setGlowing(true);
+            d.setGlowColorOverride(glow);
+            d.setBrightness(new Display.Brightness(15, 15));
+            d.setTransformation(new Transformation(new Vector3f(-0.35f, 0f, -0.35f), new Quaternionf(), new Vector3f(0.7f, 2.4f, 0.7f), new Quaternionf()));
+        }));
+        made.add(w.spawn(at, org.bukkit.entity.Interaction.class, d -> {
+            d.setPersistent(false);
+            d.setVisibleByDefault(false);
+            d.setInteractionWidth(1.1f);
+            d.setInteractionHeight(2.5f);
+            d.getPersistentDataContainer().set(pillar, PersistentDataType.STRING, "test/" + p.getUniqueId() + "/" + kind);
+        }));
+        made.add(w.spawn(at.clone().add(0, 2.8, 0), org.bukkit.entity.TextDisplay.class, d -> {
+            d.setPersistent(false);
+            d.setVisibleByDefault(false);
+            d.setBillboard(Display.Billboard.CENTER);
+            d.setBrightness(new Display.Brightness(15, 15));
+            d.setViewRange(0.4f);
+            d.text(Msg.mm((on ? "<green>" : "<aqua>") + Puzzles.title(kind) + "\n<gray>" + kind + "\n<white>clic droit"));
+        }));
+        for (Entity x : made) p.showEntity(plugin, x);
+        return made;
+    }
+
+    @EventHandler
+    public void onTestQuit(org.bukkit.event.player.PlayerQuitEvent e) { clearTestPillars(e.getPlayer()); }
+
+    /** Un clic sur un pilier d'essai : son enigme s'ouvre ; les piliers d'essai se cachent tant qu'elle est ouverte. */
+    private void onTestPillar(Player p, Entity clicked, String tag) {
+        String[] t = tag.split("/");
+        Map<String, List<Entity>> mine = testPillars.get(p.getUniqueId());
+        if (t.length < 3 || mine == null || !t[1].equals(p.getUniqueId().toString())) return;
+        String kind = t[2];
+        Location at = clicked.getLocation();
+        List<Entity> gone = new ArrayList<>();
+        for (List<Entity> l : mine.values()) for (Entity x : l) { p.hideEntity(plugin, x); gone.add(x); }
+        hiddenPillars.put(p.getUniqueId(), gone);
+        puzzles.open(p, kind, at, testPlace.get(p.getUniqueId()), who -> {
+            Msg.send(who, "<green>Énigme résolue : " + Puzzles.title(kind) + ".");
+            Map<String, List<Entity>> now = testPillars.get(who.getUniqueId());
+            List<Entity> old = now == null ? null : now.get(kind);
+            if (old == null) return;
+            for (Entity x : old) x.remove();
+            List<Entity> lit = testPillar(who, at, kind, true);
+            // l'enigme est encore ouverte un instant : le pilier rallume reparait avec les autres a sa fermeture
+            for (Entity x : lit) who.hideEntity(plugin, x);
+            List<Entity> hidden = hiddenPillars.get(who.getUniqueId());
+            if (hidden != null) hidden.addAll(lit);
+            else for (Entity x : lit) who.showEntity(plugin, x);
+            now.put(kind, lit);
+            at.getWorld().playSound(at, Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.3f);
+        });
+    }
+
     /**
      * Dresse le pilier i d'un Echo, dans son etat : eteint, avec son enigme (le bloc, sa boite de clic et son etiquette),
      * ou rallume. Rien de tout ca n'est sauvegarde avec le monde : si le lieu se decharge, tick() le redresse au retour.
@@ -1424,6 +1531,7 @@ public final class Quests implements Listener {
         if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) return;
         Player p = e.getPlayer();
         if (puzzles.isOpen(p)) return; // son casse-tete est ouvert : le clic est pour lui
+        if (tag.startsWith("test/")) { onTestPillar(p, e.getRightClicked(), tag); return; }
         String[] t = tag.split("/");
         Run r = run(p, t[1]);
         if (r == null || r.finished || !r.team.equals(t[0])) { Msg.actionBar(p, "<gray>Ce pilier attend une autre équipe : parle à Anna pour avoir les tiens."); return; }
