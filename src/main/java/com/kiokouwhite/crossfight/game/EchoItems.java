@@ -4,7 +4,9 @@ import com.kiokouwhite.crossfight.CrossfightPlugin;
 import com.kiokouwhite.crossfight.util.Msg;
 import com.kiokouwhite.crossfight.util.Weapons;
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.item.ItemAttributeModifiers;
+import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -26,9 +28,13 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityToggleGlideEvent;
+import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.FurnaceBurnEvent;
 import org.bukkit.event.inventory.FurnaceSmeltEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.inventory.InventoryPickupItemEvent;
 import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.event.inventory.PrepareGrindstoneEvent;
@@ -39,6 +45,8 @@ import org.bukkit.event.player.PlayerItemMendEvent;
 import org.bukkit.event.player.PlayerPickupArrowEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.EquipmentSlotGroup;
+import org.bukkit.inventory.FurnaceInventory;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
@@ -64,15 +72,18 @@ import java.util.UUID;
  *  - ecarte du lieu (une autre equipe a pris sa place) ou la partie finie, l'objet disparait (les elytres s'envolent, et
  *    il redescend en douceur) ; chez un autre, il disparait aussi ; personne d'autre ne le ramasse ; un seul de chaque :
  *    le dernier qu'Anna lui a donne (un d'avant, ressorti d'un coffre, disparait) ;
- *  - il ne tombe pas a la mort : Anna en redonne un a qui n'en a plus (ni sur lui, ni lance en l'air) ;
+ *  - il ne tombe pas a la mort (ni de l'inventaire, ni de sous la souris, ni d'une grille d'artisanat) : Anna en redonne
+ *    un a qui n'en a plus (ni sur lui, ni lance en l'air) ;
  *  - il ne s'use pas et n'entre dans aucune recette (etabli, crafter, enclume, meule, table de forgeron, table
- *    d'enchantement, four : ni fondu, ni brule) ;
+ *    d'enchantement ; aucun four ne le prend, dans aucune case) ;
  *  - il suit le niveau d'arme de celui a qui il est (regle niveaux-armes ; sinon, le niveau 1) : Puissance de l'arc et
  *    Perforation de l'arbalete au niveau d'arme moins un ; le trident (Loyaute III) frappe d'un point de plus par
  *    niveau au-dessus du premier, en main comme lance ; le bouclier encaisse 10 coups et les elytres volent 10 secondes,
- *    deux de plus par niveau au-dessus du premier (game/EchoGauge.java).
+ *    deux de plus par niveau au-dessus du premier (game/EchoGauge.java). Son texte dit les chiffres de son niveau
+ *    (game/EchoWords.java) ; le trident cache ceux du jeu, que les combats changent.
  * Le bouclier : chaque coup arrete (leve au clic droit, ou accroupi en Combat Test et a Bedrock) en use un, et un coup
- * revient toutes les 5 secondes ; a bout, il se baisse, et les boucliers ne se levent plus jusqu'au prochain coup. Les
+ * revient toutes les 5 secondes sans en encaisser (le compte repart a chaque coup arrete) ; a bout, il se baisse, et
+ * les boucliers ne se levent plus jusqu'au prochain coup (la barre d'action en fait le compte). Les
  * elytres : le vol use leurs secondes, et une seconde revient toutes les 5 secondes hors vol ; a bout, elles ne volent
  * plus. Ces jauges sont celles du joueur (un autre bouclier d'Anna repart de la meme), la barre de l'objet les montre,
  * et elles repartent pleines a chaque partie.
@@ -109,6 +120,8 @@ public final class EchoItems implements Listener {
     private final Map<UUID, EchoGauge> shieldGauges = new HashMap<>(), wingGauges = new HashMap<>();
     /** Les secondes de vol montrees en dernier a chaque joueur en vol : on ne les remontre qu'au changement. */
     private final Map<UUID, Integer> shownWings = new HashMap<>();
+    /** Pareil pour le compte d'un bouclier a bout : les secondes avant le prochain coup, montrees en dernier. */
+    private final Map<UUID, Integer> shownShield = new HashMap<>();
     /**
      * Ceux dont le bouclier, a bout, est tenu baisse par le temps de recharge des boucliers : le tick du serveur ou ce
      * temps-la prend fin.
@@ -245,6 +258,7 @@ public final class EchoItems implements Listener {
         shieldGauges.clear();
         wingGauges.clear();
         shownWings.clear();
+        shownShield.clear();
         held.clear();
     }
 
@@ -268,12 +282,12 @@ public final class EchoItems implements Listener {
      * bouclier et des elytres ; et son texte. Vrai s'il a change (il faut alors le remettre a sa place).
      */
     private boolean sync(Player p, ItemStack it, String use) {
-        int up = level(p) - 1;
+        int lv = level(p), up = lv - 1;
         boolean changed = false;
         switch (use) {
             case "arc" -> { if (it.getEnchantmentLevel(Enchantment.POWER) != up) { Weapons.setPower(it, up); changed = true; } }
             case "arbalete" -> changed = enchant(it, Enchantment.PIERCING, up);
-            case "trident" -> changed = enchant(it, Enchantment.LOYALTY, 3) | tridentBonus(it, up);
+            case "trident" -> changed = enchant(it, Enchantment.LOYALTY, 3) | tridentBonus(it, up) | hideAttributes(it);
             case "bouclier" -> {
                 EchoGauge g = shieldOf(p);
                 boolean was = g.empty();
@@ -295,7 +309,7 @@ public final class EchoItems implements Listener {
             }
             default -> { }
         }
-        return lore(it, use) | changed;
+        return lore(it, use, lv) | changed;
     }
 
     private static boolean enchant(ItemStack it, Enchantment e, int level) {
@@ -307,8 +321,9 @@ public final class EchoItems implements Listener {
     }
 
     /**
-     * Les degats du trident : ceux du jeu (9 en main ; les combats les ramenent aux leurs), plus un point par niveau
-     * d'arme au-dessus du premier, a part. Lance, le point de plus vient de onTridentHit.
+     * Les degats du trident : ceux du jeu (9 en main ; les combats les ramenent aux leurs : 7 au Combat Test), plus un
+     * point par niveau d'arme au-dessus du premier, a part. Lance, le point de plus vient de onTridentHit. L'infobulle du
+     * jeu ne montrerait que ceux du jeu (hideAttributes) : le texte de l'objet dit ceux du combat de la partie.
      */
     private boolean tridentBonus(ItemStack it, int bonus) {
         bonus = Math.max(0, bonus);
@@ -331,6 +346,20 @@ public final class EchoItems implements Listener {
         return true;
     }
 
+    /**
+     * L'infobulle du jeu ne montre pas les degats et la vitesse de l'objet : ce sont ceux du jeu, et les combats (Combat
+     * Test, Bedrock) frappent avec les leurs ; son texte dit les vrais. Vrai si elle a change.
+     */
+    private static boolean hideAttributes(ItemStack it) {
+        TooltipDisplay d = it.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (d != null && d.hiddenComponents().contains(DataComponentTypes.ATTRIBUTE_MODIFIERS)) return false;
+        Set<DataComponentType> hidden = new HashSet<>();
+        if (d != null) hidden.addAll(d.hiddenComponents());
+        hidden.add(DataComponentTypes.ATTRIBUTE_MODIFIERS);
+        it.setData(DataComponentTypes.TOOLTIP_DISPLAY, TooltipDisplay.tooltipDisplay().hideTooltip(d != null && d.hideTooltip()).hiddenComponents(hidden).build());
+        return true;
+    }
+
     /** La barre de l'objet montre sa jauge : vide, il est pret a casser (des elytres ainsi ne volent plus). Vrai si elle a change. */
     private static boolean bar(ItemStack it, int cap, int left) {
         int max = EchoGauge.maxDamage(cap), damage = EchoGauge.damage(cap, left);
@@ -341,12 +370,15 @@ public final class EchoItems implements Listener {
         return true;
     }
 
-    /** Le texte sous le nom : le privilege du lieu qui l'a donne, puis ce qui suit le niveau d'arme. Vrai s'il a change. */
-    private boolean lore(ItemStack it, String use) {
+    /**
+     * Le texte sous le nom : le privilege du lieu qui l'a donne, puis ce que fait l'objet a ce niveau d'arme (il change
+     * avec lui, et avec le combat de la partie). Vrai s'il a change.
+     */
+    private boolean lore(ItemStack it, String use, int level) {
         String place = it.getPersistentDataContainer().get(placeKey, PersistentDataType.STRING);
         if (place == null) return false; // des elytres d'avant : leur texte reste
         List<String> want = new ArrayList<>(EchoWords.privilege(use, title(place)));
-        want.addAll(EchoWords.scaling(use, plugin.game().rules().combat() == CombatMode.TEST));
+        want.addAll(EchoWords.scaling(use, level, plugin.game().rules().on("niveaux-armes"), plugin.game().rules().combat() == CombatMode.TEST));
         List<Component> lines = new ArrayList<>();
         for (String l : want) lines.add(Msg.mm("<gray>" + l).decoration(TextDecoration.ITALIC, false));
         List<Component> have = it.lore();
@@ -460,17 +492,29 @@ public final class EchoItems implements Listener {
 
     // ------------------------------------------------------------------ les jauges : bouclier, elytres
 
-    /** Tous les 5 ticks : les coups du bouclier reviennent ; le vol use les secondes des elytres, le repos les rend. */
+    /**
+     * Tous les 5 ticks : les coups du bouclier reviennent (5 secondes apres le dernier coup arrete, puis toutes les 5
+     * secondes) ; le vol use les secondes des elytres, le repos les rend.
+     */
     private void gauges() {
         for (Player p : Bukkit.getOnlinePlayers()) {
             UUID id = p.getUniqueId();
             EchoGauge s = shieldGauges.get(id);
             if (s != null) {
+                boolean was = s.empty();
                 if (s.rest(TICK)) {
                     show(p, "bouclier");
                     if (!s.empty()) held.remove(id);
+                    // Un coup revient alors qu'il etait a bout : il peut de nouveau le lever, la barre d'action le dit.
+                    if (was && !s.empty()) {
+                        shownShield.remove(id);
+                        if (holdsShield(p)) Msg.actionBar(p, EchoWords.shieldLeft(s.value(), s.cap()));
+                    }
                 }
-                if (s.empty()) hold(p, s);
+                if (s.empty()) {
+                    hold(p, s);
+                    countdown(p, s, false);
+                }
             }
             EchoGauge w = wingGauges.get(id);
             if (w != null) fly(p, w);
@@ -491,7 +535,7 @@ public final class EchoItems implements Listener {
             if (!v.isOnline()) return;
             if (took) show(v, "bouclier");
             if (!g.empty()) {
-                if (took) Msg.actionBar(v, "<yellow>Bouclier : <white>" + g.value() + "<gray>/" + g.cap());
+                if (took) Msg.actionBar(v, EchoWords.shieldLeft(g.value(), g.cap()));
                 return;
             }
             spent(v, g);
@@ -503,7 +547,23 @@ public final class EchoItems implements Listener {
         if (isEchoOf(v.getActiveItem(), v, "bouclier")) v.clearActiveItem();
         hold(v, g);
         v.getWorld().playSound(v.getLocation(), Sound.ITEM_SHIELD_BREAK, 1f, 1f);
-        Msg.actionBar(v, "<red>Ton bouclier est à bout : <gray>un coup revient dans " + Math.max(1, EchoGauge.seconds(g.untilNext())) + " s.");
+        countdown(v, g, true);
+    }
+
+    /**
+     * Le compte d'un bouclier a bout, dans la barre d'action : "un coup revient dans 5 s", puis 4, 3... Il suit la jauge
+     * (la barre d'action ne reste que quelques secondes) tant qu'il tient son bouclier d'Anna ; {@code now} : le montrer
+     * tout de suite (il vient d'etre vide).
+     */
+    private void countdown(Player p, EchoGauge g, boolean now) {
+        int left = Math.max(1, EchoGauge.seconds(g.untilNext()));
+        Integer shown = shownShield.put(p.getUniqueId(), left);
+        if (now || (shown == null || shown != left) && holdsShield(p)) Msg.actionBar(p, EchoWords.shieldSpent(left));
+    }
+
+    /** Vrai s'il tient son bouclier d'Anna, en main ou en seconde main. */
+    private boolean holdsShield(Player p) {
+        return isEchoOf(p.getInventory().getItemInMainHand(), p, "bouclier") || isEchoOf(p.getInventory().getItemInOffHand(), p, "bouclier");
     }
 
     /**
@@ -557,7 +617,7 @@ public final class EchoItems implements Listener {
         p.setGliding(false);
         shownWings.remove(p.getUniqueId());
         p.playSound(p.getLocation(), Sound.ENTITY_PHANTOM_FLAP, 1f, 0.8f);
-        Msg.send(p, "<red>Tes élytres sont à bout : <gray>une seconde revient toutes les " + EchoGauge.REGEN_TICKS / 20 + " secondes hors vol.");
+        Msg.send(p, EchoWords.wingsSpent());
         softLanding(p);
     }
 
@@ -664,10 +724,32 @@ public final class EchoItems implements Listener {
         p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.6f, 1.4f);
     }
 
-    /** A sa mort, il ne tombe pas : personne d'autre ne s'en servirait (Anna en redonne un a qui n'en a plus). */
-    @EventHandler(priority = EventPriority.LOW)
+    /**
+     * A sa mort, il ne tombe pas : personne d'autre ne s'en servirait (Anna en redonne un a qui n'en a plus). Ce qui tombe
+     * de l'inventaire, c'est la liste du jeu : on l'en retire en dernier (apres ceux qui y ajoutent, comme le butin
+     * double de Hano). Sans keepInventory, le jeu vide ensuite l'inventaire : l'objet disparait avec lui. Avec
+     * keepInventory, la liste est vide et il le garde : Anna ne lui en redonne pas (il l'a deja).
+     */
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent e) {
         e.getDrops().removeIf(this::isEcho);
+    }
+
+    /**
+     * Ce qui ne passe pas par cette liste tombe quand meme : l'objet sous la souris, ou dans une grille (etabli, enclume,
+     * la petite grille de l'inventaire...), quand le menu se ferme sur un joueur mort. L'objet d'Anna qui tombe ainsi
+     * pendant que celui a qui il est est mort disparait.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onSpawn(ItemSpawnEvent e) {
+        ItemStack it = e.getEntity().getItemStack();
+        String use = useOf(it);
+        if (use == null) return;
+        Player p;
+        try {
+            p = Bukkit.getPlayer(UUID.fromString(it.getPersistentDataContainer().get(owners.get(use), PersistentDataType.STRING)));
+        } catch (IllegalArgumentException | NullPointerException ex) { return; }
+        if (p != null && p.isDead()) e.setCancelled(true);
     }
 
     /** Il ne s'use pas : sa barre montre sa jauge, pas son usure. */
@@ -717,15 +799,55 @@ public final class EchoItems implements Listener {
         if (isEcho(e.getItem())) e.setCancelled(true);
     }
 
-    /** Un four (fourneau, haut fourneau, fumoir) ne le fond pas (la lance de fer en pepite et en experience)... */
+    /**
+     * Un four (fourneau, haut fourneau, fumoir) ne le prend dans aucune case : ni pose a la souris, ni par clic
+     * maj, ni glisse, ni echange avec la barre (touche chiffre, seconde main). Il ne le fondrait pas (la lance de fer en
+     * pepite) et ne le brulerait pas (l'arc et l'arbalete sont du combustible), mais le combustible, lui, brulerait pour
+     * rien.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onFurnaceClick(InventoryClickEvent e) {
+        Inventory top = e.getView().getTopInventory();
+        if (!(top instanceof FurnaceInventory) || e.getClickedInventory() == null) return;
+        ItemStack moved = null;
+        if (e.getClickedInventory() == top) {
+            // Ce qui arrive dans la case du four : sous la souris, ou de la barre, ou de la seconde main.
+            if (isEcho(e.getCursor())) moved = e.getCursor();
+            else if (e.getHotbarButton() >= 0) moved = e.getWhoClicked().getInventory().getItem(e.getHotbarButton());
+            else if (e.getClick() == org.bukkit.event.inventory.ClickType.SWAP_OFFHAND) moved = e.getWhoClicked().getInventory().getItemInOffHand();
+        } else if (e.isShiftClick()) moved = e.getCurrentItem();
+        if (!isEcho(moved)) return;
+        e.setCancelled(true);
+        if (e.getWhoClicked() instanceof Player p) Msg.actionBar(p, EchoWords.noFurnace(useOf(moved)));
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onFurnaceDrag(InventoryDragEvent e) {
+        Inventory top = e.getView().getTopInventory();
+        if (!(top instanceof FurnaceInventory) || !isEcho(e.getOldCursor())) return;
+        for (int slot : e.getRawSlots()) if (slot < top.getSize()) {
+            e.setCancelled(true);
+            if (e.getWhoClicked() instanceof Player p) Msg.actionBar(p, EchoWords.noFurnace(useOf(e.getOldCursor())));
+            return;
+        }
+    }
+
+    /** Ni par une tremie (d'un coffre ou il a ete range). */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onFurnaceHopper(InventoryMoveItemEvent e) {
+        if (e.getDestination() instanceof FurnaceInventory && isEcho(e.getItem())) e.setCancelled(true);
+    }
+
+    /** S'il y est quand meme (pose avant, ou par un autre plugin) : le four ne le fond pas... */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onSmelt(FurnaceSmeltEvent e) {
         if (isEcho(e.getSource())) e.setCancelled(true);
     }
 
-    /** ...et ne le brule pas (l'arc et l'arbalete sont du combustible). */
+    /** ...ne le brule pas, et ne brule pas de combustible pour lui. */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onFuel(FurnaceBurnEvent e) {
-        if (isEcho(e.getFuel())) e.setCancelled(true);
+        if (isEcho(e.getFuel()) || e.getBlock().getState(false) instanceof org.bukkit.block.Furnace f && isEcho(f.getInventory().getSmelting()))
+            e.setCancelled(true);
     }
 }

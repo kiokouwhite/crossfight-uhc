@@ -3,9 +3,10 @@ package com.kiokouwhite.crossfight.game;
 /**
  * Une jauge des objets d'Anna (game/EchoItems.java) : les coups que le bouclier encaisse encore, ou le temps de vol qui
  * reste aux elytres (en ticks). Elle se vide a l'usage et se remplit au repos, d'un gain a chaque periode de repos.
- * Pleine, le compte du repos repart de zero : le premier gain vient une periode entiere apres le premier usage. Les
- * chiffres du jeu sont ici (10 coups, 10 secondes, 2 de plus par niveau d'arme, un gain toutes les 5 secondes). Sans
- * Bukkit : elle se teste (EchoGaugeTest).
+ * Chaque usage remet le compte du repos a zero : le premier gain vient une periode entiere apres le dernier usage (le
+ * dernier coup arrete, la fin du vol), puis un a chaque periode. Le bouclier encaisse donc tous ses coups d'affilee
+ * dans un combat, sans en regagner entre deux. Les chiffres du jeu sont ici (10 coups, 10 secondes, 2 de plus par
+ * niveau d'arme, un gain toutes les 5 secondes). Sans Bukkit : elle se teste (EchoGaugeTest).
  */
 public final class EchoGauge {
 
@@ -71,10 +72,14 @@ public final class EchoGauge {
         return true;
     }
 
-    /** Retire {@code n}, sans descendre sous zero ; rend ce qui a vraiment ete retire. */
+    /**
+     * Retire {@code n}, sans descendre sous zero ; rend ce qui a vraiment ete retire. Le repos repart alors de zero : le
+     * prochain gain vient une periode entiere plus tard.
+     */
     public int use(int n) {
         int taken = Math.max(0, Math.min(n, value));
         value -= taken;
+        if (taken > 0) rest = 0;
         return taken;
     }
 

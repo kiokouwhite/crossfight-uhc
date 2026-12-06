@@ -14,7 +14,10 @@ public final class EchoWords {
 
     private EchoWords() {}
 
-    /** Les degats du trident en main (1 + 8 : ceux du jeu) et lance (ceux du jeu) ; le Combat Test le ramene a 7 en main. */
+    /**
+     * Les degats du trident au niveau d'arme 1 : en main (1 + 8, ceux du jeu, et ceux des combats 1.7, 1.8 et Bedrock ;
+     * le Combat Test le ramene a 7) et lance (ceux du jeu, dans tous les combats).
+     */
     static final int TRIDENT_MELEE = 9, TRIDENT_THROWN = 8;
 
     /**
@@ -55,20 +58,77 @@ public final class EchoWords {
                 "qu'à toi, et " + it.vanish() + " si tu le perds.");
     }
 
-    /** Ce qui suit le niveau d'arme, ligne a ligne ({@code combatTest} : le trident y frappe a 7 en main). */
-    public static List<String> scaling(String use, boolean combatTest) {
-        int regen = EchoGauge.REGEN_TICKS / 20;
+    /**
+     * Ce que le niveau d'arme change, ligne a ligne, avec les chiffres de ce niveau : ce que l'objet fait vraiment.
+     * {@code scales} : la regle niveaux-armes est mise (sinon l'objet garde ceux du niveau 1, et le texte ne parle pas de
+     * niveau) ; {@code combatTest} : le trident y frappe a 7 en main.
+     */
+    public static List<String> scaling(String use, int level, boolean scales, boolean combatTest) {
+        int lv = scales ? Math.max(1, level) : 1, up = lv - 1, regen = EchoGauge.REGEN_TICKS / 20;
+        String at = " au niveau d'arme " + lv;
         return switch (use) {
-            case "arc" -> List.of("Puissance : +1 par niveau d'arme après le premier.");
-            case "arbalete" -> List.of("Perforation : +1 par niveau d'arme après le premier.");
-            case "trident" -> List.of("Loyauté III. Dégâts : " + (combatTest ? (int) CombatMath.stats("TRIDENT").damage() : TRIDENT_MELEE)
-                    + " (" + TRIDENT_THROWN + " lancé),", "+1 par niveau d'arme après le premier.");
-            case "bouclier" -> List.of("Encaisse " + EchoGauge.HITS + " coups (+" + EchoGauge.STEP + " par niveau d'arme",
-                    "après le premier) ; un coup revient", "toutes les " + regen + " secondes.");
-            case "elytres" -> List.of("Volent " + EchoGauge.SECONDS + " secondes (+" + EchoGauge.STEP + " par niveau d'arme",
-                    "après le premier) ; une seconde revient", "toutes les " + regen + " secondes hors vol.");
+            case "arc" -> scales ? List.of(enchant("Puissance", up) + at, "(+1 par niveau d'arme après le premier).") : List.of();
+            case "arbalete" -> scales ? List.of(enchant("Perforation", up) + at, "(+1 par niveau d'arme après le premier).") : List.of();
+            case "trident" -> {
+                int melee = (combatTest ? (int) CombatMath.stats("TRIDENT").damage() : TRIDENT_MELEE) + up, thrown = TRIDENT_THROWN + up;
+                yield scales ? List.of("Loyauté III. Dégâts" + at + " :", melee + " en main, " + thrown + " lancé",
+                        "(+1 par niveau d'arme après le premier).")
+                        : List.of("Loyauté III. Dégâts : " + melee + " en main,", thrown + " lancé.");
+            }
+            case "bouclier" -> {
+                int hits = EchoGauge.capacity(EchoGauge.HITS, EchoGauge.STEP, lv);
+                yield scales ? List.of("Encaisse " + hits + " coups" + at, "(+" + EchoGauge.STEP + " par niveau d'arme après le premier) ;",
+                        "un coup revient toutes les " + regen + " secondes", "sans en encaisser.")
+                        : List.of("Encaisse " + hits + " coups ; un coup revient", "toutes les " + regen + " secondes sans en encaisser.");
+            }
+            case "elytres" -> {
+                int seconds = EchoGauge.capacity(EchoGauge.SECONDS, EchoGauge.STEP, lv);
+                yield scales ? List.of("Volent " + seconds + " secondes" + at, "(+" + EchoGauge.STEP + " par niveau d'arme après le premier) ;",
+                        "une seconde revient toutes les " + regen + " secondes", "hors vol.")
+                        : List.of("Volent " + seconds + " secondes ; une seconde revient", "toutes les " + regen + " secondes hors vol.");
+            }
             default -> List.of();
         };
+    }
+
+    /** "Puissance IV", "Pas de Puissance". */
+    private static String enchant(String name, int level) {
+        return level > 0 ? name + " " + roman(level) : "Pas de " + name;
+    }
+
+    /** Le niveau d'un enchantement comme le jeu l'ecrit : I, II, III, IV, V... */
+    static String roman(int n) {
+        int[] values = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};
+        String[] digits = {"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"};
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < values.length; i++) for (; n >= values[i]; n -= values[i]) b.append(digits[i]);
+        return b.toString();
+    }
+
+    /** Le bouclier a encore des coups : "Bouclier : 7/10". */
+    public static String shieldLeft(int left, int cap) {
+        return "<yellow>Bouclier : <white>" + left + "<gray>/" + cap;
+    }
+
+    /** Le bouclier est a bout : "Ton bouclier est a bout : un coup revient dans 5 s." (le compte, mis a jour chaque seconde). */
+    public static String shieldSpent(int seconds) {
+        return "<red>Ton bouclier est à bout : <gray>un coup revient dans " + Math.max(1, seconds) + " s.";
+    }
+
+    /** Les elytres sont a bout en plein vol. */
+    public static String wingsSpent() {
+        return "<red>Tes élytres sont à bout : <gray>une seconde revient toutes les " + EchoGauge.REGEN_TICKS / 20 + " secondes hors vol.";
+    }
+
+    /** Il l'a deja (Anna ne lui en redonne pas) : "Tu as deja ton arc." */
+    public static String already(String use) {
+        return "Tu as déjà " + lower(item(use).yours()) + ".";
+    }
+
+    /** Un four n'en veut pas : "Ton arc ne va pas au four." */
+    public static String noFurnace(String use) {
+        Item it = item(use);
+        return "<red>" + it.yours() + (it.plural() ? " ne vont pas" : " ne va pas") + " au four.";
     }
 
     /** Il a perdu le privilege du lieu : "Ton arc disparait : tu n'as plus le privilege du lieu qui le donne." */
