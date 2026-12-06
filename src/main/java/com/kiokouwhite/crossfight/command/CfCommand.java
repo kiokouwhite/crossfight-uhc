@@ -388,13 +388,7 @@ public final class CfCommand implements TabExecutor {
                                 String no = st.refusal(dir);
                                 if (no != null) { Msg.send(sender, "<red>Ce monde n'est pas charge : " + no + "."); return true; }
                                 var sheet = st.sheet(name);
-                                org.bukkit.World w;
-                                if (sheet != null) w = st.source(sheet);
-                                else {
-                                    String rel = Bukkit.getWorldContainer().getAbsoluteFile().toPath().normalize().relativize(dir.getAbsoluteFile().toPath().normalize()).toString().replace('\\', '/');
-                                    w = Bukkit.getWorld(rel);
-                                    if (w == null) w = new org.bukkit.WorldCreator(rel).generator(new com.kiokouwhite.crossfight.util.ArenaWorlds.VoidGenerator()).createWorld();
-                                }
+                                org.bukkit.World w = st.source(name, st.home(name));
                                 if (w == null) { Msg.send(sender, "<red>Ce monde n'a pas pu etre charge."); return true; }
                                 sp.setGameMode(org.bukkit.GameMode.SPECTATOR);
                                 sp.teleport(sheet != null ? new org.bukkit.Location(w, sheet.heartX() + 0.5, sheet.ground() + 20, sheet.heartZ() + 0.5) : w.getSpawnLocation());

@@ -297,14 +297,70 @@ public final class Structures implements Listener {
         int x1 = Math.min(b.get(0), b.get(3)), y1 = Math.min(b.get(1), b.get(4)), z1 = Math.min(b.get(2), b.get(5));
         int x2 = Math.max(b.get(0), b.get(3)), y2 = Math.max(b.get(1), b.get(4)), z2 = Math.max(b.get(2), b.get(5));
         List<Integer> heart = y.getIntegerList("coeur");
-        return new Sheet(name, dir, sourceName(dir, y.getString("monde", "monde")), x1, y1, z1, x2, y2, z2, y.getInt("sol", y1),
+        return new Sheet(name, dir, worldName(name), x1, y1, z1, x2, y2, z2, y.getInt("sol", y1),
                 heart.size() == 2 ? heart.get(0) : (x1 + x2) / 2, heart.size() == 2 ? heart.get(1) : (z1 + z2) / 2,
                 y.getString("sous-sol", "garde").equals("creuse"), y.getString("pose", "").equals("gouffre"), y.getString("titre", ""), y.getString("auteur", ""), y.getString("source", ""));
     }
 
-    /** Le nom, pour le serveur, du monde d'origine d'un lieu : son dossier, vu depuis celui des mondes du serveur. */
-    private static String sourceName(File dir, String sub) {
-        return Bukkit.getWorldContainer().getAbsoluteFile().toPath().normalize().relativize(new File(dir, sub).getAbsoluteFile().toPath().normalize()).toString().replace('\\', '/');
+    /**
+     * Depuis Paper 26, chaque monde vit dans world/dimensions/<espace>/<nom>. Le monde d'origine d'un lieu y est
+     * range sous la cle crossfight:lieu_<nom> (son nom pour le serveur en decoule).
+     */
+    public static org.bukkit.NamespacedKey worldKey(String name) {
+        return new org.bukkit.NamespacedKey("crossfight", "lieu_" + name);
+    }
+
+    public static String worldName(String name) {
+        return worldKey(name).asString();
+    }
+
+    /** Le dossier ou le serveur range un monde de cette cle. */
+    public static File dimension(org.bukkit.NamespacedKey key) {
+        return Bukkit.getServer().getLevelDirectory().resolve("dimensions").resolve(key.getNamespace()).resolve(key.getKey()).toFile();
+    }
+
+    /**
+     * Les regions d'un lieu a importer, ou null s'il n'y a rien de neuf : son dossier monde/ (tel qu'on le decompresse),
+     * ou bien la ou un Paper 26 l'a deja deplace de lui-meme (world/dimensions/minecraft/plugins/...), avant cette version.
+     */
+    private static File pending(String name, File dir) {
+        File mine = new File(dir, "monde");
+        if (new File(mine, "region").isDirectory()) return mine;
+        String rel = Bukkit.getWorldContainer().getAbsoluteFile().toPath().normalize().relativize(mine.getAbsoluteFile().toPath().normalize())
+                .toString().replace('\\', '/').toLowerCase(java.util.Locale.ROOT);
+        File moved = Bukkit.getServer().getLevelDirectory().resolve("dimensions").resolve("minecraft").resolve(rel).toFile();
+        return new File(moved, "region").isDirectory() ? moved : null;
+    }
+
+    /**
+     * Range le monde d'un lieu la ou Paper 26 le cherche : ses dossiers region et entities sont deplaces (pas copies,
+     * pour ne pas doubler la place prise) dans world/dimensions/crossfight/lieu_<nom>, en remplacant l'ancien. Le
+     * level.dat reste dans monde/, pour savoir de quelle version vient le monde. Rend faux si le deplacement echoue.
+     */
+    private boolean install(String name, File dir) {
+        File from = pending(name, dir);
+        if (from == null) return true;
+        File to = dimension(worldKey(name));
+        try {
+            for (String sub : List.of("region", "entities", "poi")) {
+                File src = new File(from, sub), dst = new File(to, sub);
+                if (!src.isDirectory()) continue;
+                if (dst.exists()) erase(dst);
+                java.nio.file.Files.createDirectories(to.toPath());
+                java.nio.file.Files.move(src.toPath(), dst.toPath());
+            }
+            plugin.getLogger().info("Lieu " + name + " : son monde est range dans " + to.getPath() + ".");
+            return true;
+        } catch (IOException ex) {
+            plugin.getLogger().warning("Lieu " + name + " : son monde n'a pas pu etre range dans " + to.getPath() + " : " + ex);
+            return false;
+        }
+    }
+
+    private static void erase(File dir) throws IOException {
+        try (var files = java.nio.file.Files.walk(dir.toPath())) {
+            for (var p : files.sorted(java.util.Comparator.reverseOrder()).toList()) java.nio.file.Files.delete(p);
+        }
     }
 
     /**
@@ -337,20 +393,64 @@ public final class Structures implements Listener {
         }
     }
 
+    /**
+     * Copie un cadre ou un tableau. Depuis Minecraft 26, sa copie perd le bloc auquel il est accroche (block_pos) et
+     * le serveur la refuse : on le remet dans ses donnees, decale comme le reste du lieu.
+     */
+    private static Entity copyHanging(Hanging h, Location to, int dx, int dy, int dz) {
+        int[] b = blockPos(h);
+        // Le jeu refuse aussi un bloc d'accroche a plus de 16 blocs de la position : on donne les deux.
+        String pos = "block_pos:[I;" + (b[0] + dx) + "," + (b[1] + dy) + "," + (b[2] + dz) + "],Pos:[" + to.getX() + "d," + to.getY() + "d," + to.getZ() + "d]";
+        String data = h.createSnapshot().getAsString();
+        data = data.replaceAll("(?<![A-Za-z_.])(block_pos|Pos):\\s*\\[[^\\]]*\\],?", "").replaceAll(",\\s*}$", "}");
+        data = data.substring(0, data.lastIndexOf('}')) + (data.trim().equals("{}") ? "" : ",") + pos + "}";
+        return Bukkit.getEntityFactory().createEntitySnapshot(data).createEntity(to);
+    }
+
+    /** Le bloc d'accroche d'un cadre ou d'un tableau, retrouve depuis son centre comme le fait le jeu. */
+    static int[] blockPos(Hanging h) {
+        Location c = h.getLocation();
+        org.bukkit.block.BlockFace f = h.getFacing();
+        double x = c.getX() + f.getModX() * 0.46875, y = c.getY(), z = c.getZ() + f.getModZ() * 0.46875;
+        if (h instanceof org.bukkit.entity.Painting p && f.getModY() == 0) {
+            double w = p.getArt().getBlockWidth() % 2 == 0 ? 0.5 : 0, hgt = p.getArt().getBlockHeight() % 2 == 0 ? 0.5 : 0;
+            // Le cote "anti-horaire" de la face, vers lequel le jeu decale un tableau de largeur paire.
+            org.bukkit.block.BlockFace ccw = switch (f) { case NORTH -> org.bukkit.block.BlockFace.WEST; case WEST -> org.bukkit.block.BlockFace.SOUTH;
+                case SOUTH -> org.bukkit.block.BlockFace.EAST; default -> org.bukkit.block.BlockFace.NORTH; };
+            x -= ccw.getModX() * w; z -= ccw.getModZ() * w; y -= hgt;
+        } else if (f.getModY() != 0) {
+            y += f.getModY() * 0.46875;
+        }
+        return new int[]{(int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)};
+    }
+
     /** Pourquoi le monde d'origine de ce lieu ne peut pas servir (absent, ou trop recent pour le serveur), ou null. */
     public String unusable(Sheet s) {
-        if (Bukkit.getWorld(s.world()) != null) return null;
-        File dir = new File(Bukkit.getWorldContainer(), s.world());
-        return new File(dir, "level.dat").isFile() ? refusal(dir) : "il est introuvable (" + s.world() + ")";
+        return unusable(s.name(), s.folder());
+    }
+
+    public String unusable(String name, File dir) {
+        if (Bukkit.getWorld(worldKey(name)) != null) return null;
+        File level = new File(dir, "monde");
+        String no = new File(level, "level.dat").isFile() ? refusal(level) : null;
+        if (no != null) return no;
+        if (pending(name, dir) != null || new File(dimension(worldKey(name)), "region").isDirectory()) return null;
+        return "il est introuvable (ni " + new File(dir, "monde/region").getPath() + ", ni " + dimension(worldKey(name)).getPath() + ")";
     }
 
     /** Charge le monde d'origine d'un lieu (ou le rend, s'il l'est deja) : rien n'y vit, rien n'y pousse. */
     public World source(Sheet s) {
-        World w = Bukkit.getWorld(s.world());
+        return source(s.name(), s.folder());
+    }
+
+    public World source(String name, File dir) {
+        World w = Bukkit.getWorld(worldKey(name));
         if (w != null) return w;
-        String no = unusable(s);
-        if (no != null) { plugin.getLogger().warning("Lieu " + s.name() + " : son monde n'est pas charge, " + no + "."); return null; }
-        w = new WorldCreator(s.world()).generator(new ArenaWorlds.VoidGenerator()).keepSpawnLoaded(net.kyori.adventure.util.TriState.FALSE).createWorld();
+        String no = unusable(name, dir);
+        if (no != null) { plugin.getLogger().warning("Lieu " + name + " : son monde n'est pas charge, " + no + "."); return null; }
+        if (!install(name, dir)) return null;
+        w = WorldCreator.ofKey(worldKey(name)).generator(new ArenaWorlds.VoidGenerator())
+                .keepSpawnLoaded(net.kyori.adventure.util.TriState.FALSE).createWorld();
         if (w == null) return null;
         w.setGameRule(GameRule.DO_MOB_SPAWNING, false);
         w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
@@ -697,7 +797,9 @@ public final class Structures implements Listener {
                         if (dec.fill.get((l.getBlockY() - volY) * cells + en)) continue;
                         if (l.getBlockY() + dy < level && !s.carve() && l.getBlockY() - volY < dec.dig[en]) continue;
                         try {
-                            e.copy(new Location(w, l.getX() + dx, l.getY() + dy, l.getZ() + dz, l.getYaw(), l.getPitch()));
+                            Location to = new Location(w, l.getX() + dx, l.getY() + dy, l.getZ() + dz, l.getYaw(), l.getPitch());
+                            if (e instanceof Hanging h) copyHanging(h, to, dx, dy, dz);
+                            else e.copy(to);
                         } catch (RuntimeException ex) {
                             plugin.getLogger().warning("Lieu " + s.name() + " : decor non copie (" + e.getType() + ") : " + ex);
                         }

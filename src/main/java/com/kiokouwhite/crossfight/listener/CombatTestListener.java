@@ -600,7 +600,7 @@ public final class CombatTestListener implements Listener {
                 .addDamageReduction(DamageReduction.damageReduction().type(registry.getTag(DamageTypeTagKeys.IS_PROJECTILE)).horizontalBlockingAngle((float) SHIELD_ANGLE).base(0f).factor(1f).build())
                 .addDamageReduction(DamageReduction.damageReduction().type(explosion).horizontalBlockingAngle((float) SHIELD_ANGLE).base(0f).factor(1f).build())
                 .itemDamage(ItemDamageFunction.itemDamageFunction().threshold(3f).base(1f).factor(1f).build())
-                .bypassedBy(DamageTypeTagKeys.BYPASSES_SHIELD)
+                .bypassedBy(io.papermc.paper.registry.RegistryAccess.registryAccess().getRegistry(io.papermc.paper.registry.RegistryKey.DAMAGE_TYPE).getTag(io.papermc.paper.registry.keys.tags.DamageTypeTagKeys.BYPASSES_SHIELD))
                 .blockSound(Key.key("minecraft", "item.shield.block"))
                 .disableSound(Key.key("minecraft", "item.shield.break"))
                 .build();

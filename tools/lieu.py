@@ -3,7 +3,7 @@
 
 Usage :  python3 tools/lieu.py <dossier du monde> <nom> [--titre "..."] [--auteur "..."] [--source <adresse>]
                                [--seuil 3] [--boite x1,z1,x2,z2] [--sol y] [--coeur x,z] [--profondeur 12] [--hauteur 240]
-                               [--creuse] [--gouffre] [--sortie <dossier>] [--serveur 4556] [--sans <bloc>@<hauteur>]
+                               [--creuse] [--gouffre] [--sortie <dossier>] [--serveur 5023] [--sans <bloc>@<hauteur>]
 
 Lit les chunks du monde (toutes versions : avant la 1.13, des numeros de blocs ; depuis, des palettes) et note, pour
 chacun, combien de sortes de blocs "batis" il contient (ce qui n'est ni terrain ni vegetation). La construction est le
@@ -27,7 +27,7 @@ A deposer ensuite dans plugins/CrossfightUHC/structures/ sur le serveur. Demande
 
 Un monde enregistre dans une version de Minecraft plus recente que celle du serveur ne peut pas y etre charge tel
 quel : Paper arrete le serveur plutot que de lire un chunk venu du futur. Quand le monde est plus recent que --serveur
-(le numero de version des donnees du serveur ; 4556 pour la 1.21.10), les chunks gardes sont recopies avec ce numero,
+(le numero de version des donnees du serveur ; 5023 pour la 26.3), les chunks gardes sont recopies avec ce numero,
 et level.dat aussi. Ce n'est pas une vraie conversion : cela ne vaut que si le monde n'utilise rien que le serveur ne
 connaisse pas (entre deux versions voisines, c'est le cas des blocs ; l'outil le rappelle quand il le fait).
 """
@@ -107,6 +107,33 @@ def surface(level, modern: bool):
     return np.array(out[:256]) + (-64 if modern else 0)
 
 
+def block_name(entry) -> str:
+    """Le nom d'un bloc de palette. Depuis Minecraft 26, une palette melange des noms nus ("minecraft:stone"),
+    des noms emballes ({"": "minecraft:stone"}) et des etats ({id: ..., properties: ...}) ; avant, {Name: ...}."""
+    if isinstance(entry, str):
+        return str(entry)
+    for key in ("Name", "id", ""):
+        if key in entry:
+            return str(entry[key])
+    return ""
+
+
+def like(model, name: str):
+    """Une entree de palette pour ce bloc (sans proprietes), ecrite comme `model`."""
+    if isinstance(model, str):
+        return nbtlib.String(name)
+    for key in ("id", ""):
+        if key in model:
+            return nbtlib.Compound({key: nbtlib.String(name)})
+    return nbtlib.Compound({"Name": nbtlib.String(name)})
+
+
+def overworld(world: Path) -> Path:
+    """Le dossier du monde normal : depuis Minecraft 26, dimensions/minecraft/overworld ; avant, le monde lui-meme."""
+    modern = world / "dimensions" / "minecraft" / "overworld"
+    return modern if (modern / "region").is_dir() else world
+
+
 def stamp(nbt: bytes, version: int):
     """Les donnees d'un chunk, ses numeros de version plus recents que celui du serveur ramenes a celui-ci."""
     mark, out, pos, n = b"\x03\x00\x0bDataVersion", bytearray(nbt), 0, 0
@@ -175,7 +202,7 @@ def strip(path: Path, name: str, floor: int, box) -> int:
                 base, states = int(sec["Y"]) * 16, sec.get("block_states")
                 if states is None or base + 15 < floor:
                     continue
-                names = [str(e["Name"]) for e in states["palette"]]
+                names = [block_name(e) for e in states["palette"]]
                 if name not in names:
                     continue
                 if len(names) == 1:
@@ -192,7 +219,7 @@ def strip(path: Path, name: str, floor: int, box) -> int:
                 if not hit.any():
                     continue
                 if "minecraft:air" not in names:
-                    states["palette"].append(nbtlib.Compound({"Name": nbtlib.String("minecraft:air")}))
+                    states["palette"].append(like(states["palette"][0], "minecraft:air"))
                     names.append("minecraft:air")
                 cells[hit] = names.index("minecraft:air")
                 bits = max(4, (len(names) - 1).bit_length())
@@ -241,7 +268,7 @@ def main() -> int:
     if pit:                                   # une ile volante : toute sa hauteur, du dessous au sommet
         depth = height = 100000
     out_root = Path(option(argv, "--sortie", str(ROOT / "prive" / "structures")))
-    server = int(option(argv, "--serveur", 4556))
+    server = int(option(argv, "--serveur", 5023))
     without = option(argv, "--sans")
     if len(argv) != 3:
         print(__doc__)
@@ -252,13 +279,14 @@ def main() -> int:
         return 1
 
     built, low, high, tops = {}, {}, {}, {}
-    for cx, cz, level in chunks(world / "region"):
+    dim = overworld(world)
+    for cx, cz, level in chunks(dim / "region"):
         modern = "sections" in level            # depuis la 1.18 : le monde descend a -64
         score, lo, hi = 0, None, None
         for sec in level.get("Sections", level.get("sections", [])):
             palette = sec.get("Palette") or (sec.get("block_states") or {}).get("palette")
             if palette:
-                n = sum(1 for p in palette if not NATURAL.match(str(p["Name"])))
+                n = sum(1 for p in palette if not NATURAL.match(block_name(p)))
             elif "Blocks" in sec:
                 n = len({b & 255 for b in set(bytes(sec["Blocks"]))} - NATURAL_IDS)
             else:
@@ -346,12 +374,12 @@ def main() -> int:
         shutil.copy2(world / "level.dat", out / "monde" / "level.dat")
     kept, restamped, untouched = 0, 0, 0
     for sub in ("region", "entities"):
-        if not (world / sub).is_dir():
+        if not (dim / sub).is_dir():
             continue
         (out / "monde" / sub).mkdir()
         for rx in range(x1 >> 9, (x2 >> 9) + 1):
             for rz in range(z1 >> 9, (z2 >> 9) + 1):
-                f = world / sub / f"r.{rx}.{rz}.mca"
+                f = dim / sub / f"r.{rx}.{rz}.mca"
                 if f.is_file() and f.stat().st_size >= 8192:
                     if newer:
                         a, b = restamp(f, out / "monde" / sub / f.name, server)

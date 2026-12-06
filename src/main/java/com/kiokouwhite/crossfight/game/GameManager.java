@@ -84,7 +84,9 @@ public final class GameManager {
     public void loadWorld() {
         String name = plugin.getConfig().getString("world.name", "world");
         if (Bukkit.getWorld(name) != null || !name.startsWith(MAP_PREFIX)) return;
-        if (new java.io.File(Bukkit.getWorldContainer(), name).isDirectory()) new org.bukkit.WorldCreator(name).createWorld();
+        // Avant Paper 26, le dossier du monde est a cote du monde principal ; depuis, dans world/dimensions/minecraft.
+        if (new java.io.File(Bukkit.getWorldContainer(), name).isDirectory()
+                || Bukkit.getServer().getLevelDirectory().resolve("dimensions").resolve("minecraft").resolve(name).toFile().isDirectory()) new org.bukkit.WorldCreator(name).createWorld();
         else plugin.getLogger().warning("La map " + name + " n'existe plus : la partie se jouera dans le monde principal.");
     }
 

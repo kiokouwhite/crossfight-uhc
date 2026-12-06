@@ -106,7 +106,7 @@ public final class LegacyCombatListener implements Listener {
     private static final io.papermc.paper.datacomponent.item.BlocksAttacks PARRY = io.papermc.paper.datacomponent.item.BlocksAttacks.blocksAttacks()
             .blockDelaySeconds(0f).disableCooldownScale(0f)
             .addDamageReduction(io.papermc.paper.datacomponent.item.blocksattacks.DamageReduction.damageReduction().horizontalBlockingAngle(180f).base(0f).factor(0.5f).build())
-            .bypassedBy(io.papermc.paper.registry.keys.tags.DamageTypeTagKeys.BYPASSES_SHIELD)
+            .bypassedBy(io.papermc.paper.registry.RegistryAccess.registryAccess().getRegistry(io.papermc.paper.registry.RegistryKey.DAMAGE_TYPE).getTag(io.papermc.paper.registry.keys.tags.DamageTypeTagKeys.BYPASSES_SHIELD))
             .build();
 
     /** Le pas de la 1.7 : 0,5 bloc au lieu de 0,6 (une modification, pour ne pas defaire la taille de titan d'Eren). */

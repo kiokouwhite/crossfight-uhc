@@ -813,7 +813,7 @@ def build(private):
     logo = ROOT / "tools" / "logo" / "crossfight_uhc.svg"
     logo_html = f'<div class="logo">{re.sub(r"<\\?xml[^>]*\\?>", "", logo.read_text(encoding="utf-8"))}</div>' if logo.exists() else ""
     log = "".join(f"<li><time>{esc(d)}</time>{esc(s)}</li>" for d, s in updates())
-    right = (f'<div>{logo_html}</div><div><h3>Le jeu</h3><dl><dt>Genre</dt><dd>UHC par équipes</dd><dt>Serveur</dt><dd>Paper 1.21.10</dd>'
+    right = (f'<div>{logo_html}</div><div><h3>Le jeu</h3><dl><dt>Genre</dt><dd>UHC par équipes</dd><dt>Serveur</dt><dd>Paper 26.3</dd>'
              f'<dt>Licences</dt><dd>{len(guide)}</dd><dt>Personnages</dt><dd>{count}</dd><dt>Formats</dt><dd>Trio, duo, solitaire</dd></dl></div>'
              f'<div><h3>Liens</h3><div class="btns"><a class="btn" href="https://github.com/kiokouwhite/crossfight-uhc" rel="noopener">Dépôt GitHub</a>'
              f'<a class="btn" href="https://github.com/kiokouwhite/crossfight-uhc/raw/main/dist/CrossfightUHC.jar" rel="noopener">Télécharger le plugin</a></div></div>'

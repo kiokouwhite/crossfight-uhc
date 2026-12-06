@@ -1,7 +1,7 @@
 name: CrossfightUHC
 version: '${version}'
 main: com.kiokouwhite.crossfight.CrossfightPlugin
-api-version: '1.21'
+api-version: '26.3'
 author: kiokouwhite
 description: Crossfight UHC - UHC a personnages (solo, duo, trio)
 commands:
