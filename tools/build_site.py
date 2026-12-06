@@ -276,6 +276,8 @@ SORTES = {
     True: "Un Écho n'est pas sur toutes les maps : quelques-uns sont tirés au sort à la création de chaque map (2 pour une bordure de 850 blocs). Sa quête est individuelle, et son privilège n'est qu'au joueur qui l'a faite : trois joueurs sur dix peuvent le tenir en même temps (9 pour 30 joueurs).",
 }
 ECHOS = {"pearl", "central-town", "beacon", "forest-of-hope", "mondstadt", "laputa"}
+# Les lieux tires pour le renforcement (ceux du tableau de "Renforcement des lieux") : la note n'est que sur leur page.
+RENFORCES = {"garreg-mach", "shiganshina", "pearl", "central-town", "arcadia", "terrace", "beacon", "forest-of-hope", "hyrule", "firelink"}
 WIP_TAG = ' <span class="tag wip">WIP</span>'
 TEAM = {"TRIO": "Trio", "DUO": "Duo", "SOLO": "Solitaire"}
 VOIE_COLOR = {"destruction": "#e0564f", "chasse": "#4fb86a", "harmonie": "#45b5c9", "nihilite": "#9a6fd8"}
@@ -607,8 +609,8 @@ def place_page(pid, name, color, label, quest, gain):
             f'<nav class="crumbs"><a href="#accueil">Accueil</a> › Lieux › {"Échos" if pid in ECHOS else "Ancrages"} › {esc(name)}</nav>'
             f'<h2>{esc(name)} <span class="tag">{esc(label)}</span>{WIP_TAG if name in WIP else ""}</h2>'
             f'<div class="panel place"><h3>{"Écho" if pid in ECHOS else "Ancrage"}</h3><p>{esc(SORTES[pid in ECHOS]) if pid != "regna-ferox" else "L'arène est sur toutes les maps."}</p><h3>La quête</h3><p>{esc(quest)}</p><h3>Ce que le lieu rapporte</h3><p>{esc(gain)}</p></div>'
-            f'<p class="note">Deux équipes au plus gardent l\'avantage d\'un lieu. Toutes les 20 minutes, un lieu est renforcé et un autre affaibli : '
-            f'voir <a href="#m-renforcement-des-lieux">Renforcement des lieux</a>.</p></section>')
+            + (f'<p class="note">{"" if pid in ECHOS else "Deux équipes au plus gardent l&#39;avantage d&#39;un lieu. "}Toutes les 20 minutes, un lieu est renforcé et un autre affaibli : '
+               f'voir <a href="#m-renforcement-des-lieux">Renforcement des lieux</a>.</p>' if pid in RENFORCES else '') + '</section>')
 
 
 def voies_html(guide, colors, thumbs):
