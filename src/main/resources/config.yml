@@ -193,7 +193,7 @@ structures:
   # perd son privilege (l'equipe ecartee peut refaire la quete).
   # Les Echos : les lieux tires au sort a la creation de chaque map (leur quete et leur privilege sont a chaque joueur).
   # Tout autre lieu est un Ancrage : il est sur toutes les maps, et son privilege se tient par equipes.
-  echos: [pearl, central_town, beacon, forest_of_hope, laputa]
+  echos: [pearl, central_town, beacon, forest_of_hope, laputa, mondstadt]
   # Nombre d'Echos par map (-1 : d'apres le rayon de la bordure : 0 sous 650, 1 sous 775, 2 sous 925, 3 sous 1125,
   # 4 sous 1325, 5 sous 1500, 6 au-dela)
   nombre-echos: -1
