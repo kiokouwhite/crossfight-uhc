@@ -648,6 +648,12 @@ public final class EchoItems implements Listener {
         ItemStack it = t.getItemStack();
         if (!"trident".equals(useOf(it))) return;
         Player p = e.getPlayer();
+        if (!isEchoOf(it, p, "trident")) {
+            e.setCancelled(true);
+            // Celui qui l'a lance sans qu'il soit a lui : Loyaute le ramene sur lui, il disparait. Un passant (celui qui l'a
+            // lance est parti) le laisse ou il est.
+            if (!(t.getShooter() instanceof Player s) || !s.getUniqueId().equals(p.getUniqueId())) return;
+        }
         String why = !isEchoOf(it, p, "trident") ? EchoWords.stray("trident") : !allowed(p, "trident") ? EchoWords.lost("trident")
                 : !current(it, p, "trident") ? EchoWords.replaced("trident") : carries(p, "trident") ? EchoWords.extra("trident") : null;
         if (why == null) return;
