@@ -67,7 +67,7 @@ PAGES = [
     ("Événements aléatoires", "La Flèche", "La Flèche"),
 ]
 # Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
-WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule", "Beacon Academy", "Forest of Hope", "L'Ennui de Ryuk", "La Triforce", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche", "Quartier général"}
+WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule", "Beacon Academy", "Forest of Hope", "L'Ennui de Ryuk", "La Triforce", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche", "Quartier général", "Mondstadt", "Laputa"}
 # Les pages écrites ici (celles que le README ne décrit pas pour un joueur) : le titre de la partie, puis son texte en Markdown.
 # Les quatre voies : (clé, nom, archétype, ce que fait un personnage de cette voie).
 VOIES = [
@@ -261,6 +261,10 @@ LIEUX = [
      "Le tir d'Anna : un module d'amélioration pris dans la pierre, à dégager en touchant des boules (de 30 à 10 secondes selon ta vitesse). Il se charge 20 minutes dans l'inventaire, puis devient une Amélioration d'armure. Si une autre équipe prend ta place, tu as 5 minutes pour la reprendre, sinon le module s'éteint."),
     ("firelink", "Sanctuaire de Lige-Feu", "#c07a3a", "Simulation d'Anna", "Les éclats de titanite : abattre les cinq carcasses qui rôdent autour d'Anna, chacune porte un éclat, puis allumer le feu de camp.",
      "Anna plonge le joueur dans sa simulation : une course vue de côté, où l'arme gagne 1 point d'expérience par pièce ramassée. 100 points au plus toutes les 20 minutes."),
+    ("mondstadt", "Mondstadt", "#3e6a8a", "Arc", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Mondstadt : murs blancs, toits bleu ardoise, or et tourbillons de vent.",
+     "Tu peux fabriquer des arcs à l'établi jusqu'à la fin de la partie. Sans cette quête, l'arc ne se fabrique pas (sauf pour Shoja)."),
+    ("laputa", "Laputa", "#7fb6cf", "Élytres", "Pas encore jouable : l'île flotte au-dessus de la map, et son accès n'est pas encore fait. Sa quête sera les trois énigmes, aux couleurs de Laputa : ciel pâle, pierre usée, mousse et cristal bleu.",
+     "Prévu : débloquer les élytres."),
     ("quartier-general", "Quartier général", "#6b7280", "Carte et traque", "Pas de quête : Anna le loue à une équipe pour 5 diamants, 10 pommes dorées ou 20 niveaux. Une seule équipe le tient à la fois.",
      "Au centre de la map. Tant qu'un membre de l'équipe y est, sa carte montre tous les ennemis en vie ; on ouvre leur fiche et on les traque à la boussole."),
     ("regna-ferox", "Arène de Regna Ferox", "#9a4f2c", "Duel d'équipes", "Pas de quête : à la 30e minute, deux équipes volontaires s'y affrontent.",
@@ -271,7 +275,7 @@ SORTES = {
     False: "Un Ancrage est sur toutes les maps. Sa quête se fait en équipe, et son privilège se tient par équipes : une équipe sur six et demie peut le tenir en même temps (2 équipes pour 30 joueurs en trios).",
     True: "Un Écho n'est pas sur toutes les maps : quelques-uns sont tirés au sort à la création de chaque map (2 pour une bordure de 850 blocs). Sa quête est individuelle, et son privilège n'est qu'au joueur qui l'a faite : trois joueurs sur dix peuvent le tenir en même temps (9 pour 30 joueurs).",
 }
-ECHOS = {"pearl", "central-town", "beacon", "forest-of-hope"}
+ECHOS = {"pearl", "central-town", "beacon", "forest-of-hope", "mondstadt", "laputa"}
 WIP_TAG = ' <span class="tag wip">WIP</span>'
 TEAM = {"TRIO": "Trio", "DUO": "Duo", "SOLO": "Solitaire"}
 VOIE_COLOR = {"destruction": "#e0564f", "chasse": "#4fb86a", "harmonie": "#45b5c9", "nihilite": "#9a6fd8"}
