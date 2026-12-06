@@ -305,6 +305,8 @@ public final class BedrockCombatListener implements Listener {
         if (!inFront(v, from)) return;
         double damage = e.getDamage();
         e.setCancelled(true);
+        // Le bouclier d'Anna (le Village Cocorico) compte ses coups (game/EchoItems.java).
+        plugin.echoItems().shieldBlocked(v, v.getInventory().getItem(slot));
         v.getWorld().playSound(v.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1f, 0.8f + random.nextFloat() * 0.4f);
         int wear = CombatMath.bedrockShieldWear(damage);
         if (wear > 0) v.damageItemStack(slot, wear);

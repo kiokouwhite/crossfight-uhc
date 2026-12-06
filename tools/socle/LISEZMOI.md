@@ -5,6 +5,8 @@ colonnes ne pas poser et où creuser. Ce dossier contient la même règle écrit
 
 - `socle.py` : la règle de référence (`decide(v, inside)`), commentée étape par étape.
 - `socle_lib.py`, `materiaux.txt` : lecture d'un volume et propriétés des blocs (relevées sur le serveur Paper 1.21.10).
+  Le plugin garde ces propriétés-là sous Minecraft 26, qui a sorti l'herbe, le podzol, le mycélium, la mousse et la boue
+  du tag `dirt` et rendu les panneaux non pleins (`Socle.Kinds`) : `compare2.py` ne doit montrer aucune propriété différente.
 - `extrait.py` : tire un volume (`.npz`) d'un lieu rangé dans `structures/<nom>` : `python3 -I extrait.py <dossier structures> <lieu> <sortie>`.
 - `banc2.py` : simule la pose d'après la décision, liste ce qui reste de suspect, dessine vues de dessus et coupes
   (`SOCLE_DONNEES=<dossier des .npz> python3 -I banc2.py <lieu>`).

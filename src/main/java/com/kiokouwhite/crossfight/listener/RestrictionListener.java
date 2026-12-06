@@ -19,7 +19,12 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 /**
  * Restrictions d'equipement :
- *  - aucun craft ni enchantement d'arme (epee, hache, arc, arbalete, trident, masse) ;
+ *  - aucun craft ni enchantement d'arme (epee, hache, arc, arbalete, trident, lance, masse), sauf pour Shoja (le trident :
+ *    la recette du plugin). L'arc, le trident, l'arbalete et la lance, Anna les donne a qui finit la quete de leur lieu
+ *    (Mondstadt, Chromapolis, le Pueblo, Beacon Academy) : game/EchoItems.java ;
+ *  - personne ne fabrique de bouclier, Shoja comprise : Anna en donne un a qui finit la quete du Village Cocorico. Decorer
+ *    un bouclier d'une banniere, ou en reparer deux ensemble, reste permis ;
+ *  - le crafter (le bloc) ne fabrique ni arme ni bouclier, et son apercu n'en montre pas ;
  *  - 2 pieces diamant/netherite maximum ;
  *  - Protection 2 max sur le diamant/netherite, Protection 3 max sur le fer.
  */
@@ -34,14 +39,19 @@ public final class RestrictionListener implements Listener {
     // ------------------------------------------------------------------ armes
 
     /**
-     * Une arme : epee, arc, arbalete, trident, masse, et la hache d'un personnage. Une hache fabriquee est un
+     * Une arme : epee, arc, arbalete, trident, lance, masse, et la hache d'un personnage. Une hache fabriquee est un
      * outil (elle s'enchante comme une pioche) : elle ne blesse pas les joueurs.
      */
     public static boolean isWeapon(ItemStack it) {
         if (it == null) return false;
         String n = it.getType().name();
         return n.endsWith("_SWORD") || (n.endsWith("_AXE") && !isToolAxe(it)) || n.equals("BOW") || n.equals("CROSSBOW")
-                || n.equals("TRIDENT") || n.equals("MACE");
+                || n.equals("TRIDENT") || n.endsWith("_SPEAR") || n.equals("MACE");
+    }
+
+    /** Une lance (en bois, en pierre, en cuivre, en fer, en or, en diamant, en netherite). */
+    private static boolean isSpear(ItemStack it) {
+        return it != null && it.getType().name().endsWith("_SPEAR");
     }
 
     /** Une hache qui n'est ni l'arme d'un personnage ni un objet de Lootbox : fabriquee, trouvee... */
@@ -68,36 +78,56 @@ public final class RestrictionListener implements Listener {
     @EventHandler
     public void onCraft(PrepareItemCraftEvent e) {
         ItemStack result = e.getInventory().getResult();
+        // Le crafter (le bloc) passe aussi par ici pour son apercu : il ne fabrique ni arme ni bouclier (onCrafter), pour
+        // personne, Shoja comprise ; son apercu n'en montre donc pas.
+        if (e.getView() instanceof org.bukkit.inventory.view.CrafterView && (isWeapon(result) || newShield(result, e.getRecipe()))) {
+            e.getInventory().setResult(null);
+            if (!e.getViewers().isEmpty() && e.getViewers().get(0) instanceof Player p) Msg.actionBar(p, "<red>Le crafter ne fabrique ni arme ni bouclier.");
+            return;
+        }
         if (e.getRecipe() instanceof org.bukkit.Keyed k && k.getKey().getNamespace().equals("crossfight")) {
-            // Le trident (une recette du plugin) : pour qui a fini la quete de Chromapolis (le lieu dont le service est
-            // "trident"), et pour Shoja
+            // Le trident (une recette du plugin) : pour Shoja seule. Les autres ont le leur d'Anna, au bout de la quete de
+            // Chromapolis (le lieu dont le service est "trident").
             if (k.getKey().getKey().equals(com.kiokouwhite.crossfight.game.Places.TRIDENT_RECIPE) && result != null && !e.getViewers().isEmpty()
-                    && !mayForgeWeapons(e.getViewers().get(0)) && !(e.getViewers().get(0) instanceof Player tp && plugin.places().tridentUnlocked(tp))) {
+                    && !mayForgeWeapons(e.getViewers().get(0))) {
                 e.getInventory().setResult(null);
-                if (e.getViewers().get(0) instanceof Player p) Msg.actionBar(p, "<red>Le trident se debloque en finissant la quete de Chromapolis.");
+                if (e.getViewers().get(0) instanceof Player p) Msg.actionBar(p, plugin.echoItems().notMade("trident"));
             }
             return;
         }
-        // Les epees : personne (elles viennent du personnage, ou d'une recette du plugin). Les autres armes : Shoja seule.
+        // Le bouclier : personne n'en fabrique, Shoja comprise (ce n'est pas une arme) ; Anna en donne un au bout de la
+        // quete du Village Cocorico (le lieu dont le service est "bouclier"). Le decorer d'une banniere ou en reparer deux
+        // ensemble n'en fabrique pas un de plus : ces recettes-la (des recettes speciales du jeu) restent a tous.
+        if (newShield(result, e.getRecipe())) {
+            e.getInventory().setResult(null);
+            if (!e.getViewers().isEmpty() && e.getViewers().get(0) instanceof Player p) Msg.actionBar(p, plugin.echoItems().notMade("bouclier"));
+            return;
+        }
+        // Les epees : personne (elles viennent du personnage, ou d'une recette du plugin). Les autres armes : Shoja seule ;
+        // l'arc, l'arbalete et la lance, Anna les donne au bout de la quete de leur lieu (Mondstadt, le Pueblo, Beacon Academy).
         boolean sword = result != null && result.getType().name().endsWith("_SWORD");
         if (!sword && !e.getViewers().isEmpty() && mayForgeWeapons(e.getViewers().get(0))) return;
-        // L'arc : pour qui a fini la quete de Mondstadt (le lieu dont le service est "arc").
-        if (result != null && result.getType() == Material.BOW && !e.getViewers().isEmpty() && e.getViewers().get(0) instanceof Player bp
-                && plugin.places().bowUnlocked(bp)) return;
         if (isWeapon(result)) {
             e.getInventory().setResult(null);
             if (!e.getViewers().isEmpty() && e.getViewers().get(0) instanceof Player p) {
                 Msg.actionBar(p, sword ? "<red>Les epees ne peuvent pas etre craftees."
-                        : result.getType() == Material.BOW ? "<red>L'arc se debloque en finissant la quete de Mondstadt."
+                        : result.getType() == Material.BOW ? plugin.echoItems().notMade("arc")
+                        : result.getType() == Material.CROSSBOW ? plugin.echoItems().notMade("arbalete")
+                        : isSpear(result) ? plugin.echoItems().notMade("lance")
                         : "<red>Les armes ne peuvent pas etre craftees.");
             }
         }
     }
 
-    /** Le crafter (le bloc) n'a personne pour finir une quete : il ne fabrique aucune arme, ni arc ni trident. */
+    /** Un bouclier de plus : la recette du bouclier (pas la banniere posee dessus, ni deux boucliers repares ensemble). */
+    private static boolean newShield(ItemStack result, org.bukkit.inventory.Recipe recipe) {
+        return result != null && result.getType() == Material.SHIELD && !(recipe instanceof org.bukkit.inventory.ComplexRecipe);
+    }
+
+    /** Le crafter (le bloc) ne fabrique aucune arme (ni arc, ni arbalete, ni trident, ni lance), ni bouclier, pour personne. */
     @EventHandler
     public void onCrafter(org.bukkit.event.block.CrafterCraftEvent e) {
-        if (isWeapon(e.getResult())) e.setCancelled(true);
+        if (isWeapon(e.getResult()) || newShield(e.getResult(), e.getRecipe())) e.setCancelled(true);
     }
 
     @EventHandler

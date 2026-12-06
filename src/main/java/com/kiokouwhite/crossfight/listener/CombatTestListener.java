@@ -567,6 +567,8 @@ public final class CombatTestListener implements Listener {
         if (projectile) e.setCancelled(true);
         else e.setDamage(Math.max(0, damage - blocked));
         state(v).shielded = Bukkit.getCurrentTick();
+        // Le bouclier d'Anna (le Village Cocorico) compte ses coups (game/EchoItems.java).
+        plugin.echoItems().shieldBlocked(v, shield);
         v.getWorld().playSound(v.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1f, 0.8f + random.nextFloat() * 0.4f);
         if (blocked >= 3) v.damageItemStack(EquipmentSlot.OFF_HAND, 1 + (int) Math.floor(blocked));
         // Une hache bloque le bouclier 1,6 seconde.

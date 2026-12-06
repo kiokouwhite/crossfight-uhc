@@ -105,6 +105,9 @@ public final class CrossfightPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(headquarters, this);
         placeEvents = new com.kiokouwhite.crossfight.game.PlaceEvents(this);
         pm.registerEvents(places, this);
+        // Les objets qu'Anna donne au bout de la quete d'un lieu Echo (arc, trident, elytres, bouclier, arbalete, lance).
+        echoItems = new com.kiokouwhite.crossfight.game.EchoItems(this);
+        pm.registerEvents(echoItems, this);
         armorUpgrades = new com.kiokouwhite.crossfight.game.ArmorUpgrades(this);
         nagaWish = new com.kiokouwhite.crossfight.game.NagaWish(this);
         rumbling = new com.kiokouwhite.crossfight.game.Rumbling(this);
@@ -254,6 +257,8 @@ public final class CrossfightPlugin extends JavaPlugin {
     public com.kiokouwhite.crossfight.game.NagaWish nagaWish() { return nagaWish; }
     public com.kiokouwhite.crossfight.game.ArmorUpgrades armorUpgrades() { return armorUpgrades; }
     public com.kiokouwhite.crossfight.game.Places places() { return places; }
+    private com.kiokouwhite.crossfight.game.EchoItems echoItems;
+    public com.kiokouwhite.crossfight.game.EchoItems echoItems() { return echoItems; }
     public com.kiokouwhite.crossfight.game.Headquarters headquarters() { return headquarters; }
     public com.kiokouwhite.crossfight.game.PlaceEvents placeEvents() { return placeEvents; }
     private com.kiokouwhite.crossfight.game.Rhythm rhythm;

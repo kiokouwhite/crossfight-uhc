@@ -193,7 +193,7 @@ structures:
   # perd son privilege (l'equipe ecartee peut refaire la quete).
   # Les Echos : les lieux tires au sort a la creation de chaque map (leur quete et leur privilege sont a chaque joueur).
   # Tout autre lieu est un Ancrage : il est sur toutes les maps, et son privilege se tient par equipes.
-  echos: [pearl, central_town, beacon, forest_of_hope, laputa, mondstadt, chromapolis]
+  echos: [pearl, central_town, beacon, forest_of_hope, laputa, mondstadt, chromapolis, cocorico, pueblo]
   # Nombre d'Echos par map (-1 : d'apres le rayon de la bordure : 0 sous 650, 1 sous 775, 2 sous 925, 3 sous 1125,
   # 4 sous 1325, 5 sous 1500, 6 au-dela)
   nombre-echos: -1
@@ -212,11 +212,14 @@ structures:
   marchand:
     prix-par-tier: [2, 4, 6, 8]
   # Quel lieu rend quel service : enchantement, forge, rythme, potions, marchand, nourriture, experience, lootbox, chasse, amelioration,
-  # simulation, arc (l'arc se fabrique a l'etabli pour qui a fini la quete du lieu), trident (pareil, pour le trident :
-  # trois diamants en haut, deux lingots de fer au milieu et en bas), elytres (Anna donne des elytres a qui a fini la
-  # quete du lieu ; elles s'envolent s'il perd le privilege)
+  # simulation, arc, trident, elytres, bouclier, arbalete, lance (pour ces six-la, Anna donne l'objet a qui a fini la
+  # quete du lieu, et un autre a qui n'en a plus ; il ne va qu'a lui, et disparait s'il perd le privilege ; il suit son
+  # niveau d'arme : Puissance de l'arc, Perforation de l'arbalete, degats du trident (Loyaute III), 10 coups pour le
+  # bouclier et 10 secondes de vol pour les elytres, deux de plus par niveau, un coup (ou une seconde, hors vol) revenant
+  # toutes les 5 secondes. Personne ne fabrique de bouclier ; l'arc, le trident, l'arbalete et la lance, seule Shoja en fabrique)
   # ("rythme" est la forge en musique de Shiganshina ; "forge" y est lu comme "rythme" ; pour y remettre vraiment la forge :
-  # structures.forge-a-shiganshina: true)
+  # structures.forge-a-shiganshina: true. Beacon donnait la lootbox garantie : "lootbox" y est lu comme "lance" ; pour l'y
+  # remettre vraiment : structures.lootbox-a-beacon: true)
   utilites:
     garreg_mach: enchantement
     shiganshina: rythme
@@ -224,12 +227,14 @@ structures:
     central_town: marchand
     arcadia: nourriture
     terrace: experience
-    beacon: lootbox
+    beacon: lance
     forest_of_hope: chasse
     hyrule: amelioration
     mondstadt: arc
     chromapolis: trident
     laputa: elytres
+    cocorico: bouclier
+    pueblo: arbalete
 
 music:
   # Musiques de combat : la piste depend des deux licences qui s'affrontent

@@ -234,7 +234,6 @@ Cet événement n'est pas encore conçu : pour l'instant, le jeu se contente de 
 | Central Town | Le marchand vend à moitié prix | Le marchand vend au double |
 | Blossoming Arcadia | La roulette donne de 6 à 10 pommes dorées | La roulette ne donne que 3 à 6 pommes dorées |
 | Sun-Speckled Terrace | Expérience doublée | Expérience divisée par deux |
-| Beacon Academy | Deux Lootbox garanties au lieu d'une | Plus de Lootbox garantie |
 | Forest of Hope | 4 diamants par pièce trouvée | 1 seul diamant par pièce trouvée |
 | Ville du château d'Hyrule | Le module d'amélioration se charge en 10 minutes | Le module d'amélioration met 40 minutes à se charger |
 | Sanctuaire de Lige-Feu | 100 points d'arme toutes les 10 minutes dans la simulation | 100 points d'arme toutes les 40 minutes seulement |""",
@@ -253,8 +252,8 @@ LIEUX = [
      "La roulette d'Anna : de 3 à 10 pommes dorées, une fois toutes les 10 minutes."),
     ("terrace", "Sun-Speckled Terrace", "#c9a23a", "Expérience", "L'ascension : passer dans l'ordre par cinq drapeaux numérotés, du premier à côté d'Anna jusqu'à celui du sommet.",
      "Anna ouvre son jeu de tir, dans le goût des jeux MS-DOS : le vaisseau suit le viseur et tire tout seul, chaque vaisseau ennemi abattu donne 1, 2 ou 5 points d'expérience. Enchaîner les vaisseaux fait monter un combo qui multiplie l\'expérience, jusqu\'à x5. Trois vies par partie, et on rejoue autant qu'on veut."),
-    ("beacon", "Beacon Academy", "#b84a4a", "Lootbox", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Beacon : noir, rouge, blanc et or.",
-     "À chaque événement Lootbox, une Lootbox de plus tombe à coup sûr à l'académie."),
+    ("beacon", "Beacon Academy", "#b84a4a", "Lance", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Beacon : noir, rouge, blanc et or.",
+     "Anna te donne une lance en fer, rien qu'à toi : personne d'autre ne peut la ramasser, et elle ne tombe pas à ta mort. Si tu n'en as plus, elle t'en redonne une. Si quelqu'un te prend ta place, elle disparaît. Sans cette quête, la lance ne se fabrique pas (sauf pour Shoja)."),
     ("forest-of-hope", "Forest of Hope", "#4f9a55", "Chasse aux pièces", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Forest of Hope : crème, vert feuille et fleurs.",
      "Cinq pièces cachées dans le lieu : 2 diamants et de l'expérience par pièce trouvée, le contenu d'une Lootbox à la troisième."),
     ("hyrule", "Ville du château d'Hyrule", "#3f9a7a", "Améliorations d'armure", "Les pots du marché : des pots sont posés dans les rues de la ville. On les casse d'un coup : certains sont vides, d'autres cachent un rubis. Il en faut dix. Anna attend sur la place du marché, devant la fontaine.",
@@ -262,11 +261,15 @@ LIEUX = [
     ("firelink", "Sanctuaire de Lige-Feu", "#c07a3a", "Simulation d'Anna", "Les éclats de titanite : abattre les cinq carcasses qui rôdent autour d'Anna, chacune porte un éclat, puis allumer le feu de camp.",
      "Anna plonge le joueur dans sa simulation : une course vue de côté, où l'arme gagne 1 point d'expérience par pièce ramassée. 100 points au plus toutes les 20 minutes."),
     ("mondstadt", "Mondstadt", "#3e6a8a", "Arc", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Mondstadt : murs blancs, toits bleu ardoise, or et tourbillons de vent.",
-     "Tu peux fabriquer des arcs à l'établi jusqu'à la fin de la partie. Sans cette quête, l'arc ne se fabrique pas (sauf pour Shoja)."),
+     "Anna te donne un arc, rien qu'à toi : personne d'autre ne peut le ramasser, et il ne tombe pas à ta mort. Sa Puissance suit le niveau de ton arme : rien au niveau 1, puis un niveau de Puissance de plus par niveau (Puissance IV au niveau 5). Si tu n'en as plus, elle t'en redonne un. Si quelqu'un te prend ta place, il disparaît. Sans cette quête, l'arc ne se fabrique pas (sauf pour Shoja)."),
     ("chromapolis", "Chromapolis", "#e8651a", "Trident", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Chromapolis : asphalte de nuit, encre orange fluo, violette et vert citron.",
-     "Tu peux fabriquer des tridents à l'établi jusqu'à la fin de la partie : trois diamants en haut, puis deux lingots de fer l'un sous l'autre dans la colonne du milieu. Sans cette quête, le trident ne se fabrique pas (sauf pour Shoja)."),
+     "Anna te donne un trident, rien qu'à toi, déjà en Loyauté III : lancé, il revient dans ta main. Il fait 9 dégâts au corps à corps et 8 lancé au niveau 1 de ton arme, un de plus par niveau (13 et 12 au niveau 5). Personne d'autre ne peut le ramasser, et il ne tombe pas à ta mort ; si tu n'en as plus, elle t'en redonne un. Si quelqu'un te prend ta place, il disparaît. Sans cette quête, le trident ne se fabrique pas (sauf pour Shoja, avec la recette du plugin)."),
     ("laputa", "Laputa", "#7fb6cf", "Élytres", "Les trois énigmes : l'île flotte au-dessus d'un gouffre, et Anna attend à son pied, au bord du gouffre (sur un ponton de bois si l'île est en mer). Trois piliers se dressent autour d'elle, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Laputa : ciel pâle, pierre usée, mousse et cristal bleu.",
-     "Anna te donne une paire d'élytres, rien qu'à toi : personne d'autre ne peut s'en servir, et elles ne tombent pas à ta mort. Si tu n'en as plus, elle t'en redonne. Si quelqu'un te prend ta place, elles s'envolent ; en vol ou sur l'île, tu redescends en chute lente."),
+     "Anna te donne une paire d'élytres, rien qu'à toi : personne d'autre ne peut s'en servir, et elles ne tombent pas à ta mort. Elles volent 10 secondes au niveau 1 de ton arme, 2 de plus par niveau (18 au niveau 5) ; posé, une seconde revient toutes les 5 secondes. À bout, tu redescends en chute lente. Si tu n'en as plus, elle t'en redonne. Si quelqu'un te prend ta place, elles s'envolent ; en vol ou sur l'île, tu redescends en chute lente."),
+    ("cocorico", "Village Cocorico", "#d4694a", "Bouclier", "Les trois énigmes : trois piliers se dressent autour d'Anna, sur la place du village, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs du village : charpente de bois brun, crépi crème, tuiles rouge brique et lanternes.",
+     "Anna te donne un bouclier, rien qu'à toi : il encaisse 10 coups au niveau 1 de ton arme, 2 de plus par niveau (18 au niveau 5), et un coup revient toutes les 5 secondes. À bout, il se baisse jusqu'à ce qu'un coup revienne. Personne d'autre ne peut le ramasser, et il ne tombe pas à ta mort ; si tu n'en as plus, elle t'en redonne un. Si quelqu'un te prend ta place, il disparaît. Sans cette quête, personne ne fabrique de bouclier."),
+    ("pueblo", "Pueblo", "#5a4632", "Arbalète", "Les trois énigmes : trois piliers se dressent autour d'Anna, sur la place du village, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs du Pueblo : vieilles planches clouées, bois sombre et flamme de lanterne.",
+     "Anna te donne une arbalète, rien qu'à toi : sa Perforation suit le niveau de ton arme, rien au niveau 1, puis un niveau de plus par niveau (Perforation IV au niveau 5). Personne d'autre ne peut la ramasser, et elle ne tombe pas à ta mort ; si tu n'en as plus, elle t'en redonne une. Si quelqu'un te prend ta place, elle disparaît. Sans cette quête, l'arbalète ne se fabrique pas (sauf pour Shoja)."),
     ("quartier-general", "Quartier général", "#6b7280", "Carte et traque", "Pas de quête : Anna le loue à une équipe pour 5 diamants, 10 pommes dorées ou 20 niveaux. Une seule équipe le tient à la fois.",
      "Au centre de la map. Tant qu'un membre de l'équipe y est, sa carte montre tous les ennemis en vie ; on ouvre leur fiche et on les traque à la boussole."),
     ("regna-ferox", "Arène de Regna Ferox", "#9a4f2c", "Duel d'équipes", "Pas de quête : à la 30e minute, deux équipes volontaires s'y affrontent.",
@@ -277,9 +280,9 @@ SORTES = {
     False: "Un Ancrage est sur toutes les maps. Sa quête se fait en équipe, et son privilège se tient par équipes : une équipe sur six et demie peut le tenir en même temps (2 équipes pour 30 joueurs en trios).",
     True: "Un Écho n'est pas sur toutes les maps : quelques-uns sont tirés au sort à la création de chaque map (2 pour une bordure de 850 blocs). Sa quête est individuelle, et son privilège n'est qu'au joueur qui l'a faite : trois joueurs sur dix peuvent le tenir en même temps (9 pour 30 joueurs).",
 }
-ECHOS = {"pearl", "central-town", "beacon", "forest-of-hope", "mondstadt", "chromapolis", "laputa"}
+ECHOS = {"pearl", "central-town", "beacon", "forest-of-hope", "mondstadt", "chromapolis", "laputa", "cocorico", "pueblo"}
 # Les lieux tires pour le renforcement (ceux du tableau de "Renforcement des lieux") : la note n'est que sur leur page.
-RENFORCES = {"garreg-mach", "shiganshina", "pearl", "central-town", "arcadia", "terrace", "beacon", "forest-of-hope", "hyrule", "firelink"}
+RENFORCES = {"garreg-mach", "shiganshina", "pearl", "central-town", "arcadia", "terrace", "forest-of-hope", "hyrule", "firelink"}
 WIP_TAG = ' <span class="tag wip">WIP</span>'
 TEAM = {"TRIO": "Trio", "DUO": "Duo", "SOLO": "Solitaire"}
 VOIE_COLOR = {"destruction": "#e0564f", "chasse": "#4fb86a", "harmonie": "#45b5c9", "nihilite": "#9a6fd8"}

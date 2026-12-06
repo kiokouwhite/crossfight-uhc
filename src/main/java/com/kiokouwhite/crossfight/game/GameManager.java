@@ -381,6 +381,7 @@ public final class GameManager {
         plugin.standArrow().reset();
         plugin.oneForAll().reset();
         plugin.weaponLevels().reset();
+        plugin.echoItems().reset();
         plugin.triforce().roll();
         int spread = plugin.getConfig().getInt("world.spread-radius", 800);
         for (Team t : plugin.teams().all()) {

@@ -4,6 +4,7 @@
 Usage :  python3 tools/lieu.py <dossier du monde> <nom> [--titre "..."] [--auteur "..."] [--source <adresse>]
                                [--seuil 3] [--boite x1,z1,x2,z2] [--sol y] [--coeur x,z] [--profondeur 12] [--hauteur 240]
                                [--creuse] [--gouffre] [--sortie <dossier>] [--serveur 5023] [--sans <bloc>@<hauteur>]
+                               [--remplace <bloc>=<bloc>]...
 
 Lit les chunks du monde (toutes versions : avant la 1.13, des numeros de blocs ; depuis, des palettes) et note, pour
 chacun, combien de sortes de blocs "batis" il contient (ce qui n'est ni terrain ni vegetation). La construction est le
@@ -13,6 +14,10 @@ plus grand ensemble de chunks batis qui se touchent. De la :
   coeur   la ou la construction est la plus dense : c'est autour de lui qu'elle est recadree sur une petite map
 --sans minecraft:white_wool@100 enleve du monde copie tous les blocs de cette sorte a cette hauteur ou plus haut, dans la
 boite : un nuage pose au-dessus de la construction, qui serait sinon copie avec elle.
+--remplace resident_minevil_mod:mapledoor=minecraft:spruce_door change, dans le monde copie et dans la boite, un bloc par
+un autre, en gardant son etat (sens, charniere, moitie...) : un bloc de mod, que le serveur ne connait pas et changerait en
+air, devient un bloc du jeu (=minecraft:air l'enleve). Ses donnees de bloc (un coffre de mod...) sont enlevees. L'option
+peut etre repetee ; l'outil nomme les blocs de mods qu'il voit dans la boite.
 --gouffre : une ile volante (Laputa). La boite garde toute sa hauteur, du dessous de l'ile a son sommet, et la fiche dit
 « pose: gouffre » : le plugin la pose aussi haut que le monde le permet, au-dessus d'un gouffre creuse dans le terrain.
 --boite, --sol et --coeur remplacent ce que l'outil a trouve, quand il se trompe. La boite ne descend pas a plus de
@@ -253,6 +258,64 @@ def strip(path: Path, name: str, floor: int, box) -> int:
     return gone
 
 
+def swap(path: Path, swaps: dict, box) -> tuple:
+    """Change, dans les chunks d'un fichier de region que touche la boite (x1, z1, x2, z2), les blocs nommes dans `swaps`
+    (ancien nom -> nouveau). Seule la palette change : chaque etat garde ses proprietes (le serveur ignore celles que le
+    nouveau bloc n'a pas), sauf vers l'air, qui n'en a pas. Les donnees des blocs remplaces sont enlevees. Rend (etats
+    changes, noms des blocs hors du jeu laisses tels quels)."""
+    _, rx, rz, _ = path.name.split(".")
+    data = bytearray(path.read_bytes())
+    head, body, changed_states, foreign = bytearray(8192), bytearray(), 0, set()
+    for i in range(1024):
+        loc = struct.unpack(">I", data[i * 4:i * 4 + 4])[0]
+        if not loc:
+            continue
+        off = (loc >> 8) * 4096
+        length = struct.unpack(">I", data[off:off + 4])[0]
+        chunk = bytes(data[off:off + 4 + length])
+        cx, cz = int(rx) * 32 + i % 32, int(rz) * 32 + i // 32
+        if data[off + 4] == 2 and cx * 16 + 15 >= box[0] and cx * 16 <= box[2] and cz * 16 + 15 >= box[1] and cz * 16 <= box[3]:
+            tag = nbtlib.File.parse(io.BytesIO(zlib.decompress(chunk[5:])))
+            changed = False
+            for sec in tag.get("sections", []):
+                states = sec.get("block_states")
+                if states is None:
+                    continue
+                palette = states["palette"]
+                for k, entry in enumerate(palette):
+                    name = block_name(entry)
+                    if name not in swaps:
+                        if name and not name.startswith("minecraft:"):
+                            foreign.add(name)
+                        continue
+                    new = swaps[name]
+                    if isinstance(entry, str) or new == "minecraft:air":
+                        palette[k] = like(entry, new)
+                    else:
+                        entry[next(key for key in ("Name", "id", "") if key in entry)] = nbtlib.String(new)
+                    changed_states += 1
+                    changed = True
+            entities = tag.get("block_entities")
+            if entities is not None:
+                kept = [be for be in entities if str(be.get("id", "")) not in swaps]
+                if len(kept) != len(entities):
+                    tag["block_entities"] = nbtlib.List[nbtlib.Compound](kept)
+                    changed = True
+            if changed:
+                tag.pop("Heightmaps", None)                       # le serveur les refait
+                tag["isLightOn"] = nbtlib.Byte(0)
+                buf = io.BytesIO()
+                tag.write(buf)
+                payload = zlib.compress(buf.getvalue(), 6)
+                chunk = struct.pack(">IB", len(payload) + 1, 2) + payload
+        chunk += bytes(-len(chunk) % 4096)
+        head[i * 4:i * 4 + 4] = struct.pack(">I", ((2 + len(body) // 4096) << 8) | (len(chunk) // 4096))
+        head[4096 + i * 4:4100 + i * 4] = data[4096 + i * 4:4100 + i * 4]
+        body += chunk
+    path.write_bytes(bytes(head) + bytes(body))
+    return changed_states, foreign
+
+
 def option(argv, name, default=None):
     if name in argv:
         i = argv.index(name)
@@ -276,6 +339,10 @@ def main() -> int:
     out_root = Path(option(argv, "--sortie", str(ROOT / "prive" / "structures")))
     server = int(option(argv, "--serveur", 5023))
     without = option(argv, "--sans")
+    swaps = {}
+    while "--remplace" in argv:
+        old, _, new = option(argv, "--remplace").partition("=")
+        swaps[old if ":" in old else "minecraft:" + old] = new if ":" in new else "minecraft:" + new
     if len(argv) != 3:
         print(__doc__)
         return 1
@@ -398,6 +465,15 @@ def main() -> int:
         block, _, floor = without.partition("@")
         gone = sum(strip(f, block, int(floor or 0), (x1, z1, x2, z2)) for f in sorted((out / "monde" / "region").glob("*.mca")))
         print(f"{gone} blocs {block} enleves a partir de y = {int(floor or 0)}")
+    # Les blocs de mods : remplaces par ceux que l'on a dits ; les autres sont nommes (le serveur en ferait de l'air).
+    done, foreign = 0, set()
+    for f in sorted((out / "monde" / "region").glob("*.mca")) if (out / "monde" / "region").is_dir() else []:
+        n, names = swap(f, swaps, (x1, z1, x2, z2))
+        done, foreign = done + n, foreign | names
+    if swaps:
+        print(f"{done} etats de blocs remplaces : " + ", ".join(f"{a} -> {b}" for a, b in swaps.items()))
+    if foreign:
+        print("blocs hors du jeu (des mods) laisses dans la boite, que le serveur changera en air : " + ", ".join(sorted(foreign)))
     lines = [f"# Fiche du lieu {name} (tools/lieu.py). Coordonnees dans son monde d'origine.",
              f"boite: [{x1}, {y1}, {z1}, {x2}, {y2}, {z2}]", f"sol: {ground}", f"coeur: [{hx}, {hz}]", f"sous-sol: {'creuse' if carve else 'garde'}"]
     if pit:

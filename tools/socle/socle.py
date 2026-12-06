@@ -35,6 +35,12 @@ Les etapes (toutes en entiers, sans rien d'aleatoire) :
  7. Comblement : les vides de l'etape 4 ; et sous ce qui flotte au-dessus du niveau (rien dessous), si c'est massif
     (ouverture 5 x 5 apres fermeture 3 x 3) et a moins de PLAFOND du niveau.
  8. Creux : la ou la case du niveau est libre, on descend jusqu'au sol du lieu, s'il est a moins de CREUX du niveau.
+    Si le sol est trop bas (ou s'il n'y en a pas), on descend jusqu'a l'eau (tout liquide, et les algues et herbes
+    marines, qui la remplissent jusqu'a sa surface et que le jeu compte comme de l'eau), si sa surface est a moins
+    de CREUX du niveau et qu'elle repose sur le plein, sans air entre sa surface et le fond (une etendue, pas les gouttes
+    du pied d'une cascade) :
+    un puits, une douve plus profonde que CREUX reste ouverte au-dessus de son eau (sans cela, le terrain de la map la
+    reboucherait). Dessous, le lieu est copie tel quel : l'eau n'est pas du vide.
 """
 import numpy as np
 from scipy import ndimage
@@ -55,6 +61,7 @@ PROFONDEUR = 12          # le lieu est copie jusqu'a cette profondeur sous le ni
 OPENING = r"(glass|_pane$|_door$|trapdoor|fence|_gate$|iron_bars|_bars$|chain$|_wall$|ladder|scaffolding|barrier)"
 TERRE_NOMS = ("gravel", "clay", "snow_block", "sandstone", "red_sandstone")
 VEGETAL = r"(mushroom_block$|^mushroom_stem$|^bamboo$|^bamboo_block$|^cactus$)"
+EAU_PLANTES = ("kelp", "kelp_plant", "seagrass", "tall_seagrass")   # toujours dans l'eau : comptent comme elle (etape 8)
 
 
 def kth(a, num, den):
@@ -96,6 +103,8 @@ class Columns:
         self.lut_solid = v.lut(lambda p, n: p["solid"]) & ~leaves
         self.lut_air = v.lut(lambda p, n: p["air"])
         self.lut_liquid = v.lut(lambda p, n: p["liquid"])
+        # l'eau d'un creux (etape 8) : les liquides, et les plantes qui ne vivent que dans l'eau
+        self.lut_water = self.lut_liquid | v.lut(lambda p, n: n.split("#")[0] in EAU_PLANTES)
         soft = v.lut(lambda p, n: bool({"REPLACEABLE", "FLOWERS", "LEAVES"} & p["tags"]))
         self.lut_thing = ~self.lut_air & ~self.lut_liquid & ~soft
         self.lut_light = v.lut(lambda p, n: p["light"] > 0)
@@ -261,16 +270,30 @@ def decide(v, inside=None, details=False):
     cap_y = np.where(capped, q - 1, -1)
     cap_id = np.where(capped, floor_id, 0)
 
-    # --- 8. les creux
+    # --- 8. les creux : jusqu'au sol du lieu s'il est a portee ; sinon jusqu'a la surface de l'eau, si elle l'est
     dig = np.full((D, W), sol, dtype=np.int64)
     if sol > 0:
         free = ~solid & ~fill
         open_at = put & (free[sol] if sol < H else True)
-        blocked = ~free & (idx < sol)
-        f = np.where(blocked.any(axis=0), sol - np.argmax(blocked[sol - 1::-1], axis=0), 0)   # la plus basse case libre du creux
-        real = (f >= 1) & solid[np.clip(f - 1, 0, H - 1), zz, xx] & (f - 1 >= bottom)
-        ok = open_at & real & (f < sol) & (sol - f <= CREUX)
-        dig = np.where(ok, f, sol)
+
+        def reach(blocked, floor):
+            f = np.where(blocked.any(axis=0), sol - np.argmax(blocked[sol - 1::-1], axis=0), 0)   # la plus basse case libre du creux
+            fb = np.clip(f - 1, 0, H - 1)
+            return f, open_at & (f >= 1) & floor[fb, zz, xx] & (f - 1 >= bottom) & (f < sol) & (sol - f <= CREUX)
+
+        f, ok = reach(~free & (idx < sol), solid)
+        water = c.lut_water[ids]
+        fw, okw = reach((~free | water) & (idx < sol), solid | (water & ~fill))
+        # l'eau n'est un fond que si elle repose sur le plein, sans air entre sa surface et le fond (une etendue, pas les
+        # gouttes du pied d'une cascade)
+        for z_, x_ in zip(*np.nonzero(okw & ~ok & ~solid[np.clip(fw - 1, 0, H - 1), zz, xx])):
+            y = fw[z_, x_] - 2
+            while y >= bottom and not (solid[y, z_, x_] or fill[y, z_, x_]):
+                if air[y, z_, x_]:
+                    okw[z_, x_] = False
+                    break
+                y -= 1
+        dig = np.where(ok, f, np.where(okw, fw, sol))
 
     kind = "pas de base" if not base else ("reste de base retire" if leftover else "base utilisee")
     note = (f"{kind}{'' if not base else f' (hauteur {base[0]}, {usage} colonnes s en servent)'}, niveau {sol} (fiche {v.sol}), "

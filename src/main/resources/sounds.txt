@@ -777,10 +777,12 @@ font.enigme
 font.enigme_beacon
 font.enigme_central_town
 font.enigme_chromapolis
+font.enigme_cocorico
 font.enigme_forest_of_hope
 font.enigme_laputa
 font.enigme_mondstadt
 font.enigme_pearl
+font.enigme_pueblo
 font.espace_blanc
 font.gridshot
 font.hud_texte

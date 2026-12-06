@@ -8,7 +8,8 @@ Chaque lieu dessine ses tableaux à l'allure du jeu dont il vient (ses couleurs,
 reprendre ni logo, ni interface, ni personnage. Les couleurs sont celles de game/PuzzleTheme.java.
 
 Écrit, dans resourcepack/assets/crossfight/ : font/enigme_<lieu>.json et textures/font/enigme_<lieu>_*.png :
-  - une fenêtre par taille de tableau (game/Panel.java : THEMED_WINDOWS, même ordre), à 32 points par bloc ;
+  - une fenêtre par taille de tableau (game/Panel.java : THEMED_WINDOWS, même ordre), à 32 points par bloc ; elle
+    peut déborder du tableau par le haut et autant de chaque côté (le toit de Cocorico), son bas reste celui du tableau ;
   - une case presque blanche (le plugin la teinte à la couleur voulue) ;
   - un panneau au fond du lieu (PuzzleTheme : plate), carré, et à leurs proportions ceux qui ne le sont pas
     (Panel.THEMED_PLATES, même ordre) : un panneau étiré aurait des bords épais d'un côté ;
@@ -1066,7 +1067,507 @@ class Chromapolis:
         return a.im
 
 
-STYLES = [CentralTown(), Pearl(), Beacon(), Forest(), Laputa(), Mondstadt(), Chromapolis()]
+class Cocorico:
+    """Le Village Cocorico (Zelda) : un toit de tuiles rouge brique sur une charpente de bois brun, du crépi crème, le
+    moulin du village, des lanternes pendues sous l'avant-toit, et le coq qui a donne son nom au village."""
+    id = "cocorico"
+    INK = rgb(0x2E1E14)
+    WOOD, WOOD_L, WOOD_D = rgb(0x8A5A34), rgb(0xB27C4A), rgb(0x5C381E)
+    PLASTER, PLASTER_D = rgb(0xF2E6CC), rgb(0xE7D7B6)
+    ROOF, ROOF_L, ROOF_D = rgb(0xB8482A), rgb(0xDC7250), rgb(0x86301C)
+    LAMP, LAMP_L, LAMP_D = rgb(0xF0A040), rgb(0xFFD98A), rgb(0xB86A1E)
+    PLATE = rgb(0xEADBB8)
+    # Le toit deborde du tableau : HAT points au-dessus de son bord, OVER de chaque cote. Le plugin pose le bas de
+    # l'image au bas du tableau, et la centre (Panel.backdrop) : le toit depasse en haut, et le tableau garde un cadre de
+    # six points, comme les autres habillages (un toit pose dans le cadre cachait les titres du haut : "Table de craft").
+    HAT, OVER = 12, 4
+
+    def shape(self, w, h, r=3):
+        return area(w, h, rounded(0, 0, w - 1, h - 1, r))
+
+    def grain(self, a, pts, along_x, seed):
+        """Du bois : des veines qui courent dans le sens de la poutre."""
+        g = noise(f"cocorico:{seed}", 6)
+        for x, y in pts:
+            u, v = (x, y) if along_x else (y, x)
+            t = g(u * 0.18, v * 1.6)
+            a.put(x, y, self.WOOD_L if t > 0.7 else self.WOOD_D if t < 0.3 else self.WOOD)
+
+    def tiles(self, a, pts, h):
+        """Un rang de tuiles rondes vu de face : des canaux de quatre points (clair, deux moyens, sombre), un joint
+        tous les quatre rangs, et le bas de chaque tuile arrondi au bord du toit."""
+        for x, y in pts:
+            u = x % 4
+            c = self.ROOF_L if u == 0 else self.ROOF_D if u == 3 else self.ROOF
+            if y % 4 == 3:
+                c = self.ROOF_D if u else self.ROOF
+            if y == h - 1 and u in (0, 3):
+                c = self.INK
+            a.put(x, y, c)
+
+    def windmill(self, a, x0, y1):
+        """Le moulin du village, en petit : une tour de crepi, un toit pointu, quatre ailes de toile en croix de saint
+        Andre. (x0, y1) : le coin bas gauche de la tour."""
+        tower = poly(a.w, a.h, [(x0, y1 + 1), (x0 + 11, y1 + 1), (x0 + 9, y1 - 12), (x0 + 2, y1 - 12)])
+        roof = poly(a.w, a.h, [(x0 + 1, y1 - 12), (x0 + 10, y1 - 12), (x0 + 5.5, y1 - 18)])
+        a.paint(grow(tower | roof) - (tower | roof), self.INK)
+        a.paint(tower, lambda x, y: self.PLASTER if x < x0 + 6 else self.PLASTER_D)
+        a.paint({(x, y) for x in range(x0 + 4, x0 + 7) for y in range(y1 - 3, y1 + 1)}, self.WOOD_D)
+        a.paint(roof, lambda x, y: self.ROOF_L if x < x0 + 5 else self.ROOF)
+        hx, hy = x0 + 5.5, y1 - 9.5
+        sails = set()
+        for ang in (45, 135, 225, 315):
+            ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+            # la toile : un rectangle le long du bras, d'un seul cote, de 3 a 10 points du moyeu
+            pts = [(hx + d * ca + o * -sa, hy + d * sa + o * ca) for d, o in ((3, 0), (10.5, 0), (10.5, 3.2), (3, 3.2))]
+            sails |= poly(a.w, a.h, pts)
+        a.paint(grow(sails) - sails - tower - roof, self.INK)
+        a.paint(sails, lambda x, y: grey(255) if (x + y) % 3 else self.PLASTER_D)
+        for ang in (45, 135, 225, 315):
+            ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+            for d in range(0, 11):
+                a.put(math.floor(hx + d * ca), math.floor(hy + d * sa), self.WOOD_D)
+        a.paint(area(a.w, a.h, disc(hx, hy, 1.3)), self.INK)
+
+    def rooster(self, a, x, y):
+        """Le coq du village (Cocorico !), tourne vers la gauche : blanc, la crete rouge, la queue sombre."""
+        rows = ["....RR.........",
+                "...RRRR........",
+                "...WWWW........",
+                "..OWWKW........",
+                ".OOWWWW.....TT.",
+                "...RWWW....TTT.",
+                "...RWWWW..TTTT.",
+                "....WWWWWWWTTT.",
+                "....WWWWWWWWTT.",
+                "....SWWWWWWWS..",
+                ".....SWWWWWS...",
+                "......SSSSS....",
+                ".......O..O....",
+                ".......O..O....",
+                "......OO.OO...."]
+        pal = {"R": self.ROOF, "W": grey(255), "S": rgb(0xE2D4BC), "K": self.INK, "O": self.LAMP_D, "T": rgb(0x3E4A3A)}
+        pts = {(x + i, y + j) for j, r in enumerate(rows) for i, ch in enumerate(r) if ch != "."}
+        a.paint(grow(pts) - pts, self.INK)
+        a.sprite(x, y, rows, pal)
+
+    def lantern(self, a, x, y0):
+        """Une lanterne pendue a la poutre du haut : un fil, un chapeau de bois, la lumiere."""
+        for y in range(y0, y0 + 3):
+            a.put(x, y, self.INK)
+        body = {(x + dx, y0 + 4 + dy) for dx in (-2, -1, 0, 1, 2) for dy in range(5) if not (abs(dx) == 2 and dy in (0, 4))}
+        a.paint(grow(body) - body, self.INK)
+        a.paint(body, lambda px, py: self.LAMP_L if px < x and py < y0 + 7 else self.LAMP_D if px > x else self.LAMP)
+        for dx in (-1, 0, 1):
+            a.put(x + dx, y0 + 3, self.WOOD_D)
+
+    def window(self, w, h):
+        """Le tableau (w x h) sous son toit : une image plus grande que lui, de OVER points de chaque cote et HAT en haut."""
+        o, t = self.OVER, self.HAT
+        W, H = w + 2 * o, h + t
+        a = Art(W, H)
+        # le toit, d'un bout a l'autre : des tuiles cernees d'encre, leurs bouts arrondis au bord ; sa ligne du bas (la
+        # rangee t) est aussi le haut du cadre du tableau, et sous ce qui deborde, il n'y a rien
+        roof = {(x, y) for x, y in area(W, H, rounded(0, 0, W - 1, t + 4, 3)) if y <= t}
+        rim = roof - erode(roof)
+        a.paint(rim, self.INK)
+        self.tiles(a, roof - rim, t)
+        # le tableau : ses coins du haut sont droits (sous le toit), ceux du bas arrondis
+        board = {(x + o, y + t) for x, y in area(w, h, rounded(0, -6, w - 1, h - 1, 4))}
+        ring, shapes, core = layers(board, 6)
+        a.paint(ring[0], self.INK)
+        # la charpente : des poteaux de chaque cote, une poutre en haut et une en bas
+        frame = ring[1] | ring[2] | ring[3] | ring[4]
+        self.grain(a, {(x, y) for x, y in frame if x < o + 6 or x >= o + w - 6}, False, "poteau")
+        self.grain(a, {(x, y) for x, y in frame if o + 6 <= x < o + w - 6}, True, "poutre")
+        a.paint(ring[5], self.WOOD_D)
+        # l'ombre de l'avant-toit sur la poutre du haut
+        a.paint({(x, y) for x, y in ring[1] if y == t + 1}, self.WOOD_D)
+        # le crepi : un grain clair, a peine visible
+        speck = noise("cocorico:crepi", 2)
+        a.paint(core, lambda x, y: self.PLASTER_D if speck(x, y) > 0.8 else self.PLASTER)
+        # les chevilles des coins de la charpente
+        for x, y in ((o + 2, H - 4), (o + w - 4, H - 4)):
+            a.paint({(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)}, self.INK)
+            a.put(x, y, self.WOOD_L)
+        # deux lanternes pendues a la poutre du haut, contre les poteaux (plus loin, celle de droite touchait le titre de
+        # la tablette, "Pose les pieces ici"), le moulin dans le coin du bas a gauche, le coq en bas a droite
+        for x in (o + 11, o + w - 12):
+            self.lantern(a, x, t + 6)
+        self.windmill(a, o + 10, H - 9)
+        self.rooster(a, o + w - 23, H - 23)
+        return a.im
+
+    def tile(self):
+        # une planchette presque blanche (le plugin la teinte) : un joint au milieu, comme deux lattes
+        a = Art(16, 16)
+        ring, shapes, core = layers(self.shape(16, 16, 2), 2)
+        a.paint(ring[0], grey(110))
+        a.paint(bevel(ring[1], shapes[1], grey(252), grey(194), grey(226)))
+        a.paint(core, lambda x, y: grey(214) if y == 7 else grey(236))
+        return a.im
+
+    def plate(self, w, h):
+        # une planche de bois clouee, le dessus en crepi
+        a = Art(w, h)
+        ring, shapes, core = layers(self.shape(w, h, 2), 3)
+        a.paint(ring[0], self.INK)
+        a.paint(bevel(ring[1], shapes[1], self.WOOD_L, self.WOOD_D, self.WOOD))
+        a.paint(ring[2], self.WOOD_D)
+        a.paint(core, self.PLATE)
+        for x, y in ((3, 3), (w - 4, 3), (3, h - 4), (w - 4, h - 4)):
+            if (x, y) in core:
+                a.put(x, y, self.WOOD_D)
+        return a.im
+
+    def pointer(self):
+        # une plume de coq, la pointe en (6, 1) : blanche, la pointe rousse, la tige brune
+        a = Art(16, 16)
+        vane = {(x, y) for y in range(1, 13) for x in range(16)
+                if abs(x + 0.5 - (6.5 + (y - 1) * 0.3)) <= min(y * 0.7, (13.5 - y) * 0.5, 2.6)}
+        a.paint(grow(vane) - vane, self.INK)
+        a.paint(vane, lambda x, y: self.ROOF if y < 4 else grey(255) if x < 6.5 + (y - 1) * 0.3 else rgb(0xE8DCC8))
+        a.paint({(round(6.5 + (y - 1) * 0.3 - 0.5), y) for y in range(4, 15)}, self.WOOD_D)
+        return a.im
+
+    def paper(self, a, light, base, dark, rib):
+        """Une lanterne de papier : un corps rond aux cotes verticales, un chapeau et un pied de bois."""
+        cx, cy, rx, ry = 24, 25, 15, 13.5
+        body = area(48, 48, lambda x, y: ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1)
+        caps = area(48, 48, lambda x, y: 18 <= x <= 29 and (9 <= y <= 12 or 38 <= y <= 41))
+        a.paint(grow(body | caps, 2) - (body | caps), self.INK)
+        a.paint(body, lambda x, y: light if (x + 0.5 - 19) ** 2 + (y + 0.5 - 20) ** 2 < 7 ** 2
+                else dark if (x + 0.5 - 27) ** 2 + (y + 0.5 - 28) ** 2 > 15 ** 2 else base)
+        for x, y in body:
+            hw = rx * math.sqrt(max(0.0, 1 - ((y + 0.5 - cy) / ry) ** 2))
+            for u in (-0.62, 0, 0.62):
+                if round(cx - 0.5 + u * hw) == x:
+                    a.put(x, y, rib)
+        a.paint(caps, lambda x, y: self.WOOD_L if y in (9, 38) else self.WOOD_D if y in (12, 41) else self.WOOD)
+        return body
+
+    def orb(self, kind):
+        a = Art(48, 48)
+        if kind == 0:
+            # la source : une lanterne rouge, une flamme au coeur
+            self.paper(a, self.ROOF_L, self.ROOF, self.ROOF_D, self.ROOF_D)
+            a.paint(area(48, 48, diamond(24, 25, 4.5)), self.LAMP)
+            a.paint(area(48, 48, diamond(24, 25.5, 2.5)), self.LAMP_L)
+        elif kind == 1:
+            # une lanterne eteinte : un papier gris, sans lumiere
+            self.paper(a, rgb(0xC8BCA8), rgb(0xA89C88), rgb(0x847866), rgb(0x7A6E5C))
+        else:
+            # une lanterne allumee : un papier dore qui brille, son halo
+            halo = area(48, 48, disc(24, 25, 23)) - area(48, 48, disc(24, 25, 21))
+            a.paint(halo, self.LAMP_L)
+            self.paper(a, rgb(0xFFF0C0), self.LAMP_L, self.LAMP, self.LAMP_D)
+            a.paint(area(48, 48, diamond(24, 25, 3.5)), grey(255))
+        return a.im
+
+    def banner(self, w):
+        # une enseigne de bois, des tuiles aux deux bouts
+        a = Art(w, 16)
+        ring, shapes, core = layers(self.shape(w, 16, 2), 3)
+        a.paint(ring[0], self.INK)
+        a.paint(bevel(ring[1], shapes[1], self.WOOD_L, self.WOOD_D, self.WOOD))
+        a.paint(ring[2], self.WOOD_D)
+        a.paint(core, self.PLATE)
+        for x0 in (3, w - 8):
+            cap = {(x, y) for x in range(x0, x0 + 5) for y in range(3, 13)}
+            self.tiles(a, cap, 13)
+        return a.im
+
+
+class Pueblo:
+    """Le Pueblo (Resident Evil 4) : un tableau barricade de vieilles planches clouees (clous rouilles, noeuds, fentes)
+    sur un fond de planches sombres, une lanterne a huile pendue en haut a gauche, un chapelet de piments en haut a
+    droite, un brasero en bas a gauche, un tonneau et une fourche en bas a droite, un corbeau perche sur la planche du
+    haut. Les lanternes des orbes sont des lanternes a huile ; le curseur, une torche."""
+    id = "pueblo"
+    INK = rgb(0x0E0A07)
+    WIN, WIN_L, SEAM = rgb(0x1C1712), rgb(0x231C16), rgb(0x120E0A)
+    WOOD, WOOD_L, WOOD_D, WOOD_G = rgb(0x6B4A2E), rgb(0x8A6440), rgb(0x4A321D), rgb(0x6E6252)
+    RUST, RUST_L, RUST_D = rgb(0x8A4A22), rgb(0xC07A3E), rgb(0x5A2E16)
+    IRON, IRON_L, IRON_D = rgb(0x4E4B46), rgb(0x8A857C), rgb(0x2C2A27)
+    FLAME, FLAME_L, FLAME_D, FLAME_W = rgb(0xE0A040), rgb(0xFFE4A8), rgb(0xB8581C), rgb(0xFFF6DC)
+    BLOOD, BLOOD_L, BLOOD_D = rgb(0xB02A1E), rgb(0xD8503A), rgb(0x6A1A12)
+    CROW, CROW_L = rgb(0x16171D), rgb(0x404A62)
+    PLATE = rgb(0x2A221A)
+    # Le corbeau perche sur la planche du haut depasse du tableau de HAT points ; les planches du haut et du bas, clouees
+    # en travers, depassent de OVER points de chaque cote. Le plugin pose le bas de l'image au bas du tableau et la centre.
+    HAT, OVER = 12, 3
+    LANTERN = ["...h...",
+               "...h...",
+               "..III..",
+               ".IiIII.",
+               ".GYWYG.",
+               ".GYWYG.",
+               ".GYYYG.",
+               ".IIIII.",
+               "..d.d.."]
+    RISTRA = ["..t..",
+              "..t..",
+              ".gt..",
+              "rRt..",
+              "r.tg.",
+              "..tRr",
+              ".gt.r",
+              "rRt..",
+              "r.tg.",
+              "..tRr",
+              "....r"]
+    # Un brasero sur pied : sa coupe et son feu au-dessus de la ligne d'aide du bas ("Clic : ... Accroupi : fermer",
+    # a quatre points au-dessus de la planche), qu'il ne touche que de son trepied, contre le montant.
+    STAND = ["...f.....",
+             "..fF..f..",
+             ".fFF.fF..",
+             ".FYF.FYf.",
+             "fFYYFYYFf",
+             "FYWWYWWYF",
+             "FYWWWWWYF",
+             "iiiiiiiii",
+             ".IIIIIII.",
+             "..dIIId..",
+             "....I....", "....I....", "....I....", "....I....", "....I....",
+             "....I....", "....I....", "....I....", "....I....", "....I....",
+             "...dId...",
+             "...d.d...",
+             "..d...d..",
+             "..d...d.."]
+    BARREL = [".hhhhh.",
+              "hHhHhHh",
+              "iiiiiii",
+              "hHhHhHh",
+              "hHhHhHh",
+              "iiiiiii",
+              "hHhHhHh",
+              ".hhhhh."]
+    FORK = ["i.i.i",
+            "i.i.i",
+            "I.I.I",
+            "IIIII",
+            ".dId.",
+            "..h..", "..h..", "..h..", "..h..", "..h..", "..h..", "..h..", "..h..",
+            "..H..", "..H..", "..H..", "..H..", "..H..", "..H..", "..H..", "..H..", "..H..", "..H..", "..H.."]
+    CROW_ROWS = ["...kkk..........",
+                 "..kkkkk.........",
+                 "bbkekkk.........",
+                 ".bkkkkkk........",
+                 "..kkkkkkk.......",
+                 "..kkkKKKKk......",
+                 "...kkKKKKKkk....",
+                 "...kkkKKKKKkkk..",
+                 "....kkkkKKKkkkkk",
+                 ".....kkkkkkk..kk",
+                 "......kkkk......",
+                 ".......l.l......"]
+
+    def pal(self):
+        return {"h": self.IRON_D, "I": self.IRON, "i": self.IRON_L, "d": self.IRON_D, "G": self.FLAME_D, "Y": self.FLAME,
+                "W": self.FLAME_L, "f": self.FLAME_D, "F": self.FLAME, "t": rgb(0xA08A62), "g": rgb(0x5A7A2E),
+                "R": self.BLOOD_L, "r": self.BLOOD, "k": self.CROW, "K": self.CROW_L, "b": self.IRON, "e": self.FLAME,
+                "l": self.IRON_D}
+
+    def stamp(self, a, x0, y0, rows, pal, outline=True):
+        """Un petit dessin (des rangees de lettres), cerne d'encre."""
+        pts = {(x0 + i, y0 + j) for j, r in enumerate(rows) for i, ch in enumerate(r) if ch != "."}
+        if outline:
+            a.paint(grow(pts) - pts, self.INK)
+        a.sprite(x0, y0, rows, pal)
+
+    def glow(self, a, cx, cy, r, k):
+        """La lueur d'une flamme sur les planches du fond (elle ne teinte que le fond)."""
+        for y in range(math.floor(cy - r), math.ceil(cy + r) + 1):
+            for x in range(math.floor(cx - r), math.ceil(cx + r) + 1):
+                d = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
+                c = a.at(x, y)
+                if d < r and c in (self.WIN, self.WIN_L, self.SEAM):
+                    a.put(x, y, mix(c, self.FLAME, k * (1 - d / r)))
+
+    def grain(self, a, pts, along_x, seed, light=None, base=None, dark=None):
+        """Du vieux bois : des veines dans le sens de la planche, et des traces grisees par le temps."""
+        light, base, dark = light or self.WOOD_L, base or self.WOOD, dark or self.WOOD_D
+        g, old = noise(f"pueblo:{seed}", 6), noise(f"pueblo:{seed}:gris", 9)
+        for x, y in pts:
+            u, v = (x, y) if along_x else (y, x)
+            t = g(u * 0.16, v * 1.5)
+            c = light if t > 0.7 else dark if t < 0.3 else base
+            a.put(x, y, mix(c, self.WOOD_G, 0.45) if old(u * 0.3, v) > 0.78 else c)
+
+    def nail(self, a, x, y):
+        """Un clou rouille : sa tete, deux points sur deux."""
+        a.paint({(x, y): self.RUST_L, (x + 1, y): self.RUST, (x, y + 1): self.RUST, (x + 1, y + 1): self.RUST_D})
+
+    def knot(self, a, x, y):
+        """Un noeud du bois."""
+        a.paint({(x - 1, y), (x + 2, y), (x, y - 1), (x + 1, y - 1), (x, y + 1), (x + 1, y + 1)}, self.WOOD_D)
+        a.paint({(x, y), (x + 1, y)}, self.INK)
+
+    def crack(self, a, x, y, n):
+        """Une fente le long de la planche, qui saute d'une rangee a mi-chemin."""
+        for i in range(n):
+            a.put(x + i, y + (1 if i >= n // 2 else 0), self.INK)
+
+    def plank(self, a, y0, W, seed, cut):
+        """Une planche clouee en travers, de six points de haut (son contour compris), sur toute la largeur de l'image,
+        aux bouts casses : cut dit, rangee par rangee, ce qui manque a gauche (et, a l'envers, a droite)."""
+        pts = {(x, y0 + j) for j in range(6) for x in range(cut[j], W - cut[5 - j])}
+        rim = pts - erode(pts)
+        a.paint(rim, self.INK)
+        self.grain(a, pts - rim, True, seed)
+
+    def window(self, w, h):
+        """Le tableau (w x h) barricade : ses planches du haut et du bas depassent de OVER points de chaque cote, le
+        corbeau perche sur celle du haut depasse de HAT points."""
+        o, t = self.OVER, self.HAT
+        W, H = w + 2 * o, h + t
+        a = Art(W, H)
+        x0, x1, y0, y1 = o + 6, o + w - 7, t + 6, H - 7
+        # le fond : de vieilles planches sombres, couchees, aux joints noirs (un joint debout de loin en loin)
+        g = noise("pueblo:fond", 5)
+        for y in range(y0, y1 + 1):
+            k, r = divmod(y - y0, 14)
+            for x in range(x0, x1 + 1):
+                joint = (x - x0 + 29 * k) % 67 == 66
+                a.put(x, y, self.SEAM if r == 13 or joint else self.WIN_L if g(x * 0.12, y * 1.1) > 0.7 else self.WIN)
+        # les montants, de chaque cote : un contour d'encre, du bois veine dans le sens de la hauteur
+        for px in (o, o + w - 6):
+            a.paint({(x, y) for x in (px, px + 5) for y in range(t, H)}, self.INK)
+            self.grain(a, {(x, y) for x in range(px + 1, px + 5) for y in range(t, H)}, False, f"montant{px == o}")
+        # les planches du haut et du bas, clouees en travers des montants
+        self.plank(a, t, W, "haut", [1, 0, 0, 1, 2, 1])
+        self.plank(a, H - 6, W, "bas", [2, 1, 0, 0, 1, 0])
+        for px in (o + 2, o + w - 4):
+            for py in (t + 2, (t + H) // 2, H - 4):
+                self.nail(a, px, py)
+        self.knot(a, o + w // 3, t + 2)
+        self.knot(a, o + 2 * w // 3 + 5, H - 4)
+        self.crack(a, o + w // 2 + 6, t + 3, 12)
+        self.crack(a, o + w // 4, H - 3, 9)
+        # la lanterne et les piments sous la planche du haut, contre les montants (aux places, essayees sur les quatorze
+        # enigmes, des lanternes de Cocorico) ; le brasero sur pied en bas a gauche ; la fourche, debout derriere un
+        # tonneau, en bas a droite ; le corbeau sur la planche du haut, aux deux tiers. La ligne d'aide du bas (quatre
+        # rangees au-dessus de la planche) s'approche a dix points des montants sur les tableaux etroits : dans ses
+        # rangees, rien ne s'ecarte de plus de huit points d'un montant (contour compris).
+        pal = self.pal()
+        self.glow(a, o + 11.5, y0 + 5.5, 10, 0.3)
+        self.glow(a, x0 + 4.5, y1 - 19, 11, 0.32)
+        self.stamp(a, o + 8, y0, self.LANTERN, pal)
+        self.stamp(a, o + w - 14, y0, self.RISTRA, pal)
+        self.stamp(a, x0, y1 - 23, self.STAND, {"f": self.FLAME_D, "F": self.FLAME, "Y": self.FLAME_L, "W": self.FLAME_W,
+                                                "i": self.IRON_L, "I": self.IRON, "d": self.IRON_D})
+        self.stamp(a, x1 - 5, y1 - 23, self.FORK, {"i": self.IRON_L, "I": self.IRON, "d": self.IRON_D, "h": self.WOOD_L, "H": self.WOOD})
+        self.stamp(a, x1 - 6, y1 - 7, self.BARREL, {"h": self.WOOD, "H": self.WOOD_D, "i": self.IRON})
+        self.stamp(a, o + round(w * 0.66), t - 12, self.CROW_ROWS, pal, outline=False)
+        return a.im
+
+    def tile(self):
+        # une planchette presque blanche (le plugin la teinte) : des veines a peine marquees
+        a = Art(16, 16)
+        ring, shapes, core = layers(area(16, 16, chamfered(0, 0, 15, 15, 1, 1, 1, 1)), 2)
+        a.paint(ring[0], grey(96))
+        a.paint(bevel(ring[1], shapes[1], grey(252), grey(188), grey(224)))
+        g = noise("pueblo:case", 4)
+        a.paint(core, lambda x, y: grey(222) if g(x * 0.35, y * 1.4) < 0.32 else grey(240))
+        return a.im
+
+    def plate(self, w, h):
+        # une planche sombre, clouee aux quatre coins
+        a = Art(w, h)
+        ring, shapes, core = layers(area(w, h, chamfered(0, 0, w - 1, h - 1, 1, 1, 1, 1)), 3)
+        a.paint(ring[0], self.INK)
+        a.paint(bevel(ring[1], shapes[1], self.WOOD_L, self.WOOD_D, self.WOOD))
+        a.paint(ring[2], self.WOOD_D)
+        a.paint(core, self.PLATE)
+        for x, y in ((3, 3), (w - 5, 3), (3, h - 5), (w - 5, h - 5)):
+            if (x, y) in core and (x + 1, y + 1) in core:
+                self.nail(a, x, y)
+        return a.im
+
+    def pointer(self):
+        # une torche de villageois, la pointe de la flamme en (6, 1) : la flamme, un chiffon rouge, le manche de bois
+        a = Art(16, 16)
+        rows = ["................",
+                "......f.........",
+                "......F.........",
+                ".....fFf........",
+                ".....FYF........",
+                "....fFYFf.......",
+                "....FYWYF.......",
+                "....fYWYf.......",
+                ".....RrR........",
+                ".....rRr........",
+                "......hH........",
+                "......hH........",
+                ".......hH.......",
+                ".......hH.......",
+                "........hH......",
+                "................"]
+        self.stamp(a, 0, 0, rows, {"f": self.FLAME_D, "F": self.FLAME, "Y": self.FLAME_L, "W": self.FLAME_W,
+                                   "R": self.BLOOD, "r": self.BLOOD_D, "h": self.WOOD_L, "H": self.WOOD_D})
+        return a.im
+
+    def lamp(self, a, glass, flame):
+        """Une lanterne a huile, de face : son anse, un chapeau de fer, un verre bombe tenu par deux fils, son pied.
+        glass : le verre (clair, moyen, sombre) ; flame : la flamme (dehors, dedans, coeur), ou None."""
+        light, base, dark = glass
+        handle = area(48, 48, lambda x, y: y <= 10 and 4.6 <= math.hypot(x + 0.5 - 24, y + 0.5 - 10.5) <= 6.6)
+        cap = poly(48, 48, [(18, 9), (29, 9), (34, 15), (13, 15)])
+        globe = area(48, 48, lambda x, y: y >= 15 and ((x + 0.5 - 24) / 11.5) ** 2 + ((y + 0.5 - 26) / 11.5) ** 2 <= 1)
+        foot = area(48, 48, lambda x, y: 13 <= x <= 34 and 36 <= y <= 41)
+        whole = handle | cap | globe | foot
+        a.paint(grow(whole, 2) - whole, self.INK)
+        a.paint(globe, lambda x, y: light if (x + 0.5 - 19.5) ** 2 + (y + 0.5 - 21) ** 2 < 4.5 ** 2
+                else dark if (x + 0.5 - 22) ** 2 + (y + 0.5 - 24) ** 2 > 11 ** 2 else base)
+        if flame:
+            def drop(top, mid, bottom, r):
+                def inside(x, y):
+                    py = y + 0.5
+                    if not top <= py <= bottom:
+                        return False
+                    half = r * (py - top) / (mid - top) if py < mid else r * math.sqrt(max(0.0, 1 - ((py - mid) / (bottom - mid)) ** 2))
+                    return abs(x + 0.5 - 24) <= half
+                return area(48, 48, inside)
+            for shape, c in zip((drop(17, 27, 32, 4.4), drop(20.5, 27.5, 31, 2.7), drop(24, 28.5, 30.5, 1.3)), flame):
+                a.paint(shape, c)
+        # les fils du verre : un de chaque cote, un en bas
+        for x, y in globe:
+            hw = 11.5 * math.sqrt(max(0.0, 1 - ((y + 0.5 - 26) / 11.5) ** 2))
+            if any(round(24 - 0.5 + u * hw) == x for u in (-0.62, 0.62)) or y == 33:
+                a.put(x, y, self.IRON_D)
+        a.paint(handle, lambda x, y: self.IRON_L if x < 24 else self.IRON)
+        a.paint(cap, lambda x, y: self.IRON_L if y <= 10 else self.IRON_D if x >= 30 else self.IRON)
+        a.paint(foot, lambda x, y: self.IRON_L if y == 36 else self.IRON_D if y >= 40 else self.IRON)
+
+    def orb(self, kind):
+        a = Art(48, 48)
+        if kind == 0:
+            # la source : une lanterne au verre rouge sang, la flamme haute
+            self.lamp(a, (self.BLOOD_L, self.BLOOD, self.BLOOD_D), (self.FLAME, self.FLAME_L, self.FLAME_W))
+        elif kind == 1:
+            # une lanterne eteinte : un verre froid, sans flamme
+            self.lamp(a, (rgb(0x5A544C), rgb(0x3A3530), rgb(0x27231F)), None)
+        else:
+            # une lanterne allumee : un verre ambre qui brille, et sa lueur
+            a.paint(area(48, 48, disc(24, 25, 23.5)) - area(48, 48, disc(24, 25, 21.5)), self.FLAME)
+            self.lamp(a, (self.FLAME_L, self.FLAME, self.FLAME_D), (self.FLAME_L, self.FLAME_W, grey(255)))
+        return a.im
+
+    def banner(self, w):
+        # une planche clouee aux bouts casses, assez sombre pour le titre
+        a = Art(w, 16)
+        left, right = [0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 2, 1, 0, 0, 1], [1, 0, 0, 1, 2, 1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0]
+        board = area(w, 16, lambda x, y: 1 <= y <= 14 and left[y] <= x <= w - 1 - right[y])
+        ring, shapes, core = layers(board, 2)
+        a.paint(ring[0], self.INK)
+        a.paint(bevel(ring[1], shapes[1], self.WOOD_L, self.WOOD_D, self.WOOD))
+        self.grain(a, core, True, f"bandeau{w}", rgb(0x4A3422), rgb(0x3A2A1C), rgb(0x2C2016))
+        for x in (3, w - 5):
+            self.nail(a, x, 7)
+        return a.im
+
+
+STYLES = [CentralTown(), Pearl(), Beacon(), Forest(), Laputa(), Mondstadt(), Chromapolis(), Cocorico(), Pueblo()]
 
 
 def build(style):
@@ -1081,7 +1582,11 @@ def build(style):
 
     for k, (w, h) in enumerate(SIZES):
         pw, ph = round(w * DENSITY), round(h * DENSITY)
-        add(f"fenetre_{k}", style.window(pw, ph), ph, 0xE600 + k)
+        # une fenetre peut deborder du tableau, en haut et autant de chaque cote (le toit de Cocorico) : sa hauteur est
+        # celle de son image, son bas reste au bas du tableau, et le jeu la centre
+        im = style.window(pw, ph)
+        assert (im.width - pw) % 2 == 0 and im.height >= ph, f"{style.id} fenetre_{k} : {im.size} pour {pw} x {ph}"
+        add(f"fenetre_{k}", im, im.height, 0xE600 + k)
     add("case", style.tile(), 16, 0xE610)
     add("panneau", style.plate(64, 64), 64, 0xE611)
     add("curseur", style.pointer(), 16, 0xE612)

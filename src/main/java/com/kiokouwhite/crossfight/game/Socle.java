@@ -38,7 +38,8 @@ import java.util.function.Consumer;
  *      dessous d'un arbre.
  *   3. Le niveau. Le quart bas des hauteurs du sol du lieu (le dessus des vides compte comme le sol).
  *   4. Le comblement. Les vides de l'etape 2, et le dessous de ce qui flotte quand c'est le corps du lieu.
- *   5. Les creux. La ou le lieu est a ciel ouvert sous son niveau, on creuse jusqu'a son sol.
+ *   5. Les creux. La ou le lieu est a ciel ouvert sous son niveau, on creuse jusqu'a son sol ; s'il est trop bas,
+ *      jusqu'a son eau (un puits, une douve profonde : la surface d'une eau qui repose sur le plein).
  * Elle est verifiee, case par case, contre une reference ecrite a part.
  */
 final class Socle {
@@ -220,23 +221,30 @@ final class Socle {
 
     /** Ce que sont les blocs, pour la regle : un tableau par propriete, indexe par l'ordinal du materiau. */
     static final class Kinds {
-        final boolean[] air, solid, liquid, thing, light, soil, opening, plant, glass;
+        final boolean[] air, solid, liquid, water, thing, light, soil, opening, plant, glass;
 
         Kinds() {
             int n = ALL.length;
-            air = new boolean[n]; solid = new boolean[n]; liquid = new boolean[n]; thing = new boolean[n]; light = new boolean[n];
+            air = new boolean[n]; solid = new boolean[n]; liquid = new boolean[n]; water = new boolean[n]; thing = new boolean[n]; light = new boolean[n];
             soil = new boolean[n]; opening = new boolean[n]; plant = new boolean[n]; glass = new boolean[n];
             java.util.regex.Pattern open = java.util.regex.Pattern.compile("(glass|_pane$|_door$|trapdoor|fence|_gate$|iron_bars|_bars$|chain$|_wall$|ladder|scaffolding|barrier)");
             java.util.regex.Pattern green = java.util.regex.Pattern.compile("(mushroom_block$|^mushroom_stem$|^bamboo$|^bamboo_block$|^cactus$)");
-            java.util.Set<String> earth = java.util.Set.of("gravel", "clay", "snow_block", "sandstone", "red_sandstone");
+            // La regle a ete reglee (et sa reference, tools/socle/materiaux.txt, relevee) sous Minecraft 1.21.10. Minecraft
+            // 26 a sorti l'herbe, le podzol, le mycelium, la mousse et la boue du tag "dirt", et les panneaux ne sont plus
+            // pleins : on les garde tels qu'alors, sans quoi les vides au sol d'herbe sous un lieu ne sont plus combles.
+            java.util.Set<String> earth = java.util.Set.of("gravel", "clay", "snow_block", "sandstone", "red_sandstone",
+                    "grass_block", "podzol", "mycelium", "moss_block", "pale_moss_block", "mud", "muddy_mangrove_roots");
             for (Material m : ALL) {
                 if (m.isLegacy() || !m.isBlock()) continue;
                 int o = m.ordinal();
                 String name = m.getKey().getKey();
                 boolean leaves = Tag.LEAVES.isTagged(m);
                 air[o] = m.isAir();
-                solid[o] = m.isSolid() && !leaves;
+                solid[o] = (m.isSolid() || (name.endsWith("_sign") && !name.endsWith("hanging_sign"))) && !leaves;
                 liquid[o] = m == Material.WATER || m == Material.LAVA || m == Material.BUBBLE_COLUMN;
+                // L'eau d'un creux (hollow) : les liquides, et les plantes qui ne vivent que dans l'eau (algues, herbes
+                // marines) : elles la remplissent jusqu'a sa surface, et le jeu les compte comme de l'eau.
+                water[o] = liquid[o] || m == Material.KELP || m == Material.KELP_PLANT || m == Material.SEAGRASS || m == Material.TALL_SEAGRASS;
                 // Une chose : ni air, ni liquide, ni plante sans importance (herbes, fleurs, feuilles, lianes...).
                 thing[o] = !air[o] && !liquid[o] && !(Tag.REPLACEABLE.isTagged(m) || Tag.FLOWERS.isTagged(m) || leaves);
                 int glow = 0;
@@ -353,6 +361,33 @@ final class Socle {
         }
         d.note = "ile volante, gouffre de " + kept + " colonnes sur " + N;
         return d;
+    }
+
+    /**
+     * Le fond d'un creux : en descendant du niveau dans la colonne {@code n}, la plus basse case libre au-dessus du sol
+     * du lieu (avec {@code wet}, au-dessus de l'eau : elle arrete la descente comme le sol ; les algues et herbes
+     * marines qui la remplissent comptent comme elle), si elle est a portee du niveau ; sinon -1. L'eau n'est un fond
+     * que si elle repose sur le plein, sans air entre sa surface et le fond : une etendue (puits, douve, riviere), pas
+     * des gouttes qui tombent dans le vide (le pied d'une cascade).
+     */
+    private static int hollow(short[] ids, Kinds k, BitSet fill, int n, int N, int sol, int bottom, boolean wet) {
+        final int M = DOUBLE - 1;
+        int f = sol;
+        while (f > 0) {
+            int i = (f - 1) * N + n;
+            if ((k.solid[ids[i] & M] && f - 1 >= bottom) || (wet && k.water[ids[i] & M]) || fill.get(i)) break;
+            f--;
+        }
+        if (f < 1 || f >= sol || sol - f > HOLLOW || f - 1 < bottom || fill.get((f - 1) * N + n)) return -1;
+        final int below = ids[(f - 1) * N + n] & M;
+        if (k.solid[below]) return f;
+        if (!wet || !k.water[below]) return -1;
+        for (int y = f - 2; y >= bottom; y--) {
+            final int id = ids[y * N + n] & M;
+            if (k.solid[id] || fill.get(y * N + n)) return f;
+            if (k.air[id]) return -1;
+        }
+        return f;
     }
 
     static Decision decide(Volume v, boolean[] inside, int sheet) {
@@ -588,19 +623,17 @@ final class Socle {
             if (leftover) for (int y = lowest; y < bottom; y++) d.fill.set(y * N + n);       // le reste de base n'est pas copie
         }
 
-        // --- 7. Les creux : la ou la case du niveau est libre, on descend jusqu'au sol du lieu, s'il est a portee.
+        // --- 7. Les creux : la ou la case du niveau est libre, on descend jusqu'au sol du lieu, s'il est a portee ; sinon
+        // jusqu'a la surface de l'eau, si elle l'est (un puits, une douve plus profonde que HOLLOW sous le niveau : sans
+        // cela, le terrain de la map la reboucherait).
         int dug = 0;
         if (sol > 0) for (int n = 0; n < N; n++) {
             if (!put[n]) continue;
             int at = sol * N + n;
             if ((k.solid[ids[at] & M] && sol >= bottom) || d.fill.get(at)) continue;
-            int f = sol;
-            while (f > 0) {
-                int i = (f - 1) * N + n;
-                if ((k.solid[ids[i] & M] && f - 1 >= bottom) || d.fill.get(i)) break;
-                f--;
-            }
-            if (f >= 1 && f < sol && sol - f <= HOLLOW && f - 1 >= bottom && k.solid[ids[(f - 1) * N + n] & M] && !d.fill.get((f - 1) * N + n)) { d.dig[n] = (short) f; dug++; }
+            int f = hollow(ids, k, d.fill, n, N, sol, bottom, false);
+            if (f < 0) f = hollow(ids, k, d.fill, n, N, sol, bottom, true);
+            if (f >= 0) { d.dig[n] = (short) f; dug++; }
         }
 
         d.note = (!based ? "pas de sol plat" : leftover ? "sol plat residuel retire" : "sol plat utilise") + ", niveau " + (sol - sheet >= 0 ? "+" : "") + (sol - sheet) + " par rapport a la fiche, "

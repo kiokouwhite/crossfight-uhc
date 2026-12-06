@@ -112,7 +112,19 @@ final class PuzzleTheme {
                     0x352E46, 0x5B4E78, 0xC6F23A, 0x5A3A4A, 0xFFB066, 0x241F31,
                     0xFF7A1A, 0x8A3CF0, 0xC6F23A, 0x6A2A3A, 0x5E5570,
                     "#ff8a2a", "#f4f1ea", "#9d93b3", "#c6f23a", "#ffd23a", "#ff4d6a", "#c6f23a", true,
-                    Material.BLACK_CONCRETE, 0xFF7A1A, Material.PEARLESCENT_FROGLIGHT, 0xC6F23A));
+                    Material.BLACK_CONCRETE, 0xFF7A1A, Material.PEARLESCENT_FROGLIGHT, 0xC6F23A),
+            // Le Village Cocorico (Zelda) : charpente de bois brun, crepi creme, tuiles rouge brique, lanternes
+            "cocorico", new PuzzleTheme("cocorico", 0xF2E6CC, 0x8A5A34, 0xEADBB8,
+                    0xDCCBA6, 0xF8F0DE, 0xE09A3A, 0xA8977E, 0xF0B070, 0x6B4A30,
+                    0xC8502E, 0x2E6E8E, 0x5E9A3A, 0x8A3A2A, 0xA8987E,
+                    "#9a3a1e", "#3a2a1e", "#7a6a58", "#b0601e", "#a8741a", "#b03a2e", "#3f7f2a", false,
+                    Material.STRIPPED_SPRUCE_LOG, 0xE07A3A, Material.SHROOMLIGHT, 0xFFC860),
+            // Le Pueblo (Resident Evil 4) : planches clouees, bois sombre, fer rouille, flamme de lanterne et rouge sang
+            "pueblo", new PuzzleTheme("pueblo", 0x1C1712, 0x6B4A2E, 0x2A221A,
+                    0x352B21, 0x5A4A38, 0xC8A24A, 0x4A3A30, 0xE0B070, 0x241D16,
+                    0xE0A040, 0xB02A1E, 0x8FB04A, 0x6A2018, 0x5A4E40,
+                    "#e0a040", "#eadfc8", "#9a8b74", "#d8b25a", "#e0a040", "#d8402e", "#9fc25a", true,
+                    Material.DARK_OAK_LOG, 0xB02A1E, Material.SHROOMLIGHT, 0xE0A040));
 
     /** L'habillage des enigmes de ce lieu, ou null (les tableaux ordinaires). */
     static PuzzleTheme of(String place) {

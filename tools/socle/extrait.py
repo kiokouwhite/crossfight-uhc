@@ -87,8 +87,14 @@ def main():
                         continue
                     local = []
                     for p in palette:
-                        n = str(p["Name"]).replace("minecraft:", "")
-                        props = p.get("Properties")
+                        # Depuis Minecraft 26, une palette melange des noms nus, des noms emballes ({"": nom}) et des
+                        # etats ({id: ..., properties: ...}) ; avant, {Name: ..., Properties: ...}.
+                        if isinstance(p, str):
+                            name, props = str(p), None
+                        else:
+                            name = next((str(p[k]) for k in ("Name", "id", "") if k in p), "air")
+                            props = p.get("Properties", p.get("properties"))
+                        n = name.replace("minecraft:", "")
                         if props is not None and str(props.get("type", "")) == "double":
                             n += "#double"
                         if n not in index:

@@ -783,6 +783,9 @@ public final class Structures implements Listener {
                             if (copy instanceof Container box2) box2.getSnapshotInventory().clear();
                             // Un bloc de commande arrive sans sa commande : celles d'une map n'ont rien a faire dans une partie.
                             if (copy instanceof org.bukkit.block.CommandBlock order) order.setCommand("");
+                            // Un generateur arrive vide : la cage reste, mais aucun monstre n'en sort (le village de RE4 en
+                            // cache neuf, de zombies, de noyes et de momies).
+                            if (copy instanceof org.bukkit.block.CreatureSpawner cage) cage.setSpawnedType(null);
                             copy.update(true, false);
                         } catch (RuntimeException ex) {
                             plugin.getLogger().warning("Lieu " + s.name() + " : bloc non copie en " + st.getX() + " " + st.getY() + " " + st.getZ() + " : " + ex);
@@ -1296,6 +1299,18 @@ public final class Structures implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onBucket(PlayerBucketFillEvent e) {
         if (guarded(e.getBlock().getLocation())) e.setCancelled(true);
+    }
+
+    /**
+     * Une balise d'un lieu ne se regle pas : son faisceau reste, mais sa pyramide (le village de RE4 en a quatre, de fer,
+     * sur trois etages) donnerait Force ou Resistance, a quarante blocs, a qui paierait un lingot.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onBeacon(org.bukkit.event.player.PlayerInteractEvent e) {
+        Block b = e.getClickedBlock();
+        if (e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK || b == null || b.getType() != Material.BEACON || !guarded(b.getLocation())) return;
+        e.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
+        Msg.actionBar(e.getPlayer(), "<red>Cette balise fait partie du lieu : elle ne se regle pas.");
     }
 
     /**
