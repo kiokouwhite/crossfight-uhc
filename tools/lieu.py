@@ -61,18 +61,24 @@ NATURAL = re.compile(r"^minecraft:(air|cave_air|void_air|stone|granite|diorite|a
 NATURAL_IDS = {0, 1, 2, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 24, 31, 32, 37, 38, 39, 40, 56, 73, 74, 78, 79, 80, 81, 82, 83, 86, 106, 111, 129, 161, 162, 175}
 
 
-def chunks(region_dir: Path):
-    """Chaque chunk du monde : (x, z, donnees NBT)."""
+def chunks(region_dir: Path, box=None):
+    """Chaque chunk du monde : (x, z, donnees NBT). Avec une boite (x1, z1, x2, z2, en blocs), seulement les chunks
+    qui la touchent : une tres grande map ne tient pas en memoire d'un bloc."""
     for f in sorted(os.listdir(region_dir)):
         if not f.endswith(".mca"):
             continue
         _, rx, rz, _ = f.split(".")
+        if box and (int(rx) * 512 + 511 < box[0] or int(rx) * 512 > box[2] or int(rz) * 512 + 511 < box[1] or int(rz) * 512 > box[3]):
+            continue
         data = (region_dir / f).read_bytes()
         if len(data) < 8192:
             continue
         for i in range(1024):
             loc = struct.unpack(">I", data[i * 4:i * 4 + 4])[0]
             if not loc:
+                continue
+            cx, cz = int(rx) * 32 + i % 32, int(rz) * 32 + i // 32
+            if box and (cx * 16 + 15 < box[0] or cx * 16 > box[2] or cz * 16 + 15 < box[1] or cz * 16 > box[3]):
                 continue
             off = (loc >> 8) * 4096
             length = struct.unpack(">I", data[off:off + 4])[0]
@@ -81,7 +87,7 @@ def chunks(region_dir: Path):
                 tag = nbtlib.File.parse(io.BytesIO(zlib.decompress(raw) if data[off + 4] == 2 else raw))
             except Exception:
                 continue
-            yield int(rx) * 32 + i % 32, int(rz) * 32 + i // 32, tag.get("Level", tag)
+            yield cx, cz, tag.get("Level", tag)
 
 
 def surface(level, modern: bool):
@@ -280,7 +286,8 @@ def main() -> int:
 
     built, low, high, tops = {}, {}, {}, {}
     dim = overworld(world)
-    for cx, cz, level in chunks(dim / "region"):
+    given = tuple(int(v) for v in box_arg.split(",")) if box_arg else None
+    for cx, cz, level in chunks(dim / "region", given):
         modern = "sections" in level            # depuis la 1.18 : le monde descend a -64
         score, lo, hi = 0, None, None
         for sec in level.get("Sections", level.get("sections", [])):
