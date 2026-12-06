@@ -320,6 +320,14 @@ LICENCES_WIP = [
          {"id": "madotsuki", "name": "Madotsuki", "origine": "Yume Nikki", "voie": "Voie de la Chasse", "abilities": [], "wip": True},
          {"id": "the_batter", "name": "The Batter", "court": "Batter", "origine": "OFF", "voie": "Voie de la Destruction", "abilities": [], "wip": True},
      ]},
+    {"team": "TRIO", "id": "jujutsu_kaisen", "name": "JUJUTSU KAISEN", "titre": "Jujutsu Kaisen", "wip": True,
+     "particularite": "Licence en préparation : les capacités de ses quatre personnages ne sont pas encore écrites.",
+     "characters": [
+         {"id": "yuji", "name": "Yuji Itadori", "court": "Yuji", "abilities": [], "wip": True},
+         {"id": "gojo", "name": "Satoru Gojo", "court": "Gojo", "abilities": [], "wip": True},
+         {"id": "sukuna", "name": "Ryomen Sukuna", "court": "Sukuna", "abilities": [], "wip": True},
+         {"id": "mahito", "name": "Mahito", "abilities": [], "wip": True},
+     ]},
 ]
 
 
