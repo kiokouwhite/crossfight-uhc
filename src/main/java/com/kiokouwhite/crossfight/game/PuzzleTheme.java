@@ -100,7 +100,13 @@ final class PuzzleTheme {
                     0xA9C3CF, 0xE8F6FF, 0x4FD7FF, 0x8AA0A8, 0x9BE9FF, 0x6D8794,
                     0x2EC5FF, 0x5D7D3A, 0x4FD7FF, 0x7A6F60, 0x8A9AA5,
                     "#1f6f8b", "#1f3340", "#5a6b75", "#b0761e", "#b0761e", "#b03a2e", "#2b8a5a", false,
-                    Material.MOSSY_STONE_BRICKS, 0x8FD8FF, Material.SEA_LANTERN, 0x4FD7FF));
+                    Material.MOSSY_STONE_BRICKS, 0x8FD8FF, Material.SEA_LANTERN, 0x4FD7FF),
+            // Mondstadt (Genshin Impact) : murs blancs, toits bleu ardoise, filets d'or, et le vent vert d'eau
+            "mondstadt", new PuzzleTheme("mondstadt", 0xF4F0E4, 0x3E6A8A, 0xE6DFC9,
+                    0xD6CFBB, 0xF7F3E8, 0xD9B45A, 0xA39C8A, 0x8FE3CC, 0x5D6F80,
+                    0x3FC4A0, 0x3E6A8A, 0x4FC9A8, 0x8A6A55, 0x9AA6AE,
+                    "#2e6f8e", "#2b3548", "#6b7380", "#2e8f78", "#a8741a", "#b03a2e", "#2b8a5a", false,
+                    Material.CHISELED_STONE_BRICKS, 0x7FD8C0, Material.VERDANT_FROGLIGHT, 0x4FC9A8));
 
     /** L'habillage des enigmes de ce lieu, ou null (les tableaux ordinaires). */
     static PuzzleTheme of(String place) {

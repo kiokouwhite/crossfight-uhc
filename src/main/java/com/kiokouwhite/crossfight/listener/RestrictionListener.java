@@ -72,10 +72,15 @@ public final class RestrictionListener implements Listener {
         // Les epees : personne (elles viennent du personnage, ou d'une recette du plugin). Les autres armes : Shoja seule.
         boolean sword = result != null && result.getType().name().endsWith("_SWORD");
         if (!sword && !e.getViewers().isEmpty() && mayForgeWeapons(e.getViewers().get(0))) return;
+        // L'arc : pour qui a fini la quete de Mondstadt (le lieu dont le service est "arc").
+        if (result != null && result.getType() == Material.BOW && !e.getViewers().isEmpty() && e.getViewers().get(0) instanceof Player bp
+                && plugin.places().bowUnlocked(bp)) return;
         if (isWeapon(result)) {
             e.getInventory().setResult(null);
             if (!e.getViewers().isEmpty() && e.getViewers().get(0) instanceof Player p) {
-                Msg.actionBar(p, sword ? "<red>Les epees ne peuvent pas etre craftees." : "<red>Les armes ne peuvent pas etre craftees.");
+                Msg.actionBar(p, sword ? "<red>Les epees ne peuvent pas etre craftees."
+                        : result.getType() == Material.BOW ? "<red>L'arc se debloque en finissant la quete de Mondstadt."
+                        : "<red>Les armes ne peuvent pas etre craftees.");
             }
         }
     }

@@ -799,8 +799,135 @@ class Laputa:
         a.paint({(w - 2, 2), (w - 3, 1), (w - 4, 1), (w - 2, 3)}, self.MOSS)
         return a.im
 
+class Mondstadt:
+    """Mondstadt (Genshin Impact) : murs blancs, toits bleu ardoise, filets d'or, et le vent : tourbillons vert d'eau, aigrettes de pissenlit."""
+    id = "mondstadt"
+    INK, PAPER = rgb(0x2B3548), rgb(0xF4F0E4)
+    ROOF, ROOF_L, ROOF_D = rgb(0x3E6A8A), rgb(0x5A89A8), rgb(0x2D4F69)
+    GOLD, GOLD_L, GOLD_D = rgb(0xD9B45A), rgb(0xF2D88A), rgb(0xA8862F)
+    WIND, WIND_L, WIND_D = rgb(0x4FC9A8), rgb(0xA8F0DA), rgb(0x2E8F78)
+    PLATE = rgb(0xE6DFC9)
 
-STYLES = [CentralTown(), Pearl(), Beacon(), Forest(), Laputa()]
+    def shape(self, w, h, r=4):
+        return area(w, h, rounded(0, 0, w - 1, h - 1, r))
+
+    def swirl(self, a, cx, cy, r, turns=1.6, flip=False, c=None):
+        """Un tourbillon de vent : une spirale qui s'ouvre, de son coeur vers son bout."""
+        n = int(60 * turns)
+        for k in range(n):
+            t = k / n
+            ang = (1 if not flip else -1) * t * turns * 2 * math.pi
+            rr = 1 + (r - 1) * t
+            x, y = cx + rr * math.cos(ang), cy + rr * math.sin(ang)
+            a.put(int(x), int(y), c or (self.WIND_L if t < 0.35 else self.WIND if t < 0.75 else self.WIND_D))
+
+    def seed(self, a, cx, cy, s=1):
+        """Une aigrette de pissenlit : une tige, et un bouquet de fils au bout."""
+        for k in range(4 * s):
+            a.put(cx, cy + 1 + k, self.GOLD_D)
+        for ang in range(-150, -20, 26):
+            for d in range(1, 3 * s + 1):
+                a.put(round(cx + d * math.cos(math.radians(ang))), round(cy + d * math.sin(math.radians(ang))), self.WIND_L if d < 3 * s else grey(255))
+
+    def window(self, w, h):
+        a = Art(w, h)
+        ring, shapes, core = layers(self.shape(w, h, 6), 6)
+        a.paint(ring[0], self.INK)
+        a.paint(bevel(ring[1], shapes[1], self.GOLD_L, self.GOLD_D, self.GOLD))
+        # les tuiles du toit, en ecailles : une rangee tous les 2 points, decalee d'une demi-tuile
+        for x, y in ring[2] | ring[3] | ring[4]:
+            row = y // 2 if y < h // 2 else (h - 1 - y) // 2
+            u = (x + 3 * (row % 2)) % 6
+            a.put(x, y, self.ROOF_L if u == 0 else self.ROOF_D if u == 5 else self.ROOF)
+        a.paint(ring[5], self.GOLD_D)
+        a.paint(core, self.PAPER)
+        # un tourbillon de vent dans chaque coin, des aigrettes qui s'envolent
+        for fx, fy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            cx, cy = (w - 15 if fx else 14), (h - 15 if fy else 14)
+            self.swirl(a, cx, cy, 6, flip=bool(fx) != bool(fy))
+        for x, y in ((w // 2 - 30, h - 13), (w // 2 - 18, h - 15), (w // 2 + 24, h - 13)):
+            self.seed(a, x, y)
+        # la clef du haut : un medaillon d'or, une aigrette au milieu
+        for x in range(w // 2 - 9, w // 2 + 9):
+            for y in range(0, 7):
+                if abs(x + 0.5 - w // 2) + y * 0.6 < 10:
+                    a.put(x, y, self.INK if y == 0 or abs(x + 0.5 - w // 2) + y * 0.6 > 8.8 else self.GOLD if y > 1 else self.GOLD_L)
+        a.paint(area(w, 9, disc(w // 2, 4, 2.2)), self.WIND)
+        a.put(w // 2 - 1, 3, self.WIND_L)
+        return a.im
+
+    def tile(self):
+        a = Art(16, 16)
+        ring, shapes, core = layers(self.shape(16, 16, 3), 2)
+        a.paint(ring[0], grey(120))
+        a.paint(bevel(ring[1], shapes[1], grey(252), grey(200), grey(228)))
+        a.paint(core, grey(232))
+        return a.im
+
+    def plate(self, w, h):
+        a = Art(w, h)
+        ring, shapes, core = layers(self.shape(w, h, 3), 3)
+        a.paint(ring[0], self.ROOF_D)
+        a.paint(bevel(ring[1], shapes[1], self.GOLD_L, self.GOLD_D, self.GOLD))
+        a.paint(ring[2], rgb(0xD3CAB0))
+        a.paint(core, self.PLATE)
+        return a.im
+
+    def pointer(self):
+        # une plume, la pointe en (6, 1)
+        a = Art(16, 16)
+        vane = {(x, y) for y in range(1, 13) for x in range(16) if abs(x - 6 - (y - 1) * 0.25) <= min(y - 0.5, 13 - y, 3.2) * 0.75}
+        a.paint(grow(vane) - vane, self.INK)
+        a.paint(vane, lambda x, y: self.WIND_L if x < 6 + (y - 1) * 0.25 else self.WIND)
+        a.paint({(round(6 + (y - 1) * 0.25), y) for y in range(2, 15)}, self.GOLD_L)
+        return a.im
+
+    def orb(self, kind):
+        a = Art(48, 48)
+        ball = area(48, 48, disc(24, 24, 18))
+        if kind == 0:
+            # la source : une bille de vent, un tourbillon blanc dedans
+            a.paint(grow(ball, 2) - ball, self.ROOF_D)
+            a.paint(ball, lambda x, y: self.WIND_L if (x + 0.5 - 18) ** 2 + (y + 0.5 - 18) ** 2 < 9 ** 2
+                    else self.WIND_D if (x + 0.5 - 22) ** 2 + (y + 0.5 - 22) ** 2 > 16 ** 2 else self.WIND)
+            for k in range(160):
+                t = k / 160
+                ang, rr = t * 3.2 * math.pi, 1.5 + 12 * t
+                for d in (0, 0.6):
+                    a.put(int(24 + (rr + d) * math.cos(ang)), int(24 + (rr + d) * math.sin(ang)), grey(255))
+        elif kind == 1:
+            # une lampe eteinte : un pissenlit ferme, gris
+            a.paint(grow(ball, 2) - ball, rgb(0x3A3F48))
+            a.paint(ball, lambda x, y: rgb(0x9AA0A6) if (x + 0.5 - 19) ** 2 + (y + 0.5 - 19) ** 2 < 11 ** 2
+                    else rgb(0x5E646C) if (x + 0.5 - 20) ** 2 + (y + 0.5 - 20) ** 2 > 16.5 ** 2 else rgb(0x7A8088))
+            for ang in range(0, 360, 30):
+                for d in range(4, 10):
+                    a.put(round(24 + d * math.cos(math.radians(ang))), round(24 + d * math.sin(math.radians(ang))), rgb(0x5A6068))
+        else:
+            # une lampe allumee : une aigrette de pissenlit qui brille dans le vent
+            a.paint(area(48, 48, disc(24, 24, 23)) - area(48, 48, disc(24, 24, 20.5)), self.WIND_L)
+            a.paint(area(48, 48, disc(24, 24, 20.5)) - ball, self.WIND_D)
+            a.paint(ball, lambda x, y: self.WIND if (x + 0.5 - 24) ** 2 + (y + 0.5 - 24) ** 2 > 12 ** 2 else rgb(0x7FDCC2))
+            for ang in range(0, 360, 20):
+                for d in range(3, 15):
+                    a.put(round(24 + d * math.cos(math.radians(ang))), round(24 + d * math.sin(math.radians(ang))), grey(255) if d > 11 else rgb(0xE8FFF8))
+            a.paint(area(48, 48, disc(24, 24, 3)), self.GOLD_L)
+        return a.im
+
+    def banner(self, w):
+        a = Art(w, 16)
+        ring, shapes, core = layers(self.shape(w, 16, 3), 3)
+        a.paint(ring[0], self.INK)
+        a.paint(bevel(ring[1], shapes[1], self.GOLD_L, self.GOLD_D, self.GOLD))
+        a.paint(ring[2], rgb(0xE0D4B0))
+        a.paint(core, rgb(0xF4EDDA))
+        for x in (5, w - 6):
+            a.paint(area(w, 16, diamond(x + 0.5, 8, 2.6)), self.ROOF)
+            a.put(x, 8, self.WIND_L)
+        return a.im
+
+
+STYLES = [CentralTown(), Pearl(), Beacon(), Forest(), Laputa(), Mondstadt()]
 
 
 def build(style):

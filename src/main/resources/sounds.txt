@@ -778,6 +778,7 @@ font.enigme_beacon
 font.enigme_central_town
 font.enigme_forest_of_hope
 font.enigme_laputa
+font.enigme_mondstadt
 font.enigme_pearl
 font.espace_blanc
 font.gridshot

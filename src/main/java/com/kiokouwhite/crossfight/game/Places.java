@@ -66,7 +66,8 @@ public final class Places implements Listener {
     /** Par defaut : les lieux connus et leur service. */
     private static final Map<String, String> DEFAULTS = Map.ofEntries(Map.entry("garreg_mach", "enchantement"), Map.entry("shiganshina", "rythme"), Map.entry("pearl", "potions"),
             Map.entry("central_town", "marchand"), Map.entry("arcadia", "nourriture"), Map.entry("terrace", "experience"), Map.entry("beacon", "lootbox"),
-            Map.entry("forest_of_hope", "chasse"), Map.entry("hyrule", "amelioration"), Map.entry("firelink", "simulation"));
+            Map.entry("forest_of_hope", "chasse"), Map.entry("hyrule", "amelioration"), Map.entry("firelink", "simulation"),
+            Map.entry("mondstadt", "arc"));
 
     private record Use(String title, Material icon, String hint) {}
 
@@ -80,7 +81,8 @@ public final class Places implements Listener {
             Map.entry("experience", new Use("Experience", Material.EXPERIENCE_BOTTLE, "le jeu de tir d'Anna : de l'experience a chaque vaisseau abattu, autant qu'on veut")),
             Map.entry("amelioration", new Use("Améliorations d'armure", Material.DIAMOND_CHESTPLATE, "le tir d'Anna : un module d'amélioration à dégager de la pierre, qui se charge en 20 minutes et devient une Amélioration d'armure")),
             Map.entry("simulation", new Use("Simulation", Material.PRISMARINE_SHARD, "la simulation d'Anna : une course ou l'arme gagne de l'experience, 100 points toutes les 20 minutes au plus")),
-            Map.entry("lootbox", new Use("Lootbox", Material.ENDER_CHEST, "une lootbox garantie a l'evenement")));
+            Map.entry("lootbox", new Use("Lootbox", Material.ENDER_CHEST, "une lootbox garantie a l'evenement")),
+            Map.entry("arc", new Use("Arc", Material.BOW, "l'arc se fabrique a l'etabli, pour qui a fini la quete du lieu")));
 
     /** Les echanges du marchand : {ce qu'on donne, combien, ce qu'on recoit, combien}. */
     private static final PotionType[] POTIONS = {PotionType.SWIFTNESS, PotionType.SWIFTNESS, PotionType.FIRE_RESISTANCE, PotionType.FIRE_RESISTANCE, PotionType.LEAPING,
@@ -129,6 +131,18 @@ public final class Places implements Listener {
         // Shiganshina avait la forge par defaut : une configuration d'avant le concert le dit encore, sans que personne l'ait choisi.
         if ("shiganshina".equals(place) && "forge".equals(use) && !plugin.getConfig().getBoolean("structures.forge-a-shiganshina", false)) use = "rythme";
         return use != null && USES.containsKey(use) ? use : null;
+    }
+
+    /**
+     * Le joueur peut-il fabriquer un arc ? Seulement s'il a fini la quete d'un lieu de la carte dont le service est
+     * "arc" (Mondstadt par defaut). Sans quetes, personne.
+     */
+    public boolean bowUnlocked(Player p) {
+        if (!plugin.quests().on()) return false;
+        for (Structures.Placed s : plugin.structures().placed(p.getWorld())) {
+            if ("arc".equals(useOf(s.name())) && plugin.quests().finished(p, s.name()) && plugin.quests().unlocked(p, s.name())) return true;
+        }
+        return false;
     }
 
     /** Pour la carte : "Enchantement", ou null. */
@@ -381,7 +395,7 @@ public final class Places implements Listener {
             if (use == null) continue;
             String key = w.getName() + "/" + p.name();
             // (les potions n'ont pas de borne : c'est Anna qui tient boutique)
-            boolean station = !use.equals("experience") && !use.equals("amelioration") && !use.equals("simulation") && !use.equals("lootbox") && !use.equals("chasse") && !use.equals("potions") && !use.equals("enchantement") && !use.equals("rythme") && !use.equals("marchand") && !use.equals("nourriture");
+            boolean station = !use.equals("experience") && !use.equals("amelioration") && !use.equals("simulation") && !use.equals("lootbox") && !use.equals("chasse") && !use.equals("potions") && !use.equals("enchantement") && !use.equals("rythme") && !use.equals("marchand") && !use.equals("nourriture") && !use.equals("arc");
             if (use.equals("chasse")) hunt(w, p, running);
             boolean near = false;
             for (Player pl : w.getPlayers()) {
