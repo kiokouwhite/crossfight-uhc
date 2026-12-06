@@ -309,6 +309,22 @@ ECHOS = {"pearl", "central-town", "beacon", "forest-of-hope", "mondstadt", "chro
 RENFORCES = {"garreg-mach", "shiganshina", "pearl", "central-town", "arcadia", "terrace", "forest-of-hope", "hyrule", "firelink"}
 WIP_TAG = ' <span class="tag wip">WIP</span>'
 TEAM = {"TRIO": "Trio", "DUO": "Duo", "SOLO": "Solitaire"}
+# Les licences en préparation : leurs personnages sont sur le site, marqués WIP, sans capacités pour l'instant.
+# Elles ne comptent pas dans le nombre de licences et de personnages du jeu.
+LICENCES_WIP = [
+    {"team": "DUO", "id": "rpg_maker", "name": "RPG MAKER", "titre": "RPG Maker", "wip": True,
+     "particularite": "Groupe en préparation : les capacités de ses quatre personnages et leurs six Synergies ne sont pas encore écrites.",
+     "characters": [
+         {"id": "mary", "name": "Mary", "origine": "Ib", "voie": "Voie de la Nihilite", "abilities": [], "wip": True},
+         {"id": "g", "name": "G.", "origine": "Pocket Mirror", "voie": "Voie de l'Harmonie", "abilities": [], "wip": True},
+         {"id": "madotsuki", "name": "Madotsuki", "origine": "Yume Nikki", "voie": "Voie de la Chasse", "abilities": [], "wip": True},
+         {"id": "the_batter", "name": "The Batter", "court": "Batter", "origine": "OFF", "voie": "Voie de la Destruction", "abilities": [], "wip": True},
+     ]},
+]
+
+
+def lic_title(lic):
+    return lic.get("titre") or lic["name"].title()
 VOIE_COLOR = {"destruction": "#e0564f", "chasse": "#4fb86a", "harmonie": "#45b5c9", "nihilite": "#9a6fd8"}
 TYPE_ORDER = ["Actif", "Passif", "Ultime"]
 
@@ -551,9 +567,11 @@ def updates():
 def tile(c, colors, thumbs, big=False):
     color = colors.get(c["id"], "#6b7280")
     img = thumbs.get(c["id"])
-    face = f'<img src="{img}" alt="" loading="lazy">' if img else f'<span class="initial">{esc(c["name"].removeprefix("Le ")[0])}</span>'
+    face = f'<img src="{img}" alt="" loading="lazy">' if img else f'<span class="initial">{esc((c.get("court") or c["name"].removeprefix("Le "))[0])}</span>'
+    short = c.get("court") or c["name"].removeprefix("Le ").split()[0]
+    wip = '<span class="wip">WIP</span>' if c.get("wip") else ""
     return (f'<a class="tile{" big" if big else ""}" href="#p-{c["id"]}" style="--c:{color}" data-find="{esc(c["name"].lower())}">'
-            f'{face}<span class="tname">{esc(c["name"].removeprefix("Le ").split()[0])}</span></a>')
+            f'{face}{wip}<span class="tname">{esc(short)}</span></a>')
 
 
 def ability(a, desc, private):
@@ -589,9 +607,9 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     voie = c.get("voie", "")
     vkey = next((k for k in VOIE_COLOR if k in slug(voie)), "")
     tall = talls.get(c["id"])
-    picture = f'<img src="{tall}" alt="Illustration de {esc(c["name"])}">' if tall else f'<span class="initial">{esc(c["name"][0])}</span>'
-    rows = [("Licence", f'<a href="#l-{lic["id"]}">{esc(lic["name"].title())}</a>'), ("Format", TEAM.get(lic["team"], lic["team"])),
-            ("Voie", f'<a class="voie" href="#v-{vkey}" style="--v:{VOIE_COLOR.get(vkey, "#888")}">{esc(voie)}</a>' if vkey else esc(voie)), ("Arme", esc(c.get("weapon", "")))]
+    picture = f'<img src="{tall}" alt="Illustration de {esc(c["name"])}">' if tall else f'<span class="initial">{esc((c.get("court") or c["name"])[0])}</span>'
+    rows = [("Licence", f'<a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a>'), ("Format", TEAM.get(lic["team"], lic["team"])),
+            ("Voie", f'<a class="voie" href="#v-{vkey}" style="--v:{VOIE_COLOR.get(vkey, "#888")}">{esc(voie)}</a>' if vkey else esc(voie)), ("Arme", esc(c.get("weapon", ""))), ("Jeu d'origine", esc(c.get("origine", "")))]
     box = "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in rows if v)
     # Deux catégories : l'arme (ce qui se lance avec elle, ou à défaut son nom), puis toutes les capacités ensemble.
     groups = []
@@ -605,6 +623,8 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     if others:
         groups.append("<h3>Capacités</h3>" + "".join(ability(a, desc, private) for a in others))
     note = f'<p class="note">{esc(c["weaponNote"])}</p>' if c.get("weaponNote") and armed else ""
+    if c.get("wip"):
+        groups.append('<p class="none">Personnage en préparation : ses capacités ne sont pas encore écrites.</p>')
     mates = "".join(tile(o, colors, thumbs) for o in lic["characters"] if o["id"] != c["id"])
     # Trois onglets : Overview (tous les coups), Strategy (tools/strategies.txt, un paragraphe par « \n »),
     # Video (site/videos/<id>.mp4 quand le fichier existe).
@@ -625,8 +645,8 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
         f'<button type="button" role="tab" data-tab="{k}" aria-selected="{"true" if k == "overview" else "false"}">{label}</button>'
         for k, label in (("overview", "Overview"), ("strategy", "Strategy"), ("video", "Video"))) + "</div>")
     return (f'<section class="view" id="p-{c["id"]}" data-title="{esc(c["name"])}" hidden style="--c:{color}">'
-            f'<nav class="crumbs"><a href="#accueil">Accueil</a> › <a href="#l-{lic["id"]}">{esc(lic["name"].title())}</a> › {esc(c["name"])}</nav>'
-            f'<div class="char"><aside class="infobox"><div class="portrait">{picture}</div><h2>{esc(c["name"])}</h2><table>{box}</table></aside>'
+            f'<nav class="crumbs"><a href="#accueil">Accueil</a> › <a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a> › {esc(c["name"])}</nav>'
+            f'<div class="char"><aside class="infobox"><div class="portrait">{picture}</div><h2>{esc(c["name"])}{WIP_TAG if c.get("wip") else ""}</h2><table>{box}</table></aside>'
             f'<div class="moves">{tabs}<div class="tabpane" data-pane="overview">{note}{"".join(groups)}</div>'
             f'<div class="tabpane panel strat" data-pane="strategy" hidden>{strategy}</div>'
             f'<div class="tabpane" data-pane="video" hidden>{video}</div>'
@@ -679,9 +699,9 @@ def licence_page(lic, colors, thumbs, desc):
             f'<p>{esc(desc.get(d["id"], d["description"]))}</p></div></article>' for d in lic["duos"])
         duos = f"<h3>{title}</h3>{items}"
     tiles = "".join(tile(c, colors, thumbs, big=True) for c in lic["characters"])
-    return (f'<section class="view" id="l-{lic["id"]}" data-title="{esc(lic["name"].title())}" hidden>'
-            f'<nav class="crumbs"><a href="#accueil">Accueil</a> › {esc(lic["name"].title())}</nav>'
-            f'<h2>{esc(lic["name"].title())} <span class="tag">{TEAM.get(lic["team"], lic["team"])}</span></h2>'
+    return (f'<section class="view" id="l-{lic["id"]}" data-title="{esc(lic_title(lic))}" hidden>'
+            f'<nav class="crumbs"><a href="#accueil">Accueil</a> › {esc(lic_title(lic))}</nav>'
+            f'<h2>{esc(lic_title(lic))} <span class="tag">{TEAM.get(lic["team"], lic["team"])}</span>{WIP_TAG if lic.get("wip") else ""}</h2>'
             f'<div class="panel"><h3>Particularité</h3><p>{esc(lic.get("particularite", ""))}</p></div>'
             f'<h3>Personnages</h3><div class="grid">{tiles}</div>{duos}</section>')
 
@@ -728,6 +748,7 @@ h3{font-size:1.35rem;color:var(--dim);font-weight:600;margin:22px 0 10px;text-tr
 .tile{position:relative;display:block;aspect-ratio:1;border-radius:6px;overflow:hidden;background:color-mix(in srgb,var(--c) 55%,#10131a);border:2px solid color-mix(in srgb,var(--c) 70%,#000)}
 .tile img{width:100%;height:100%;object-fit:cover;display:block}
 .tile .initial{position:absolute;inset:0;display:grid;place-items:center;font:700 2.6rem var(--display);color:#fff;opacity:.9}
+.tile .wip{position:absolute;top:5px;right:5px;padding:1px 7px;border-radius:999px;font:700 .66rem/1.35 var(--display);letter-spacing:.04em;color:#10131a;background:var(--accent)}
 .tile .tname{position:absolute;inset:auto 0 0;padding:14px 4px 3px;font:600 .82rem/1.1 var(--display);letter-spacing:.04em;text-align:center;text-transform:uppercase;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.82))}
 .tile:hover{border-color:var(--accent);transform:translateY(-1px)}
 .info{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 28px;align-items:start}
@@ -820,6 +841,7 @@ def build(private):
                 if t:
                     thumbs[c["id"]], talls[c["id"]] = t, b
     count = sum(len(l["characters"]) for l in guide)
+    shown = guide + LICENCES_WIP
     # l'accueil
     groups = {}
     for group, label, section in PAGES:
@@ -831,13 +853,13 @@ def build(private):
     middle = ""
     # les personnages ranges par format, chaque licence et ses cartes au milieu
     for team, heading in (("TRIO", "Équipes de trois"), ("DUO", "Groupes duo"), ("SOLO", "Personnages solitaires")):
-        lics = [l for l in guide if l["team"] == team]
+        lics = [l for l in shown if l["team"] == team]
         if not lics:
             continue
         middle += f'<div class="fmt">{heading}</div>'
         for lic in lics:
             # (les solitaires n'ont pas de licence : le titre du format suffit)
-            middle += (("" if team == "SOLO" else f'<div class="lic"><a href="#l-{lic["id"]}">{esc(lic["name"].title())}</a></div>') +
+            middle += (("" if team == "SOLO" else f'<div class="lic"><a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a>{WIP_TAG if lic.get("wip") else ""}</div>') +
                        f'<div class="grid mid">' + "".join(tile(c, colors, thumbs) for c in lic["characters"]) + "</div>")
     logo = ROOT / "tools" / "logo" / "crossfight_uhc.svg"
     logo_html = f'<div class="logo">{re.sub(r"<\\?xml[^>]*\\?>", "", logo.read_text(encoding="utf-8"))}</div>' if logo.exists() else ""
@@ -861,11 +883,11 @@ def build(private):
         if section in sections:
             pages.append(f'<section class="view doc" id="m-{slug(label)}" data-title="{esc(label)}" hidden>'
                          f'<nav class="crumbs"><a href="#accueil">Accueil</a> › {esc(group)} › {esc(label)}</nav><h2>{esc(section)}{WIP_TAG if label in WIP else ""}</h2>'
-                         f'{markdown(sections[section])}{voies_html(guide, colors, thumbs) if section == "Les voies des personnages" else ""}</section>')
-    pages += voie_pages(guide, colors, thumbs)
+                         f'{markdown(sections[section])}{voies_html(shown, colors, thumbs) if section == "Les voies des personnages" else ""}</section>')
+    pages += voie_pages(shown, colors, thumbs)
     for place in LIEUX:
         pages.append(place_page(*place))
-    for lic in guide:
+    for lic in shown:
         pages.append(licence_page(lic, colors, thumbs, desc))
         for c in lic["characters"]:
             pages.append(character_page(c, lic, colors, thumbs, talls, desc, frames, private))
