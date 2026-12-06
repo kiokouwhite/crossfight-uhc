@@ -322,7 +322,7 @@ public final class CfCommand implements TabExecutor {
                         String place = args.length > 2 ? args[2].toLowerCase() : null;
                         if (place == null) { var here = plugin.structures().at(sp.getLocation()); if (here != null) place = here.name(); }
                         if (what.equals("liste")) {
-                            Msg.send(sender, "<gold>Quetes des lieux <gray>(/cf quete tp|lancer|finir|parler|oublier <lieu>)");
+                            Msg.send(sender, "<gold>Quêtes des lieux <gray>(/cf quete tp|lancer|finir|parler|oublier <lieu>)");
                             for (var pl : plugin.structures().finished(plugin.game().world())) {
                                 var q = com.kiokouwhite.crossfight.game.Quests.QUESTS.get(pl.name());
                                 if (q != null) Msg.raw(sender, "<white>" + pl.name() + " <gray>: <gold>" + q.title() + " <gray>- " + qs.state(sp, pl.name()));
@@ -339,24 +339,24 @@ public final class CfCommand implements TabExecutor {
                                             args.length >= 6 ? Float.parseFloat(args[5]) : sp.getLocation().getYaw(), 0f), true);
                                 } catch (NumberFormatException ex) { Msg.send(sender, "<yellow>/cf quete placer [x y z [regard]]"); return true; }
                             } else moved = plugin.places().moveGuide(sp, what.equals("placer"));
-                            Msg.send(sender, moved == null ? "<red>Cet endroit n'est dans aucun lieu." : what.equals("placer") ? "<green>Anna se tiendra ici pour <white>" + moved + "<green>, sur cette map et les suivantes. <gray>/cf quete replacer pour annuler." : "<green>Anna retourne a sa place d'origine pour <white>" + moved + "<green>.");
+                            Msg.send(sender, moved == null ? "<red>Cet endroit n'est dans aucun lieu." : what.equals("placer") ? "<green>Anna se tiendra ici pour <white>" + moved + "<green>, sur cette map et les suivantes. <gray>/cf quete replacer pour annuler." : "<green>Anna retourne à sa place d'origine pour <white>" + moved + "<green>.");
                             return true;
                         }
-                        if (what.equals("oublier") && place == null) { qs.forget(sp, null); Msg.send(sender, "<green>Toutes tes quetes sont oubliees."); return true; }
+                        if (what.equals("oublier") && place == null) { qs.forget(sp, null); Msg.send(sender, "<green>Toutes tes quêtes sont oubliées."); return true; }
                         if (place == null || !com.kiokouwhite.crossfight.game.Quests.QUESTS.containsKey(place)) { Msg.send(sender, "<yellow>/cf quete " + what + " <lieu> <gray>(ou place-toi dans un lieu)"); return true; }
                         org.bukkit.Location npc = plugin.places().guideOf(plugin.game().world(), place);
                         switch (what) {
-                            case "tp" -> { if (npc == null) Msg.send(sender, "<red>Ce lieu n'est pas pose sur cette map."); else { sp.teleport(facing(npc)); Msg.send(sender, "<green>Te voila devant le personnage de <white>" + place + "<green> : clic droit sur lui."); } }
-                            case "lancer" -> { qs.forget(sp, place); Msg.send(sender, npc != null && qs.start(sp, place, npc) ? "<green>Quete lancee." : "<red>Ce lieu n'est pas pose sur cette map."); }
+                            case "tp" -> { if (npc == null) Msg.send(sender, "<red>Ce lieu n'est pas posé sur cette map."); else { sp.teleport(facing(npc)); Msg.send(sender, "<green>Te voilà devant le personnage de <white>" + place + "<green> : clic droit sur lui."); } }
+                            case "lancer" -> { qs.forget(sp, place); Msg.send(sender, npc != null && qs.start(sp, place, npc) ? "<green>Quête lancée." : "<red>Ce lieu n'est pas posé sur cette map."); }
                             case "finir" -> { qs.force(sp, place); }
                             case "parler" -> { qs.talk(sp, place, npc); }
                             case "montrer", "glowing", "briller" -> {
-                                Msg.send(sender, "<gold>Ce qu'il reste a trouver a <white>" + place + " <gray>(colonnes de lumiere pendant une minute) :");
+                                Msg.send(sender, "<gold>Ce qu'il reste à trouver à <white>" + place + " <gray>(colonnes de lumiere pendant une minute) :");
                                 int n = qs.reveal(sp, place);
-                                if (n < 0) Msg.send(sender, "<red>Cette quete n'est pas en cours : parle au personnage, ou /cf quete lancer " + place + ".");
-                                else if (n == 0) Msg.send(sender, "<gray>Rien a montrer pour cette quete.");
+                                if (n < 0) Msg.send(sender, "<red>Cette quête n'est pas en cours : parle au personnage, ou /cf quete lancer " + place + ".");
+                                else if (n == 0) Msg.send(sender, "<gray>Rien à montrer pour cette quête.");
                             }
-                            case "oublier" -> { qs.forget(sp, place); Msg.send(sender, "<green>Quete oubliee : <white>" + place); }
+                            case "oublier" -> { qs.forget(sp, place); Msg.send(sender, "<green>Quête oubliée : <white>" + place); }
                             default -> Msg.send(sender, "<yellow>/cf quete liste | tp | lancer | montrer | finir | oublier [lieu]");
                         }
                     }

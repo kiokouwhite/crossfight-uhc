@@ -810,7 +810,7 @@ public final class EchoItems implements Listener {
         Inventory top = e.getView().getTopInventory();
         if (!(top instanceof FurnaceInventory) || e.getClickedInventory() == null) return;
         ItemStack moved = null;
-        if (e.getClickedInventory() == top) {
+        if (e.getRawSlot() < top.getSize()) {
             // Ce qui arrive dans la case du four : sous la souris, ou de la barre, ou de la seconde main.
             if (isEcho(e.getCursor())) moved = e.getCursor();
             else if (e.getHotbarButton() >= 0) moved = e.getWhoClicked().getInventory().getItem(e.getHotbarButton());
