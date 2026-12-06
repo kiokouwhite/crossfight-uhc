@@ -58,6 +58,9 @@ import java.util.concurrent.ThreadLocalRandom;
  *   chasse        pas de borne : cinq pieces sont cachees dans le lieu. En trouver une (passer dessus ou cliquer) donne
  *                 2 diamants et de l'experience ; a la troisieme, le contenu d'une lootbox. Une piece trouvee reparait
  *                 ailleurs six minutes plus tard. Elles scintillent quand on est a moins de douze blocs.
+ *   arc           pas de borne : l'arc se fabrique a l'etabli, pour qui a fini la quete du lieu (Mondstadt)
+ *   trident       pas de borne : le trident se fabrique a l'etabli (trois diamants, deux lingots de fer), pour qui a fini
+ *                 la quete du lieu (Chromapolis)
  *
  * Quel lieu rend quel service : structures.utilites dans config.yml (le nom du dossier du lieu, puis le service).
  */
@@ -67,7 +70,7 @@ public final class Places implements Listener {
     private static final Map<String, String> DEFAULTS = Map.ofEntries(Map.entry("garreg_mach", "enchantement"), Map.entry("shiganshina", "rythme"), Map.entry("pearl", "potions"),
             Map.entry("central_town", "marchand"), Map.entry("arcadia", "nourriture"), Map.entry("terrace", "experience"), Map.entry("beacon", "lootbox"),
             Map.entry("forest_of_hope", "chasse"), Map.entry("hyrule", "amelioration"), Map.entry("firelink", "simulation"),
-            Map.entry("mondstadt", "arc"));
+            Map.entry("mondstadt", "arc"), Map.entry("chromapolis", "trident"));
 
     private record Use(String title, Material icon, String hint) {}
 
@@ -82,7 +85,11 @@ public final class Places implements Listener {
             Map.entry("amelioration", new Use("Améliorations d'armure", Material.DIAMOND_CHESTPLATE, "le tir d'Anna : un module d'amélioration à dégager de la pierre, qui se charge en 20 minutes et devient une Amélioration d'armure")),
             Map.entry("simulation", new Use("Simulation", Material.PRISMARINE_SHARD, "la simulation d'Anna : une course ou l'arme gagne de l'experience, 100 points toutes les 20 minutes au plus")),
             Map.entry("lootbox", new Use("Lootbox", Material.ENDER_CHEST, "une lootbox garantie a l'evenement")),
-            Map.entry("arc", new Use("Arc", Material.BOW, "l'arc se fabrique a l'etabli, pour qui a fini la quete du lieu")));
+            Map.entry("arc", new Use("Arc", Material.BOW, "l'arc se fabrique a l'etabli, pour qui a fini la quete du lieu")),
+            Map.entry("trident", new Use("Trident", Material.TRIDENT, "le trident se fabrique a l'etabli, pour qui a fini la quete du lieu")));
+
+    /** La recette du trident (le jeu n'en a pas) : trois diamants en haut, deux lingots de fer au milieu et en bas. */
+    public static final String TRIDENT_RECIPE = "trident";
 
     /** Les echanges du marchand : {ce qu'on donne, combien, ce qu'on recoit, combien}. */
     private static final PotionType[] POTIONS = {PotionType.SWIFTNESS, PotionType.SWIFTNESS, PotionType.FIRE_RESISTANCE, PotionType.FIRE_RESISTANCE, PotionType.LEAPING,
@@ -123,6 +130,15 @@ public final class Places implements Listener {
         this.guide = new NamespacedKey(plugin, "quete");
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 100L, 20L);
         Bukkit.getScheduler().runTaskTimer(plugin, this::gaze, 100L, 2L);
+        // Le trident : une recette du plugin, que seuls ceux qui ont fini la quete de Chromapolis (et Shoja) peuvent
+        // utiliser (listener/RestrictionListener.java ; l'espace "crossfight", comme les epees d'Aura, et non celui du plugin)
+        NamespacedKey tridentKey = new NamespacedKey("crossfight", TRIDENT_RECIPE);
+        org.bukkit.inventory.ShapedRecipe trident = new org.bukkit.inventory.ShapedRecipe(tridentKey, new ItemStack(Material.TRIDENT));
+        trident.shape("DDD", " I ", " I ");
+        trident.setIngredient('D', Material.DIAMOND);
+        trident.setIngredient('I', Material.IRON_INGOT);
+        Bukkit.removeRecipe(tridentKey);
+        Bukkit.addRecipe(trident);
     }
 
     /** Le service d'un lieu (son nom de dossier), ou null. */
@@ -137,10 +153,16 @@ public final class Places implements Listener {
      * Le joueur peut-il fabriquer un arc ? Seulement s'il a fini la quete d'un lieu de la carte dont le service est
      * "arc" (Mondstadt par defaut). Sans quetes, personne.
      */
-    public boolean bowUnlocked(Player p) {
+    public boolean bowUnlocked(Player p) { return unlocked(p, "arc"); }
+
+    /** Pareil pour le trident : le service "trident" (Chromapolis par defaut). */
+    public boolean tridentUnlocked(Player p) { return unlocked(p, "trident"); }
+
+    /** Le joueur a-t-il fini la quete d'un lieu de sa carte qui rend ce service, et en tient-il le privilege ? */
+    private boolean unlocked(Player p, String use) {
         if (!plugin.quests().on()) return false;
         for (Structures.Placed s : plugin.structures().placed(p.getWorld())) {
-            if ("arc".equals(useOf(s.name())) && plugin.quests().finished(p, s.name()) && plugin.quests().unlocked(p, s.name())) return true;
+            if (use.equals(useOf(s.name())) && plugin.quests().finished(p, s.name()) && plugin.quests().unlocked(p, s.name())) return true;
         }
         return false;
     }
@@ -395,7 +417,7 @@ public final class Places implements Listener {
             if (use == null) continue;
             String key = w.getName() + "/" + p.name();
             // (les potions n'ont pas de borne : c'est Anna qui tient boutique)
-            boolean station = !use.equals("experience") && !use.equals("amelioration") && !use.equals("simulation") && !use.equals("lootbox") && !use.equals("chasse") && !use.equals("potions") && !use.equals("enchantement") && !use.equals("rythme") && !use.equals("marchand") && !use.equals("nourriture") && !use.equals("arc");
+            boolean station = !use.equals("experience") && !use.equals("amelioration") && !use.equals("simulation") && !use.equals("lootbox") && !use.equals("chasse") && !use.equals("potions") && !use.equals("enchantement") && !use.equals("rythme") && !use.equals("marchand") && !use.equals("nourriture") && !use.equals("arc") && !use.equals("trident");
             if (use.equals("chasse")) hunt(w, p, running);
             boolean near = false;
             for (Player pl : w.getPlayers()) {

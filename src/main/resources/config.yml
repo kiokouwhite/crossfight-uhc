@@ -193,7 +193,7 @@ structures:
   # perd son privilege (l'equipe ecartee peut refaire la quete).
   # Les Echos : les lieux tires au sort a la creation de chaque map (leur quete et leur privilege sont a chaque joueur).
   # Tout autre lieu est un Ancrage : il est sur toutes les maps, et son privilege se tient par equipes.
-  echos: [pearl, central_town, beacon, forest_of_hope, laputa, mondstadt]
+  echos: [pearl, central_town, beacon, forest_of_hope, laputa, mondstadt, chromapolis]
   # Nombre d'Echos par map (-1 : d'apres le rayon de la bordure : 0 sous 650, 1 sous 775, 2 sous 925, 3 sous 1125,
   # 4 sous 1325, 5 sous 1500, 6 au-dela)
   nombre-echos: -1
@@ -212,7 +212,8 @@ structures:
   marchand:
     prix-par-tier: [2, 4, 6, 8]
   # Quel lieu rend quel service : enchantement, forge, rythme, potions, marchand, nourriture, experience, lootbox, chasse, amelioration,
-  # simulation, arc (l'arc se fabrique a l'etabli pour qui a fini la quete du lieu)
+  # simulation, arc (l'arc se fabrique a l'etabli pour qui a fini la quete du lieu), trident (pareil, pour le trident :
+  # trois diamants en haut, deux lingots de fer au milieu et en bas)
   # ("rythme" est la forge en musique de Shiganshina ; "forge" y est lu comme "rythme" ; pour y remettre vraiment la forge :
   # structures.forge-a-shiganshina: true)
   utilites:
@@ -226,6 +227,7 @@ structures:
     forest_of_hope: chasse
     hyrule: amelioration
     mondstadt: arc
+    chromapolis: trident
 
 music:
   # Musiques de combat : la piste depend des deux licences qui s'affrontent

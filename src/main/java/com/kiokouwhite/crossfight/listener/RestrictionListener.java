@@ -68,7 +68,16 @@ public final class RestrictionListener implements Listener {
     @EventHandler
     public void onCraft(PrepareItemCraftEvent e) {
         ItemStack result = e.getInventory().getResult();
-        if (e.getRecipe() instanceof org.bukkit.Keyed k && k.getKey().getNamespace().equals("crossfight")) return;
+        if (e.getRecipe() instanceof org.bukkit.Keyed k && k.getKey().getNamespace().equals("crossfight")) {
+            // Le trident (une recette du plugin) : pour qui a fini la quete de Chromapolis (le lieu dont le service est
+            // "trident"), et pour Shoja
+            if (k.getKey().getKey().equals(com.kiokouwhite.crossfight.game.Places.TRIDENT_RECIPE) && result != null && !e.getViewers().isEmpty()
+                    && !mayForgeWeapons(e.getViewers().get(0)) && !(e.getViewers().get(0) instanceof Player tp && plugin.places().tridentUnlocked(tp))) {
+                e.getInventory().setResult(null);
+                if (e.getViewers().get(0) instanceof Player p) Msg.actionBar(p, "<red>Le trident se debloque en finissant la quete de Chromapolis.");
+            }
+            return;
+        }
         // Les epees : personne (elles viennent du personnage, ou d'une recette du plugin). Les autres armes : Shoja seule.
         boolean sword = result != null && result.getType().name().endsWith("_SWORD");
         if (!sword && !e.getViewers().isEmpty() && mayForgeWeapons(e.getViewers().get(0))) return;
@@ -83,6 +92,12 @@ public final class RestrictionListener implements Listener {
                         : "<red>Les armes ne peuvent pas etre craftees.");
             }
         }
+    }
+
+    /** Le crafter (le bloc) n'a personne pour finir une quete : il ne fabrique aucune arme, ni arc ni trident. */
+    @EventHandler
+    public void onCrafter(org.bukkit.event.block.CrafterCraftEvent e) {
+        if (isWeapon(e.getResult())) e.setCancelled(true);
     }
 
     @EventHandler

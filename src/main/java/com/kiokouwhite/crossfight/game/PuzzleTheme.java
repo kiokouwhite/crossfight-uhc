@@ -106,7 +106,13 @@ final class PuzzleTheme {
                     0xD6CFBB, 0xF7F3E8, 0xD9B45A, 0xA39C8A, 0x8FE3CC, 0x5D6F80,
                     0x3FC4A0, 0x3E6A8A, 0x4FC9A8, 0x8A6A55, 0x9AA6AE,
                     "#2e6f8e", "#2b3548", "#6b7380", "#2e8f78", "#a8741a", "#b03a2e", "#2b8a5a", false,
-                    Material.CHISELED_STONE_BRICKS, 0x7FD8C0, Material.VERDANT_FROGLIGHT, 0x4FC9A8));
+                    Material.CHISELED_STONE_BRICKS, 0x7FD8C0, Material.VERDANT_FROGLIGHT, 0x4FC9A8),
+            // Chromapolis : asphalte de nuit, encre orange fluo, violette et vert citron
+            "chromapolis", new PuzzleTheme("chromapolis", 0x1E1A2A, 0xFF7A1A, 0x2A2438,
+                    0x352E46, 0x5B4E78, 0xC6F23A, 0x5A3A4A, 0xFFB066, 0x241F31,
+                    0xFF7A1A, 0x8A3CF0, 0xC6F23A, 0x6A2A3A, 0x5E5570,
+                    "#ff8a2a", "#f4f1ea", "#9d93b3", "#c6f23a", "#ffd23a", "#ff4d6a", "#c6f23a", true,
+                    Material.BLACK_CONCRETE, 0xFF7A1A, Material.PEARLESCENT_FROGLIGHT, 0xC6F23A));
 
     /** L'habillage des enigmes de ce lieu, ou null (les tableaux ordinaires). */
     static PuzzleTheme of(String place) {

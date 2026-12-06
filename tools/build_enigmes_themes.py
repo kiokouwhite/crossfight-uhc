@@ -927,7 +927,146 @@ class Mondstadt:
         return a.im
 
 
-STYLES = [CentralTown(), Pearl(), Beacon(), Forest(), Laputa(), Mondstadt()]
+class Chromapolis:
+    """Chromapolis : asphalte de nuit, liseré orange fluo, éclaboussures d'encre orange, violette et vert citron, gouttes qui coulent."""
+    id = "chromapolis"
+    INK, ASPHALT, ASPHALT_L = rgb(0x120F1A), rgb(0x1E1A2A), rgb(0x231F31)
+    ORANGE, ORANGE_L, ORANGE_D = rgb(0xFF7A1A), rgb(0xFFB066), rgb(0xC2520A)
+    PURPLE, PURPLE_L, PURPLE_D = rgb(0x8A3CF0), rgb(0xB88AFF), rgb(0x5A1FB0)
+    LIME, LIME_L, LIME_D = rgb(0xC6F23A), rgb(0xE6FF9A), rgb(0x8AB51A)
+    PLATE = rgb(0x2A2438)
+
+    def shape(self, w, h, r=4):
+        return area(w, h, rounded(0, 0, w - 1, h - 1, r))
+
+    def splat(self, w, h, cx, cy, r, seed):
+        """Une éclaboussure d'encre : une tache aux bords bosselés, et quelques gouttes projetées autour."""
+        rnd = random.Random(f"chromapolis:{seed}")
+        bumps = [(rnd.uniform(0, 2 * math.pi), rnd.uniform(0.25, 0.55) * r) for _ in range(7)]
+        pts = set()
+        for y in range(int(cy - 2 * r) - 2, int(cy + 2 * r) + 3):
+            for x in range(int(cx - 2 * r) - 2, int(cx + 2 * r) + 3):
+                if not (0 <= x < w and 0 <= y < h):
+                    continue
+                dx, dy = x + 0.5 - cx, y + 0.5 - cy
+                ang, d = math.atan2(dy, dx), math.hypot(dx, dy)
+                edge = r * (1 + 0.12 * math.sin(5 * ang + seed))
+                for a0, s in bumps:
+                    edge += s * max(0.0, math.cos(ang - a0)) ** 8
+                if d <= edge:
+                    pts.add((x, y))
+        for _ in range(5):
+            a0, d0, s = rnd.uniform(0, 2 * math.pi), rnd.uniform(1.5, 2.1) * r, rnd.uniform(0.9, 1.9)
+            pts |= area(w, h, disc(cx + d0 * math.cos(a0), cy + d0 * math.sin(a0), s))
+        return pts
+
+    def blot(self, a, pts, light, base, dark):
+        """Une tache d'encre luisante : un bord sombre en bas à droite, un reflet en haut à gauche."""
+        inner = erode(pts)
+        a.paint(pts - inner, lambda x, y: dark if (x + 1, y + 1) not in pts else base)
+        a.paint(inner, base)
+        xs = [x for x, _ in pts]
+        ys = [y for _, y in pts]
+        hx, hy = min(xs) + (max(xs) - min(xs)) * 0.32, min(ys) + (max(ys) - min(ys)) * 0.3
+        a.paint({p for p in inner if (p[0] + 0.5 - hx) ** 2 + (p[1] + 0.5 - hy) ** 2 < 2.2 ** 2}, light)
+
+    def drip(self, a, x, y0, n, c, light, dark):
+        """Une coulure qui descend du haut : un filet de deux points, et une goutte ronde au bout."""
+        drop = area(a.w, a.h, disc(x + 1, y0 + n + 1.5, 2.3))
+        a.paint(grow(drop) - drop, self.INK)
+        for y in range(y0, y0 + n):
+            a.put(x, y, c)
+            a.put(x + 1, y, dark)
+        a.paint(drop, lambda p, q: light if p <= x and q <= y0 + n + 1 else dark if p > x + 1 and q > y0 + n + 1 else c)
+
+    def window(self, w, h):
+        a = Art(w, h)
+        ring, shapes, core = layers(self.shape(w, h, 5), 5)
+        a.paint(ring[0], self.INK)
+        a.paint(bevel(ring[1], shapes[1], self.ORANGE_L, self.ORANGE_D, self.ORANGE))
+        a.paint(ring[2], self.INK)
+        # le bitume : un grain a peine visible, et des bandes de passage pieton en biais le long du bas
+        grain = noise("chromapolis", 5)
+        a.paint(ring[3] | ring[4] | core, lambda x, y: self.ASPHALT_L if grain(x, y) > 0.66 else self.ASPHALT)
+        for x, y in ring[3] | ring[4]:
+            if y > h // 2 and ((x + y) // 4) % 2 == 0:
+                a.put(x, y, rgb(0x3A3448))
+        # deux grandes eclaboussures dans les coins opposes, une petite verte, et l'encre qui coule du haut
+        self.blot(a, self.splat(w, h, 10, 10, 9, 1) & shapes[1], self.ORANGE_L, self.ORANGE, self.ORANGE_D)
+        self.blot(a, self.splat(w, h, w - 11, h - 11, 9, 2) & shapes[1], self.PURPLE_L, self.PURPLE, self.PURPLE_D)
+        self.blot(a, self.splat(w, h, w - 13, 11, 4.5, 3) & shapes[1], self.LIME_L, self.LIME, self.LIME_D)
+        for x, n in ((w // 2 - 24, 6), (w // 2 - 15, 11), (w // 2 + 10, 7), (w // 2 + 25, 4)):
+            self.drip(a, x, 1, n, self.ORANGE, self.ORANGE_L, self.ORANGE_D)
+        return a.im
+
+    def tile(self):
+        a = Art(16, 16)
+        ring, shapes, core = layers(self.shape(16, 16, 4), 2)
+        a.paint(ring[0], grey(96))
+        a.paint(bevel(ring[1], shapes[1], grey(255), grey(186), grey(226)))
+        a.paint(core, grey(230))
+        return a.im
+
+    def plate(self, w, h):
+        a = Art(w, h)
+        ring, shapes, core = layers(self.shape(w, h, 3), 3)
+        a.paint(ring[0], self.INK)
+        a.paint(bevel(ring[1], shapes[1], self.PURPLE_L, self.PURPLE_D, self.PURPLE))
+        a.paint(ring[2], rgb(0x1A1624))
+        a.paint(core, self.PLATE)
+        # une goutte de vert citron dans le coin du haut a gauche
+        a.paint({(3, 3), (4, 3), (3, 4)}, self.LIME)
+        return a.im
+
+    def pointer(self):
+        # une goutte d'encre, la pointe en (6, 1)
+        a = Art(16, 16)
+        body = {(x, y) for y in range(1, 15) for x in range(16)
+                if (y < 9 and abs(x + 0.5 - 6.5) <= (y - 0.5) * 0.55) or (x + 0.5 - 6.5) ** 2 + (y + 0.5 - 10) ** 2 <= 4.2 ** 2}
+        a.paint(grow(body) - body, self.INK)
+        a.paint(body, lambda x, y: self.ORANGE_L if x < 6 and y < 11 else self.ORANGE_D if x > 7 and y > 9 else self.ORANGE)
+        a.paint({(5, 9), (5, 10), (4, 10)}, grey(255))
+        return a.im
+
+    def orb(self, kind):
+        a = Art(48, 48)
+        ball = area(48, 48, disc(24, 24, 18))
+        if kind == 0:
+            # la source : une bille d'encre orange, luisante
+            a.paint(grow(ball, 2) - ball, self.INK)
+            a.paint(ball, lambda x, y: self.ORANGE_L if (x + 0.5 - 18) ** 2 + (y + 0.5 - 18) ** 2 < 8 ** 2
+                    else self.ORANGE_D if (x + 0.5 - 22) ** 2 + (y + 0.5 - 22) ** 2 > 16 ** 2 else self.ORANGE)
+            a.paint(area(48, 48, disc(16, 16, 3)), grey(255))
+            a.paint(area(48, 48, disc(31, 30, 4.5)), self.PURPLE)
+        elif kind == 1:
+            # une lampe eteinte : une bille grise et terne, son reflet eteint
+            a.paint(grow(ball, 2) - ball, rgb(0x2E2A38))
+            a.paint(ball, lambda x, y: rgb(0x8A8496) if (x + 0.5 - 19) ** 2 + (y + 0.5 - 19) ** 2 < 11 ** 2
+                    else rgb(0x4E4858) if (x + 0.5 - 20) ** 2 + (y + 0.5 - 20) ** 2 > 16.5 ** 2 else rgb(0x6A6476))
+            a.paint(area(48, 48, disc(17, 17, 2.5)), rgb(0xA6A0B0))
+        else:
+            # une lampe allumee : une bille de vert citron, un halo, et des gouttes qui en jaillissent
+            a.paint(area(48, 48, disc(24, 24, 22.5)) - area(48, 48, disc(24, 24, 20.5)), self.LIME_L)
+            a.paint(area(48, 48, disc(24, 24, 20.5)) - ball, self.LIME_D)
+            a.paint(ball, lambda x, y: self.LIME_L if (x + 0.5 - 19) ** 2 + (y + 0.5 - 19) ** 2 < 9 ** 2
+                    else self.LIME_D if (x + 0.5 - 22) ** 2 + (y + 0.5 - 22) ** 2 > 16 ** 2 else self.LIME)
+            a.paint(area(48, 48, disc(17, 17, 3)), grey(255))
+            for x, y in ((4, 9), (43, 7), (5, 40), (42, 41), (24, 2)):
+                a.paint(area(48, 48, disc(x, y, 1.6)), self.LIME)
+        return a.im
+
+    def banner(self, w):
+        a = Art(w, 16)
+        ring, shapes, core = layers(self.shape(w, 16, 3), 2)
+        a.paint(ring[0], self.INK)
+        a.paint(bevel(ring[1], shapes[1], self.ORANGE_L, self.ORANGE_D, self.ORANGE))
+        a.paint(core, self.ASPHALT)
+        self.blot(a, self.splat(w, 16, 6, 8, 3, 21) & core, self.ORANGE_L, self.ORANGE, self.ORANGE_D)
+        self.blot(a, self.splat(w, 16, w - 7, 8, 3, 22) & core, self.PURPLE_L, self.PURPLE, self.PURPLE_D)
+        return a.im
+
+
+STYLES = [CentralTown(), Pearl(), Beacon(), Forest(), Laputa(), Mondstadt(), Chromapolis()]
 
 
 def build(style):

@@ -67,7 +67,7 @@ PAGES = [
     ("Événements aléatoires", "La Flèche", "La Flèche"),
 ]
 # Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
-WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule", "Beacon Academy", "Forest of Hope", "L'Ennui de Ryuk", "La Triforce", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche", "Quartier général", "Mondstadt", "Laputa"}
+WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule", "Beacon Academy", "Forest of Hope", "L'Ennui de Ryuk", "La Triforce", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche", "Quartier général", "Mondstadt", "Laputa", "Chromapolis"}
 # Les pages écrites ici (celles que le README ne décrit pas pour un joueur) : le titre de la partie, puis son texte en Markdown.
 # Les quatre voies : (clé, nom, archétype, ce que fait un personnage de cette voie).
 VOIES = [
@@ -263,6 +263,8 @@ LIEUX = [
      "Anna plonge le joueur dans sa simulation : une course vue de côté, où l'arme gagne 1 point d'expérience par pièce ramassée. 100 points au plus toutes les 20 minutes."),
     ("mondstadt", "Mondstadt", "#3e6a8a", "Arc", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Mondstadt : murs blancs, toits bleu ardoise, or et tourbillons de vent.",
      "Tu peux fabriquer des arcs à l'établi jusqu'à la fin de la partie. Sans cette quête, l'arc ne se fabrique pas (sauf pour Shoja)."),
+    ("chromapolis", "Chromapolis", "#e8651a", "Trident", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Chromapolis : asphalte de nuit, encre orange fluo, violette et vert citron.",
+     "Tu peux fabriquer des tridents à l'établi jusqu'à la fin de la partie : trois diamants en haut, puis deux lingots de fer l'un sous l'autre dans la colonne du milieu. Sans cette quête, le trident ne se fabrique pas (sauf pour Shoja)."),
     ("laputa", "Laputa", "#7fb6cf", "Élytres", "Pas encore jouable : l'île flotte au-dessus de la map, et son accès n'est pas encore fait. Sa quête sera les trois énigmes, aux couleurs de Laputa : ciel pâle, pierre usée, mousse et cristal bleu.",
      "Prévu : débloquer les élytres."),
     ("quartier-general", "Quartier général", "#6b7280", "Carte et traque", "Pas de quête : Anna le loue à une équipe pour 5 diamants, 10 pommes dorées ou 20 niveaux. Une seule équipe le tient à la fois.",
@@ -275,7 +277,7 @@ SORTES = {
     False: "Un Ancrage est sur toutes les maps. Sa quête se fait en équipe, et son privilège se tient par équipes : une équipe sur six et demie peut le tenir en même temps (2 équipes pour 30 joueurs en trios).",
     True: "Un Écho n'est pas sur toutes les maps : quelques-uns sont tirés au sort à la création de chaque map (2 pour une bordure de 850 blocs). Sa quête est individuelle, et son privilège n'est qu'au joueur qui l'a faite : trois joueurs sur dix peuvent le tenir en même temps (9 pour 30 joueurs).",
 }
-ECHOS = {"pearl", "central-town", "beacon", "forest-of-hope", "mondstadt", "laputa"}
+ECHOS = {"pearl", "central-town", "beacon", "forest-of-hope", "mondstadt", "chromapolis", "laputa"}
 # Les lieux tires pour le renforcement (ceux du tableau de "Renforcement des lieux") : la note n'est que sur leur page.
 RENFORCES = {"garreg-mach", "shiganshina", "pearl", "central-town", "arcadia", "terrace", "beacon", "forest-of-hope", "hyrule", "firelink"}
 WIP_TAG = ' <span class="tag wip">WIP</span>'
