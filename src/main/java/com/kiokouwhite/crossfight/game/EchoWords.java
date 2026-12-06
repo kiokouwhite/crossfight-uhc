@@ -90,6 +90,12 @@ public final class EchoWords {
         return "<red>Tu as déjà " + lower(it.yours()) + " : <gray>" + it.thisOne() + " " + it.vanish() + ".";
     }
 
+    /** Un d'avant, alors qu'Anna lui en a redonne un depuis : "Anna t'en a donne un autre : celui-ci disparait." */
+    public static String replaced(String use) {
+        Item it = item(use);
+        return "<red>Anna t'en a donné " + it.one().replaceFirst("^(une?)", "$1 autre") + " : <gray>" + it.thisOne() + " " + it.vanish() + ".";
+    }
+
     /** Anna en redonne un : "Tiens, un autre arc. Prends-en soin !" */
     public static String another(String use) {
         return "Tiens, " + item(use).another() + ". Prends-en soin !";

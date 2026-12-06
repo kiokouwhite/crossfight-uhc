@@ -1040,7 +1040,7 @@ public final class Quests implements Listener {
         for (Player m : members(r.team)) {
             Msg.send(m, "<yellow>" + q.giver() + " <gray>: <white>" + q.thanks());
             if (rumour != null) { Msg.send(m, "<yellow>" + q.giver() + " <gray>: <gold>" + rumour); m.playSound(m.getLocation(), Sound.BLOCK_BELL_RESONATE, 0.7f, 1.3f); }
-            Msg.send(m, use == null ? "<green>Quête terminée : <white>" + q.title() + "<green>." : "<green>Quête terminée : <white>" + q.title() + "<green>. <gold>" + use + " <green>est débloqué pour " + (solo(r.place) ? "toi" : "ton équipe") + " jusqu'à la fin de la partie.");
+            Msg.send(m, use == null ? "<green>Quête terminée : <white>" + q.title() + "<green>." : "<green>Quête terminée : <white>" + q.title() + "<green>. Privilège <gold>" + use + " <green>acquis pour " + (solo(r.place) ? "toi" : "ton équipe") + " jusqu'à la fin de la partie.");
             // Les objets d'Anna (l'arc de Mondstadt, les elytres de Laputa...) : elle les donne tout de suite.
             String gift = plugin.places().useOf(r.place);
             if (plugin.echoItems().gives(gift) && !plugin.echoItems().has(m, gift) && plugin.echoItems().allowed(m, gift)) plugin.echoItems().give(m, gift, r.place, null);
@@ -1125,7 +1125,7 @@ public final class Quests implements Listener {
             for (Player m : members(out)) {
                 m.closeInventory();                                         // le menu d'Anna, s'il etait ouvert
                 m.showTitle(net.kyori.adventure.title.Title.title(Msg.mm("<red><bold>Privilège perdu"), Msg.mm("<white>" + placeName(r.place))));
-                Msg.send(m, teamName(r.team) + " <red>a terminé la quête de <gold>" + placeName(r.place) + " <red>et " + (solo(r.place) ? "t'a écarté" : "a écarté ton équipe") + (use == null ? "" : " : <gold>" + use + " <red>ne t'est plus ouvert") + ". <yellow>Refais la quête pour reprendre ta place.");
+                Msg.send(m, teamName(r.team) + " <red>a terminé la quête de <gold>" + placeName(r.place) + " <red>et " + (solo(r.place) ? "t'a écarté" : "a écarté ton équipe") + (use == null ? "" : (solo(r.place) ? " : tu perds" : " : elle perd") + " le privilège <gold>" + use + "<red>") + ". <yellow>Refais la quête pour reprendre ta place.");
                 m.playSound(m.getLocation(), Sound.ENTITY_WITHER_HURT, 0.8f, 0.8f);
             }
         }

@@ -19,9 +19,10 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 /**
  * Restrictions d'equipement :
- *  - aucun craft ni enchantement d'arme (epee, hache, arc, arbalete, trident, lance, masse), sauf pour Shoja (le trident :
- *    la recette du plugin). L'arc, le trident, l'arbalete et la lance, Anna les donne a qui finit la quete de leur lieu
- *    (Mondstadt, Chromapolis, le Pueblo, Beacon Academy) : game/EchoItems.java ;
+ *  - aucun enchantement d'arme (epee, hache, arc, arbalete, trident, lance, masse), sauf pour Shoja ;
+ *  - aucun craft d'epee, pour personne, Shoja comprise ; les autres armes (arc, arbalete, trident, lance, masse) : Shoja
+ *    seule (le trident : la recette du plugin). L'arc, le trident, l'arbalete et la lance, Anna les donne a qui finit la
+ *    quete de leur lieu (Mondstadt, Chromapolis, le Pueblo, Beacon Academy) : game/EchoItems.java ;
  *  - personne ne fabrique de bouclier, Shoja comprise : Anna en donne un a qui finit la quete du Village Cocorico. Decorer
  *    un bouclier d'une banniere, ou en reparer deux ensemble, reste permis ;
  *  - le crafter (le bloc) ne fabrique ni arme ni bouclier, et son apercu n'en montre pas ;

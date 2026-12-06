@@ -27,6 +27,8 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityToggleGlideEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.FurnaceBurnEvent;
+import org.bukkit.event.inventory.FurnaceSmeltEvent;
 import org.bukkit.event.inventory.InventoryPickupItemEvent;
 import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.event.inventory.PrepareGrindstoneEvent;
@@ -60,10 +62,11 @@ import java.util.UUID;
  * Academy). Chacun porte l'identifiant de celui a qui il a ete donne, et ne va qu'a lui, tant qu'il a le privilege du
  * lieu (game/Places.java, privilege) :
  *  - ecarte du lieu (une autre equipe a pris sa place) ou la partie finie, l'objet disparait (les elytres s'envolent, et
- *    il redescend en douceur) ; chez un autre, il disparait aussi ; personne d'autre ne le ramasse ; un seul de chaque ;
- *  - il ne tombe pas a la mort : Anna en redonne un a qui n'en a plus ;
+ *    il redescend en douceur) ; chez un autre, il disparait aussi ; personne d'autre ne le ramasse ; un seul de chaque :
+ *    le dernier qu'Anna lui a donne (un d'avant, ressorti d'un coffre, disparait) ;
+ *  - il ne tombe pas a la mort : Anna en redonne un a qui n'en a plus (ni sur lui, ni lance en l'air) ;
  *  - il ne s'use pas et n'entre dans aucune recette (etabli, crafter, enclume, meule, table de forgeron, table
- *    d'enchantement) ;
+ *    d'enchantement, four : ni fondu, ni brule) ;
  *  - il suit le niveau d'arme de celui a qui il est (regle niveaux-armes ; sinon, le niveau 1) : Puissance de l'arc et
  *    Perforation de l'arbalete au niveau d'arme moins un ; le trident (Loyaute III) frappe d'un point de plus par
  *    niveau au-dessus du premier, en main comme lance ; le bouclier encaisse 10 coups et les elytres volent 10 secondes,
@@ -94,21 +97,34 @@ public final class EchoItems implements Listener {
     private final Map<String, NamespacedKey> owners = new HashMap<>();
     /** Le lieu qui l'a donne (son dossier) : pour son texte. */
     private final NamespacedKey placeKey;
+    /**
+     * Le numero de l'objet, tire a chaque don ; le joueur garde (dans ses donnees, par service) celui du dernier qu'Anna
+     * lui a donne : un d'avant (range dans un coffre, un sac, une boite) disparait, il n'en accumule pas.
+     */
+    private final NamespacedKey serialKey;
+    private final Map<String, NamespacedKey> latest = new HashMap<>();
     /** La part des degats du trident qui suit le niveau d'arme : une modification a part, que les combats laissent telle quelle. */
     private final NamespacedKey bonusKey;
     /** Les jauges de chaque joueur : les coups du bouclier, les ticks de vol des elytres. */
     private final Map<UUID, EchoGauge> shieldGauges = new HashMap<>(), wingGauges = new HashMap<>();
     /** Les secondes de vol montrees en dernier a chaque joueur en vol : on ne les remontre qu'au changement. */
     private final Map<UUID, Integer> shownWings = new HashMap<>();
-    /** Ceux dont le bouclier, a bout, est tenu baisse par le temps de recharge des boucliers. */
-    private final Set<UUID> held = new HashSet<>();
+    /**
+     * Ceux dont le bouclier, a bout, est tenu baisse par le temps de recharge des boucliers : le tick du serveur ou ce
+     * temps-la prend fin.
+     */
+    private final Map<UUID, Integer> held = new HashMap<>();
     /** Ceux qui redescendent en douceur : un seul parachute a la fois. */
     private final Set<UUID> landing = new HashSet<>();
 
     public EchoItems(CrossfightPlugin plugin) {
         this.plugin = plugin;
-        for (String use : TYPES.keySet()) owners.put(use, new NamespacedKey(plugin, use));
+        for (String use : TYPES.keySet()) {
+            owners.put(use, new NamespacedKey(plugin, use));
+            latest.put(use, new NamespacedKey(plugin, "anna_" + use));
+        }
         this.placeKey = new NamespacedKey(plugin, "lieu_anna");
+        this.serialKey = new NamespacedKey(plugin, "serie_anna");
         this.bonusKey = new NamespacedKey(plugin, "degats_anna");
         Bukkit.getScheduler().runTaskTimer(plugin, this::sweepAll, 100L, 20L);
         Bukkit.getScheduler().runTaskTimer(plugin, this::gauges, 100L, TICK);
@@ -145,10 +161,32 @@ public final class EchoItems implements Listener {
         return EchoWords.gives(use);
     }
 
-    /** Vrai si ce joueur a sur lui (inventaire, armure, seconde main, sous la souris) l'objet d'Anna de ce service. */
+    /**
+     * Vrai si c'est le dernier objet de ce service qu'Anna a donne a ce joueur (sinon, elle lui en a redonne un depuis).
+     * Sans numero chez lui (rien recu depuis), tout objet a lui compte.
+     */
+    private boolean current(ItemStack it, Player p, String use) {
+        Long want = p.getPersistentDataContainer().get(latest.get(use), PersistentDataType.LONG);
+        return want == null || want.equals(it.getPersistentDataContainer().get(serialKey, PersistentDataType.LONG));
+    }
+
+    /** Vrai si ce joueur a sur lui (inventaire, armure, seconde main, sous la souris) son objet d'Anna de ce service. */
+    private boolean carries(Player p, String use) {
+        for (ItemStack it : p.getInventory().getContents()) if (isEchoOf(it, p, use) && current(it, p, use)) return true;
+        ItemStack cursor = p.getItemOnCursor();
+        return isEchoOf(cursor, p, use) && current(cursor, p, use);
+    }
+
+    /**
+     * Vrai si ce joueur a son objet d'Anna de ce service : sur lui (inventaire, armure, seconde main, sous la souris), ou,
+     * pour le trident, lance (il revient).
+     */
     public boolean has(Player p, String use) {
-        for (ItemStack it : p.getInventory().getContents()) if (isEchoOf(it, p, use)) return true;
-        return isEchoOf(p.getItemOnCursor(), p, use);
+        if (carries(p, use)) return true;
+        if (!"trident".equals(use)) return false;
+        for (Trident t : p.getWorld().getEntitiesByClass(Trident.class))
+            if (t.getShooter() instanceof Player s && s.getUniqueId().equals(p.getUniqueId()) && isEchoOf(t.getItemStack(), p, use) && current(t.getItemStack(), p, use)) return true;
+        return false;
     }
 
     /** Vrai si ce joueur a droit a l'objet de ce service : le privilege d'un lieu de la map qui le donne. */
@@ -164,11 +202,15 @@ public final class EchoItems implements Listener {
         Material type = TYPES.get(use);
         if (type == null) return;
         ItemStack it = new ItemStack(type);
+        long serial = java.util.concurrent.ThreadLocalRandom.current().nextLong();
         it.editMeta(m -> {
             m.displayName(Msg.mm("<gold>" + EchoWords.name(use, title(place))).decoration(TextDecoration.ITALIC, false));
             m.getPersistentDataContainer().set(owners.get(use), PersistentDataType.STRING, p.getUniqueId().toString());
             m.getPersistentDataContainer().set(placeKey, PersistentDataType.STRING, place);
+            m.getPersistentDataContainer().set(serialKey, PersistentDataType.LONG, serial);
         });
+        // Le dernier donne : ceux d'avant ne comptent plus.
+        p.getPersistentDataContainer().set(latest.get(use), PersistentDataType.LONG, serial);
         sync(p, it, use);
         for (ItemStack left : p.getInventory().addItem(it).values()) p.getWorld().dropItem(p.getLocation(), left);
         p.playSound(p.getLocation(), switch (use) {
@@ -235,14 +277,21 @@ public final class EchoItems implements Listener {
             case "bouclier" -> {
                 EchoGauge g = shieldOf(p);
                 boolean was = g.empty();
-                // Un niveau de plus alors qu'il etait a bout : il se releve tout de suite.
-                if (g.resize(EchoGauge.capacity(EchoGauge.HITS, EchoGauge.STEP, up + 1)) && was && !g.empty()) release(p);
+                if (g.resize(EchoGauge.capacity(EchoGauge.HITS, EchoGauge.STEP, up + 1))) {
+                    // Un niveau de plus alors qu'il etait a bout : il se releve tout de suite. Un niveau de moins l'a vide :
+                    // a bout, comme au dernier coup.
+                    if (was && !g.empty()) release(p);
+                    else if (!was && g.empty()) spent(p, g);
+                }
                 changed = bar(it, g.cap(), g.value());
             }
             case "elytres" -> {
                 EchoGauge g = wingsOf(p);
+                boolean was = g.empty();
                 g.resize(20 * EchoGauge.capacity(EchoGauge.SECONDS, EchoGauge.STEP, up + 1));
                 changed = bar(it, g.cap() / 20, EchoGauge.seconds(g.value()));
+                // Un niveau de moins les a videes en plein vol : a bout, il redescend en douceur.
+                if (!was && g.empty() && p.isGliding() && isEchoOf(p.getInventory().getChestplate(), p, "elytres")) drained(p);
             }
             default -> { }
         }
@@ -397,10 +446,14 @@ public final class EchoItems implements Listener {
         if (gone.containsKey(EchoWords.lost("elytres")) && (p.isGliding() || !p.isOnGround() || aloft(p)) || worn && p.isGliding()) softLanding(p);
     }
 
-    /** Pourquoi l'objet part (le message), ou null s'il reste : il est a lui, il en a le privilege, et c'est le premier. */
+    /**
+     * Pourquoi l'objet part (le message), ou null s'il reste : il est a lui, il en a le privilege, c'est le dernier
+     * qu'Anna lui a donne, et le premier sur lui.
+     */
     private String verdict(Player p, ItemStack it, String use, Map<String, Boolean> rights, Set<String> kept) {
         if (!isEchoOf(it, p, use)) return EchoWords.stray(use);
         if (!rights.computeIfAbsent(use, u -> allowed(p, u))) return EchoWords.lost(use);
+        if (!current(it, p, use)) return EchoWords.replaced(use);
         if (!kept.add(use)) return EchoWords.extra(use);
         return null;
     }
@@ -431,20 +484,26 @@ public final class EchoItems implements Listener {
     public void shieldBlocked(Player v, ItemStack shield) {
         if (!isEchoOf(shield, v, "bouclier")) return;
         EchoGauge g = shieldOf(v);
-        if (g.use(1) == 0) return;
+        // Deja a bout (un niveau d'arme de moins vient de le vider) : le coup passe, mais il se baisse aussitot.
+        boolean took = g.use(1) > 0;
         // Au tick suivant : le jeu finit d'abord de parer le coup avec le bouclier leve (le recul de l'attaquant).
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!v.isOnline()) return;
-            show(v, "bouclier");
+            if (took) show(v, "bouclier");
             if (!g.empty()) {
-                Msg.actionBar(v, "<yellow>Bouclier : <white>" + g.value() + "<gray>/" + g.cap());
+                if (took) Msg.actionBar(v, "<yellow>Bouclier : <white>" + g.value() + "<gray>/" + g.cap());
                 return;
             }
-            if (isEchoOf(v.getActiveItem(), v, "bouclier")) v.clearActiveItem();
-            hold(v, g);
-            v.getWorld().playSound(v.getLocation(), Sound.ITEM_SHIELD_BREAK, 1f, 1f);
-            Msg.actionBar(v, "<red>Ton bouclier est à bout : <gray>un coup revient dans " + Math.max(1, EchoGauge.seconds(g.untilNext())) + " s.");
+            spent(v, g);
         });
+    }
+
+    /** Le bouclier d'Anna de ce joueur est a bout : il se baisse, et les boucliers ne se levent plus jusqu'au prochain coup. */
+    private void spent(Player v, EchoGauge g) {
+        if (isEchoOf(v.getActiveItem(), v, "bouclier")) v.clearActiveItem();
+        hold(v, g);
+        v.getWorld().playSound(v.getLocation(), Sound.ITEM_SHIELD_BREAK, 1f, 1f);
+        Msg.actionBar(v, "<red>Ton bouclier est à bout : <gray>un coup revient dans " + Math.max(1, EchoGauge.seconds(g.untilNext())) + " s.");
     }
 
     /**
@@ -453,14 +512,18 @@ public final class EchoItems implements Listener {
      */
     private void hold(Player p, EchoGauge g) {
         int ticks = g.untilNext();
-        if (ticks <= 0 || !has(p, "bouclier")) return;
-        held.add(p.getUniqueId());
+        if (ticks <= 0 || !carries(p, "bouclier")) return;
+        held.put(p.getUniqueId(), Bukkit.getCurrentTick() + ticks);
         if (p.getCooldown(Material.SHIELD) < ticks) p.setCooldown(Material.SHIELD, ticks);
     }
 
-    /** Le bouclier n'est plus a bout avant l'heure (un niveau d'arme de plus) : il se releve tout de suite. */
+    /**
+     * Le bouclier n'est plus a bout avant l'heure (un niveau d'arme de plus) : il se releve tout de suite. Seulement le
+     * temps que hold a mis : une hache qui l'a allonge garde le sien.
+     */
     private void release(Player p) {
-        if (held.remove(p.getUniqueId())) p.setCooldown(Material.SHIELD, 0);
+        Integer end = held.remove(p.getUniqueId());
+        if (end != null && p.getCooldown(Material.SHIELD) <= end - Bukkit.getCurrentTick() + 1) p.setCooldown(Material.SHIELD, 0);
     }
 
     /** Les elytres d'Anna en vol : chaque tick de vol use la jauge ; hors vol, elle revient. A bout, il redescend en douceur. */
@@ -481,9 +544,18 @@ public final class EchoItems implements Listener {
             if (left == 3) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f, 0.6f);
         }
         if (!g.empty()) return;
+        if (took > 0) { drained(p); return; }
+        // Deja a bout (des elytres vides passees sur le dos en vol) : il ne vole plus, et redescend en douceur, sans le
+        // lui redire.
         p.setGliding(false);
         shownWings.remove(id);
-        if (took == 0) return; // deja a bout : il ne vole plus, sans le lui redire
+        softLanding(p);
+    }
+
+    /** Les elytres d'Anna de ce joueur sont a bout en plein vol : le vol s'arrete, et il redescend en douceur. */
+    private void drained(Player p) {
+        p.setGliding(false);
+        shownWings.remove(p.getUniqueId());
         p.playSound(p.getLocation(), Sound.ENTITY_PHANTOM_FLAP, 1f, 0.8f);
         Msg.send(p, "<red>Tes élytres sont à bout : <gray>une seconde revient toutes les " + EchoGauge.REGEN_TICKS / 20 + " secondes hors vol.");
         softLanding(p);
@@ -538,7 +610,7 @@ public final class EchoItems implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onTridentHit(EntityDamageByEntityEvent e) {
         if (!(e.getDamager() instanceof Trident t) || !(t.getShooter() instanceof Player owner)) return;
-        if (!isEchoOf(t.getItemStack(), owner, "trident")) return;
+        if (!isEchoOf(t.getItemStack(), owner, "trident") || !current(t.getItemStack(), owner, "trident")) return;
         int bonus = level(owner) - 1;
         if (bonus > 0) e.setDamage(e.getDamage() + bonus);
     }
@@ -551,13 +623,16 @@ public final class EchoItems implements Listener {
         if (g != null && g.empty()) e.setCancelled(true);
     }
 
-    /** Il ne se ramasse que par celui a qui il est, tant qu'il en a le privilege et n'en a pas deja un. */
+    /**
+     * Il ne se ramasse que par celui a qui il est, tant qu'il en a le privilege, que c'est le dernier qu'Anna lui a donne,
+     * et qu'il n'en a pas deja un sur lui.
+     */
     @EventHandler(ignoreCancelled = true)
     public void onPickup(EntityPickupItemEvent e) {
         ItemStack it = e.getItem().getItemStack();
         String use = useOf(it);
         if (use == null) return;
-        if (!(e.getEntity() instanceof Player p) || !isEchoOf(it, p, use) || !allowed(p, use) || has(p, use)) e.setCancelled(true);
+        if (!(e.getEntity() instanceof Player p) || !isEchoOf(it, p, use) || !allowed(p, use) || !current(it, p, use) || carries(p, use)) e.setCancelled(true);
     }
 
     /** Une tremie (ou un wagon a tremie) ne le ramasse pas non plus. */
@@ -573,10 +648,10 @@ public final class EchoItems implements Listener {
         ItemStack it = t.getItemStack();
         if (!"trident".equals(useOf(it))) return;
         Player p = e.getPlayer();
-        if (!isEchoOf(it, p, "trident")) { e.setCancelled(true); return; }
-        String why = !allowed(p, "trident") ? EchoWords.lost("trident") : has(p, "trident") ? EchoWords.extra("trident") : null;
+        String why = !isEchoOf(it, p, "trident") ? EchoWords.stray("trident") : !allowed(p, "trident") ? EchoWords.lost("trident")
+                : !current(it, p, "trident") ? EchoWords.replaced("trident") : carries(p, "trident") ? EchoWords.extra("trident") : null;
         if (why == null) return;
-        // Il ne le reprend pas : le trident disparait (sinon, il resterait suspendu sur lui).
+        // Il ne le reprend pas : le trident disparait (sinon, Loyaute le tiendrait suspendu sur celui qui l'a lance).
         e.setCancelled(true);
         t.remove();
         Msg.send(p, why);
@@ -634,5 +709,17 @@ public final class EchoItems implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onEnchantTable(PrepareItemEnchantEvent e) {
         if (isEcho(e.getItem())) e.setCancelled(true);
+    }
+
+    /** Un four (fourneau, haut fourneau, fumoir) ne le fond pas (la lance de fer en pepite et en experience)... */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onSmelt(FurnaceSmeltEvent e) {
+        if (isEcho(e.getSource())) e.setCancelled(true);
+    }
+
+    /** ...et ne le brule pas (l'arc et l'arbalete sont du combustible). */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onFuel(FurnaceBurnEvent e) {
+        if (isEcho(e.getFuel())) e.setCancelled(true);
     }
 }

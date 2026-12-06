@@ -132,6 +132,9 @@ class EchoGaugeTest {
         assertEquals("<red>Ces élytres ne sont pas à toi : <gray>elles s'envolent.", EchoWords.stray("elytres"));
         assertEquals("<red>Cette arbalète n'est pas à toi : <gray>elle disparaît.", EchoWords.stray("arbalete"));
         assertEquals("<red>Tu as déjà ton bouclier : <gray>celui-ci disparaît.", EchoWords.extra("bouclier"));
+        assertEquals("<red>Anna t'en a donné un autre : <gray>celui-ci disparaît.", EchoWords.replaced("arc"));
+        assertEquals("<red>Anna t'en a donné une autre : <gray>celle-ci disparaît.", EchoWords.replaced("arbalete"));
+        assertEquals("<red>Anna t'en a donné une autre paire : <gray>celles-ci s'envolent.", EchoWords.replaced("elytres"));
         assertEquals("Tiens, une autre paire d'élytres. Prends-en soin !", EchoWords.another("elytres"));
         assertEquals("Tiens, un autre trident. Prends-en soin !", EchoWords.another("trident"));
         assertEquals("Laputa ne prête plus ses ailes à personne.", EchoWords.noMore("elytres", "Laputa"));
