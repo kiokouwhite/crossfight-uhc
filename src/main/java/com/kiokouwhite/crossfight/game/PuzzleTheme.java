@@ -6,10 +6,11 @@ import org.bukkit.Material;
 import java.util.Map;
 
 /**
- * L'habillage des enigmes d'un Echo. La quete d'un Echo est partout la meme (trois enigmes tirees au hasard), mais
- * chaque lieu dessine ses tableaux a l'allure de son jeu : ses couleurs, et avec le pack ses images (la police
- * "enigme_<lieu>", dessinee par tools/build_enigmes_themes.py : fenetres, cases, cadres, curseur, orbes, bandeaux).
- * Sans le pack, les tableaux sont des rectangles aux couleurs du lieu.
+ * L'habillage des enigmes d'un lieu. La quete d'un Echo est partout la meme (trois enigmes tirees au hasard), et
+ * Central Town (un Ancrage) a ses quatre piliers fixes, mais chaque lieu dessine ses tableaux a l'allure de son jeu :
+ * ses couleurs, et avec le pack ses images (la police "enigme_<lieu>", dessinee par tools/build_enigmes_themes.py :
+ * fenetres, cases, cadres, curseur, orbes, bandeaux). Sans le pack, les tableaux sont des rectangles aux couleurs du
+ * lieu. Forest of Hope, redevenu un Ancrage sans enigmes, garde le sien pour /cf enigme <nom> forest_of_hope.
  */
 final class PuzzleTheme {
 

@@ -1314,7 +1314,9 @@ public final class Places implements Listener {
                 double d = pl.getLocation().distanceSquared(piece.at);
                 if (d < 56 * 56) near = true;
                 if (d < 12 * 12) pl.spawnParticle(org.bukkit.Particle.END_ROD, piece.at.clone().add(0, 0.6, 0), 2, 0.25, 0.3, 0.25, 0.01);
-                if (d < 1.6 * 1.6 && taker == null && pl.getGameMode() != org.bukkit.GameMode.SPECTATOR && (running ? plugin.players().get(pl).isAlive() : pl.hasPermission("crossfight.admin"))) taker = pl;
+                // (seul qui tient le privilege du lieu la ramasse : un membre d'une equipe qui a fini la quete)
+                if (d < 1.6 * 1.6 && taker == null && pl.getGameMode() != org.bukkit.GameMode.SPECTATOR && (running ? plugin.players().get(pl).isAlive() : pl.hasPermission("crossfight.admin"))
+                        && plugin.quests().unlocked(pl, p.name())) taker = pl;
             }
             if (piece.shown != null && (!near || !piece.shown.isValid())) { piece.shown.remove(); piece.shown = null; }
             if (near && piece.shown == null) {
@@ -1327,7 +1329,7 @@ public final class Places implements Listener {
                     d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(0.55f, 0.55f, 0.55f), new Quaternionf()));
                 });
             }
-            if (taker != null && plugin.quests().unlocked(taker, p.name())) take(taker, piece, all, p);
+            if (taker != null) take(taker, piece, all, p);
         }
     }
 

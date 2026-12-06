@@ -490,7 +490,7 @@ public final class CfCommand implements TabExecutor {
                         int radius = n <= 12 ? 600 : n <= 20 ? 700 : n <= 30 ? 850 : n <= 40 ? 1000 : n <= 60 ? 1250 : n <= 80 ? 1400 : 1600;
                         String wrong = plugin.game().rules().set(com.kiokouwhite.crossfight.game.Rules.rule("bordure"), String.valueOf(radius));
                         if (wrong != null) { Msg.send(sender, "<red>" + wrong); return true; }
-                        Msg.send(sender, "<green>Pour " + n + " joueurs : <white>bordure de " + radius + " blocs<green>, tous les Ancrages et <white>" + plugin.structures().echoCount()
+                        Msg.send(sender, "<green>Pour " + n + " joueurs : <white>bordure de " + radius + " blocs<green>, tous les Ancrages et <white>" + plugin.structures().drawCount()
                                 + " Echo(s)<green> tires au sort. <gray>Les lieux sont poses a la creation de la map : <white>/cf regenere</white> pour une map a cette taille.");
                     }
                     case "fleche" -> {

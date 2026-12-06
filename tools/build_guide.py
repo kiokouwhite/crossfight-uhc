@@ -166,7 +166,7 @@ Des lieux venus d'autres mondes sont posés sur la map, entourés d'une faille l
 
 Chaque équipe fait sa propre quête. Une autre équipe ne peut pas te la voler, mais rien ne l'empêche de venir t'attaquer pendant que tu es occupé.
 
-**Les places sont comptées.** Chaque lieu ne garde le privilège que de deux équipes. Quand une équipe termine une quête, tout le monde l'apprend, avec le nombre de places qui restent. Si le lieu est complet et qu'une autre équipe s'y lance, celles qui le tiennent sont averties : c'est le moment de venir le défendre. Si elle termine quand même, elle choisit laquelle des équipes perd son privilège. L'équipe écartée peut refaire la quête pour reprendre sa place.
+**Les places sont comptées.** Chaque lieu ne garde le privilège que de quelques équipes : une sur six et demie (2 pour 30 joueurs en trios). À Pearl, à Beacon et dans les autres Échos, ce sont des joueurs qui le gardent : trois sur dix (9 pour 30 joueurs). Quand une équipe termine une quête, tout le monde l'apprend, avec le nombre de places qui restent. Si le lieu est complet et qu'une autre équipe s'y lance, celles qui le tiennent sont averties : c'est le moment de venir le défendre. Si elle termine quand même, elle choisit laquelle des équipes perd son privilège. L'équipe écartée peut refaire la quête pour reprendre sa place.
 
 `/cf map` te donne une carte de la map, avec les lieux et leur service.
 
@@ -177,11 +177,11 @@ Chaque équipe fait sa propre quête. Une autre équipe ne peut pas te la voler,
 | Garreg Mach | La partie de pêche | Pêcher dix poissons à l'étang avec la canne d'Anna | Enchantement : reparle à Anna, clique l'objet à enchanter, puis choisis le niveau : I (1 niveau), II (2 niveaux) ou III (5 niveaux ; pas sur le diamant) |
 | Shiganshina | La chasse au Titan | Abattre un Titan en cent coups, en esquivant ses cinq attaques | Forge : on y forge en musique chez Anna, pour du fer, de l'or et des diamants |
 | Pearl | Les trois énigmes | Résoudre les énigmes des trois piliers d'Anna | Une potion offerte par Anna, toutes les 10 minutes |
-| Central Town | Les trois énigmes | Résoudre les énigmes des trois piliers d'Anna | Marchand : Anna vend quatre objets de lootbox contre des diamants, et change d'étalage toutes les dix minutes |
+| Central Town | Les quatre piliers | Rallumer les quatre piliers d'Anna en résolvant l'énigme de chacun | Marchand : Anna vend quatre objets de lootbox contre des diamants, et change d'étalage toutes les dix minutes |
 | Arcadia | La récolte | Rattraper quinze pommes au casse-briques | Roulette : toutes les dix minutes, Anna te fait gagner de 3 à 10 pommes dorées |
 | Terrace | L'ascension | Monter au sommet en passant par tous les drapeaux | De l'expérience tant que tu restes dans le lieu |
 | Beacon | Les trois énigmes | Résoudre les énigmes des trois piliers d'Anna | À chaque événement Lootbox, une caisse tombe ici |
-| Forest of Hope | Les trois énigmes | Résoudre les énigmes des trois piliers d'Anna | La chasse aux pièces cachées du lieu |
+| Forest of Hope | Les pièces du vaisseau | Rapporter à Anna, une par une, les trois pièces de son vaisseau tombées dans la forêt | La chasse aux pièces cachées du lieu |
 | Quartier général | (pas de quête) | Payer Anna : 5 diamants, 10 pommes dorées ou 20 niveaux | La carte montre tous les joueurs ; on ouvre leur fiche et on les traque |
 
 ## Le détail des quêtes
@@ -206,7 +206,7 @@ Les récompenses s'additionnent : chaque note que tu atteins te donne la sienne.
 
 **Le casse-briques (Arcadia).** Parle à Anna : un mur de briques se dresse devant toi. Ta raquette suit ton viseur, un clic lance la balle. Certaines briques portent une pomme et dessinent un motif : casse-les, et rattrape chaque pomme qui tombe avec la raquette. Quand toutes les briques à pomme sont cassées, un nouveau mur arrive, avec un autre motif. Toutes les pommes de ton équipe s'additionnent, et à quinze le lieu est à vous. Si la balle t'échappe, elle revient sur la raquette : tu ne perds rien.
 
-**Les énigmes des piliers (Pearl, Central Town, Beacon, Forest of Hope).** Dans ces quatre lieux, la quête est la même : trois piliers éteints se dressent autour d'Anna, et chacun garde une énigme. Tes trois énigmes sont tirées au hasard pour toi parmi quatorze, et tes piliers ne sont qu'à toi : un autre joueur voit les siens. Un clic droit sur un pilier dresse un tableau devant toi : tu y joues en visant et en cliquant, et tu le fermes en t'accroupissant (rouvert, il te propose une nouvelle énigme du même genre). Résous l'énigme, et le pilier se rallume ; rallume les trois, et le lieu est à toi. Chaque lieu dessine ses tableaux à sa façon, mais les énigmes sont les mêmes partout.
+**Les énigmes des piliers (Pearl, Beacon et les autres Échos).** Dans ces lieux, la quête est la même : trois piliers éteints se dressent autour d'Anna, et chacun garde une énigme. Tes trois énigmes sont tirées au hasard pour toi parmi quatorze, et tes piliers ne sont qu'à toi : un autre joueur voit les siens. Un clic droit sur un pilier dresse un tableau devant toi : tu y joues en visant et en cliquant, et tu le fermes en t'accroupissant (rouvert, il te propose une nouvelle énigme du même genre). Résous l'énigme, et le pilier se rallume ; rallume les trois, et le lieu est à toi. Chaque lieu dessine ses tableaux à sa façon, mais les énigmes sont les mêmes partout.
 
 - **La tablette.** À gauche la figure à obtenir, à droite une grille, en bas trois pièces dorées. Clique une pièce pour l'attraper, amène-la sur la grille, clique pour la poser ; la touche F la tourne. Là où deux pièces se recouvrent, les cases s'annulent : sers-t'en pour creuser la figure.
 - **Le circuit.** Une source orange, deux lampes rouges, et des tuiles de fils. Clique une tuile pour la faire pivoter : le courant doit courir de la source jusqu'aux deux lampes.
@@ -222,6 +222,10 @@ Les récompenses s'additionnent : chaque note que tu atteins te donne la sienne.
 - **Les menteurs.** Cinq tableaux parlent, et tu sais combien mentent (un menteur ne dit que du faux). Clique celui qui cache la clé ; un mauvais choix, et la galerie change.
 - **Le rêve qui boucle.** Clique les flèches pour faire glisser les rangées et les colonnes : ce qui sort d'un côté revient de l'autre. Reproduis la figure du rêve, à sa place. La touche F recommence.
 - **Les poupées.** Clique vers où marcher : la fille pousse les poupées, mais ne peut pas les tirer. Assieds-les toutes les deux sur les chaises ; si une poupée est coincée, la touche F remet tout en place.
+
+**Les quatre piliers (Central Town).** Quatre piliers éteints se dressent autour d'Anna, et chacun garde toujours la même énigme : la tablette, le circuit, l'établi et le puzzle (décrits plus haut). Ici, les énigmes ne sont pas tirées au sort, et la quête est celle de ton équipe : chacun de vous peut ouvrir un pilier, mais pas le même en même temps, et une énigme résolue compte pour tous. Rallumez les quatre, et le lieu est à vous. Les tableaux sont aux couleurs de Central Town.
+
+**Les pièces du vaisseau (Forest of Hope).** Trois pièces du vaisseau d'Anna sont tombées dans la forêt : elles tintent quand tu approches, de plus en plus fort. Passe sur une pièce pour la prendre, puis rapporte-la à Anna. Ton équipe n'en porte qu'une à la fois, et tu es ralenti tant que tu la portes. Si tu meurs, te déconnectes ou quittes le monde, la pièce retombe là où tu l'as trouvée. Chaque équipe a ses pièces : les autres ne les voient pas.
 
 **La montée aux drapeaux (Terrace).** Cinq drapeaux brillent le long de la montée, visibles à travers les murs ; le dernier est tout en haut. Passe par les quatre premiers, dans l'ordre que tu veux, puis atteins celui du sommet : il ne compte que si tu as passé tous les autres. Un seul membre de l'équipe suffit.
 

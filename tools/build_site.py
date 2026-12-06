@@ -250,7 +250,7 @@ LIEUX = [
      "La forge d'Anna : un jeu de rythme à quatre touches qui donne du fer, de l'or et des diamants selon la note (C, B, A) et la difficulté."),
     ("pearl", "Pearl", "#4aa7b8", "Potions", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Pearl : ardoise bleu nuit, rouge vif et turquoise.",
      "Une potion gratuite au choix toutes les 10 minutes : Force ou Vitesse à boire, Poison, Faiblesse ou Lenteur à lancer."),
-    ("central-town", "Central Town", "#7a6cc4", "Marchand", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Central Town : nuit indigo, magenta et cyan au néon.",
+    ("central-town", "Central Town", "#7a6cc4", "Marchand", "Les quatre piliers : quatre piliers se dressent autour d'Anna, et chacun garde toujours la même énigme : une tablette de pièces dorées, un circuit à rebrancher, un objet à refaire à l'établi et un puzzle à reformer. Toute l'équipe peut s'y mettre : une énigme résolue compte pour tous. Les tableaux sont aux couleurs de Central Town : nuit indigo, magenta et cyan au néon.",
      "L'étalage d'Anna : quatre objets de Lootbox à acheter en diamants (2 à 8 selon le tier), changés toutes les 10 minutes."),
     ("arcadia", "Blossoming Arcadia", "#c9699a", "Pommes dorées", "La récolte : un casse-briques, où il faut rattraper quinze pommes.",
      "La roulette d'Anna : de 3 à 10 pommes dorées, une fois toutes les 10 minutes."),
@@ -258,7 +258,7 @@ LIEUX = [
      "Anna ouvre son jeu de tir, dans le goût des jeux MS-DOS : le vaisseau suit le viseur et tire tout seul, chaque vaisseau ennemi abattu donne 1, 2 ou 5 points d'expérience. Enchaîner les vaisseaux fait monter un combo qui multiplie l\'expérience, jusqu\'à x5. Trois vies par partie, et on rejoue autant qu'on veut."),
     ("beacon", "Beacon Academy", "#b84a4a", "Lance", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Beacon : noir, rouge, blanc et or.",
      "Anna te donne une lance en fer, rien qu'à toi : personne d'autre ne peut la ramasser, et elle ne tombe pas à ta mort. Si tu n'en as plus, elle t'en redonne une. Si quelqu'un te prend ta place, elle disparaît. Sans cette quête, la lance ne se fabrique pas (sauf pour Shoja)."),
-    ("forest-of-hope", "Forest of Hope", "#4f9a55", "Chasse aux pièces", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Forest of Hope : crème, vert feuille et fleurs.",
+    ("forest-of-hope", "Forest of Hope", "#4f9a55", "Chasse aux pièces", "Les pièces du vaisseau : trois pièces du vaisseau d'Anna sont tombées dans la forêt. Il faut les lui rapporter une par une : l'équipe n'en porte qu'une à la fois, qui la porte est ralenti, et s'il meurt, la pièce retourne où elle était.",
      "Cinq pièces cachées dans le lieu : 2 diamants et de l'expérience par pièce trouvée, le contenu d'une Lootbox à la troisième."),
     ("hyrule", "Ville du château d'Hyrule", "#3f9a7a", "Améliorations d'armure", "Les pots du marché : des pots sont posés dans les rues de la ville. On les casse d'un coup : certains sont vides, d'autres cachent un rubis. Il en faut dix. Anna attend sur la place du marché, devant la fontaine.",
      "Le tir d'Anna : un module d'amélioration pris dans la pierre, à dégager en touchant des boules (de 30 à 10 secondes selon ta vitesse). Il se charge 20 minutes dans l'inventaire, puis devient une Amélioration d'armure. Si une autre équipe prend ta place, tu as 5 minutes pour la reprendre, sinon le module s'éteint."),
@@ -303,7 +303,7 @@ SORTES = {
     False: "Un Ancrage est sur toutes les maps. Sa quête se fait en équipe, et son privilège se tient par équipes : une équipe sur six et demie peut le tenir en même temps (2 équipes pour 30 joueurs en trios).",
     True: "Un Écho n'est pas sur toutes les maps : quelques-uns sont tirés au sort à la création de chaque map (2 pour une bordure de 850 blocs). Sa quête est individuelle, et son privilège n'est qu'au joueur qui l'a faite : trois joueurs sur dix peuvent le tenir en même temps (9 pour 30 joueurs).",
 }
-ECHOS = {"pearl", "central-town", "beacon", "forest-of-hope", "mondstadt", "chromapolis", "laputa", "cocorico", "pueblo",
+ECHOS = {"pearl", "beacon", "mondstadt", "chromapolis", "laputa", "cocorico", "pueblo",
          "anor-londo", "bowser", "lonlon", "hotland", "stardew", "snowdin", "hallownest", "nation-feu", "kaermorhen"}
 # Les lieux tires pour le renforcement (ceux du tableau de "Renforcement des lieux") : la note n'est que sur leur page.
 RENFORCES = {"garreg-mach", "shiganshina", "pearl", "central-town", "arcadia", "terrace", "forest-of-hope", "hyrule", "firelink"}
@@ -638,7 +638,7 @@ def place_page(pid, name, color, label, quest, gain):
             f'<nav class="crumbs"><a href="#accueil">Accueil</a> › Lieux › {"Échos" if pid in ECHOS else "Ancrages"} › {esc(name)}</nav>'
             f'<h2>{esc(name)} <span class="tag">{esc(label)}</span>{WIP_TAG if name in WIP else ""}</h2>'
             f'<div class="panel place"><h3>{"Écho" if pid in ECHOS else "Ancrage"}</h3><p>{esc(SORTES[pid in ECHOS]) if pid != "regna-ferox" else "L'arène est sur toutes les maps."}</p><h3>La quête</h3><p>{esc(quest)}</p><h3>Ce que le lieu rapporte</h3><p>{esc(gain)}</p></div>'
-            + (f'<p class="note">{"" if pid in ECHOS else "Deux équipes au plus gardent l&#39;avantage d&#39;un lieu. "}Toutes les 20 minutes, un lieu est renforcé et un autre affaibli : '
+            + (f'<p class="note">Toutes les 20 minutes, un lieu est renforcé et un autre affaibli : '
                f'voir <a href="#m-renforcement-des-lieux">Renforcement des lieux</a>.</p>' if pid in RENFORCES else '') + '</section>')
 
 

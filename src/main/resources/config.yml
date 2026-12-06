@@ -192,10 +192,11 @@ structures:
   # equipe qui se lance dans sa quete fait prevenir celles qui le tiennent ; si elle la termine, elle choisit laquelle
   # perd son privilege (l'equipe ecartee peut refaire la quete).
   # Les Echos : les lieux tires au sort a la creation de chaque map (leur quete et leur privilege sont a chaque joueur).
-  # Tout autre lieu est un Ancrage : il est sur toutes les maps, et son privilege se tient par equipes.
-  echos: [pearl, central_town, beacon, forest_of_hope, laputa, mondstadt, chromapolis]
+  # Tout autre lieu est un Ancrage (Central Town, Forest of Hope...) : il est sur toutes les maps, sa quete se fait en
+  # equipe et son privilege se tient par equipes.
+  echos: [pearl, beacon, laputa, mondstadt, chromapolis]
   # Nombre d'Echos par map (-1 : d'apres le rayon de la bordure : 0 sous 650, 1 sous 775, 2 sous 925, 3 sous 1125,
-  # 4 sous 1325, 5 sous 1500, 6 au-dela)
+  # 4 sous 1325, 5 sous 1500, 6 au-dela ; jamais plus qu'il n'y a d'Echos a tirer)
   nombre-echos: -1
   # Places d'un lieu : equipes par Ancrage (0 : une equipe sur six et demie, une au moins), joueurs par Echo
   # (0 : trois joueurs sur dix, deux au moins)

@@ -12,11 +12,11 @@
   | Garreg Mach | pêche (10 poissons) | enchantements d'Anna | refait |
   | Shiganshina | Titan en cent coups | forge en musique | refait |
   | Pearl | trois énigmes tirées parmi quatorze | potions d'Anna | refait |
-  | Central Town | trois énigmes tirées parmi quatorze | marchand d'objets de lootbox | refait |
+  | Central Town | quatre énigmes (tablette, circuit, établi, puzzle) | marchand d'objets de lootbox | refait |
   | Arcadia | casse-briques (15 pommes) | roulette de pommes dorées | refait |
   | Terrace | montée par cinq drapeaux | jeu de tir d'Anna (expérience) | refait |
   | Quartier général | une offre à payer | carte des joueurs, fiches, traque | refait |
   | Beacon | trois énigmes tirées parmi quatorze | lootbox garantie | refait |
-  | Forest of Hope | trois énigmes tirées parmi quatorze | chasse aux pièces | refait |
+  | Forest of Hope | trois pièces du vaisseau à rapporter | chasse aux pièces | quête d'origine |
 
 - [x] Interface : menus d'Anna, panneau de quête et sa jauge, épreuves, orbe de l'ultime, avec le pack d'interface

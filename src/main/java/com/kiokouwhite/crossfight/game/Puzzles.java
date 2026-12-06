@@ -34,7 +34,8 @@ import java.util.function.Consumer;
  * est-ce ? (les avatars a composer soi-meme), la guerre d'encre (Splatoon), les charmes (Hollow Knight), le reflet
  * (Pocket Mirror), le pendu (Omori), les menteurs (Ib), le reve qui boucle (Yume Nikki) et les poupees (Mad Father).
  * Leur logique, sans Bukkit et testee, est dans game.enigme. La quete d'un Echo en tire trois au hasard ; le lieu ne
- * change que leur habillage (PuzzleTheme).
+ * change que leur habillage (PuzzleTheme). Central Town, un Ancrage, a les quatre du Drifter, une par pilier, toujours
+ * les memes (enigme.Pillars).
  */
 public final class Puzzles implements Listener {
 

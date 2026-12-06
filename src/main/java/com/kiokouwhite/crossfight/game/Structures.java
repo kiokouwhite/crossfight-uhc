@@ -98,7 +98,34 @@ public final class Structures implements Listener {
     public Structures(CrossfightPlugin plugin) {
         this.plugin = plugin;
         folder().mkdirs();
+        migrate();
         reload();
+    }
+
+    /** Les lieux qui ont ete des Echos et sont redevenus des Ancrages (decembre 2026). */
+    private static final List<String> NOW_ANCHORS = List.of("central_town", "forest_of_hope");
+
+    /**
+     * Une fois : un config.yml ecrit avant que Central Town et Forest of Hope redeviennent des Ancrages peut encore les
+     * nommer dans structures.echos (la liste du plugin y est copiee a la premiere installation, puis gardee telle quelle a
+     * chaque sauvegarde). On les en retire. Ensuite, un admin peut les y remettre : structures.migrations retient que
+     * c'est fait.
+     */
+    private void migrate() {
+        var c = plugin.getConfig();
+        String done = "ancrages-central-town-forest-of-hope";
+        List<String> migrations = new ArrayList<>(c.getStringList("structures.migrations"));
+        if (migrations.contains(done)) return;
+        if (c.isSet("structures.echos")) {
+            List<String> echos = new ArrayList<>(c.getStringList("structures.echos"));
+            if (echos.removeAll(NOW_ANCHORS)) {
+                c.set("structures.echos", echos);
+                plugin.getLogger().info("Central Town et Forest of Hope sont des Ancrages : retires de structures.echos (" + String.join(", ", echos) + ").");
+            }
+        }
+        migrations.add(done);
+        c.set("structures.migrations", migrations);
+        plugin.saveConfig();
     }
 
     private File folder() { return new File(plugin.getDataFolder(), "structures"); }
@@ -152,23 +179,65 @@ public final class Structures implements Listener {
         return border < 650 ? 0 : border < 775 ? 1 : border < 925 ? 2 : border < 1125 ? 3 : border < 1325 ? 4 : border < 1500 ? 5 : 6;
     }
 
+    /** Combien d'Echos une nouvelle map tire : {@link #echoCount()}, sans depasser ceux qui peuvent l'etre. */
+    public int drawCount() {
+        return Math.min(echoCount(), pool().size());
+    }
+
     /**
      * Les Echos de cette map, tires au sort une fois pour toutes a sa creation (structures.tirage.<monde>), parmi ceux
      * qui ont un dossier et une quete. Un Echo deja pose sur la map (une map d'avant le tirage) y reste.
+     *
+     * Central Town ou Forest of Hope, tires quand ils etaient des Echos et redevenus des Ancrages depuis : ils sont sur
+     * la map de toute facon. Ils sortent du tirage, et autant d'Echos prennent leur place, pour que la map garde son
+     * nombre d'Echos : d'abord ceux qui sont deja poses sur la map (ils y sont de toute facon, rien n'est a construire),
+     * puis, a defaut, d'autres tires au sort (poses au prochain {@link #scatter}).
      */
     public List<String> drawn(World w) {
         String path = "structures.tirage." + w.getName();
-        if (plugin.getConfig().isList(path)) return plugin.getConfig().getStringList(path);
-        List<String> pool = new ArrayList<>();
-        for (Sheet s : sheets()) if (echo(s.name()) && Quests.QUESTS.containsKey(s.name()) && unusable(s) == null) pool.add(s.name());
+        if (plugin.getConfig().isList(path)) {
+            List<String> kept = plugin.getConfig().getStringList(path);
+            List<String> gone = new ArrayList<>();
+            for (String n : kept) if (NOW_ANCHORS.contains(n) && !echo(n)) gone.add(n);
+            if (gone.isEmpty()) return kept;
+            List<String> out = new ArrayList<>(kept);
+            out.removeAll(gone);
+            List<String> there = new ArrayList<>(), others = new ArrayList<>();
+            for (String n : pool()) if (!out.contains(n)) (find(w, n) != null ? there : others).add(n);
+            Collections.shuffle(there);
+            Collections.shuffle(others);
+            there.addAll(others);
+            List<String> added = new ArrayList<>(there.subList(0, Math.min(there.size(), gone.size())));
+            out.addAll(added);
+            Collections.sort(out);
+            plugin.getConfig().set(path, out);
+            plugin.saveConfig();
+            List<String> said = new ArrayList<>();
+            for (String n : added) said.add(title(n) + (find(w, n) != null ? " (deja sur la map)" : " (tire au sort, pose a la prochaine dispersion)"));
+            plugin.getLogger().info("Echos de la map " + w.getName() + " : " + String.join(", ", titles(gone)) + (gone.size() > 1 ? " sont redevenus des Ancrages" : " est redevenu un Ancrage")
+                    + (added.isEmpty() ? " (aucun autre Echo pour le remplacer)" : " ; a sa place : " + String.join(", ", said)) + ".");
+            return out;
+        }
+        List<String> pool = pool();
         Collections.shuffle(pool);
         List<String> out = new ArrayList<>(pool.subList(0, Math.min(pool.size(), echoCount())));
         Collections.sort(out);
         plugin.getConfig().set(path, out);
         plugin.saveConfig();
-        List<String> titles = new ArrayList<>();
-        for (String n : out) titles.add(title(n));
-        plugin.getLogger().info("Echos de la map " + w.getName() + " : " + (out.isEmpty() ? "aucun" : String.join(", ", titles)) + ".");
+        plugin.getLogger().info("Echos de la map " + w.getName() + " : " + (out.isEmpty() ? "aucun" : String.join(", ", titles(out))) + ".");
+        return out;
+    }
+
+    /** Les Echos qui peuvent etre tires : un dossier utilisable et une quete. */
+    private List<String> pool() {
+        List<String> pool = new ArrayList<>();
+        for (Sheet s : sheets()) if (echo(s.name()) && Quests.QUESTS.containsKey(s.name()) && unusable(s) == null) pool.add(s.name());
+        return pool;
+    }
+
+    private List<String> titles(List<String> names) {
+        List<String> out = new ArrayList<>();
+        for (String n : names) out.add(title(n));
         return out;
     }
 
