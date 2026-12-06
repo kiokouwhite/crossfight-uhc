@@ -61,6 +61,8 @@ import java.util.concurrent.ThreadLocalRandom;
  *   arc           pas de borne : l'arc se fabrique a l'etabli, pour qui a fini la quete du lieu (Mondstadt)
  *   trident       pas de borne : le trident se fabrique a l'etabli (trois diamants, deux lingots de fer), pour qui a fini
  *                 la quete du lieu (Chromapolis)
+ *   elytres       pas de borne : Anna donne des elytres a qui a fini la quete du lieu (Laputa), et une autre paire a qui
+ *                 n'en a plus. Elles ne vont qu'a lui : perdu le privilege, elles s'envolent ; personne d'autre ne les garde
  *
  * Quel lieu rend quel service : structures.utilites dans config.yml (le nom du dossier du lieu, puis le service).
  */
@@ -70,7 +72,7 @@ public final class Places implements Listener {
     private static final Map<String, String> DEFAULTS = Map.ofEntries(Map.entry("garreg_mach", "enchantement"), Map.entry("shiganshina", "rythme"), Map.entry("pearl", "potions"),
             Map.entry("central_town", "marchand"), Map.entry("arcadia", "nourriture"), Map.entry("terrace", "experience"), Map.entry("beacon", "lootbox"),
             Map.entry("forest_of_hope", "chasse"), Map.entry("hyrule", "amelioration"), Map.entry("firelink", "simulation"),
-            Map.entry("mondstadt", "arc"), Map.entry("chromapolis", "trident"));
+            Map.entry("mondstadt", "arc"), Map.entry("chromapolis", "trident"), Map.entry("laputa", "elytres"));
 
     private record Use(String title, Material icon, String hint) {}
 
@@ -86,7 +88,8 @@ public final class Places implements Listener {
             Map.entry("simulation", new Use("Simulation", Material.PRISMARINE_SHARD, "la simulation d'Anna : une course ou l'arme gagne de l'experience, 100 points toutes les 20 minutes au plus")),
             Map.entry("lootbox", new Use("Lootbox", Material.ENDER_CHEST, "une lootbox garantie a l'evenement")),
             Map.entry("arc", new Use("Arc", Material.BOW, "l'arc se fabrique a l'etabli, pour qui a fini la quete du lieu")),
-            Map.entry("trident", new Use("Trident", Material.TRIDENT, "le trident se fabrique a l'etabli, pour qui a fini la quete du lieu")));
+            Map.entry("trident", new Use("Trident", Material.TRIDENT, "le trident se fabrique a l'etabli, pour qui a fini la quete du lieu")),
+            Map.entry("elytres", new Use("Vol en élytres", Material.ELYTRA, "Anna donne des élytres à qui a fini la quête du lieu")));
 
     /** La recette du trident (le jeu n'en a pas) : trois diamants en haut, deux lingots de fer au milieu et en bas. */
     public static final String TRIDENT_RECIPE = "trident";
@@ -109,7 +112,7 @@ public final class Places implements Listener {
             "terrace", new double[]{824.5, 42, 994.5, 180});
 
     private final CrossfightPlugin plugin;
-    private final NamespacedKey mark, guide;
+    private final NamespacedKey mark, guide, wings;
     /** Le lieu ou se trouve chaque joueur (son dossier), pour annoncer son nom quand il y entre. */
     private final Map<UUID, String> zone = new HashMap<>();
     /** Le personnage de quete de chaque lieu, tant que quelqu'un est pres. */
@@ -128,6 +131,7 @@ public final class Places implements Listener {
         this.plugin = plugin;
         this.mark = new NamespacedKey(plugin, "borne");
         this.guide = new NamespacedKey(plugin, "quete");
+        this.wings = new NamespacedKey(plugin, "elytres");
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 100L, 20L);
         Bukkit.getScheduler().runTaskTimer(plugin, this::gaze, 100L, 2L);
         // Le trident : une recette du plugin, que seuls ceux qui ont fini la quete de Chromapolis (et Shoja) peuvent
@@ -158,13 +162,139 @@ public final class Places implements Listener {
     /** Pareil pour le trident : le service "trident" (Chromapolis par defaut). */
     public boolean tridentUnlocked(Player p) { return unlocked(p, "trident"); }
 
-    /** Le joueur a-t-il fini la quete d'un lieu de sa carte qui rend ce service, et en tient-il le privilege ? */
+    /**
+     * Le joueur a-t-il fini la quete d'un lieu de la map de la partie qui rend ce service, et en tient-il le privilege ?
+     * (La map de la partie, et non le monde ou il se trouve : le privilege le suit au Nether, dans la salle de la forge
+     * en musique ou dans les mondes a part de certaines capacites.)
+     */
     private boolean unlocked(Player p, String use) {
         if (!plugin.quests().on()) return false;
-        for (Structures.Placed s : plugin.structures().placed(p.getWorld())) {
+        for (Structures.Placed s : plugin.structures().placed(plugin.game().world())) {
             if (use.equals(useOf(s.name())) && plugin.quests().finished(p, s.name()) && plugin.quests().unlocked(p, s.name())) return true;
         }
         return false;
+    }
+
+    // ------------------------------------------------------------------ les elytres (Laputa)
+
+    /** Vrai si ces elytres sont celles d'Anna (le privilege d'un lieu "elytres"). */
+    private boolean isWings(ItemStack it) {
+        return it != null && it.getType() == Material.ELYTRA && it.hasItemMeta() && it.getItemMeta().getPersistentDataContainer().has(wings, PersistentDataType.STRING);
+    }
+
+    /** Vrai si ces elytres d'Anna ont ete donnees a ce joueur. */
+    private boolean isWingsOf(ItemStack it, Player p) {
+        return isWings(it) && p.getUniqueId().toString().equals(it.getItemMeta().getPersistentDataContainer().get(wings, PersistentDataType.STRING));
+    }
+
+    /** Vrai si ce joueur a deja sur lui (portees, dans son inventaire, sous sa souris) des elytres qu'Anna lui a donnees. */
+    public boolean hasWings(Player p) {
+        for (ItemStack it : p.getInventory().getContents()) if (isWingsOf(it, p)) return true;
+        return isWingsOf(p.getItemOnCursor(), p);
+    }
+
+    /**
+     * Anna donne une paire d'elytres a ce joueur (a ses pieds si son inventaire est plein) : a son nom, elles ne vont
+     * qu'a lui. {@code giver} : qui le lui dit, ou null (le message de fin de quete le dit deja).
+     */
+    public void giveWings(Player p, String place, String giver) {
+        String title = plugin.structures().title(place);
+        if (title == null || title.isBlank()) title = place;
+        ItemStack it = new ItemStack(Material.ELYTRA);
+        ItemMeta m = it.getItemMeta();
+        m.displayName(Msg.mm("<gold>Élytres de " + title).decoration(TextDecoration.ITALIC, false));
+        m.lore(List.of(Msg.mm("<gray>Le privilège de " + title + " : elles ne vont").decoration(TextDecoration.ITALIC, false),
+                Msg.mm("<gray>qu'à toi, et s'envolent si tu le perds.").decoration(TextDecoration.ITALIC, false)));
+        m.getPersistentDataContainer().set(wings, PersistentDataType.STRING, p.getUniqueId().toString());
+        it.setItemMeta(m);
+        for (ItemStack left : p.getInventory().addItem(it).values()) p.getWorld().dropItem(p.getLocation(), left);
+        p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_ELYTRA, 1f, 1f);
+        if (giver != null) Msg.send(p, "<yellow>" + giver + " <gray>: <white>Tiens, une autre paire d'élytres. Prends-en soin !");
+    }
+
+    /**
+     * Chaque seconde : les elytres d'Anna s'envolent de chez qui n'y a pas droit, celui a qui elles ne sont pas, ou celui
+     * qui a perdu le privilege (ecarte du lieu, fin de la partie). S'il etait en vol, il redescend en douceur.
+     */
+    private void wings() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            ItemStack[] all = p.getInventory().getContents();
+            boolean any = isWings(p.getItemOnCursor());
+            for (int i = 0; i < all.length && !any; i++) any = isWings(all[i]);
+            if (!any) continue;
+            boolean allowed = unlocked(p, "elytres"), lost = false, stray = false;
+            for (int i = 0; i < all.length; i++) {
+                if (!isWings(all[i])) continue;
+                boolean mine = isWingsOf(all[i], p);
+                if (mine && allowed) continue;
+                p.getInventory().setItem(i, null);
+                if (mine) lost = true; else stray = true;
+            }
+            ItemStack held = p.getItemOnCursor();
+            if (isWings(held) && !(allowed && isWingsOf(held, p))) { if (isWingsOf(held, p)) lost = true; else stray = true; p.setItemOnCursor(null); }
+            if (!lost && !stray) continue;
+            p.playSound(p.getLocation(), Sound.ENTITY_PHANTOM_FLAP, 1f, 1.3f);
+            if (lost) Msg.send(p, "<red>Tes élytres s'envolent : <gray>tu n'as plus le privilège du lieu qui les donne.");
+            if (stray) Msg.send(p, "<red>Ces élytres ne sont pas à toi : <gray>elles s'envolent.");
+            // En vol, en l'air, ou la-haut sur l'ile (on n'y monte qu'en volant) : il redescend en douceur.
+            if (lost && (p.isGliding() || !p.isOnGround() || aloft(p))) softLanding(p);
+        }
+    }
+
+    /** Vrai si ce joueur a droit aux elytres d'Anna (le meme test que celui qui les fait s'envoler). */
+    public boolean wingsAllowed(Player p) { return unlocked(p, "elytres"); }
+
+    /** Vrai si ce joueur est au-dessus d'une ile volante, plus haut que le bord de son gouffre : sur l'ile, ou en l'air. */
+    private boolean aloft(Player p) {
+        Structures.Placed s = plugin.structures().at(p.getLocation());
+        return s != null && plugin.structures().floating(s) && p.getLocation().getY() > plugin.structures().rim(s) + 8;
+    }
+
+    /**
+     * Celui dont les elytres viennent de s'envoler tombe lentement, jusqu'a toucher le sol ou l'eau (trois minutes au
+     * plus). Tant qu'il est au-dessus d'une ile volante (debout sur l'ile, ou en l'air), le parachute reste pret, sans
+     * limite de temps : il joue des qu'il quitte le sol, pour qu'il puisse sauter de l'ile sans s'ecraser au fond du gouffre.
+     */
+    private void softLanding(Player p) {
+        new org.bukkit.scheduler.BukkitRunnable() {
+            int n = 0;
+            @Override public void run() {
+                if (!p.isOnline() || p.isDead()) { cancel(); return; }
+                boolean high = aloft(p);
+                if (!high && (n++ > 360 || n > 2 && (p.isOnGround() || p.isInWater()))) { cancel(); return; }
+                if (high && p.isOnGround()) return;
+                p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING, 30, 0, false, false, true));
+            }
+        }.runTaskTimer(plugin, 0L, 10L);
+    }
+
+    /**
+     * Deux paires d'Anna reparees ensemble (la recette du jeu, a l'etabli ou dans un crafteur) en feraient une paire
+     * ordinaire, a personne : aucune recette avec elles.
+     */
+    @EventHandler(priority = org.bukkit.event.EventPriority.HIGHEST)
+    public void onWingsCraft(org.bukkit.event.inventory.PrepareItemCraftEvent e) {
+        for (ItemStack it : e.getInventory().getMatrix()) if (isWings(it)) { e.getInventory().setResult(null); return; }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onWingsCrafter(org.bukkit.event.block.CrafterCraftEvent e) {
+        if (!(e.getBlock().getState() instanceof org.bukkit.block.Crafter c)) return;
+        for (ItemStack it : c.getInventory().getContents()) if (isWings(it)) { e.setCancelled(true); return; }
+    }
+
+    /** Les elytres d'Anna ne se ramassent que par celui a qui elles sont, tant qu'il a le privilege. */
+    @EventHandler(ignoreCancelled = true)
+    public void onWingsPickup(org.bukkit.event.entity.EntityPickupItemEvent e) {
+        ItemStack it = e.getItem().getItemStack();
+        if (!isWings(it)) return;
+        if (!(e.getEntity() instanceof Player p) || !isWingsOf(it, p) || !unlocked(p, "elytres")) e.setCancelled(true);
+    }
+
+    /** A sa mort, elles ne tombent pas : personne d'autre ne s'en servirait. (Anna en redonne une paire a qui n'en a plus.) */
+    @EventHandler(priority = org.bukkit.event.EventPriority.LOW)
+    public void onWingsDeath(org.bukkit.event.entity.PlayerDeathEvent e) {
+        e.getDrops().removeIf(this::isWings);
     }
 
     /** Pour la carte : "Enchantement", ou null. */
@@ -231,19 +361,9 @@ public final class Places implements Listener {
     private Location guideAt(World w, Structures.Placed p) {
         Location known0 = guideSpots.get(w.getName() + "/" + p.name());
         if (known0 != null) return known0.clone();
-        Location spot = spot(w, p);
-        if (spot == null) return null;
-        // Pres de la borne, sur un sol dur a la meme hauteur ; a defaut, tout contre elle.
-        Location at = spot.clone().add(0.45, 0, 0.45);
-        for (int[] o : new int[][]{{3, 0}, {-3, 0}, {0, 3}, {0, -3}, {2, 2}, {-2, -2}, {2, 0}, {0, 2}}) {
-            Block b = plugin.worldMap().standAt(w, spot.getBlockX() + o[0], spot.getBlockZ() + o[1]);
-            if (b == null || b.isLiquid() || !b.getType().isSolid() || Math.abs(b.getY() + 1 - spot.getBlockY()) > 1) continue;
-            at = new Location(w, b.getX() + 0.5, b.getY() + 1, b.getZ() + 0.5);
-            break;
-        }
-        at.setYaw(90f);
-        // Sauf si un admin l'a placee lui-meme (/cf quete placer) : l'endroit est note par rapport au coin et au
-        // niveau du lieu, pour valoir aussi sur une autre map.
+        // La place qu'un admin lui a donnee (/cf quete placer), ou celle choisie pour ce lieu : l'endroit est note par
+        // rapport au coin et au niveau du lieu, pour valoir aussi sur une autre map.
+        Location at = null;
         List<Double> fixed = plugin.getConfig().getDoubleList("structures.anna-origine." + p.name());
         double[] known = fixed.size() == 4 ? new double[]{fixed.get(0), fixed.get(1), fixed.get(2), fixed.get(3)} : GUIDES.get(p.name());
         if (known != null) {
@@ -251,8 +371,98 @@ public final class Places implements Listener {
             // (seulement si cet endroit du lieu a bien ete pose sur cette map)
             if (to.getX() >= p.x() && to.getX() < p.x() + p.sx() && to.getZ() >= p.z() && to.getZ() < p.z() + p.sz()) { to.setYaw((float) known[3]); at = to; }
         }
+        // Une ile volante : au pied de l'ile, au bord du gouffre (le haut de l'ile n'a pas encore d'acces).
+        if (at == null && plugin.structures().floating(p)) at = foot(w, p);
+        if (at == null) {
+            Location spot = spot(w, p);
+            if (spot == null) return null;
+            // Pres de la borne, sur un sol dur a la meme hauteur ; a defaut, tout contre elle.
+            at = spot.clone().add(0.45, 0, 0.45);
+            for (int[] o : new int[][]{{3, 0}, {-3, 0}, {0, 3}, {0, -3}, {2, 2}, {-2, -2}, {2, 0}, {0, 2}}) {
+                Block b = plugin.worldMap().standAt(w, spot.getBlockX() + o[0], spot.getBlockZ() + o[1]);
+                if (b == null || b.isLiquid() || !b.getType().isSolid() || Math.abs(b.getY() + 1 - spot.getBlockY()) > 1) continue;
+                at = new Location(w, b.getX() + 0.5, b.getY() + 1, b.getZ() + 0.5);
+                break;
+            }
+            at.setYaw(90f);
+        }
         guideSpots.put(w.getName() + "/" + p.name(), at.clone());
         return at;
+    }
+
+    /**
+     * Ou attend Anna au pied d'une ile volante : au bord du gouffre, tournee vers l'ile, du cote du centre de la map. On
+     * part du coeur de l'ile (celui de sa fiche) vers le centre de la map : on passe sous l'ile, puis au-dessus du gouffre
+     * (bien plus bas que son bord), et l'on arrive au terrain. Sur la terre ferme, Anna se tient a huit blocs du bord au
+     * moins : ses piliers se dressent a cinq blocs d'elle, dans le sens ou elle regarde (vers qui lui parle), et aucun ne
+     * doit tomber dans le gouffre ni dans l'eau. Si cette direction ne mene a rien, on en essaie d'autres. Une ile posee
+     * en mer (rien que de l'eau autour du gouffre) : Anna attend sur un ponton rond, a quatorze blocs du bord ({@link #deck}).
+     * Null si rien ne va.
+     */
+    private Location foot(World w, Structures.Placed p) {
+        Structures.Sheet s = plugin.structures().sheet(p.name());
+        int rim = plugin.structures().rim(p);
+        Location heart = s == null ? null : plugin.structures().fromSource(w, p, s.heartX() + 0.5, s.ground(), s.heartZ() + 0.5);
+        double hx = heart != null ? heart.getX() : p.x() + p.sx() / 2.0, hz = heart != null ? heart.getZ() : p.z() + p.sz() / 2.0;
+        Location centre = w.getWorldBorder().getCenter();
+        // La bordure de depart (la regle), et non celle du moment : apres une partie, elle reste resserree jusqu'a la
+        // suivante, et Anna ne doit pas changer de place pour autant.
+        int reach = Math.max(50, plugin.game().rules().value("bordure"));
+        double toward = Math.atan2(centre.getZ() - hz, centre.getX() - hx);
+        Location rough = null, wet = null;
+        // Vers le centre de la map d'abord, puis de plus en plus de cote (de 45 en 45 degres).
+        for (int k = 0; k < 8; k++) {
+            double a = toward + Math.toRadians(45.0 * ((k + 1) / 2) * (k % 2 == 0 ? 1 : -1)), ux = Math.cos(a), uz = Math.sin(a);
+            int pit = 0, firm = 0;
+            for (int step = 0; step < p.sx() + p.sz() && firm <= 40; step++) {
+                int x = (int) Math.floor(hx + ux * step), z = (int) Math.floor(hz + uz * step);
+                if (x < p.x() || x >= p.x() + p.sx() || z < p.z() || z >= p.z() + p.sz()) break;
+                int h = w.getHighestBlockYAt(x, z, org.bukkit.HeightMap.MOTION_BLOCKING_NO_LEAVES);
+                if (h < rim - 12) { pit++; firm = 0; continue; }                      // le gouffre
+                if (pit < 3 || Math.abs(h - rim) > 16) { firm = 0; continue; }       // l'ile, ou pas encore passe le gouffre
+                if (++firm < 8) continue;
+                Block g = w.getBlockAt(x, h, z), up = g.getRelative(org.bukkit.block.BlockFace.UP), up2 = up.getRelative(org.bukkit.block.BlockFace.UP);
+                boolean sea = g.isLiquid();
+                if (sea ? firm < 14 || wet != null : !g.getType().isSolid()) continue;
+                if (!up.isPassable() || up.isLiquid() || !up2.isPassable() || up2.isLiquid()) continue;
+                Location at = new Location(w, x + 0.5, h + 1, z + 0.5);
+                if (Math.abs(at.getX() - centre.getX()) >= reach || Math.abs(at.getZ() - centre.getZ()) >= reach || plugin.structures().at(at) == null) continue;
+                // Tout autour (a cinq blocs, a sept pour le ponton) : pas le gouffre ; sur la terre ferme, pas d'eau, et
+                // a peu pres a sa hauteur.
+                boolean over = false, water = false, uneven = false;
+                for (int i = 0; i < 16 && !over; i++) {
+                    double far = sea ? 7 : 5;
+                    int px = x + (int) Math.round(Math.cos(Math.PI * i / 8) * far), pz = z + (int) Math.round(Math.sin(Math.PI * i / 8) * far);
+                    int ph = w.getHighestBlockYAt(px, pz, org.bukkit.HeightMap.MOTION_BLOCKING_NO_LEAVES);
+                    if (ph < rim - 12) over = true;
+                    else if (w.getBlockAt(px, ph, pz).isLiquid()) water = true;
+                    else if (Math.abs(ph - h) > 3) uneven = true;
+                }
+                if (over || !sea && water) continue;
+                at.setYaw((float) Math.toDegrees(Math.atan2(-(hx - at.getX()), hz - at.getZ())));
+                if (sea) { wet = at; continue; }
+                if (!uneven) return at;
+                if (rough == null) rough = at;
+            }
+        }
+        if (rough == null && wet != null) deck(w, wet);
+        return rough != null ? rough : wet;
+    }
+
+    /**
+     * Le ponton d'Anna, quand l'ile volante est en mer : un disque de planches de sapin cercle de rondins, a la surface de
+     * l'eau (rayon six blocs et demi), pour elle et ses piliers. Pose sans mise a jour : l'eau autour ne bouge pas. Une
+     * fois pose, c'est de la terre ferme : la meme recherche y ramene Anna aux redemarrages suivants.
+     */
+    private void deck(World w, Location at) {
+        int cx = at.getBlockX(), y = at.getBlockY() - 1, cz = at.getBlockZ();
+        for (int dx = -7; dx <= 7; dx++) for (int dz = -7; dz <= 7; dz++) {
+            double r = Math.hypot(dx, dz);
+            if (r > 6.5) continue;
+            Block b = w.getBlockAt(cx + dx, y, cz + dz);
+            if (b.isLiquid() || b.isPassable()) b.setType(r > 5.5 ? Material.STRIPPED_SPRUCE_LOG : Material.SPRUCE_PLANKS, false);
+            for (int k = 1; k <= 2; k++) { Block a = b.getRelative(0, k, 0); if (a.isLiquid()) a.setType(Material.AIR, false); }
+        }
     }
 
     /** Ou se tient le personnage de quete d'un lieu, pour s'y teleporter. */
@@ -408,6 +618,7 @@ public final class Places implements Listener {
     /** Chaque seconde : les bornes apparaissent pres des joueurs, l'experience tombe sur ceux qui sont dans son lieu. */
     private void tick() {
         World w = plugin.game().world();
+        wings();
         if (plugin.getConfig().getBoolean("structures.quetes", true)) zones(w);
         else { guides.values().forEach(Entity::remove); guides.clear(); bubbles.values().forEach(l -> l.forEach(Entity::remove)); bubbles.clear(); zone.clear(); }
         if (!on()) { for (List<Entity> l : shown.values()) l.forEach(Entity::remove); shown.clear(); return; }
@@ -417,7 +628,7 @@ public final class Places implements Listener {
             if (use == null) continue;
             String key = w.getName() + "/" + p.name();
             // (les potions n'ont pas de borne : c'est Anna qui tient boutique)
-            boolean station = !use.equals("experience") && !use.equals("amelioration") && !use.equals("simulation") && !use.equals("lootbox") && !use.equals("chasse") && !use.equals("potions") && !use.equals("enchantement") && !use.equals("rythme") && !use.equals("marchand") && !use.equals("nourriture") && !use.equals("arc") && !use.equals("trident");
+            boolean station = !use.equals("experience") && !use.equals("amelioration") && !use.equals("simulation") && !use.equals("lootbox") && !use.equals("chasse") && !use.equals("potions") && !use.equals("enchantement") && !use.equals("rythme") && !use.equals("marchand") && !use.equals("nourriture") && !use.equals("arc") && !use.equals("trident") && !use.equals("elytres");
             if (use.equals("chasse")) hunt(w, p, running);
             boolean near = false;
             for (Player pl : w.getPlayers()) {

@@ -213,7 +213,8 @@ structures:
     prix-par-tier: [2, 4, 6, 8]
   # Quel lieu rend quel service : enchantement, forge, rythme, potions, marchand, nourriture, experience, lootbox, chasse, amelioration,
   # simulation, arc (l'arc se fabrique a l'etabli pour qui a fini la quete du lieu), trident (pareil, pour le trident :
-  # trois diamants en haut, deux lingots de fer au milieu et en bas)
+  # trois diamants en haut, deux lingots de fer au milieu et en bas), elytres (Anna donne des elytres a qui a fini la
+  # quete du lieu ; elles s'envolent s'il perd le privilege)
   # ("rythme" est la forge en musique de Shiganshina ; "forge" y est lu comme "rythme" ; pour y remettre vraiment la forge :
   # structures.forge-a-shiganshina: true)
   utilites:
@@ -228,6 +229,7 @@ structures:
     hyrule: amelioration
     mondstadt: arc
     chromapolis: trident
+    laputa: elytres
 
 music:
   # Musiques de combat : la piste depend des deux licences qui s'affrontent

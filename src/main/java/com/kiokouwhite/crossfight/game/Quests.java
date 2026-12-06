@@ -74,6 +74,7 @@ public final class Quests implements Listener {
             Map.entry("forest_of_hope", new Quest("Les trois énigmes", "Anna", "Bonjour, Héros ! Je suis Anna. Mon vaisseau s'est posé en catastrophe dans cette forêt, et trois piliers se sont dressés autour de lui. Chacun garde une énigme : clique sur un pilier pour l'ouvrir, résous-les toutes les trois, et les trésors de ce bois seront à toi !", Kind.PUZZLE, 3, Material.NETHERITE_SCRAP, "énigmes", "Les trois piliers brillent, merci ! En échange, les trésors de ce bois sont à toi : cinq pièces y sont cachées, trouve-les pour gagner tes récompenses !")),
             Map.entry("mondstadt", new Quest("Les trois énigmes", "Anna", "Bonjour, Héros ! Je suis Anna. Le vent m'a portée jusqu'à cette cité, mais ses archers ne confient leur savoir qu'aux esprits vifs : trois piliers se sont éteints autour de moi, et chacun garde une énigme. Clique sur un pilier pour l'ouvrir : résous-les toutes les trois, et tu sauras fabriquer un arc !", Kind.PUZZLE, 3, Material.BOW, "énigmes", "Les trois piliers brillent, et le vent se lève ! Les archers de la cité t'ont appris leur art : tu peux maintenant fabriquer des arcs à l'établi, jusqu'à la fin de la partie.")),
             Map.entry("chromapolis", new Quest("Les trois énigmes", "Anna", "Bonjour, Héros ! Je suis Anna. Dans cette ville, tout se dit en couleurs, et ses artisans ne montrent comment forger un trident qu'aux esprits vifs : trois piliers se sont éteints autour de moi, et chacun garde une énigme. Clique sur un pilier pour l'ouvrir : résous-les toutes les trois, et tu sauras fabriquer un trident !", Kind.PUZZLE, 3, Material.TRIDENT, "énigmes", "Les trois piliers brillent de toutes leurs couleurs ! Les artisans de la ville t'ont confié leur secret : tu peux maintenant fabriquer des tridents à l'établi, jusqu'à la fin de la partie. Trois diamants en haut, puis deux lingots de fer l'un sous l'autre, au milieu.")),
+            Map.entry("laputa", new Quest("Les trois énigmes", "Anna", "Bonjour, Héros ! Je suis Anna. L'île flotte au-dessus du gouffre, et ses gardiens ne prêtent leurs ailes qu'aux esprits vifs : trois piliers se sont éteints autour de moi, et chacun garde une énigme. Clique sur un pilier pour l'ouvrir : résous-les toutes les trois, et tu auras des élytres !", Kind.PUZZLE, 3, Material.ELYTRA, "énigmes", "Les trois piliers brillent, et le vent se lève ! Voici tes élytres, rien qu'à toi jusqu'à la fin de la partie : si tu n'en as plus, reparle-moi. Mais si quelqu'un te prend ta place, elles s'envolent !")),
             Map.entry("hyrule", new Quest("Les pots du marché", "Anna", "Bonjour, Héros ! Je suis Anna. Le forgeron du château ne travaille que pour qui paie comptant. Les marchands de la ville cachent leurs rubis dans des pots, posés un peu partout dans les rues : casse-les ! Il y en a des vides, mais rapporte-m'en dix et il travaillera pour ton équipe !", Kind.POTS, 10, Material.EMERALD, "rubis", "Dix rubis, le compte y est ! Le forgeron est payé, et il a taillé pour chacun de vous un module d'amélioration… resté pris dans la pierre. Reparle-moi et dégage-le à coups de tir : plus tu touches de cibles, plus vite la pierre cède. Le module se charge ensuite vingt minutes dans ton inventaire, puis devient une Amélioration d'armure. Garde la ville : si une autre équipe te la prend, tu auras cinq minutes pour la reprendre !")),
             Map.entry("firelink", new Quest("Les éclats de titanite", "Anna", "Bonjour, Héros ! Je suis Anna. La forge de ce sanctuaire est froide, et il me faut de la titanite pour la rallumer. Des carcasses rôdent autour de moi, et chacune en porte un éclat : abats-les toutes les cinq, puis va allumer le feu de camp. Je m'occupe du reste !", Kind.KILL, 5, Material.PRISMARINE_SHARD, "éclats", "Le feu brûle, la forge chante ! Reparle-moi quand tu veux : je te plonge dans ma simulation, une course où ton arme gagne de l'expérience à chaque pièce ramassée. Cent points au plus toutes les vingt minutes, jusqu'à la fin de la partie !")),
             Map.entry("jouki", new Quest("Quartier général", "Anna", "Bonjour, Héros ! Je suis Anna. Ce quartier général est à louer : 5 diamants, 10 pommes dorées ou 20 niveaux, et il est à ton équipe. D'ici, ta carte montre tous les joueurs, tu ouvres leur fiche et tu les traques à la boussole. Une seule équipe le tient à la fois !", Kind.OFFER, 1, Material.FILLED_MAP, "", "")));
@@ -247,6 +248,12 @@ public final class Quests implements Listener {
             else if ("simulation".equals(plugin.places().useOf(place))) puzzles.openRunner(p, npc != null ? npc : r.home);
             else if ("experience".equals(plugin.places().useOf(place))) puzzles.openShooter(p, npc != null ? npc : r.home, () -> plugin.placeEvents().mood("experience"));
             else if ("amelioration".equals(plugin.places().useOf(place))) plugin.armorUpgrades().forge(p, npc != null ? npc : r.home, place);
+            // Les elytres : une autre paire a qui n'en a plus (perdues, jetees, ou mortes avec lui) ; plus rien si le lieu
+            // ne les donne plus (detruit par le Grand Terrassement) : elles s'envoleraient aussitot.
+            else if ("elytres".equals(plugin.places().useOf(place)) && !plugin.places().hasWings(p)) {
+                if (plugin.places().wingsAllowed(p)) plugin.places().giveWings(p, place, q.giver());
+                else Msg.send(p, "<yellow>" + q.giver() + " <gray>: <white>" + placeName(place) + " ne prête plus ses ailes à personne.");
+            }
             else Msg.send(p, "<yellow>" + q.giver() + " <gray>: <white>" + q.thanks());
             return;
         }
@@ -329,11 +336,18 @@ public final class Quests implements Listener {
                 // ouvre une enigme, tiree au hasard dans la reserve, habillee aux couleurs du lieu.
                 r.riddles.addAll(Puzzles.draw(q.count(), new java.util.Random()));
                 double yaw = Math.toRadians(r.home.getYaw());
+                // Au bord du gouffre d'une ile volante, le sol du lieu est tout en bas (sous la terre, des grottes) : on
+                // cherche le sol pres de la hauteur d'Anna, qui se tient a la surface.
+                boolean floating = plugin.structures().floating(box);
                 for (int i = 0; i < q.count(); i++) {
                     double a = yaw + Math.toRadians(60 + 360.0 * i / q.count());
                     int dx = (int) Math.round(-Math.sin(a) * 5), dz = (int) Math.round(Math.cos(a) * 5);
-                    org.bukkit.block.Block b = plugin.worldMap().standAt(w, r.home.getBlockX() + dx, r.home.getBlockZ() + dz);
-                    r.pillars.add(b == null || Math.abs(b.getY() + 1 - r.home.getBlockY()) > 4 ? r.home.clone().add(dx, 0, dz) : new Location(w, b.getX() + 0.5, b.getY() + 1, b.getZ() + 0.5));
+                    int x = r.home.getBlockX() + dx, z = r.home.getBlockZ() + dz;
+                    org.bukkit.block.Block b = floating ? groundNear(w, x, r.home.getBlockY(), z) : plugin.worldMap().standAt(w, x, z);
+                    // Trop haut ou trop bas (un toit, une cave) : le sol de cette colonne le plus proche de la hauteur d'Anna,
+                    // a quatre blocs pres.
+                    if (!floating && (b == null || Math.abs(b.getY() + 1 - r.home.getBlockY()) > 4)) b = groundNear(w, x, r.home.getBlockY(), z);
+                    r.pillars.add(b == null ? r.home.clone().add(dx, 0, dz) : new Location(w, b.getX() + 0.5, b.getY() + 1, b.getZ() + 0.5));
                     raise(r, i);
                 }
             }
@@ -861,6 +875,20 @@ public final class Quests implements Listener {
     }
 
     /**
+     * Le bloc qui porte, dans cette colonne, au plus pres de la hauteur {@code feet} (celle des pieds d'Anna) : un bloc dur
+     * sous deux blocs libres, quatre blocs plus haut ou plus bas au plus. Null s'il n'y en a pas.
+     */
+    private static org.bukkit.block.Block groundNear(World w, int x, int feet, int z) {
+        for (int d = 0; d <= 4; d++) for (int s : d == 0 ? new int[]{0} : new int[]{d, -d}) {
+            org.bukkit.block.Block b = w.getBlockAt(x, feet - 1 + s, z);
+            if (b.isPassable() || b.isLiquid()) continue;
+            org.bukkit.block.Block up = b.getRelative(0, 1, 0), up2 = b.getRelative(0, 2, 0);
+            if (up.isPassable() && !up.isLiquid() && up2.isPassable() && !up2.isLiquid()) return b;
+        }
+        return null;
+    }
+
+    /**
      * Les endroits du lieu ou l'on peut aller a pied depuis le personnage, de 12 a 40 blocs de lui : on part de ses pieds
      * et l'on avance de case en case, en montant ou en descendant d'un bloc au plus (jamais dans une cavite fermee).
      */
@@ -1009,6 +1037,8 @@ public final class Quests implements Listener {
             Msg.send(m, "<yellow>" + q.giver() + " <gray>: <white>" + q.thanks());
             if (rumour != null) { Msg.send(m, "<yellow>" + q.giver() + " <gray>: <gold>" + rumour); m.playSound(m.getLocation(), Sound.BLOCK_BELL_RESONATE, 0.7f, 1.3f); }
             Msg.send(m, use == null ? "<green>Quête terminée : <white>" + q.title() + "<green>." : "<green>Quête terminée : <white>" + q.title() + "<green>. <gold>" + use + " <green>est débloqué pour " + (solo(r.place) ? "toi" : "ton équipe") + " jusqu'à la fin de la partie.");
+            // Les elytres (Laputa) : Anna les donne tout de suite.
+            if ("elytres".equals(plugin.places().useOf(r.place)) && !plugin.places().hasWings(m) && plugin.places().wingsAllowed(m)) plugin.places().giveWings(m, r.place, null);
         }
         // L'annonce a tous les autres.
         for (Player other : Bukkit.getOnlinePlayers()) {
