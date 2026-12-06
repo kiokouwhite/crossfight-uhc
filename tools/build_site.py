@@ -236,7 +236,6 @@ Cet événement n'est pas encore conçu : pour l'instant, le jeu se contente de 
 | Central Town | Le marchand vend à moitié prix | Le marchand vend au double |
 | Blossoming Arcadia | La roulette donne de 6 à 10 pommes dorées | La roulette ne donne que 3 à 6 pommes dorées |
 | Sun-Speckled Terrace | Expérience doublée | Expérience divisée par deux |
-| Beacon Academy | Deux Lootbox garanties au lieu d'une | Plus de Lootbox garantie |
 | Forest of Hope | 4 diamants par pièce trouvée | 1 seul diamant par pièce trouvée |
 | Ville du château d'Hyrule | Le module d'amélioration se charge en 10 minutes | Le module d'amélioration met 40 minutes à se charger |
 | Sanctuaire de Lige-Feu | 100 points d'arme toutes les 10 minutes dans la simulation | 100 points d'arme toutes les 40 minutes seulement |""",
@@ -257,8 +256,8 @@ LIEUX = [
      "La roulette d'Anna : de 3 à 10 pommes dorées, une fois toutes les 10 minutes."),
     ("terrace", "Sun-Speckled Terrace", "#c9a23a", "Expérience", "L'ascension : passer dans l'ordre par cinq drapeaux numérotés, du premier à côté d'Anna jusqu'à celui du sommet.",
      "Anna ouvre son jeu de tir, dans le goût des jeux MS-DOS : le vaisseau suit le viseur et tire tout seul, chaque vaisseau ennemi abattu donne 1, 2 ou 5 points d'expérience. Enchaîner les vaisseaux fait monter un combo qui multiplie l\'expérience, jusqu\'à x5. Trois vies par partie, et on rejoue autant qu'on veut."),
-    ("beacon", "Beacon Academy", "#b84a4a", "Lootbox", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Beacon : noir, rouge, blanc et or.",
-     "À chaque événement Lootbox, une Lootbox de plus tombe à coup sûr à l'académie."),
+    ("beacon", "Beacon Academy", "#b84a4a", "Lance", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Beacon : noir, rouge, blanc et or.",
+     "Anna te donne une lance en fer, rien qu'à toi : personne d'autre ne peut la ramasser, et elle ne tombe pas à ta mort. Si tu n'en as plus, elle t'en redonne une. Si quelqu'un te prend ta place, elle disparaît. Sans cette quête, la lance ne se fabrique pas (sauf pour Shoja)."),
     ("forest-of-hope", "Forest of Hope", "#4f9a55", "Chasse aux pièces", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Forest of Hope : crème, vert feuille et fleurs.",
      "Cinq pièces cachées dans le lieu : 2 diamants et de l'expérience par pièce trouvée, le contenu d'une Lootbox à la troisième."),
     ("hyrule", "Ville du château d'Hyrule", "#3f9a7a", "Améliorations d'armure", "Les pots du marché : des pots sont posés dans les rues de la ville. On les casse d'un coup : certains sont vides, d'autres cachent un rubis. Il en faut dix. Anna attend sur la place du marché, devant la fontaine.",
@@ -307,7 +306,7 @@ SORTES = {
 ECHOS = {"pearl", "central-town", "beacon", "forest-of-hope", "mondstadt", "chromapolis", "laputa", "cocorico", "pueblo",
          "anor-londo", "bowser", "lonlon", "hotland", "stardew", "snowdin", "hallownest", "nation-feu", "kaermorhen"}
 # Les lieux tires pour le renforcement (ceux du tableau de "Renforcement des lieux") : la note n'est que sur leur page.
-RENFORCES = {"garreg-mach", "shiganshina", "pearl", "central-town", "arcadia", "terrace", "beacon", "forest-of-hope", "hyrule", "firelink"}
+RENFORCES = {"garreg-mach", "shiganshina", "pearl", "central-town", "arcadia", "terrace", "forest-of-hope", "hyrule", "firelink"}
 WIP_TAG = ' <span class="tag wip">WIP</span>'
 TEAM = {"TRIO": "Trio", "DUO": "Duo", "SOLO": "Solitaire"}
 VOIE_COLOR = {"destruction": "#e0564f", "chasse": "#4fb86a", "harmonie": "#45b5c9", "nihilite": "#9a6fd8"}
