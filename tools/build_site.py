@@ -67,7 +67,9 @@ PAGES = [
     ("Événements aléatoires", "La Flèche", "La Flèche"),
 ]
 # Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
-WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule", "Beacon Academy", "Forest of Hope", "L'Ennui de Ryuk", "La Triforce", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche", "Quartier général", "Mondstadt", "Laputa", "Chromapolis"}
+WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Ville du château d'Hyrule", "Beacon Academy", "Forest of Hope", "L'Ennui de Ryuk", "La Triforce", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche", "Quartier général", "Mondstadt", "Laputa", "Chromapolis",
+       "Village Cocorico", "Pueblo", "Anor Londo", "Château de Bowser", "Ranch Lon Lon", "Hotland", "Stardew Craft", "Snowdin",
+       "Hallownest", "Nation du Feu", "Kaer Morhen"}
 # Les pages écrites ici (celles que le README ne décrit pas pour un joueur) : le titre de la partie, puis son texte en Markdown.
 # Les quatre voies : (clé, nom, archétype, ce que fait un personnage de cette voie).
 VOIES = [
@@ -238,6 +240,8 @@ Cet événement n'est pas encore conçu : pour l'instant, le jeu se contente de 
 | Ville du château d'Hyrule | Le module d'amélioration se charge en 10 minutes | Le module d'amélioration met 40 minutes à se charger |
 | Sanctuaire de Lige-Feu | 100 points d'arme toutes les 10 minutes dans la simulation | 100 points d'arme toutes les 40 minutes seulement |""",
 }
+# La quête des Échos en préparation (leurs tableaux ne sont pas encore dessinés).
+ECHO_QUETE = "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze."
 # Les lieux de la map : (identifiant, nom, couleur, ce qu'on y gagne en un mot, la quête d'Anna, ce que le lieu rapporte).
 LIEUX = [
     ("garreg-mach", "Garreg Mach", "#3f6fb5", "Enchantement", "La partie de pêche : prendre dix poissons à l'étang du monastère, au jeu des cercles.",
@@ -270,6 +274,25 @@ LIEUX = [
      "Anna te donne un bouclier, rien qu'à toi : il encaisse 10 coups au niveau 1 de ton arme, 2 de plus par niveau (18 au niveau 5), et un coup revient toutes les 5 secondes. À bout, il se baisse jusqu'à ce qu'un coup revienne. Personne d'autre ne peut le ramasser, et il ne tombe pas à ta mort ; si tu n'en as plus, elle t'en redonne un. Si quelqu'un te prend ta place, il disparaît. Sans cette quête, personne ne fabrique de bouclier."),
     ("pueblo", "Pueblo", "#5a4632", "Arbalète", "Les trois énigmes : trois piliers se dressent autour d'Anna, sur la place du village, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs du Pueblo : vieilles planches clouées, bois sombre et flamme de lanterne.",
      "Anna te donne une arbalète, rien qu'à toi : sa Perforation suit le niveau de ton arme, rien au niveau 1, puis un niveau de plus par niveau (Perforation IV au niveau 5). Personne d'autre ne peut la ramasser, et elle ne tombe pas à ta mort ; si tu n'en as plus, elle t'en redonne une. Si quelqu'un te prend ta place, elle disparaît. Sans cette quête, l'arbalète ne se fabrique pas (sauf pour Shoja)."),
+    # Les Échos en préparation (deuxième et troisième séries) : la récompense est décidée, le lieu n'est pas encore en jeu (WIP).
+    ("anor-londo", "Anor Londo", "#b89a5a", "Masse", ECHO_QUETE,
+     "Anna te donne une masse, rien qu'à toi. Son coup écrasant (en chute) se recharge en 60 secondes au niveau 1 de ton arme, 10 de moins par niveau (20 secondes au niveau 5) ; pendant la recharge, elle frappe comme une arme normale. Un coup de masse ne fait jamais plus de 5 cœurs. Personne d'autre ne peut la ramasser, et elle ne tombe pas à ta mort ; si tu n'en as plus, elle t'en redonne une. Si quelqu'un te prend ta place, elle disparaît. Sans cette quête, personne ne fabrique de masse, pas même Shoja."),
+    ("bowser", "Château de Bowser", "#8c2f22", "Seau de lave", ECHO_QUETE + " Le château est entouré de douves de lave.",
+     "Anna te donne un seau de lave, rien qu'à toi : une fois vidé, il se remplit à nouveau 60 secondes plus tard au niveau 1 de ton arme, 10 de moins par niveau (20 secondes au niveau 5). Personne d'autre ne peut le ramasser, et il ne tombe pas à ta mort ; si tu n'en as plus, elle t'en redonne un. Si quelqu'un te prend ta place, il disparaît. Sans cette quête, personne ne remplit de seau de lave."),
+    ("lonlon", "Ranch Lon Lon", "#c98a3a", "Cheval", ECHO_QUETE,
+     "Anna te donne de quoi appeler ton cheval : un clic droit, et il apparaît sellé à côté de toi. Il a 15 cœurs au niveau 1 de ton arme, 2,5 de plus par niveau (25 au niveau 5). S'il meurt, il revient 2 minutes plus tard, 20 secondes de moins par niveau (40 secondes au niveau 5), et l'objet montre le temps qui reste. Si quelqu'un te prend ta place, ton cheval s'en va. Sans cette quête, personne n'apprivoise de cheval."),
+    ("hotland", "Hotland", "#d0532a", "Briquet", ECHO_QUETE,
+     "Anna te donne un briquet, rien qu'à toi : 5 charges au niveau 1 de ton arme, et une charge revient toutes les 30 secondes. Chaque niveau ajoute une charge et recharge 10 % plus vite (9 charges, une toutes les 18 secondes au niveau 5). Personne d'autre ne peut le ramasser, et il ne tombe pas à ta mort ; si tu n'en as plus, elle t'en redonne un. Si quelqu'un te prend ta place, il disparaît. Sans cette quête, personne ne fabrique de briquet."),
+    ("stardew", "Stardew Craft", "#6aa84f", "Canne à pêche", ECHO_QUETE,
+     "Anna te donne une canne à pêche, rien qu'à toi : un adversaire accroché est ramené vers toi. 5 charges au niveau 1 de ton arme, et une charge revient toutes les 20 secondes ; chaque niveau ajoute une charge et recharge 10 % plus vite (9 charges, une toutes les 12 secondes au niveau 5). Personne d'autre ne peut la ramasser, et elle ne tombe pas à ta mort ; si tu n'en as plus, elle t'en redonne une. Si quelqu'un te prend ta place, elle disparaît. Sans cette quête, personne ne fabrique de canne à pêche."),
+    ("snowdin", "Snowdin", "#8fb8d8", "Boules de neige", ECHO_QUETE,
+     "Anna te donne 5 boules de neige au niveau 1 de ton arme, et une revient toutes les 30 secondes ; chaque niveau en ajoute une et recharge 10 % plus vite (9 boules, une toutes les 18 secondes au niveau 5). Un joueur touché recule net. Si quelqu'un te prend ta place, elles disparaissent. Sans cette quête, personne ne ramasse de boules de neige."),
+    ("hallownest", "Hallownest", "#5b6b8a", "Épines", ECHO_QUETE + " Anna attend à Dirtmouth, le village au-dessus du royaume.",
+     "L'armure que tu portes a Épines : Épines I aux niveaux 1 et 2 de ton arme, Épines II aux niveaux 3 et 4, Épines III au niveau 5. Si quelqu'un te prend ta place, Épines s'en va. Personne d'autre ne peut avoir Épines : ni par la table d'enchantement, ni par l'enclume, ni par un livre ou un butin."),
+    ("nation-feu", "Nation du Feu", "#b3262e", "Aura de feu et Flamme", ECHO_QUETE,
+     "Tes épées ont Aura de feu et tes arcs Flamme, mais le feu ne prend qu'au 10e coup porté au niveau 1 de ton arme, deux coups de moins par niveau (au 2e coup au niveau 5). Chaque arme a son compteur, affiché dans la barre d'action, qui repart de zéro quand le feu prend. Si quelqu'un te prend ta place, le feu s'éteint. Personne d'autre ne peut avoir Aura de feu ni Flamme : ni par la table d'enchantement, ni par l'enclume, ni par un livre ou un butin."),
+    ("kaermorhen", "Kaer Morhen", "#6f7b5a", "Loups", ECHO_QUETE,
+     "Anna te donne de quoi appeler tes loups : 1 loup au niveau 1 de ton arme, avec une armure de loup dès le niveau 2, 2 loups au niveau 3 et 3 au niveau 5. Un loup mort revient 2 minutes plus tard, 20 secondes de moins par niveau (40 secondes au niveau 5). Si quelqu'un te prend ta place, tes loups s'en vont. Personne d'autre n'apprivoise de loup."),
     ("quartier-general", "Quartier général", "#6b7280", "Carte et traque", "Pas de quête : Anna le loue à une équipe pour 5 diamants, 10 pommes dorées ou 20 niveaux. Une seule équipe le tient à la fois.",
      "Au centre de la map. Tant qu'un membre de l'équipe y est, sa carte montre tous les ennemis en vie ; on ouvre leur fiche et on les traque à la boussole."),
     ("regna-ferox", "Arène de Regna Ferox", "#9a4f2c", "Duel d'équipes", "Pas de quête : à la 30e minute, deux équipes volontaires s'y affrontent.",
@@ -280,7 +303,8 @@ SORTES = {
     False: "Un Ancrage est sur toutes les maps. Sa quête se fait en équipe, et son privilège se tient par équipes : une équipe sur six et demie peut le tenir en même temps (2 équipes pour 30 joueurs en trios).",
     True: "Un Écho n'est pas sur toutes les maps : quelques-uns sont tirés au sort à la création de chaque map (2 pour une bordure de 850 blocs). Sa quête est individuelle, et son privilège n'est qu'au joueur qui l'a faite : trois joueurs sur dix peuvent le tenir en même temps (9 pour 30 joueurs).",
 }
-ECHOS = {"pearl", "central-town", "beacon", "forest-of-hope", "mondstadt", "chromapolis", "laputa", "cocorico", "pueblo"}
+ECHOS = {"pearl", "central-town", "beacon", "forest-of-hope", "mondstadt", "chromapolis", "laputa", "cocorico", "pueblo",
+         "anor-londo", "bowser", "lonlon", "hotland", "stardew", "snowdin", "hallownest", "nation-feu", "kaermorhen"}
 # Les lieux tires pour le renforcement (ceux du tableau de "Renforcement des lieux") : la note n'est que sur leur page.
 RENFORCES = {"garreg-mach", "shiganshina", "pearl", "central-town", "arcadia", "terrace", "forest-of-hope", "hyrule", "firelink"}
 WIP_TAG = ' <span class="tag wip">WIP</span>'
