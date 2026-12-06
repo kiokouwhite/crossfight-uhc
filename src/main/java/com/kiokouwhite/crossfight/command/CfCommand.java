@@ -351,7 +351,7 @@ public final class CfCommand implements TabExecutor {
                             case "finir" -> { qs.force(sp, place); }
                             case "parler" -> { qs.talk(sp, place, npc); }
                             case "montrer", "glowing", "briller" -> {
-                                Msg.send(sender, "<gold>Ce qu'il reste à trouver à <white>" + place + " <gray>(colonnes de lumiere pendant une minute) :");
+                                Msg.send(sender, "<gold>Ce qu'il reste à trouver à <white>" + place + " <gray>(colonnes de lumière pendant une minute) :");
                                 int n = qs.reveal(sp, place);
                                 if (n < 0) Msg.send(sender, "<red>Cette quête n'est pas en cours : parle au personnage, ou /cf quete lancer " + place + ".");
                                 else if (n == 0) Msg.send(sender, "<gray>Rien à montrer pour cette quête.");
