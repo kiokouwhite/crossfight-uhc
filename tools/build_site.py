@@ -326,7 +326,7 @@ LICENCES_WIP = [
          {"id": "yuji", "name": "Yuji Itadori", "court": "Yuji", "abilities": [], "wip": True},
          {"id": "gojo", "name": "Satoru Gojo", "court": "Gojo", "abilities": [], "wip": True},
          {"id": "sukuna", "name": "Ryomen Sukuna", "court": "Sukuna", "abilities": [], "wip": True},
-         {"id": "mahito", "name": "Mahito", "abilities": [], "wip": True},
+         {"id": "toji", "name": "Toji Fushiguro", "court": "Toji", "abilities": [], "wip": True},
      ]},
 ]
 
