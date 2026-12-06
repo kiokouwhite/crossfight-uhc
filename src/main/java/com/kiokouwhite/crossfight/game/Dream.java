@@ -18,8 +18,8 @@ import java.util.function.Consumer;
 final class Dream extends PanelGame {
 
     private static final int N = LoopGrid.N;
-    private static final double CELL = 0.44, LEFT = -0.3, TOP = 0.78, ARROW = 0.3;
-    private static final double SMALL = 0.24, PREV_LEFT = -2.03, PREV_TOP = 0.62;
+    private static final double CELL = 0.385, LEFT = -0.13, TOP = 0.69, ARROW = 0.25, GAP = 0.23;
+    private static final double SMALL = 0.24, PREV_LEFT = -1.75, PREV_TOP = 0.51;
 
     final LoopGrid grid;
     final TextDisplay[] tiles = new TextDisplay[N * N];
@@ -39,7 +39,7 @@ final class Dream extends PanelGame {
 
     void build() {
         backdrop();
-        header(0, height / 2 - 0.42, "<aqua>Fais glisser le rêve jusqu'à la figure", 0.6f);
+        header(0, height / 2 - 0.47, "<aqua>Recrée la figure en faisant glisser les éléments", 0.52f);
         label(PREV_LEFT + N * SMALL / 2, PREV_TOP + 0.1, "<gray>La figure", 0.5f);
         plate(PREV_LEFT + N * SMALL / 2, PREV_TOP - N * SMALL / 2, N * SMALL + 0.06, N * SMALL + 0.06);
         for (int c = 0; c < N * N; c++)
@@ -51,12 +51,12 @@ final class Dream extends PanelGame {
         for (int m = 0; m < 4 * N; m++) {
             int line = m % N, kind = m / N;
             double u, v;
-            if (kind < 2) { u = kind == 0 ? LEFT + N * CELL + 0.22 : LEFT - 0.22; v = TOP - (line + 0.5) * CELL; }
-            else { u = LEFT + (line + 0.5) * CELL; v = kind == 2 ? TOP - N * CELL - 0.22 : TOP + 0.22; }
+            if (kind < 2) { u = kind == 0 ? LEFT + N * CELL + GAP : LEFT - GAP; v = TOP - (line + 0.5) * CELL; }
+            else { u = LEFT + (line + 0.5) * CELL; v = kind == 2 ? TOP - N * CELL - GAP : TOP + GAP; }
             arrowAt[m][0] = u;
             arrowAt[m][1] = v;
             arrows[m] = tile(u, v, ARROW, ARROW, 0.02, empty);
-            label(u, v - 0.08, "<white>" + signs[kind], 0.6f);
+            label(u, v - 0.07, "<white>" + signs[kind], 0.5f);
         }
         label(0, -height / 2 + 0.06, "<yellow>Clic <gray>: glisser   <yellow>F <gray>: recommencer   <yellow>Accroupi <gray>: fermer", 0.55f);
         boxes();
