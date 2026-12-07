@@ -400,8 +400,10 @@ public final class Structures implements Listener {
     }
 
     /**
-     * Copie un cadre ou un tableau. Depuis Minecraft 26, sa copie perd le bloc auquel il est accroche (block_pos) et
-     * le serveur la refuse : on le remet dans ses donnees, decale comme le reste du lieu.
+     * Copie un cadre ou un tableau. Depuis Minecraft 26, l'instantane d'une entite accrochee ne garde aucune de ses
+     * donnees propres : ni le bloc auquel elle est accrochee (block_pos), ni son sens, ni l'objet et la rotation d'un
+     * cadre, ni le motif d'un tableau. Le bloc est remis dans ses donnees, decale comme le reste du lieu ; le reste est
+     * remis avant d'ajouter la copie au monde. Sans cela, un cadre arrive tourne vers le bas et vide, et tombe au sol.
      */
     private static Entity copyHanging(Hanging h, Location to, int dx, int dy, int dz) {
         int[] b = blockPos(h);
@@ -410,7 +412,19 @@ public final class Structures implements Listener {
         String data = h.createSnapshot().getAsString();
         data = data.replaceAll("(?<![A-Za-z_.])(block_pos|Pos):\\s*\\[[^\\]]*\\],?", "").replaceAll(",\\s*}$", "}");
         data = data.substring(0, data.lastIndexOf('}')) + (data.trim().equals("{}") ? "" : ",") + pos + "}";
-        return Bukkit.getEntityFactory().createEntitySnapshot(data).createEntity(to);
+        // Cree sans etre pose : poser a une position (createEntity(Location)) recalcule le bloc d'accroche depuis le
+        // centre, ce qui decale d'un bloc un tableau de largeur ou de hauteur paire.
+        Entity made = Bukkit.getEntityFactory().createEntitySnapshot(data).createEntity(to.getWorld());
+        if (made instanceof org.bukkit.entity.Painting copy && h instanceof org.bukkit.entity.Painting from) copy.setArt(from.getArt(), true);
+        if (made instanceof Hanging copy) copy.setFacingDirection(h.getFacing(), true);
+        if (made instanceof org.bukkit.entity.ItemFrame copy && h instanceof org.bukkit.entity.ItemFrame from) {
+            copy.setItem(from.getItem(), false);
+            copy.setRotation(from.getRotation());
+            copy.setItemDropChance(from.getItemDropChance());
+            copy.setVisible(from.isVisible());
+            copy.setFixed(from.isFixed());
+        }
+        return to.getWorld().addEntity(made);
     }
 
     /** Le bloc d'accroche d'un cadre ou d'un tableau, retrouve depuis son centre comme le fait le jeu. */
@@ -773,6 +787,11 @@ public final class Structures implements Listener {
                             }
                             continue;
                         }
+                        // Des feuilles qui se disent loin de tout tronc (distance 7, non persistantes : l'etat par defaut,
+                        // celui de milliers de feuilles de Central Town) tomberaient une a une, en batons et en azalees,
+                        // une fois le lieu pose. Elles restent.
+                        if (data instanceof org.bukkit.block.data.type.Leaves leaves && !leaves.isPersistent() && leaves.getDistance() >= leaves.getMaximumDistance())
+                            leaves.setPersistent(true);
                         w.getBlockAt(x, ty, z).setBlockData(data, false);
                         if (ty < level) own.add(pack(x, ty, z));
                     }
@@ -1367,7 +1386,7 @@ public final class Structures implements Listener {
         Block b = e.getClickedBlock();
         if (e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK || b == null || b.getType() != Material.BEACON || !guarded(b.getLocation())) return;
         e.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
-        Msg.actionBar(e.getPlayer(), "<red>Cette balise fait partie du lieu : elle ne se regle pas.");
+        Msg.actionBar(e.getPlayer(), "<red>Cette balise fait partie du lieu : elle ne se règle pas.");
     }
 
     /**
