@@ -36,6 +36,34 @@ class CombatMathTest {
         assertEquals(CombatMath.Kind.AXE, CombatMath.kind("IRON_AXE"));
     }
 
+    /**
+     * La lance (26.3, que le Combat Test n'avait pas) garde ses chiffres d'aujourd'hui (Item.Properties.spear) : 1 degat
+     * plus le bonus du materiau, une attaque par duree (en float, comme le jeu), 4,5 blocs de portee.
+     */
+    @Test
+    void spearsKeepTodaysValues() {
+        String[] tiers = {"WOODEN", "GOLDEN", "STONE", "COPPER", "IRON", "DIAMOND", "NETHERITE"};
+        double[] damage = {1, 1, 2, 2, 3, 4, 5};
+        float[] duration = {0.65f, 0.95f, 0.75f, 0.85f, 0.95f, 1.05f, 1.15f};
+        double[] perSecond = {1.538, 1.053, 1.333, 1.176, 1.053, 0.952, 0.870};
+        for (int i = 0; i < tiers.length; i++) {
+            String spear = tiers[i] + "_SPEAR";
+            stats(spear, damage[i], 1f / duration[i], 4.5);
+            assertEquals(perSecond[i], CombatMath.stats(spear).speed(), 1e-3, spear + " : coups par seconde");
+            // La vitesse du jeu : 4 de base plus la modification de l'objet (1/duree - 4) ; le Combat Test n'y ajoute rien.
+            assertEquals(4.0 + ((double) (1f / duration[i]) - 4.0), CombatMath.stats(spear).speed(), 1e-9, spear + " : ecart de vitesse");
+            assertEquals(CombatMath.Kind.SPEAR, CombatMath.kind(spear));
+            assertEquals(damage[i], CombatMath.bedrockWeapon(spear), 1e-9, spear + " : Bedrock");
+        }
+        // La lance d'Anna (fer) ne frappe plus comme la main nue.
+        assertNotEquals(CombatMath.FIST, CombatMath.stats("IRON_SPEAR"));
+        assertNotEquals(1.0, CombatMath.bedrockWeapon("IRON_SPEAR"));
+        // Les autres objets gardent leur famille.
+        assertEquals(CombatMath.Kind.SWORD, CombatMath.kind("IRON_SWORD"));
+        assertEquals(CombatMath.Kind.TRIDENT, CombatMath.kind("TRIDENT"));
+        assertEquals(CombatMath.Kind.OTHER, CombatMath.kind("STICK"));
+    }
+
     @Test
     void characterWeaponsKeepTheirShape() {
         assertEquals(3.0, CombatMath.characterWeapon("IRON_SWORD", false).speed());

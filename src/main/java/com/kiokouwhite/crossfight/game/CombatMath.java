@@ -33,9 +33,9 @@ public final class CombatMath {
     /** La main nue, et tout objet qui n'est pas une arme ou un outil. */
     public static final Stats FIST = new Stats(2, 2.5, 2.5);
 
-    public enum Kind { SWORD, AXE, PICKAXE, SHOVEL, HOE, TRIDENT, MACE, OTHER }
+    public enum Kind { SWORD, AXE, PICKAXE, SHOVEL, HOE, TRIDENT, MACE, SPEAR, OTHER }
 
-    /** La famille d'un objet, d'apres le nom de son materiau ("IRON_SWORD" donne SWORD). */
+    /** La famille d'un objet, d'apres le nom de son materiau ("IRON_SWORD" donne SWORD, "IRON_SPEAR" donne SPEAR). */
     public static Kind kind(String material) {
         String m = material.toUpperCase(Locale.ROOT);
         if (m.endsWith("_SWORD")) return Kind.SWORD;
@@ -45,6 +45,7 @@ public final class CombatMath {
         if (m.endsWith("_HOE")) return Kind.HOE;
         if (m.equals("TRIDENT")) return Kind.TRIDENT;
         if (m.equals("MACE")) return Kind.MACE;
+        if (m.endsWith("_SPEAR")) return Kind.SPEAR;
         return Kind.OTHER;
     }
 
@@ -59,7 +60,8 @@ public final class CombatMath {
 
     /**
      * Les chiffres du Combat Test 8c pour un objet de Minecraft (le cuivre, venu apres, compte comme la pierre). Rend FIST
-     * pour ce qui n'est ni arme ni outil, et null pour la masse, qui garde ceux d'aujourd'hui (elle est venue apres).
+     * pour ce qui n'est ni arme ni outil, et null pour la masse, qui garde ceux d'aujourd'hui (elle est venue apres). La
+     * lance, venue apres elle aussi, garde ceux d'aujourd'hui (spear) : le Combat Test n'en avait pas.
      */
     public static Stats stats(String material) {
         String m = material.toUpperCase(Locale.ROOT);
@@ -76,8 +78,24 @@ public final class CombatMath {
             }
             case TRIDENT -> new Stats(7, 2.0, 3.5);
             case MACE -> null;
+            case SPEAR -> spear(m);
             case OTHER -> FIST;
         };
+    }
+
+    /** La portee du coup d'estoc de la lance : de 2 a 4,5 blocs (son composant attack_range). */
+    public static final double SPEAR_REACH = 4.5;
+
+    /**
+     * La lance d'aujourd'hui (26.3) : 1 degat de base plus le bonus du materiau (bois et or 1, pierre et cuivre 2, fer 3,
+     * diamant 4, netherite 5) ; un coup par duree d'attaque (bois 0,65 s, pierre 0,75, cuivre 0,85, fer et or 0,95,
+     * diamant 1,05, netherite 1,15), calcule comme le jeu (1/duree en float) ; portee 4,5 blocs.
+     */
+    public static Stats spear(String material) {
+        String m = material.toUpperCase(Locale.ROOT);
+        float duration = m.startsWith("NETHERITE_") ? 1.15f : m.startsWith("DIAMOND_") ? 1.05f : m.startsWith("IRON_") || m.startsWith("GOLDEN_") ? 0.95f
+                : m.startsWith("COPPER_") ? 0.85f : m.startsWith("STONE_") ? 0.75f : 0.65f;
+        return new Stats(1 + bedrockTier(m), (double) (1f / duration), SPEAR_REACH);
     }
 
     /**
@@ -164,7 +182,10 @@ public final class CombatMath {
 
     // ------------------------------------------------------------------ Bedrock
 
-    /** Le rang du materiau a Bedrock : 0 bois et or, 1 pierre et cuivre, 2 fer, 3 diamant, 4 netherite. */
+    /**
+     * Le rang du materiau a Bedrock : 0 bois et or, 1 pierre et cuivre, 2 fer, 3 diamant, 4 netherite (c'est aussi le
+     * bonus de degats de la lance d'aujourd'hui).
+     */
     private static int bedrockTier(String material) {
         String m = material.toUpperCase(Locale.ROOT);
         if (m.startsWith("NETHERITE_")) return 4;
@@ -176,8 +197,8 @@ public final class CombatMath {
 
     /**
      * Les degats d'un objet en main a Bedrock (bois et or, pierre et cuivre, fer, diamant, netherite) : epee 5 a 9, hache
-     * 4 a 8, pioche et houe 3 a 7, pelle 2 a 6 ; trident 9 ; main nue et tout le reste 1. Rend -1 pour la masse, qui fait
-     * les memes degats qu'aujourd'hui.
+     * 4 a 8, pioche et houe 3 a 7, pelle 2 a 6, lance 1 a 5 (ceux d'aujourd'hui) ; trident 9 ; main nue et tout le reste
+     * 1. Rend -1 pour la masse, qui fait les memes degats qu'aujourd'hui.
      */
     public static double bedrockWeapon(String material) {
         int t = bedrockTier(material);
@@ -186,6 +207,7 @@ public final class CombatMath {
             case AXE -> 4 + t;
             case PICKAXE, HOE -> 3 + t;
             case SHOVEL -> 2 + t;
+            case SPEAR -> 1 + t;
             case TRIDENT -> 9;
             case MACE -> -1;
             case OTHER -> 1;

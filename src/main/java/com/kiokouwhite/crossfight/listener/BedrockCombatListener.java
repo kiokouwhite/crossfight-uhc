@@ -55,7 +55,8 @@ import java.util.UUID;
  * ce qu'il partage avec les combats 1.7 et 1.8 : pas de temps de recharge d'attaque, pas de balayage, six coups par seconde
  * au plus, et le recul (0,4 a l'horizontale et a la verticale, en l'air aussi), sans bonus en courant. Ici :
  *  - les degats des armes de Bedrock : epee 5 a 9 (diamant 8), hache 4 a 8, pioche et houe 3 a 7, pelle 2 a 6, trident 9 ;
- *    les armes des personnages gardent les leurs ;
+ *    la lance, ceux d'aujourd'hui (1 a 5, fer 3), et sa charge au clic droit garde les siens (Spears.java) ; les armes
+ *    des personnages gardent les leurs ;
  *  - Tranchant 1,25 par niveau, Chatiment et Fleau des arthropodes 2,5 (contre leurs cibles), Empalement 2,5 contre une
  *    cible dans l'eau ou sous la pluie, le tout arrondi vers le bas (Tranchant V : 6) ;
  *  - pas de coup critique (The Hive les retire) ;
@@ -227,6 +228,7 @@ public final class BedrockCombatListener implements Listener {
     private static void melee(Player p, LivingEntity victim, EntityDamageByEntityEvent e) {
         ItemStack hand = p.getInventory().getItemInMainHand();
         if (hand.getType() == Material.MACE) return; // la masse frappe comme aujourd'hui
+        if (Spears.charging(p)) return;              // la charge de la lance aussi : ses degats suivent sa vitesse
         AttributeInstance attr = p.getAttribute(Attribute.ATTACK_DAMAGE);
         double weapon = (attr == null ? 1.0 : attr.getValue()) + weaponDelta(hand);
         var type = victim.getType();

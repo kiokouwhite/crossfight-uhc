@@ -71,7 +71,9 @@ import java.util.UUID;
  *  - la charge monte jusqu'a 200 % : des 195 %, on frappe un bloc plus loin ;
  *  - chaque arme a sa vitesse, sa portee et ses degats (epee 3 coups par seconde et 3 blocs, hache 2 et 2,5, houe et trident
  *    3,5 blocs, main nue 2 degats et 2,5 blocs...) ; les armes des personnages gardent leurs degats et prennent la vitesse
- *    et la portee d'une epee (d'une hache si elles frappent comme une hache) ;
+ *    et la portee d'une epee (d'une hache si elles frappent comme une hache) ; la lance, venue apres, garde ceux
+ *    d'aujourd'hui (fer : 3 degats, un coup d'estoc toutes les 0,95 s, jusqu'a 4,5 blocs) : son coup d'estoc touche
+ *    toutes les cibles sur sa ligne pour une seule charge, et sa charge au clic droit garde ses degats (Spears.java) ;
  *  - une arme rapide laisse moins d'invulnerabilite a sa victime, pour que tous ses coups portent ;
  *  - les coups critiques se font aussi en courant, et comptent les enchantements (1,5 fois le tout) ;
  *  - un joueur en l'air est repousse vers le haut aussi ;
@@ -126,6 +128,8 @@ public final class CombatTestListener implements Listener {
         Location before, at;
         /** Le tick ou son bouclier a arrete un coup : il ne prend alors que la moitie du recul. */
         int shielded = -1;
+        /** Le tick de son dernier coup d'estoc de lance : les cibles suivantes de ce coup-la passent sans charge. */
+        int stab = -1;
     }
 
     private final Map<UUID, State> states = new HashMap<>();
@@ -295,13 +299,17 @@ public final class CombatTestListener implements Listener {
 
     // ------------------------------------------------------------------ la charge
 
-    /** Avant 100 %, le coup ne part pas ; des 80 %, il est garde et partira a 100 %. */
+    /**
+     * Avant 100 %, le coup ne part pas ; des 80 %, il est garde et partira a 100 %. Les touches de la charge d'une lance ne
+     * sont pas des coups ; les cibles d'un meme coup d'estoc, apres la premiere, passent.
+     */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onAttack(PrePlayerAttackEntityEvent e) {
         if (!enabled() || !e.willAttack() || !(e.getAttacked() instanceof LivingEntity target)) return;
         Player p = e.getPlayer();
-        if (!fights(p)) return;
+        if (!fights(p) || Spears.charging(p)) return;
         State s = state(p);
+        if (!dealing && s.stab == clock() && Spears.piercing(p.getInventory().getItemInMainHand())) return;
         double charge = CombatMath.charge(clock() - s.last, speedOf(p));
         if (charge >= 1.0) return;
         e.setCancelled(true);
@@ -313,8 +321,13 @@ public final class CombatTestListener implements Listener {
     public void onAttackDone(PrePlayerAttackEntityEvent e) {
         if (!enabled() || !e.willAttack() || !(e.getAttacked() instanceof LivingEntity target)) return;
         Player p = e.getPlayer();
+        if (Spears.charging(p)) return;
         State s = state(p);
         int now = clock();
+        // Un coup d'estoc : la premiere cible lance le coup, les suivantes (meme tick) sont du meme coup.
+        boolean stab = !dealing && Spears.piercing(p.getInventory().getItemInMainHand());
+        if (stab && s.stab == now) return;
+        if (stab) s.stab = now;
         double charge = fights(p) ? CombatMath.charge(now - s.last, speedOf(p)) : 1.0;
         // Accroupi derriere son bouclier, on frappe encore, mais jamais a plus de 100 %.
         if (crouchShielding(p)) charge = Math.min(charge, 1.0);
@@ -387,12 +400,12 @@ public final class CombatTestListener implements Listener {
         if (target != null) strike(p, target, true);
     }
 
-    /** On frappe a travers l'herbe, les fleurs et tout ce qui ne bloque pas le passage. */
+    /** On frappe a travers l'herbe, les fleurs et tout ce qui ne bloque pas le passage (le coup d'estoc d'une lance y passe deja). */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onThroughGrass(PlayerInteractEvent e) {
         if (!enabled() || e.getAction() != Action.LEFT_CLICK_BLOCK || e.getClickedBlock() == null || !e.getClickedBlock().isPassable()) return;
         Player p = e.getPlayer();
-        if (!fights(p)) return;
+        if (!fights(p) || Spears.piercing(p.getInventory().getItemInMainHand())) return;
         Location eye = p.getEyeLocation();
         RayTraceResult r = p.getWorld().rayTrace(eye, eye.getDirection(), reach(p), FluidCollisionMode.NEVER, true, 0.0,
                 ent -> ent != p && ent instanceof LivingEntity le && !le.isDead() && !(ent instanceof org.bukkit.entity.ArmorStand));
@@ -420,7 +433,7 @@ public final class CombatTestListener implements Listener {
         boolean fresh = victim.getNoDamageTicks() <= victim.getMaximumNoDamageTicks() / 2.0;
         EntityDamageByEntityEvent by = e instanceof EntityDamageByEntityEvent x ? x : null;
         if (by != null && e.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK && by.getDamager() instanceof Player p
-                && !sweeping && !Effects.isAbilityDamage() && hitting(p)) {
+                && !sweeping && !Effects.isAbilityDamage() && hitting(p) && !Spears.charging(p)) {
             hit(p, victim, by);
             if (fresh) victim.setMaximumNoDamageTicks(CombatMath.immunity(speedOf(p)));
             return;

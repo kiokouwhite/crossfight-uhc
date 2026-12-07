@@ -1076,9 +1076,11 @@ Règle `combat` (`pvp.combat` dans `config.yml`) : `test` par défaut, `1.7`, `1
 | Pelle | 2 / 3 / 4 / 5 | 2 | 2,5 blocs |
 | Houe | 2 / 3 / 3 / 4 | 2 en bois, 2,5 en pierre ou cuivre, 3 en fer, 3,5 en or, diamant et netherite | 3,5 blocs |
 | Trident | 7 | 2 | 3,5 blocs |
+| Lance (coup d'estoc) | 1 en bois ou en or, 2 en pierre ou cuivre / 3 / 4 / 5 | 1,54 en bois, 1,33 en pierre, 1,18 en cuivre, 1,05 en fer et en or, 0,95 en diamant, 0,87 en netherite | de 2 à 4,5 blocs |
 | Main nue, et tout objet qui n'est ni arme ni outil | 2 | 2,5 | 2,5 blocs |
 
 - **Armes des personnages** : elles gardent leurs dégâts et prennent la vitesse et la portée d'une épée (3 coups par seconde, 3 blocs), ou d'une hache (2 coups par seconde, 2,5 blocs) quand ce sont des haches ; en forme de houe ou de trident, elles portent à 3,5 blocs. La masse garde ses chiffres d'aujourd'hui.
+- **Lance** : absente du Combat Test, elle garde ses chiffres d'aujourd'hui (le tableau). Son coup d'estoc touche toutes les cibles sur sa ligne pour une seule charge, et passe à travers l'herbe. Sa charge (clic droit tenu) n'est pas un coup : elle n'attend pas la charge d'attaque et ses dégâts suivent la vitesse, comme aujourd'hui.
 - **Invulnérabilité selon l'arme** : la victime d'un coup reste invulnérable de 0,3 à 0,5 seconde selon la vitesse de l'arme, pour que tous les coups d'une arme rapide portent (0,35 seconde après un coup d'épée).
 - **Coups critiques** : en tombant, même en courant, 1,5 fois les dégâts, enchantements compris.
 - **Recul** : en l'air, on est repoussé vers le haut aussi, comme au sol.
@@ -1124,8 +1126,9 @@ Dans les trois combats sans délai d'attaque (1.7, 1.8, bedrock), un coup entiè
 | Hache | 4 | 5 | 6 | 7 | 8 |
 | Pioche ou houe | 3 | 4 | 5 | 6 | 7 |
 | Pelle | 2 | 3 | 4 | 5 | 6 |
+| Lance (coup d'estoc) | 1 | 2 | 3 | 4 | 5 |
 
-- Le trident fait 9 ; la main nue et tout objet qui n'est ni arme ni outil, 1. La masse garde ses dégâts d'aujourd'hui, les armes des personnages et de la Lootbox les leurs. Une hache fabriquée ne blesse toujours ni joueur ni mannequin : ses dégâts de Bedrock ne valent que contre les créatures.
+- La lance garde ses dégâts d'aujourd'hui ; sa charge (clic droit tenu) aussi : ils suivent la vitesse. Le trident fait 9 ; la main nue et tout objet qui n'est ni arme ni outil, 1. La masse garde ses dégâts d'aujourd'hui, les armes des personnages et de la Lootbox les leurs. Une hache fabriquée ne blesse toujours ni joueur ni mannequin : ses dégâts de Bedrock ne valent que contre les créatures.
 - **Enchantements** : Tranchant +1,25 par niveau ; Châtiment et Fléau des arthropodes +2,5 par niveau contre leurs cibles ; Empalement +2,5 par niveau contre une cible dans l'eau ou sous la pluie (le trident lancé aussi). La somme est arrondie vers le bas : Tranchant V ajoute 6.
 - **Pas de coup critique** (The Hive les retire) : en tombant, un coup fait ses dégâts ordinaires.
 - **Recul** : le calcul de la 1.7 (0,4 à l'horizontale et 0,4 en hauteur, en l'air aussi), mais un coup porté en courant ne repousse pas plus. L'enchantement Recul ajoute 0,5 par niveau, à l'opposé de l'attaquant.

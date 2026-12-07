@@ -149,6 +149,8 @@ public final class LegacyCombatListener implements Listener {
         int seen = Bukkit.getCurrentTick();
         /** L'enchainement : le dernier tick ou un ennemi etait dans le viseur ; -1 hors enchainement. */
         int aimed = -1;
+        /** Le tick de son dernier coup d'estoc de lance : les cibles suivantes de ce coup-la ne prennent rien dans la reserve. */
+        int stab = -1;
     }
 
     private final Map<UUID, Rhythm> rhythms = new HashMap<>();
@@ -163,13 +165,21 @@ public final class LegacyCombatListener implements Listener {
         return r;
     }
 
-    /** Chaque coup porte prend dans la reserve : au-dela de 6 par seconde, il ne part pas. Un vrai clic sur un ennemi ouvre l'enchainement. */
+    /**
+     * Chaque coup porte prend dans la reserve : au-dela de 6 par seconde, il ne part pas. Un vrai clic sur un ennemi ouvre
+     * l'enchainement. Un coup d'estoc de lance, qui touche tout ce qui est sur sa ligne, n'y prend qu'un coup ; les touches
+     * de sa charge (clic droit tenu) ne sont pas des coups (Spears.java).
+     */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onAttack(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) {
-        if (!noCooldown()) return;
+        if (!noCooldown() || Spears.charging(e.getPlayer())) return;
         Rhythm r = rhythm(e.getPlayer());
+        int now = Bukkit.getCurrentTick();
+        boolean stab = !chained && Spears.piercing(e.getPlayer().getInventory().getItemInMainHand());
+        if (stab && r.stab == now) return;
         if (r.ready < 1) { e.setCancelled(true); return; }
         r.ready -= 1;
+        if (stab) r.stab = now;
         if (!chained && holds() && plugin.game().isRunning() && e.getAttacked() instanceof LivingEntity) r.aimed = Bukkit.getCurrentTick();
     }
 
