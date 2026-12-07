@@ -127,8 +127,22 @@ public final class EchoWords {
 
     /** Un four n'en veut pas : "Ton arc ne va pas au four." */
     public static String noFurnace(String use) {
+        return refused(use, "au four");
+    }
+
+    /** Un sac n'en veut pas : "Ton arc ne va pas dans un sac." */
+    public static String noBundle(String use) {
+        return refused(use, "dans un sac");
+    }
+
+    /** Une boite de Shulker n'en veut pas : "Ton arc ne va pas dans une boite de Shulker." */
+    public static String noShulker(String use) {
+        return refused(use, "dans une boîte de Shulker");
+    }
+
+    private static String refused(String use, String where) {
         Item it = item(use);
-        return "<red>" + it.yours() + (it.plural() ? " ne vont pas" : " ne va pas") + " au four.";
+        return "<red>" + it.yours() + (it.plural() ? " ne vont pas " : " ne va pas ") + where + ".";
     }
 
     /** Il a perdu le privilege du lieu : "Ton arc disparait : tu n'as plus le privilege du lieu qui le donne." */

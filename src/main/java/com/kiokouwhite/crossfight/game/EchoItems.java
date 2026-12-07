@@ -5,8 +5,11 @@ import com.kiokouwhite.crossfight.util.Msg;
 import com.kiokouwhite.crossfight.util.Weapons;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.DataComponentType;
+import io.papermc.paper.datacomponent.item.BundleContents;
+import io.papermc.paper.datacomponent.item.ItemContainerContents;
 import io.papermc.paper.datacomponent.item.ItemAttributeModifiers;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
+import io.papermc.paper.event.inventory.PrepareHopperTransferEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -14,6 +17,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
+import org.bukkit.Tag;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.enchantments.Enchantment;
@@ -30,12 +34,15 @@ import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityToggleGlideEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.FurnaceBurnEvent;
 import org.bukkit.event.inventory.FurnaceSmeltEvent;
+import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.inventory.InventoryPickupItemEvent;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.event.inventory.PrepareGrindstoneEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
@@ -43,6 +50,7 @@ import org.bukkit.event.inventory.PrepareSmithingEvent;
 import org.bukkit.event.player.PlayerItemDamageEvent;
 import org.bukkit.event.player.PlayerItemMendEvent;
 import org.bukkit.event.player.PlayerPickupArrowEvent;
+import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.FurnaceInventory;
@@ -60,6 +68,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.ListIterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -72,10 +81,12 @@ import java.util.UUID;
  *  - ecarte du lieu (une autre equipe a pris sa place) ou la partie finie, l'objet disparait (les elytres s'envolent, et
  *    il redescend en douceur) ; chez un autre, il disparait aussi ; personne d'autre ne le ramasse ; un seul de chaque :
  *    le dernier qu'Anna lui a donne (un d'avant, ressorti d'un coffre, disparait) ;
- *  - il ne tombe pas a la mort (ni de l'inventaire, ni de sous la souris, ni d'une grille d'artisanat) : Anna en redonne
- *    un a qui n'en a plus (ni sur lui, ni lance en l'air) ;
+ *  - il ne tombe pas a la mort (ni de l'inventaire, ni de sous la souris, ni d'une grille d'artisanat, ni d'un sac ou
+ *    d'une boite de Shulker) : Anna en redonne un a qui n'en a plus (ni sur lui, ni lance en l'air) ;
  *  - il ne s'use pas et n'entre dans aucune recette (etabli, crafter, enclume, meule, table de forgeron, table
  *    d'enchantement ; aucun four ne le prend, dans aucune case) ;
+ *  - il ne va ni dans un sac ni dans une boite de Shulker (il y passerait a un autre, et tomberait avec eux a la mort) ;
+ *    une tremie le laisse ou il est et prend ce qui suit ;
  *  - il suit le niveau d'arme de celui a qui il est (regle niveaux-armes ; sinon, le niveau 1) : Puissance de l'arc et
  *    Perforation de l'arbalete au niveau d'arme moins un ; le trident (Loyaute III) frappe d'un point de plus par
  *    niveau au-dessus du premier, en main comme lance ; le bouclier encaisse 10 coups et les elytres volent 10 secondes,
@@ -727,18 +738,52 @@ public final class EchoItems implements Listener {
     /**
      * A sa mort, il ne tombe pas : personne d'autre ne s'en servirait (Anna en redonne un a qui n'en a plus). Ce qui tombe
      * de l'inventaire, c'est la liste du jeu : on l'en retire en dernier (apres ceux qui y ajoutent, comme le butin
-     * double de Hano). Sans keepInventory, le jeu vide ensuite l'inventaire : l'objet disparait avec lui. Avec
-     * keepInventory, la liste est vide et il le garde : Anna ne lui en redonne pas (il l'a deja).
+     * double de Hano), et on le retire aussi des sacs et des boites de Shulker qui y sont (il n'y entre plus, mais un
+     * d'avant pourrait en tenir un). Sans keepInventory, le jeu vide ensuite l'inventaire : l'objet disparait avec lui.
+     * Avec keepInventory, la liste est vide et il le garde : Anna ne lui en redonne pas (il l'a deja).
      */
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent e) {
         e.getDrops().removeIf(this::isEcho);
+        for (ListIterator<ItemStack> i = e.getDrops().listIterator(); i.hasNext(); ) {
+            ItemStack purged = withoutEchoes(i.next(), 0);
+            if (purged != null) i.set(purged);
+        }
+    }
+
+    /**
+     * Sous la souris ou dans la petite grille de son inventaire (ouvert, touche E), il n'est pas dans cette liste, et le
+     * jeu ne ferme pas cet inventaire-la a la mort : il le retrouverait au retour. On l'en retire, une fois la mort
+     * acquise (avec keepInventory, il retourne dans l'inventaire ; s'il est plein, il disparait et Anna en redonne un).
+     * Un autre menu ouvert (coffre, etabli, enclume), le jeu le ferme apres cet evenement : ce qui en tombe disparait
+     * (onSpawn).
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDeathHands(PlayerDeathEvent e) {
+        Player p = e.getPlayer();
+        List<ItemStack> taken = new ArrayList<>();
+        ItemStack cursor = p.getItemOnCursor();
+        if (isEcho(cursor)) {
+            taken.add(cursor);
+            p.setItemOnCursor(null);
+        }
+        if (p.getOpenInventory().getType() == InventoryType.CRAFTING && p.getOpenInventory().getTopInventory() instanceof CraftingInventory grid) {
+            ItemStack[] matrix = grid.getMatrix();
+            boolean changed = false;
+            for (int k = 0; k < matrix.length; k++) if (isEcho(matrix[k])) {
+                taken.add(matrix[k]);
+                matrix[k] = null;
+                changed = true;
+            }
+            if (changed) grid.setMatrix(matrix);
+        }
+        if (e.getKeepInventory() && !taken.isEmpty()) p.getInventory().addItem(taken.toArray(ItemStack[]::new));
     }
 
     /**
      * Ce qui ne passe pas par cette liste tombe quand meme : l'objet sous la souris, ou dans une grille (etabli, enclume,
-     * la petite grille de l'inventaire...), quand le menu se ferme sur un joueur mort. L'objet d'Anna qui tombe ainsi
-     * pendant que celui a qui il est est mort disparait.
+     * meule...), quand le jeu ferme le menu ouvert sur un joueur mort. L'objet d'Anna qui tombe ainsi pendant que
+     * celui a qui il est est mort disparait.
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onSpawn(ItemSpawnEvent e) {
@@ -803,39 +848,156 @@ public final class EchoItems implements Listener {
      * Un four (fourneau, haut fourneau, fumoir) ne le prend dans aucune case : ni pose a la souris, ni par clic
      * maj, ni glisse, ni echange avec la barre (touche chiffre, seconde main). Il ne le fondrait pas (la lance de fer en
      * pepite) et ne le brulerait pas (l'arc et l'arbalete sont du combustible), mais le combustible, lui, brulerait pour
-     * rien.
+     * rien. Une boite de Shulker non plus : il y passerait a un autre, et tomberait avec elle a la mort. Pas plus dans
+     * un sac qui le contient (un d'avant).
+     * <p>
+     * Au clic maj, un four ne prend que ce qu'il fond ou ce qui brule : le reste (les elytres, le trident, le bouclier)
+     * passe de l'inventaire a la barre, comme pour tout objet, et ce clic-la reste permis.
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onFurnaceClick(InventoryClickEvent e) {
+    public void onContainerClick(InventoryClickEvent e) {
         Inventory top = e.getView().getTopInventory();
-        if (!(top instanceof FurnaceInventory) || e.getClickedInventory() == null) return;
+        boolean furnace = top instanceof FurnaceInventory;
+        if (!furnace && top.getType() != InventoryType.SHULKER_BOX || e.getClickedInventory() == null) return;
         ItemStack moved = null;
         if (e.getRawSlot() < top.getSize()) {
-            // Ce qui arrive dans la case du four : sous la souris, ou de la barre, ou de la seconde main.
-            if (isEcho(e.getCursor())) moved = e.getCursor();
+            // Ce qui arrive dans la case du haut : sous la souris (ou dans le sac sous la souris), ou de la barre, ou de
+            // la seconde main.
+            if (echoIn(e.getCursor()) != null) moved = e.getCursor();
             else if (e.getHotbarButton() >= 0) moved = e.getWhoClicked().getInventory().getItem(e.getHotbarButton());
-            else if (e.getClick() == org.bukkit.event.inventory.ClickType.SWAP_OFFHAND) moved = e.getWhoClicked().getInventory().getItemInOffHand();
-        } else if (e.isShiftClick()) moved = e.getCurrentItem();
-        if (!isEcho(moved)) return;
+            else if (e.getClick() == ClickType.SWAP_OFFHAND) moved = e.getWhoClicked().getInventory().getItemInOffHand();
+        } else if (e.isShiftClick()) {
+            moved = e.getCurrentItem();
+            if (furnace && moved != null && !moved.isEmpty() && !((FurnaceInventory) top).canSmelt(moved) && !((FurnaceInventory) top).isFuel(moved))
+                moved = null;
+        }
+        ItemStack echo = echoIn(moved);
+        if (echo == null) return;
         e.setCancelled(true);
-        if (e.getWhoClicked() instanceof Player p) Msg.actionBar(p, EchoWords.noFurnace(useOf(moved)));
+        if (e.getWhoClicked() instanceof Player p) Msg.actionBar(p, furnace ? EchoWords.noFurnace(useOf(echo)) : EchoWords.noShulker(useOf(echo)));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onFurnaceDrag(InventoryDragEvent e) {
+    public void onContainerDrag(InventoryDragEvent e) {
         Inventory top = e.getView().getTopInventory();
-        if (!(top instanceof FurnaceInventory) || !isEcho(e.getOldCursor())) return;
+        boolean furnace = top instanceof FurnaceInventory;
+        if (!furnace && top.getType() != InventoryType.SHULKER_BOX) return;
+        ItemStack echo = echoIn(e.getOldCursor());
+        if (echo == null) return;
         for (int slot : e.getRawSlots()) if (slot < top.getSize()) {
             e.setCancelled(true);
-            if (e.getWhoClicked() instanceof Player p) Msg.actionBar(p, EchoWords.noFurnace(useOf(e.getOldCursor())));
+            if (e.getWhoClicked() instanceof Player p) Msg.actionBar(p, furnace ? EchoWords.noFurnace(useOf(echo)) : EchoWords.noShulker(useOf(echo)));
             return;
         }
     }
 
-    /** Ni par une tremie (d'un coffre ou il a ete range). */
+    /**
+     * Il ne va pas dans un sac : ni le sac tenu a la souris pose sur lui, ni lui tenu a la souris pose sur un sac (le clic
+     * gauche ; c'est le seul qui remplit un sac, et il ne fait rien d'autre sur un sac, refuse ou pas). Dans un
+     * inventaire, un coffre, n'importe quel menu.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBundleClick(InventoryClickEvent e) {
+        if (e.getClick() != ClickType.LEFT && !intoBundle(e.getAction())) return;
+        ItemStack cursor = e.getCursor(), current = e.getCurrentItem();
+        ItemStack echo = bundle(cursor) ? echoIn(current) : bundle(current) ? echoIn(cursor) : null;
+        if (echo == null) return;
+        e.setCancelled(true);
+        if (e.getWhoClicked() instanceof Player p) Msg.actionBar(p, EchoWords.noBundle(useOf(echo)));
+    }
+
+    private static boolean intoBundle(InventoryAction a) {
+        return a == InventoryAction.PICKUP_ALL_INTO_BUNDLE || a == InventoryAction.PICKUP_SOME_INTO_BUNDLE
+                || a == InventoryAction.PLACE_ALL_INTO_BUNDLE || a == InventoryAction.PLACE_SOME_INTO_BUNDLE;
+    }
+
+    private static boolean bundle(ItemStack it) {
+        return it != null && !it.isEmpty() && Tag.ITEMS_BUNDLES.isTagged(it.getType());
+    }
+
+    /** Un sac ou une boite de Shulker : ce qui peut contenir d'autres objets. */
+    private static boolean holder(ItemStack it) {
+        return bundle(it) || it != null && !it.isEmpty() && Tag.ITEMS_SHULKER_BOXES.isTagged(it.getType());
+    }
+
+    /** Ce que contient un sac ou une boite de Shulker (vide pour le reste). */
+    private static List<ItemStack> contents(ItemStack it) {
+        BundleContents bundle = it.getData(DataComponentTypes.BUNDLE_CONTENTS);
+        if (bundle != null) return bundle.contents();
+        ItemContainerContents box = it.getData(DataComponentTypes.CONTAINER);
+        return box != null ? box.contents() : List.of();
+    }
+
+    /** Le plus de sacs et de boites les uns dans les autres qu'on fouille. */
+    private static final int DEPTH = 8;
+
+    /** L'objet d'Anna que c'est, ou qu'il contient (un sac, une boite de Shulker, l'un dans l'autre), ou null. */
+    private ItemStack echoIn(ItemStack it) {
+        return echoIn(it, 0);
+    }
+
+    private ItemStack echoIn(ItemStack it, int depth) {
+        if (it == null || it.isEmpty()) return null;
+        if (isEcho(it)) return it;
+        if (depth >= DEPTH || !holder(it)) return null;
+        for (ItemStack in : contents(it)) {
+            ItemStack echo = echoIn(in, depth + 1);
+            if (echo != null) return echo;
+        }
+        return null;
+    }
+
+    /**
+     * Une copie de ce sac ou de cette boite de Shulker sans les objets d'Anna qu'il contient (ceux des sacs qu'il contient
+     * aussi), ou null s'il n'en contient pas. La boite garde ses autres objets a leur place.
+     */
+    private ItemStack withoutEchoes(ItemStack it, int depth) {
+        if (depth >= DEPTH || !holder(it)) return null;
+        boolean isBundle = it.hasData(DataComponentTypes.BUNDLE_CONTENTS);
+        if (!isBundle && !it.hasData(DataComponentTypes.CONTAINER)) return null;
+        List<ItemStack> kept = new ArrayList<>();
+        boolean changed = false;
+        for (ItemStack in : contents(it)) {
+            if (isEcho(in)) {
+                changed = true;
+                if (!isBundle) kept.add(ItemStack.empty());
+                continue;
+            }
+            ItemStack purged = in == null || in.isEmpty() ? null : withoutEchoes(in, depth + 1);
+            if (purged != null) changed = true;
+            if (purged != null) kept.add(purged);
+            else if (in != null && !in.isEmpty()) kept.add(in);
+            else if (!isBundle) kept.add(ItemStack.empty());
+        }
+        if (!changed) return null;
+        ItemStack copy = it.clone();
+        if (isBundle) copy.setData(DataComponentTypes.BUNDLE_CONTENTS, BundleContents.bundleContents(kept));
+        else copy.setData(DataComponentTypes.CONTAINER, ItemContainerContents.containerContents(kept));
+        return copy;
+    }
+
+    /**
+     * Une tremie (ou un wagon a tremie) ne le prend pas d'ou il est (un coffre, une autre tremie ou on l'a pose) : elle
+     * saute sa case et prend ce qui suit. (Refuser le passage lui-meme, plus bas, la bloquerait sur lui : elle ne
+     * prendrait plus rien.) Pareil pour un sac ou une boite qui en contiendrait un.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onHopperSlots(PrepareHopperTransferEvent e) {
+        Inventory from = e.getSource();
+        for (int i = 0, n = Math.min(from.getSize(), Long.SIZE); i < n; i++) {
+            ItemStack it = from.getItem(i);
+            if (isEcho(it) || holder(it) && echoIn(it) != null) e.setSlotAllowed(i, false);
+        }
+    }
+
+    /**
+     * Ni par une tremie ni par un dropper, dans un four ou une boite de Shulker (une tremie l'aura deja saute ; un
+     * dropper, lui, tire une case au hasard et n'envoie rien cette fois-la).
+     */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onFurnaceHopper(InventoryMoveItemEvent e) {
-        if (e.getDestination() instanceof FurnaceInventory && isEcho(e.getItem())) e.setCancelled(true);
+        Inventory to = e.getDestination();
+        if ((to instanceof FurnaceInventory || to.getType() == InventoryType.SHULKER_BOX) && echoIn(e.getItem()) != null) e.setCancelled(true);
     }
 
     /** S'il y est quand meme (pose avant, ou par un autre plugin) : le four ne le fond pas... */

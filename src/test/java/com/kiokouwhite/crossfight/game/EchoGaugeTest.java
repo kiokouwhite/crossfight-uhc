@@ -242,6 +242,10 @@ class EchoGaugeTest {
         assertEquals("Tu as déjà tes élytres.", EchoWords.already("elytres"));
         assertEquals("<red>Ta lance ne va pas au four.", EchoWords.noFurnace("lance"));
         assertEquals("<red>Tes élytres ne vont pas au four.", EchoWords.noFurnace("elytres"));
+        assertEquals("<red>Ton arc ne va pas dans un sac.", EchoWords.noBundle("arc"));
+        assertEquals("<red>Tes élytres ne vont pas dans un sac.", EchoWords.noBundle("elytres"));
+        assertEquals("<red>Ta lance ne va pas dans une boîte de Shulker.", EchoWords.noShulker("lance"));
+        assertEquals("<red>Ton trident ne va pas dans une boîte de Shulker.", EchoWords.noShulker("trident"));
         assertEquals("<red>Ton bouclier est à bout : <gray>un coup revient dans 5 s.", EchoWords.shieldSpent(5));
         assertEquals("<red>Ton bouclier est à bout : <gray>un coup revient dans 1 s.", EchoWords.shieldSpent(0));
         assertEquals("<yellow>Bouclier : <white>7<gray>/10", EchoWords.shieldLeft(7, 10));
