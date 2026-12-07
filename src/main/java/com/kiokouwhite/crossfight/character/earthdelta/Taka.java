@@ -45,7 +45,7 @@ import java.util.UUID;
 public final class Taka extends Character implements Listener {
 
     static final NamespacedKey OWNER = new NamespacedKey("crossfight", "taka_owner");
-    static final String TAG = "cf_taka_weapon";
+    public static final String TAG = "cf_taka_weapon";
 
     enum Kind {
         SWORD("Epee Flottante", Material.IRON_SWORD, 2, 2.0),

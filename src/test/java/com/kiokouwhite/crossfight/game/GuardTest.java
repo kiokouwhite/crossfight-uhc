@@ -12,10 +12,26 @@ class GuardTest {
 
     @Test
     void placesAreFreeByDefaultOnceTheirPoseIsDone() {
-        assertFalse(Guard.shields(false, true), "regle sur non, pose finie : on y fait tout");
-        assertTrue(Guard.shields(false, false), "une pose en cours ou interrompue est gardee quoi qu'il arrive");
-        assertTrue(Guard.shields(true, true), "regle sur oui : la protection d'avant");
-        assertTrue(Guard.shields(true, false));
+        assertFalse(Guard.shields(false, true, false), "regle sur non, pose finie : on y fait tout");
+        assertFalse(Guard.shields(false, true, true));
+        assertTrue(Guard.shields(false, false, true), "une pose en cours, ou qui reprendra, est gardee quoi qu'il arrive");
+        assertTrue(Guard.shields(true, true, false), "regle sur oui : la protection d'avant");
+        assertTrue(Guard.shields(true, false, false));
+    }
+
+    @Test
+    void aPoseThatWillNeverResumeIsNotGuardedForever() {
+        // Le monde du lieu ne peut plus servir, les lieux sont desactives, ou sa fiche a ete retiree : la pose ne finira pas.
+        assertFalse(Guard.shields(false, false, false));
+    }
+
+    @Test
+    void preciousBlocksAreTheLootOfAPlace() {
+        for (String m : new String[]{"NETHERITE_BLOCK", "ANCIENT_DEBRIS", "DIAMOND_BLOCK", "EMERALD_BLOCK", "GOLD_BLOCK", "IRON_BLOCK",
+                "RAW_GOLD_BLOCK", "BEACON", "ANVIL", "DAMAGED_ANVIL", "ENCHANTING_TABLE", "HEAVY_CORE", "SHULKER_BOX", "PURPLE_SHULKER_BOX"})
+            assertTrue(Guard.precious(m), m);
+        for (String m : new String[]{"STONE", "OAK_PLANKS", "DIAMOND_ORE", "DEEPSLATE_GOLD_ORE", "IRON_ORE", "GOLD_NUGGET", "CHEST", "OBSIDIAN"})
+            assertFalse(Guard.precious(m), m + " : pas un tresor (les minerais, la map en a)");
     }
 
     @Test
@@ -30,6 +46,15 @@ class GuardTest {
         assertFalse(s.holds(9, 64, -3), "pas les cases voisines");
         assertFalse(s.holds(11, 63, -3));
         assertFalse(s.holds(10, 64, -2));
+    }
+
+    @Test
+    void underIsOnlyTheLayerBeneathItsFeet() {
+        Guard.Span s = Guard.Span.of(10.2, 64, -2.7, 10.8, 65.8, -2.1, false);
+        assertTrue(s.under(10, 63, -3), "le sol sous ses pieds : il ne se casse pas");
+        assertFalse(s.under(10, 64, -3), "sa case : ce qui s'y trouverait se casse");
+        assertFalse(s.under(10, 62, -3));
+        assertFalse(s.under(11, 63, -3));
     }
 
     @Test

@@ -3,8 +3,9 @@ package com.kiokouwhite.crossfight.game;
 /**
  * Ce qui est garde, et ou : la logique seule, sans le serveur (testee par GuardTest).
  *
- * Les lieux poses (game/Structures.java) se cassent, se completent et se pillent comme le reste de la map, sauf si la
- * regle lieux-proteges est sur oui ; un lieu dont la pose n'est pas finie reste garde dans tous les cas.
+ * Les lieux poses (game/Structures.java) se cassent et se completent comme le reste de la map, sauf si la regle
+ * lieux-proteges est sur oui ; un lieu dont la pose n'est pas finie reste garde dans tous les cas. Ce qu'ils apportent
+ * de precieux (leurs blocs precieux, leur decor garni) ne se ramasse pas.
  *
  * Les elements du jeu que le plugin pose dans les lieux (game/Fixtures.java : Anna, les bornes, les piliers d'enigmes,
  * les pots du marche) tiennent leur place, quel que soit ce reglage : les blocs que touche leur boite, et le bloc sous
@@ -14,9 +15,28 @@ public final class Guard {
 
     private Guard() {}
 
-    /** Un lieu pose est garde : la regle lieux-proteges est sur oui, ou sa pose n'est pas finie (en cours, interrompue). */
-    public static boolean shields(boolean rule, boolean finished) {
-        return rule || !finished;
+    /**
+     * Un lieu pose est garde : la regle lieux-proteges est sur oui, ou sa pose n'est pas finie et va finir ({@code
+     * resumes} : elle est en cours, ou elle reprendra ; pas un lieu que la map ne posera plus, dont le monde ne peut plus
+     * servir ou dont la fiche a ete retiree).
+     */
+    public static boolean shields(boolean rule, boolean finished, boolean resumes) {
+        return rule || (!finished && resumes);
+    }
+
+    /**
+     * Les blocs precieux : ce qu'un lieu en apporte ne se ramasse pas (il ne lache rien, ni casse, ni dans une
+     * explosion), comme ses coffres arrivent vides. La netherite et ses debris, les blocs de diamant, d'emeraude, d'or et
+     * de fer (bruts compris), le coeur lourd (la masse), les balises, les enclumes, les tables d'enchantement et les
+     * boites de Shulker. Pas les minerais : la map en a deja, et plus qu'ailleurs (regle minerais).
+     */
+    private static final java.util.Set<String> PRECIOUS = java.util.Set.of("NETHERITE_BLOCK", "ANCIENT_DEBRIS", "DIAMOND_BLOCK",
+            "EMERALD_BLOCK", "GOLD_BLOCK", "RAW_GOLD_BLOCK", "IRON_BLOCK", "RAW_IRON_BLOCK", "HEAVY_CORE", "BEACON", "ANVIL", "CHIPPED_ANVIL",
+            "DAMAGED_ANVIL", "ENCHANTING_TABLE");
+
+    /** Vrai pour un bloc precieux (le nom de sa matiere : NETHERITE_BLOCK...). */
+    public static boolean precious(String material) {
+        return PRECIOUS.contains(material) || material.endsWith("SHULKER_BOX");
     }
 
     /**
@@ -44,6 +64,11 @@ public final class Guard {
 
         public boolean holds(int x, int y, int z) {
             return x >= x0 && x <= x1 && y >= y0 && y <= y1 && z >= z0 && z <= z1;
+        }
+
+        /** Vrai pour un bloc de la couche juste sous la boite (ce sur quoi l'element se tient). */
+        public boolean under(int x, int y, int z) {
+            return x >= x0 && x <= x1 && y == y0 - 1 && z >= z0 && z <= z1;
         }
     }
 

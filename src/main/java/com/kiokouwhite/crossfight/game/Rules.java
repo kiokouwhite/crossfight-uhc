@@ -67,7 +67,7 @@ public final class Rules {
         choice("combat", "pvp.combat", CombatMode.ids(), "test", "Le combat : test (Combat Test 8c de Mojang : attaque a pleine charge, charge jusqu'a 200 %, portee selon l'arme), 1.7 (1.7.10), 1.8 (1.8.9), moderne (celui de Minecraft aujourd'hui) ou bedrock (celui de Bedrock comme sur The Hive : pas de temps de recharge, degats de Bedrock, ni critiques ni recul de plus en courant, bouclier leve accroupi)");
         toggle("clic-maintenu", "pvp.hold-to-attack", false, "Avec les combats test, 1.7, 1.8 et bedrock : apres un clic sur un ennemi, les coups s'enchainent seuls (en test des que l'attaque est chargee, sinon 6 par seconde) tant qu'il reste dans le viseur");
         toggle("blocage-epee", "pvp.sword-blocking", false, "Avec les combats 1.7 et 1.8 : le clic droit maintenu a l'epee pare la moitie des degats");
-        toggle("seau-de-lave", "game.lava-bucket", false, "Les seaux de lave peuvent etre vides");
+        toggle("seau-de-lave", "game.lava-bucket", false, "Les seaux de lave peuvent être vidés");
         toggle("briquet", "game.flint-and-steel", false, "Les briquets (et boules de feu) peuvent allumer un feu");
         toggle("aura-fire-aspect", "game.aura-fire-aspect", false, "Les epees d'Aura peuvent recevoir Aura de feu (Fire Aspect)");
         toggle("roche-en-cobble", "game.rock-to-cobble", true, "Sous terre, toute roche minee qui n'est pas un minerai donne de la pierre taillee, empilable par 99");
@@ -84,7 +84,7 @@ public final class Rules {
         add("echos", "structures.nombre-echos", -1, -1, 20, "", "Nombre d'Echos tires au sort a la creation de la map (-1 : d'apres la bordure)");
         add("equipes-par-ancrage", "structures.equipes-par-ancrage", 0, 0, 50, "", "Equipes qui peuvent tenir le privilege d'un meme Ancrage (0 : une equipe sur six et demie)");
         add("joueurs-par-echo", "structures.joueurs-par-echo", 0, 0, 100, "", "Joueurs qui peuvent tenir le privilege d'un meme Echo (0 : trois joueurs sur dix)");
-        toggle("lieux-proteges", Structures.PROTECT, false, "Les lieux de la map sont indestructibles : blocs, explosions, feu, seaux, décor et balises (non : on y fait tout comme ailleurs)");
+        toggle("lieux-proteges", Structures.PROTECT, false, "Les lieux de la map sont indestructibles : blocs, explosions, feu, seaux et décor (non : on y casse et on y pose comme ailleurs ; leurs blocs précieux ne donnent rien)");
         add("la-fleche", "game.arrow-chance", 10, 0, 100, "%", "Chances que la Fleche tombe dans un lieu de la map a sa minute");
         add("la-fleche-minute", "game.arrow-minute", 35, 0, 600, "min", "Minute de la Fleche");
         add("doigts-de-sukuna", "game.sukuna-chance", 10, 0, 100, "%", "Chances que les doigts de Sukuna tombent sur la map a leur minute");
@@ -112,6 +112,8 @@ public final class Rules {
         if (plugin.getConfig().isSet("structures.protegees")) {
             boolean was = plugin.getConfig().getBoolean("structures.protegees");
             plugin.getConfig().set("structures.protegees", null);
+            // Les lieux etaient gardes : le premier administrateur qui se connecte en est prevenu (Structures.onAdminJoin).
+            if (was) plugin.getConfig().set(Structures.NOTICE, true);
             plugin.saveConfig();
             plugin.getLogger().info("structures.protegees (" + was + ") est retiree de config.yml : les lieux poses se cassent maintenant comme le reste de la map."
                     + " Pour les proteger comme avant : /cf regle lieux-proteges oui (structures.proteger-les-lieux: true).");

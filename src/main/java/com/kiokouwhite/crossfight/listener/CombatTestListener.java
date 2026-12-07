@@ -303,11 +303,13 @@ public final class CombatTestListener implements Listener {
      * Avant 100 %, le coup ne part pas ; des 80 %, il est garde et partira a 100 %. Les touches de la charge d'une lance ne
      * sont pas des coups ; les cibles d'un meme coup d'estoc, apres la premiere, passent. Un porte-armures n'est pas un
      * adversaire : le jeu le casse en deux coups a moins d'un quart de seconde, ce que la charge empecherait toujours.
+     * Sauf les armes invoquees de Taka (des porte-armures aussi) : chaque coup y compte, et elles se brisent en deux a
+     * quatre coups ; ceux-la restent des coups charges.
      */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onAttack(PrePlayerAttackEntityEvent e) {
         if (!enabled() || !e.willAttack() || !(e.getAttacked() instanceof LivingEntity target)) return;
-        if (target instanceof org.bukkit.entity.ArmorStand) return;
+        if (target instanceof org.bukkit.entity.ArmorStand stand && !stand.getScoreboardTags().contains(com.kiokouwhite.crossfight.character.earthdelta.Taka.TAG)) return;
         Player p = e.getPlayer();
         if (!fights(p) || Spears.charging(p)) return;
         State s = state(p);

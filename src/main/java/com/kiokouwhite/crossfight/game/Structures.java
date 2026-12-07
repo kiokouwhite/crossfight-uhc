@@ -10,6 +10,7 @@ import org.bukkit.GameRule;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.block.Block;
@@ -22,15 +23,22 @@ import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Hanging;
+import org.bukkit.entity.ItemFrame;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.BoundingBox;
 
@@ -63,10 +71,11 @@ import java.util.concurrent.CompletableFuture;
  * au-dessus du niveau du sol, les blocs copies tels quels (sans mise a jour : rien ne tombe ni ne se casse), avec ce
  * que contiennent les panneaux et les bannieres (les coffres arrivent vides) et le decor (cadres, tableaux,
  * porte-armures, affichages ; pas les animaux ni les villageois), puis le dessous est comble jusqu'au terrain.
- * Un lieu pose se casse, se complete et se pille comme le reste de la map ; la regle lieux-proteges
+ * Un lieu pose se casse et se complete comme le reste de la map ; la regle lieux-proteges
  * (structures.proteger-les-lieux, non par defaut) le rend indestructible, son decor compris. Tant que sa pose n'est pas
- * finie, il est garde quoi qu'il arrive. Les elements du jeu qu'on y pose (Anna, les piliers...) ont leur propre garde
- * (game/Fixtures.java).
+ * finie, il est garde quoi qu'il arrive. Ce qu'il apporte de precieux ne se ramasse jamais : ses blocs precieux (Guard)
+ * ne lachent rien, son decor garni (un cadre qui porte un objet, un porte-armures equipe) ne se pille pas, ses balises ne
+ * se reglent pas. Les elements du jeu qu'on y pose (Anna, les piliers...) ont leur propre garde (game/Fixtures.java).
  * L'endroit, la decoupe et l'avancement sont retenus par monde dans config.yml : un lieu n'est pose qu'une fois par
  * map, et une pose interrompue par un arret du serveur reprend au demarrage.
  */
@@ -97,6 +106,8 @@ public final class Structures implements Listener {
     private boolean working;
     /** La boite du lieu en cours de pose (rien n'y tombe au sol), ou null. */
     private Placed posing;
+    /** Les blocs precieux qu'un joueur a poses dans un lieu : ils sont a lui, et se ramassent. */
+    private final Set<Location> planted = new HashSet<>();
     /** Change quand on abandonne ce qui est en cours (une nouvelle map) : les poses lancees avant s'arretent. */
     private int run;
 
@@ -117,6 +128,7 @@ public final class Structures implements Listener {
         run++;
         working = false;
         posing = null;
+        planted.clear();
         skipped.clear();
     }
 
@@ -650,6 +662,8 @@ public final class Structures implements Listener {
             plugin.getConfig().set(key(w, s.name()) + ".avancement", 0);
             plugin.getConfig().set(key(w, s.name()) + ".contour", rag);
             plugin.getConfig().set(key(w, s.name()) + ".finie", false);
+            // Son decor garni est marque a la copie (DECOR) : pas besoin de le chercher apres coup (decorOfOldPlaces).
+            plugin.getConfig().set(key(w, s.name()) + ".decor-marque", true);
             plugin.saveConfig();
             paste(to, s, from, w, box, cut[0], cut[1], 0, level, minY, height, dec, done);
         }));
@@ -745,7 +759,10 @@ public final class Structures implements Listener {
                 final int dx = box.x() - srcX, dy = box.y() - s.y1(), dz = box.z() - srcZ;
                 // 1. Le decor d'une pose precedente au meme endroit (une pose interrompue, puis reprise) est retire ; le
                 // terrain est degage au-dessus du niveau du sol : buttes, arbres.
-                for (Entity e : w.getNearbyEntities(new BoundingBox(xa, box.y(), za, xb + 1, box.y() + box.sy(), zb + 1))) if (decor(e)) e.remove();
+                // Les poissons et les calmars de l'eau que le lieu recouvre aussi : pris dans ses blocs, ils mourraient en
+                // laissant leur poisson cru au sol.
+                for (Entity e : w.getNearbyEntities(new BoundingBox(xa, w.getMinHeight(), za, xb + 1, box.y() + box.sy(), zb + 1)))
+                    if ((decor(e) && e.getY() >= box.y()) || e instanceof org.bukkit.entity.WaterMob) e.remove();
                 for (int x = xa; x <= xb; x++) for (int z = za; z <= zb; z++) {
                     if (out(x, z)) continue;
                     // (la surface du monde, herbes et feuilles mortes comprises : sinon elles restent en l'air ; et une case
@@ -827,8 +844,8 @@ public final class Structures implements Listener {
                         if (l.getBlockY() + dy < level && !s.carve() && l.getBlockY() - volY < dec.dig[en]) continue;
                         try {
                             Location to = new Location(w, l.getX() + dx, l.getY() + dy, l.getZ() + dz, l.getYaw(), l.getPitch());
-                            if (e instanceof Hanging h) copyHanging(h, to, dx, dy, dz);
-                            else e.copy(to);
+                            Entity copy = e instanceof Hanging h ? copyHanging(h, to, dx, dy, dz) : e.copy(to);
+                            if (copy != null && garnished(copy)) copy.addScoreboardTag(DECOR);
                         } catch (RuntimeException ex) {
                             plugin.getLogger().warning("Lieu " + s.name() + " : decor non copie (" + e.getType() + ") : " + ex);
                         }
@@ -879,7 +896,7 @@ public final class Structures implements Listener {
                 posing = null;
                 // Le monde d'origine n'a plus a rester en memoire (sauf si quelqu'un le visite).
                 if (from.getPlayers().isEmpty()) Bukkit.unloadWorld(from, true);
-                Msg.send(to, "<green>Lieu <white>" + s.name() + "</white> pose en <white>" + (box.x() + box.sx() / 2) + " " + level + " " + (box.z() + box.sz() / 2) + "</white>.");
+                Msg.send(to, "<green>Lieu <white>" + s.name() + "</white> posé en <white>" + (box.x() + box.sx() / 2) + " " + level + " " + (box.z() + box.sz() / 2) + "</white>.");
                 tear(w, box);
                 if (done != null) done.run();
             }
@@ -889,6 +906,29 @@ public final class Structures implements Listener {
     /** Le decor qu'on copie : cadres, tableaux, porte-armures, affichages. Pas d'animaux ni de villageois. */
     private static boolean decor(Entity e) {
         return e instanceof Hanging || e instanceof ArmorStand || e instanceof Display;
+    }
+
+    /**
+     * L'etiquette du decor garni d'un lieu, mise a la copie : un cadre qui porte un objet, un porte-armures qui porte
+     * quelque chose (armure, arme, bouclier...). Il ne se pille pas, quel que soit le reglage (des armures de diamant et
+     * de netherite a Laputa, des epees, des arcs, des arbaletes et des boucliers ailleurs, que le jeu ne laisse pas
+     * fabriquer ou qui sont les recompenses des Echos).
+     */
+    public static final String DECOR = "crossfight_decor";
+
+    /** Vrai pour un cadre qui porte un objet, ou un porte-armures qui porte quelque chose. */
+    private static boolean garnished(Entity e) {
+        if (e instanceof ItemFrame f) return !f.getItem().isEmpty();
+        if (e instanceof ArmorStand a) {
+            for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HAND, EquipmentSlot.OFF_HAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET})
+                if (!a.getEquipment().getItem(slot).isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** Vrai pour le decor garni d'un lieu : il ne se pille pas, ne se casse pas et ne tombe pas. */
+    private static boolean loot(Entity e) {
+        return e.getScoreboardTags().contains(DECOR);
     }
 
     /**
@@ -1287,19 +1327,42 @@ public final class Structures implements Listener {
     public static final String PROTECT = "structures.proteger-les-lieux";
 
     /**
+     * Mise a jour d'un serveur qui gardait ses lieux (l'ancienne cle structures.protegees, game/Rules.java) : le premier
+     * administrateur qui se connecte est prevenu que les lieux se cassent maintenant.
+     */
+    public static final String NOTICE = "structures.annonce-lieux-libres";
+
+    /**
      * Les boites gardees de ce monde : tous ses lieux avec la regle lieux-proteges, sinon ceux dont la pose n'est pas
-     * finie (en cours, ou interrompue par un arret du serveur) : un lieu en cours de pose ne se casse pas.
+     * finie et va finir : un lieu en cours de pose ne se casse pas.
      */
     private List<Placed> shielded(World w) {
         boolean rule = plugin.getConfig().getBoolean(PROTECT, false);
         List<Placed> out = new ArrayList<>();
-        for (Placed p : placed) if (p.world().equals(w.getName()) && Guard.shields(rule, done(w, p))) out.add(p);
+        for (Placed p : placed) if (p.world().equals(w.getName()) && shields(rule, w, p)) out.add(p);
         return out;
+    }
+
+    private boolean shields(boolean rule, World w, Placed p) {
+        if (rule) return true;
+        boolean finished = done(w, p);
+        return Guard.shields(false, finished, !finished && resumes(w, p));
     }
 
     /** Vrai si la pose de ce lieu est finie. */
     private boolean done(World w, Placed p) {
         return plugin.getConfig().getBoolean(key(w, p.name()) + ".finie", false);
+    }
+
+    /**
+     * Vrai si la pose (pas finie) de ce lieu va finir : elle est en cours, ou elle reprendra au prochain passage du
+     * tirage (les lieux sont actifs, c'est la map de jeu, sa fiche est la et son monde n'a pas ete ecarte). Un lieu que la
+     * map ne posera plus n'est pas garde pour de bon.
+     */
+    private boolean resumes(World w, Placed p) {
+        Placed now = posing;
+        if (working && now != null && now.world().equals(p.world()) && now.name().equals(p.name())) return true;
+        return enabled() && w.equals(plugin.game().world()) && !skipped.contains(p.name()) && sheet(p.name()) != null;
     }
 
     private static boolean inside(List<Placed> boxes, Location l) {
@@ -1309,8 +1372,9 @@ public final class Structures implements Listener {
 
     /** Le lieu garde ou se trouve cet endroit (sa boite entiere), ou null. */
     private Placed guardOf(Location l) {
+        if (placed.isEmpty()) return null;
         boolean rule = plugin.getConfig().getBoolean(PROTECT, false);
-        for (Placed p : placed) if (p.contains(l) && Guard.shields(rule, done(l.getWorld(), p))) return p;
+        for (Placed p : placed) if (p.contains(l) && shields(rule, l.getWorld(), p)) return p;
         return null;
     }
 
@@ -1318,9 +1382,23 @@ public final class Structures implements Listener {
         return guardOf(l) != null;
     }
 
+    /** Vrai si cet endroit est dans la boite d'un lieu pose (fini ou non). */
+    private boolean inPlace(Location l) {
+        for (Placed p : placed) if (p.contains(l)) return true;
+        return false;
+    }
+
     /** Vrai si ce bloc est le fond lumineux d'une faille (sa lumiere ou son verre) : il ne se ramasse pas, quel que soit le reglage. */
     private boolean riftGlow(Block b) {
         return (GLOW_SET.contains(b.getType()) || GLASS_SET.contains(b.getType())) && riftOf(b.getWorld(), b.getX(), b.getZ()) != null;
+    }
+
+    /**
+     * Vrai pour un bloc precieux qu'un lieu a apporte (Guard.precious : netherite, blocs de diamant, d'or, de fer,
+     * balises, enclumes...) : il ne lache rien. Pas celui qu'un joueur y a pose.
+     */
+    private boolean treasure(Block b) {
+        return Guard.precious(b.getType().name()) && !placed.isEmpty() && inPlace(b.getLocation()) && !planted.contains(b.getLocation());
     }
 
     /**
@@ -1339,9 +1417,37 @@ public final class Structures implements Listener {
         else if (riftGlow(e.getBlock())) e.setCancelled(true);
     }
 
+    /** Un bloc precieux du lieu se casse, mais ne lache rien (ni objet ni experience). */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBreakTreasure(BlockBreakEvent e) {
+        if (!treasure(e.getBlock())) return;
+        e.setDropItems(false);
+        e.setExpToDrop(0);
+        Msg.actionBar(e.getPlayer(), "<gold>Ce bloc précieux fait partie du lieu : il ne donne rien.");
+    }
+
+    /** Ce qu'un joueur pose (ou casse) lui-meme reste a lui. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBroken(BlockBreakEvent e) {
+        if (!planted.isEmpty()) planted.remove(e.getBlock().getLocation());
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {
-        if (guarded(e.getBlock().getLocation())) e.setCancelled(true);
+        if (guarded(e.getBlock().getLocation())) { e.setCancelled(true); return; }
+        // Une lumiere ou un verre de couleur pose dans une faille serait pris pour son fond, qui ne se ramasse pas.
+        Material m = e.getBlockPlaced().getType();
+        if ((GLOW_SET.contains(m) || GLASS_SET.contains(m)) && riftOf(e.getBlock().getWorld(), e.getBlock().getX(), e.getBlock().getZ()) != null) {
+            e.setCancelled(true);
+            Msg.actionBar(e.getPlayer(), "<red>Ce bloc ne se pose pas dans la faille : on le prendrait pour son fond.");
+        }
+    }
+
+    /** Un bloc precieux qu'un joueur pose dans un lieu reste a lui : il le reprend en le cassant. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlanted(BlockPlaceEvent e) {
+        Block b = e.getBlockPlaced();
+        if (Guard.precious(b.getType().name()) && inPlace(b.getLocation())) planted.add(b.getLocation());
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -1361,6 +1467,26 @@ public final class Structures implements Listener {
         blocks.removeIf(b -> inside(boxes, b.getLocation()) || riftGlow(b));
     }
 
+    /** Une explosion emporte les blocs precieux d'un lieu sans qu'ils lachent rien (une fois l'explosion decidee). */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onExplodeTreasure(EntityExplodeEvent e) {
+        strip(e.blockList());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlockExplodeTreasure(BlockExplodeEvent e) {
+        strip(e.blockList());
+    }
+
+    private void strip(List<Block> blocks) {
+        if (blocks.isEmpty() || placed.isEmpty()) return;
+        blocks.removeIf(b -> {
+            if (!treasure(b)) return false;
+            b.setType(Material.AIR);
+            return true;
+        });
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onBurn(BlockBurnEvent e) {
         if (guarded(e.getBlock().getLocation())) e.setCancelled(true);
@@ -1377,14 +1503,48 @@ public final class Structures implements Listener {
     }
 
     /**
-     * Avec la regle lieux-proteges, une balise d'un lieu ne se regle pas : son faisceau reste, mais sa pyramide (le
-     * village de RE4 en a quatre, de fer, sur trois etages) donnerait Force ou Resistance, a quarante blocs, a qui
-     * paierait un lingot. Sans elle, une balise de lieu se regle comme une autre.
+     * Un piston ne deplace ni un lieu garde, ni un bloc precieux d'un lieu (pousse hors de sa boite, il se casserait
+     * ailleurs et lacherait ce qu'il vaut).
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onPistonPush(BlockPistonExtendEvent e) {
+        if (moves(e.getBlocks(), e.getDirection())) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPistonPull(BlockPistonRetractEvent e) {
+        if (moves(e.getBlocks(), e.getDirection())) e.setCancelled(true);
+    }
+
+    private boolean moves(List<Block> blocks, org.bukkit.block.BlockFace dir) {
+        if (placed.isEmpty()) return false;
+        for (Block b : blocks) {
+            if (treasure(b) || guarded(b.getLocation())) return true;
+            if (guarded(b.getRelative(dir).getLocation()) || guarded(b.getRelative(dir.getOppositeFace()).getLocation())) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Une creature ne prend rien a un lieu garde (un enderman), et un bloc precieux d'un lieu ne tombe pas (une enclume
+     * qui tomberait hors de sa boite) ni ne se fait creuser (un wither).
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onChange(EntityChangeBlockEvent e) {
+        if (placed.isEmpty()) return;
+        if (treasure(e.getBlock()) || guarded(e.getBlock().getLocation())) e.setCancelled(true);
+    }
+
+    /**
+     * Une balise d'un lieu ne se regle pas, quel que soit le reglage : son faisceau reste, mais sa pyramide (le village de
+     * RE4 en a quatre, de fer, sur trois etages) donnerait Force ou Resistance, a quarante blocs, a qui paierait un
+     * lingot. Celle qu'un joueur pose lui-meme se regle.
      */
     @EventHandler(ignoreCancelled = true)
     public void onBeacon(org.bukkit.event.player.PlayerInteractEvent e) {
         Block b = e.getClickedBlock();
-        if (e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK || b == null || b.getType() != Material.BEACON || !guarded(b.getLocation())) return;
+        if (e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK || b == null || b.getType() != Material.BEACON) return;
+        if (!treasure(b) && !guarded(b.getLocation())) return;
         e.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
         Msg.actionBar(e.getPlayer(), "<red>Cette balise fait partie du lieu : elle ne se règle pas.");
     }
@@ -1392,36 +1552,71 @@ public final class Structures implements Listener {
     /**
      * Le decor d'un lieu garde ne tombe pas et ne se pille pas : un cadre ne se decroche pas (ni tout seul, quand son
      * mur n'est pas encore pose, ni sous les coups), on ne prend pas ce que portent les cadres et les porte-armures.
-     * Pendant la pose, c'est ce qui retient les cadres dont le mur arrive avec le chunk suivant.
-     * Dans un lieu qui n'est pas garde, un cadre ou un tableau se decroche sous les coups ou dans une explosion, mais
-     * pas tout seul : celui dont le mur n'a pas ete pose (au bord du lieu, la ou le socle l'a ecarte) reste accroche,
-     * au lieu de tomber avec ce qu'il porte quand un joueur passe.
+     * Pendant la pose, c'est ce qui retient les cadres dont le mur arrive avec le chunk suivant. Le decor garni d'un lieu
+     * (DECOR) est garde de meme, quel que soit le reglage.
+     * Dans un lieu qui n'est pas garde, un tableau, un cadre vide ou un porte-armures nu se decroche ou se casse sous les
+     * coups ou dans une explosion, mais pas tout seul : celui dont le mur n'a pas ete pose (au bord du lieu, la ou le
+     * socle l'a ecarte) reste accroche, au lieu de tomber quand un joueur passe.
      */
     @EventHandler(ignoreCancelled = true)
     public void onHangingBreak(org.bukkit.event.hanging.HangingBreakEvent e) {
-        if (guarded(e.getEntity().getLocation())) e.setCancelled(true);
+        if (loot(e.getEntity()) || guarded(e.getEntity().getLocation())) e.setCancelled(true);
         else if (e.getCause() == org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.PHYSICS && inPlace(e.getEntity().getLocation())) e.setCancelled(true);
-    }
-
-    /** Vrai si cet endroit est dans la boite d'un lieu pose (fini ou non). */
-    private boolean inPlace(Location l) {
-        for (Placed p : placed) if (p.contains(l)) return true;
-        return false;
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onDecorHit(org.bukkit.event.entity.EntityDamageEvent e) {
-        if (decor(e.getEntity()) && guarded(e.getEntity().getLocation())) e.setCancelled(true);
+        if (decor(e.getEntity()) && (loot(e.getEntity()) || guarded(e.getEntity().getLocation()))) e.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onStand(org.bukkit.event.player.PlayerArmorStandManipulateEvent e) {
-        if (guarded(e.getRightClicked().getLocation())) e.setCancelled(true);
+        if (loot(e.getRightClicked()) || guarded(e.getRightClicked().getLocation())) e.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onFrame(org.bukkit.event.player.PlayerInteractEntityEvent e) {
-        if (e.getRightClicked() instanceof Hanging && guarded(e.getRightClicked().getLocation())) e.setCancelled(true);
+        if (e.getRightClicked() instanceof Hanging && (loot(e.getRightClicked()) || guarded(e.getRightClicked().getLocation()))) e.setCancelled(true);
+    }
+
+    /** La clef, dans un chunk, qui dit que le decor garni des lieux d'avant (poses sans DECOR) y a ete marque. */
+    private NamespacedKey decorDone;
+
+    /**
+     * Les lieux poses par une version d'avant n'ont pas leur decor garni marque : il l'est une fois, au premier
+     * chargement de chacun de leurs chunks. (Ces versions gardaient les lieux : un joueur n'a pas pu y garnir un cadre ou
+     * un porte-armures.)
+     */
+    @EventHandler
+    public void decorOfOldPlaces(org.bukkit.event.world.EntitiesLoadEvent e) {
+        if (placed.isEmpty() || e.getEntities().isEmpty()) return;
+        Chunk c = e.getChunk();
+        World w = c.getWorld();
+        int x0 = c.getX() << 4, z0 = c.getZ() << 4;
+        List<Placed> old = new ArrayList<>();
+        for (Placed p : placed)
+            if (p.world().equals(w.getName()) && p.x() < x0 + 16 && p.x() + p.sx() > x0 && p.z() < z0 + 16 && p.z() + p.sz() > z0
+                    && !plugin.getConfig().getBoolean(key(w, p.name()) + ".decor-marque", false) && done(w, p)) old.add(p);
+        if (old.isEmpty()) return;
+        if (decorDone == null) decorDone = new NamespacedKey(plugin, "decor_lieux");
+        if (c.getPersistentDataContainer().has(decorDone, PersistentDataType.BYTE)) return;
+        for (Entity en : e.getEntities()) if ((en instanceof ArmorStand || en instanceof ItemFrame) && garnished(en) && inside(old, en.getLocation())) en.addScoreboardTag(DECOR);
+        c.getPersistentDataContainer().set(decorDone, PersistentDataType.BYTE, (byte) 1);
+    }
+
+    /** Le premier administrateur qui se connecte apres la mise a jour apprend que les lieux ne sont plus gardes. */
+    @EventHandler
+    public void onAdminJoin(org.bukkit.event.player.PlayerJoinEvent e) {
+        if (!plugin.getConfig().getBoolean(NOTICE, false) || !e.getPlayer().hasPermission("crossfight.admin")) return;
+        org.bukkit.entity.Player p = e.getPlayer();
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!p.isOnline() || !plugin.getConfig().getBoolean(NOTICE, false)) return;
+            plugin.getConfig().set(NOTICE, null);
+            plugin.saveConfig();
+            if (plugin.getConfig().getBoolean(PROTECT, false)) return;
+            Msg.send(p, "<yellow>Mise à jour : les lieux posés se cassent maintenant comme le reste de la map (l'ancienne clé <white>structures.protegees</white> a été retirée de config.yml)."
+                    + " Leurs blocs précieux ne donnent rien, et leur décor garni ne se pille pas. Pour les protéger comme avant : <white>/cf regle lieux-proteges oui</white>.");
+        }, 60L);
     }
 
     /**

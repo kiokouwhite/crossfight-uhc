@@ -478,6 +478,8 @@ public final class Places implements Listener {
             // game/Fixtures.java)
             guides.put(key, w.spawn(at, org.bukkit.entity.Mannequin.class, v -> {
                 Fixtures.mark(v);
+                // (au Sanctuaire de Lige-Feu, le feu de camp pres d'elle, que sa quete rallume, est garde aussi)
+                if ("firelink".equals(p.name())) v.addScoreboardTag(Fixtures.FIRE);
                 v.setPersistent(false);
                 v.setImmovable(true);
                 v.setInvulnerable(true);

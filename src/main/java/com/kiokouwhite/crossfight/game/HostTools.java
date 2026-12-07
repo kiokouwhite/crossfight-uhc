@@ -682,6 +682,6 @@ public final class HostTools implements Listener {
             String now = rules.shown(r);
             if (!now.equals(menu.before.get(r.name()))) changed.add("<gold>" + r.name() + " <white>" + now);
         }
-        if (!changed.isEmpty()) Msg.broadcast("<yellow>Regles changees par " + e.getPlayer().getName() + " : " + String.join("<gray>, ", changed));
+        if (!changed.isEmpty()) Msg.broadcast("<yellow>Règles changées par " + e.getPlayer().getName() + " : " + String.join("<gray>, ", changed));
     }
 }
