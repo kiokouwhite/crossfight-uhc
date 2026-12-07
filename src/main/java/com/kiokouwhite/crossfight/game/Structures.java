@@ -111,6 +111,19 @@ public final class Structures implements Listener {
     /** Change quand on abandonne ce qui est en cours (une nouvelle map) : les poses lancees avant s'arretent. */
     private int run;
 
+    // Le lieu qu'un admin attend (/cf test <lieu>) : il passe devant les autres et se pose plus vite.
+    /** Le nom du lieu attendu, ou null. */
+    private String urgent;
+    /** Ceux qui l'attendent : appeles avec le lieu pose, ou (lieu null) avec la raison de l'echec. */
+    private final Map<java.util.UUID, java.util.function.BiConsumer<Placed, String>> waiting = new java.util.LinkedHashMap<>();
+    /** Vrai si le lieu attendu a change de place (il etait hors de la bordure) : Anna et les bornes sont a refaire. */
+    private boolean urgentMoved;
+    /** Le lieu en cours de pose (des sa lecture), ou null. */
+    private String current;
+    /** L'avancement de la copie en cours : chunks faits a son debut, faits, a faire, et l'heure de son debut. */
+    private int pasteFrom, pasteDone, pasteTotal;
+    private long pasteSince;
+
     public Structures(CrossfightPlugin plugin) {
         this.plugin = plugin;
         folder().mkdirs();
@@ -128,8 +141,11 @@ public final class Structures implements Listener {
         run++;
         working = false;
         posing = null;
+        current = null;
+        pasteTotal = 0;
         planted.clear();
         skipped.clear();
+        fail("la map a changé");
     }
 
     /** Le nom d'un lieu tel qu'on l'annonce : son titre, ou "beacon_academy" -> "Beacon academy". */
@@ -582,6 +598,8 @@ public final class Structures implements Listener {
             return false;
         }
         working = true;
+        current = s.name();
+        pasteTotal = 0;
         final int mine = run;
         final int x0 = Math.floorDiv(atX, 16) * 16, z0 = Math.floorDiv(atZ, 16) * 16;
         final Placed before = find(w, s.name());
@@ -594,7 +612,7 @@ public final class Structures implements Listener {
         final Placed outline = new Placed(s.name(), w.getName(), x0, 0, z0, cut[2], s.sy(), cut[3]);
         final int minY = Math.max(s.y1(), from.getMinHeight()), maxY = Math.min(s.y2(), from.getMaxHeight() - 1);
         Msg.send(to, "<gray>Lecture de <white>" + s.name() + "</white> : " + cut[2] + " x " + (maxY - minY + 1) + " x " + cut[3] + " blocs...");
-        if (maxY < minY) { working = false; Msg.send(to, "<red>Le lieu " + s.name() + " est hors de son monde d'origine."); return false; }
+        if (maxY < minY) { working = false; current = null; Msg.send(to, "<red>Le lieu " + s.name() + " est hors de son monde d'origine."); return false; }
         Socle.kinds();
         Socle.scan(plugin, from, cut[0], cut[1], cut[2], cut[3], minY, maxY, () -> mine == run, volume -> {
             final boolean[] inside = new boolean[cut[2] * cut[3]];
@@ -611,8 +629,10 @@ public final class Structures implements Listener {
                     Bukkit.getScheduler().runTask(plugin, () -> {
                         if (mine != run) return;
                         working = false;
+                        current = null;
                         skipped.add(s.name());
                         Msg.send(to, "<red>Le lieu " + s.name() + " n'a pas pu etre lu (voir la console).");
+                        if (s.name().equals(urgent)) fail("il n'a pas pu être lu (voir la console)");
                         if (done != null) done.run();
                     });
                     return;
@@ -691,6 +711,9 @@ public final class Structures implements Listener {
         final int mine = run;
         final boolean whole = box.sx() == s.sx() && box.sz() == s.sz();
         posing = box;
+        pasteFrom = pasteDone = start;
+        pasteTotal = nx * nz;
+        pasteSince = System.currentTimeMillis();
         Msg.send(to, "<yellow>Pose de <white>" + s.name() + "</white> en " + box.x() + " " + level + " " + box.z() + " : " + box.sx() + " x " + box.sz() + " blocs"
                 + (whole ? "" : " (recadre, sur " + s.sx() + " x " + s.sz() + ")") + ", " + (nx * nz) + " chunks. <gray>Socle : " + dec.note + ".");
         new Object() {
@@ -703,7 +726,23 @@ public final class Structures implements Listener {
             void next() {
                 if (!plugin.isEnabled() || mine != run) { release(Integer.MAX_VALUE); return; }
                 if (column >= nx * nz) { finish(); return; }
-                final int first = column, last = Math.min(nx * nz, column + BATCH);
+                // Un admin attend un autre lieu (/cf test <lieu>) : cette pose lui cede la place. Son avancement est note,
+                // elle reprendra la ou elle en est, apres lui.
+                if (urgent != null && !urgent.equals(s.name())) {
+                    plugin.getConfig().set(key(w, s.name()) + ".avancement", column);
+                    plugin.saveConfig();
+                    release(Integer.MAX_VALUE);
+                    working = false;
+                    posing = null;
+                    current = null;
+                    pasteTotal = 0;
+                    Msg.send(to, "<gray>Pose de <white>" + s.name() + "</white> mise en pause : <white>" + urgent + "</white> passe devant.");
+                    scatter(w);
+                    return;
+                }
+                // Le lieu attendu va plus vite : plus de chunks par tranche (structures.tranche-test).
+                final int batch = Rush.batch(s.name().equals(urgent), BATCH, plugin.getConfig().getInt("structures.tranche-test", Rush.FAST));
+                final int first = column, last = Math.min(nx * nz, column + batch);
                 List<CompletableFuture<Chunk>> sources = new ArrayList<>();
                 List<CompletableFuture<?>> loads = new ArrayList<>();
                 for (int c = first; c < last; c++) {
@@ -732,7 +771,8 @@ public final class Structures implements Listener {
                     Map<Long, ChunkSnapshot> snapshots = new HashMap<>();
                     for (int c = first; c < last; c++) chunk(cx0 + c / nz, cz0 + c % nz, snapshots);
                     column = last;
-                    if (column % 32 < BATCH || column == nx * nz) { plugin.getConfig().set(key(w, s.name()) + ".avancement", column); plugin.saveConfig(); }
+                    pasteDone = column;
+                    if (column % 32 < batch || column == nx * nz) { plugin.getConfig().set(key(w, s.name()) + ".avancement", column); plugin.saveConfig(); }
                     release((srcX + (((cx0 + column / nz) << 4) - box.x()) >> 4) - 2);
                     Bukkit.getScheduler().runTaskLater(plugin, this::next, 1L);
                 }));
@@ -894,9 +934,13 @@ public final class Structures implements Listener {
                 plugin.saveConfig();
                 working = false;
                 posing = null;
+                current = null;
+                pasteTotal = 0;
                 // Le monde d'origine n'a plus a rester en memoire (sauf si quelqu'un le visite).
                 if (from.getPlayers().isEmpty()) Bukkit.unloadWorld(from, true);
                 Msg.send(to, "<green>Lieu <white>" + s.name() + "</white> posé en <white>" + (box.x() + box.sx() / 2) + " " + level + " " + (box.z() + box.sz() / 2) + "</white>.");
+                // Ceux qui l'attendaient (/cf test <lieu>) y sont emmenes ; la faille se creuse autour pendant ce temps.
+                if (s.name().equals(urgent)) arrived(box);
                 tear(w, box);
                 if (done != null) done.run();
             }
@@ -1187,6 +1231,13 @@ public final class Structures implements Listener {
      */
     public void scatter(World w) {
         if (!enabled() || working) return;
+        // Le lieu qu'un admin attend passe devant les autres ; s'il ne peut pas etre pose, on le lui dit et la suite continue.
+        if (urgent != null) {
+            Sheet s = sheet(urgent);
+            String no = s == null ? "sa fiche a disparu" : hurry(w, s, () -> scatter(w));
+            if (no == null) return;
+            fail(no);
+        }
         String middle = plugin.getConfig().getString("structures.centre", "jouki");
         List<Sheet> all = sheets(w);
         all.sort(java.util.Comparator.comparing(s -> !s.name().equals(middle)));
@@ -1205,7 +1256,7 @@ public final class Structures implements Listener {
             // Une ile volante n'est jamais recadree : coupee, elle montrerait des pans droits en plein ciel.
             final int room = s.floating() ? Math.max(max, Math.max(s.sx(), s.sz())) : max;
             int[] cut = cut(s, room);
-            int[] at = before != null ? new int[]{before.x(), before.z()} : s.name().equals(middle) ? new int[]{-cut[2] / 2, -cut[3] / 2} : spot(w, s.name(), cut[2], cut[3]);
+            int[] at = before != null ? new int[]{before.x(), before.z()} : s.name().equals(middle) ? new int[]{-cut[2] / 2, -cut[3] / 2} : spot(w, s.name(), cut[2], cut[3], plugin.getConfig().getInt("structures.marge", 60), null);
             if (at == null) { plugin.getLogger().warning("Lieu " + s.name() + " : aucun emplacement libre sur cette map (" + cut[2] + " x " + cut[3] + " blocs)."); continue; }
             if (place(Bukkit.getConsoleSender(), s, w, at[0], at[1], room, () -> scatter(w))) {
                 // Les admins en ligne suivent la pose : les lieux arrivent l'un apres l'autre, une minute chacun environ.
@@ -1227,8 +1278,8 @@ public final class Structures implements Listener {
     }
 
     /** Un emplacement libre pour un lieu de cette taille (son coin, aligne sur les chunks), ou null. */
-    private int[] spot(World w, String name, int wide, int deep) {
-        int border = plugin.game().rules().value("bordure"), margin = plugin.getConfig().getInt("structures.marge", 60);
+    private int[] spot(World w, String name, int wide, int deep, int margin, Placed reserved) {
+        int border = plugin.game().rules().value("bordure");
         int keepOut = plugin.getConfig().getInt("structures.arene", 160);
         Random r = new Random(w.getSeed() * 31 + name.hashCode());
         int low = -border + margin, highX = border - margin - wide, highZ = border - margin - deep;
@@ -1241,7 +1292,9 @@ public final class Structures implements Listener {
             double nearX = Math.max(x, Math.min(arena.getX(), x + wide)), nearZ = Math.max(z, Math.min(arena.getZ(), z + deep));
             if (Math.hypot(nearX - arena.getX(), nearZ - arena.getZ()) < keepOut) continue;
             boolean free = true;
-            for (Placed p : placed(w)) {
+            List<Placed> taken = placed(w);
+            if (reserved != null) taken.add(reserved);
+            for (Placed p : taken) {
                 if (p.name().equals(name)) continue;
                 if (x < p.x() + p.sx() + margin && x + wide + margin > p.x() && z < p.z() + p.sz() + margin && z + deep + margin > p.z()) { free = false; break; }
             }
@@ -1256,6 +1309,129 @@ public final class Structures implements Listener {
             if (wet == null) wet = new int[]{x, z};
         }
         return wet;
+    }
+
+    // ------------------------------------------------------------------ un seul lieu, tout de suite (/cf test <lieu>)
+
+    /**
+     * Ce que {@link #rush} a fait : {@code error} (la demande est refusee, et pourquoi), sinon {@code there} (le lieu
+     * etait deja pose : on y est emmene tout de suite), sinon la pose est lancee ou deja en cours ; {@code paused} est
+     * alors le lieu dont la pose lui cede la place (ou null), {@code moved} vrai s'il etait pose hors de la bordure et
+     * qu'il est repose dedans, {@code extra} vrai si c'est un Echo que le tirage n'avait pas donne a cette map.
+     */
+    public record Rushed(String error, boolean there, String paused, boolean moved, boolean extra) { }
+
+    /** Vrai si ce lieu pose est dans la bordure de la map (son centre) : on peut s'y rendre. */
+    public boolean reachable(Placed p) {
+        return Rush.inside(plugin.game().rules().value("bordure"), p.x(), p.z(), p.sx(), p.sz());
+    }
+
+    /**
+     * Un admin veut essayer ce lieu maintenant. S'il est deja pose sur la map (et dans la bordure), {@code ready} est
+     * appele tout de suite avec lui. Sinon lui seul est pose, a l'endroit ou le tirage l'aurait mis, devant la pose
+     * en cours s'il y en a une (elle lui cede la place et reprend apres) et plus vite que les autres ; {@code ready}
+     * est appele quand il est pret (avec lui), ou s'il ne peut pas l'etre (lieu null, et la raison). Un lieu pose hors de
+     * la bordure (pose avec une bordure plus grande) est repose dedans. Un seul lieu est attendu a la fois.
+     */
+    public Rushed rush(World w, String name, java.util.UUID who, java.util.function.BiConsumer<Placed, String> ready) {
+        Sheet s = sheet(name);
+        if (s == null) return new Rushed("ce lieu n'a pas de fiche sur ce serveur", false, null, false, false);
+        Placed before = find(w, name);
+        if (before != null && done(w, before) && reachable(before)) {
+            ready.accept(before, null);
+            return new Rushed(null, true, null, false, false);
+        }
+        if (!enabled()) return new Rushed("les lieux sont désactivés (structures.enabled dans config.yml)", false, null, false, false);
+        if (urgent != null && !urgent.equals(name))
+            return new Rushed("la pose de " + title(urgent) + " est déjà attendue : une seule à la fois, réessaie quand elle est finie", false, null, false, false);
+        String no = unusable(s);
+        if (no != null) return new Rushed("son monde ne peut pas servir : " + no, false, null, false, false);
+        boolean extra = echo(name) && before == null && !drawn(w).contains(name);
+        boolean moved = before != null && !reachable(before);
+        skipped.remove(name);
+        waiting.put(who, ready);
+        if (name.equals(urgent)) return new Rushed(null, false, null, urgentMoved, extra);
+        urgent = name;
+        urgentMoved = false;
+        // Une pose est en cours : si c'est une autre, elle cedera la place a son prochain chunk (ou a la fin de sa lecture).
+        if (working) return new Rushed(null, false, name.equals(current) || current == null ? null : current, moved, extra);
+        // Rien n'est en cours : ce lieu seulement, sans relancer la pose de ceux qui manquent.
+        String failed = hurry(w, s, null);
+        if (failed != null) {
+            urgent = null;
+            waiting.clear();
+            return new Rushed(failed, false, null, false, false);
+        }
+        return new Rushed(null, false, null, moved, extra);
+    }
+
+    /**
+     * Lance la pose du lieu attendu : la ou il est deja (une pose a reprendre), sinon la ou le tirage le met, dans la
+     * bordure. Rend null si elle est lancee, sinon pourquoi elle ne l'est pas.
+     */
+    private String hurry(World w, Sheet s, Runnable done) {
+        String no = unusable(s);
+        if (no != null) return "son monde ne peut pas servir : " + no;
+        String middle = plugin.getConfig().getString("structures.centre", "jouki");
+        final int max = share(w), margin = plugin.getConfig().getInt("structures.marge", 60);
+        final int room = s.floating() ? Math.max(max, Math.max(s.sx(), s.sz())) : max;
+        int[] cut = cut(s, room);
+        Placed before = find(w, s.name());
+        boolean keep = before != null && reachable(before);
+        int[] at;
+        if (keep) at = new int[]{before.x(), before.z()};
+        else if (s.name().equals(middle)) at = new int[]{-cut[2] / 2, -cut[3] / 2};
+        else {
+            // Le milieu de la map reste au lieu du centre, s'il n'y est pas encore.
+            Sheet m = sheet(middle);
+            Placed heart = null;
+            if (m != null && find(w, middle) == null) {
+                int[] c = cut(m, m.floating() ? Math.max(max, Math.max(m.sx(), m.sz())) : max);
+                heart = new Placed(middle, w.getName(), -c[2] / 2, 0, -c[3] / 2, c[2], m.sy(), c[3]);
+            }
+            at = spot(w, s.name(), cut[2], cut[3], margin, heart);
+            // La map est pleine : plus pres des autres lieux et de la bordure, mais toujours dedans et sans rien toucher.
+            if (at == null) at = spot(w, s.name(), cut[2], cut[3], margin / 3, heart);
+        }
+        if (at == null) return "aucun emplacement libre dans la bordure pour ses " + cut[2] + " x " + cut[3] + " blocs (agrandis-la : /cf regle bordure, ou /cf regenere pour une map neuve)";
+        boolean moving = before != null && !keep;
+        if (!place(Bukkit.getConsoleSender(), s, w, at[0], at[1], room, done)) return "son monde n'a pas pu être chargé (voir la console)";
+        if (moving) urgentMoved = true;
+        return null;
+    }
+
+    /** Le lieu attendu est pose : ceux qui l'attendaient sont prevenus. */
+    private void arrived(Placed box) {
+        urgent = null;
+        // Repose ailleurs : Anna, ses bulles et les bornes de l'ancien endroit sont oubliees.
+        if (urgentMoved) plugin.places().reset();
+        urgentMoved = false;
+        List<java.util.function.BiConsumer<Placed, String>> all = new ArrayList<>(waiting.values());
+        waiting.clear();
+        for (var ready : all) ready.accept(box, null);
+    }
+
+    /** Le lieu attendu ne sera pas pose : ceux qui l'attendaient sont prevenus, et plus rien ne passe devant. */
+    private void fail(String reason) {
+        urgent = null;
+        urgentMoved = false;
+        List<java.util.function.BiConsumer<Placed, String>> all = new ArrayList<>(waiting.values());
+        waiting.clear();
+        for (var ready : all) ready.accept(null, reason);
+    }
+
+    /** Ce joueur n'attend plus de lieu (il s'est deconnecte) ; la pose, elle, continue. */
+    public void forget(java.util.UUID who) {
+        waiting.remove(who);
+    }
+
+    /**
+     * L'avancement de la pose de ce lieu : {pourcentage, secondes restantes (-1 : on ne sait pas encore)}. Null s'il
+     * n'est pas en train d'etre copie (sa lecture n'est pas finie, ou une autre pose doit d'abord lui ceder la place).
+     */
+    public int[] progress(String name) {
+        if (!working || !name.equals(current) || pasteTotal <= 0) return null;
+        return new int[]{Rush.percent(pasteDone, pasteTotal), Rush.eta(pasteFrom, pasteDone, pasteTotal, System.currentTimeMillis() - pasteSince)};
     }
 
     // ------------------------------------------------------------------ la protection
