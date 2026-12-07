@@ -16,7 +16,7 @@
   | Arcadia | casse-briques (15 pommes) | roulette de pommes dorées | refait |
   | Terrace | montée par cinq drapeaux | jeu de tir d'Anna (expérience) | refait |
   | Quartier général | une offre à payer | carte des joueurs, fiches, traque | refait |
-  | Beacon | trois énigmes tirées parmi quatorze | lootbox garantie | refait |
+  | Beacon | trois énigmes tirées parmi quatorze | une lance d'Anna, liée au joueur | refait |
   | Forest of Hope | trois énigmes tirées parmi quatorze | chasse aux pièces | refait |
 
 - [x] Interface : menus d'Anna, panneau de quête et sa jauge, épreuves, orbe de l'ultime, avec le pack d'interface
