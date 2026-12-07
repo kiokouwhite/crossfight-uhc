@@ -457,6 +457,7 @@ public final class Quests implements Listener {
         if (toward != null && toward.getWorld() == at.getWorld()) foot.setYaw((float) Math.toDegrees(Math.atan2(-(toward.getX() - at.getX()), toward.getZ() - at.getZ())));
         foot.setPitch(0);
         Entity root = at.getWorld().spawn(foot, org.bukkit.entity.BlockDisplay.class, d -> {
+            Fixtures.mark(d);
             d.setPersistent(false);
             d.setBlock(Material.DARK_OAK_PLANKS.createBlockData());
             d.setBrightness(new Display.Brightness(15, 15));
@@ -524,6 +525,7 @@ public final class Quests implements Listener {
             d.setTransformation(new Transformation(new Vector3f(0f, 0.5f, 0f), new Quaternionf(), new Vector3f(1f, 1f, 1f), new Quaternionf()));
         });
         root.addPassenger(at.getWorld().spawn(at.clone(), org.bukkit.entity.Interaction.class, i -> {
+            Fixtures.mark(i);
             i.setPersistent(false);
             i.setVisibleByDefault(false);
             i.setInteractionWidth(0.95f);
@@ -1500,6 +1502,7 @@ public final class Quests implements Listener {
         org.bukkit.Color glow = on ? (theme != null ? theme.litGlow : org.bukkit.Color.YELLOW) : (theme != null ? theme.glow : org.bukkit.Color.AQUA);
         // Seul celui qui mene la quete (le joueur, pour un Echo) voit ses piliers : chacun a les siens, aux memes endroits.
         org.bukkit.entity.BlockDisplay column = w.spawn(at, org.bukkit.entity.BlockDisplay.class, d -> {
+            Fixtures.mark(d);
             d.setPersistent(false);
             d.setVisibleByDefault(false);
             d.setBlock(block.createBlockData());
@@ -1514,6 +1517,7 @@ public final class Quests implements Listener {
         else {
             String tag = r.team + "/" + r.place + "/" + i;
             made.add(w.spawn(at, org.bukkit.entity.Interaction.class, d -> {
+                Fixtures.mark(d);
                 d.setPersistent(false);
                 d.setVisibleByDefault(false);
                 d.setInteractionWidth(1.1f);

@@ -167,8 +167,12 @@ selection:
 structures:
   # Les grandes constructions (plugins/CrossfightUHC/structures/) posees a des endroits tires au sort sur chaque map
   enabled: true
-  # On ne peut ni les casser, ni y poser de blocs, ni les faire exploser
-  protegees: true
+  # Regle lieux-proteges : true, on ne peut ni les casser, ni y poser de blocs, ni les faire exploser ou bruler, ni y
+  # vider ou remplir un seau, leur decor ne se pille pas et leurs balises ne se reglent pas. false (par defaut) : on y
+  # fait tout comme ailleurs sur la map. Dans les deux cas, un lieu dont la pose n'est pas finie ne se casse pas, et
+  # les elements du jeu qu'on y pose (Anna, les bornes, les piliers d'enigmes, les pots du marche) gardent leur place.
+  # (L'ancienne cle "protegees" n'est plus lue : le plugin la retire au demarrage.)
+  proteger-les-lieux: false
   # Blocs laisses libres entre deux structures, et entre une structure et la bordure
   marge: 60
   # Rayon garde libre autour de l'arene de Regna Ferox

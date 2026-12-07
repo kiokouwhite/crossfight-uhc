@@ -84,6 +84,7 @@ public final class Rules {
         add("echos", "structures.nombre-echos", -1, -1, 20, "", "Nombre d'Echos tires au sort a la creation de la map (-1 : d'apres la bordure)");
         add("equipes-par-ancrage", "structures.equipes-par-ancrage", 0, 0, 50, "", "Equipes qui peuvent tenir le privilege d'un meme Ancrage (0 : une equipe sur six et demie)");
         add("joueurs-par-echo", "structures.joueurs-par-echo", 0, 0, 100, "", "Joueurs qui peuvent tenir le privilege d'un meme Echo (0 : trois joueurs sur dix)");
+        toggle("lieux-proteges", Structures.PROTECT, false, "Les lieux de la map sont indestructibles : blocs, explosions, feu, seaux, décor et balises (non : on y fait tout comme ailleurs)");
         add("la-fleche", "game.arrow-chance", 10, 0, 100, "%", "Chances que la Fleche tombe dans un lieu de la map a sa minute");
         add("la-fleche-minute", "game.arrow-minute", 35, 0, 600, "min", "Minute de la Fleche");
         add("doigts-de-sukuna", "game.sukuna-chance", 10, 0, 100, "%", "Chances que les doigts de Sukuna tombent sur la map a leur minute");
@@ -106,6 +107,15 @@ public final class Rules {
         this.plugin = plugin;
         // L'ancien interrupteur combat-1.7 a laisse la place a la regle combat.
         if (plugin.getConfig().isSet("pvp.legacy-combat")) { plugin.getConfig().set("pvp.legacy-combat", null); plugin.saveConfig(); }
+        // L'ancienne cle structures.protegees (oui, recopiee dans config.yml par les versions d'avant) a laisse la place a
+        // la regle lieux-proteges (structures.proteger-les-lieux, non par defaut) : elle n'est plus lue, on la retire.
+        if (plugin.getConfig().isSet("structures.protegees")) {
+            boolean was = plugin.getConfig().getBoolean("structures.protegees");
+            plugin.getConfig().set("structures.protegees", null);
+            plugin.saveConfig();
+            plugin.getLogger().info("structures.protegees (" + was + ") est retiree de config.yml : les lieux poses se cassent maintenant comme le reste de la map."
+                    + " Pour les proteger comme avant : /cf regle lieux-proteges oui (structures.proteger-les-lieux: true).");
+        }
     }
 
     public static List<Rule> all() { return new ArrayList<>(RULES.values()); }

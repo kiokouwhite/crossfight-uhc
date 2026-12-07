@@ -474,7 +474,10 @@ public final class Places implements Listener {
             })); }
             bubbles.put(key, bubble);
             // Un mannequin a l'image d'un joueur, au skin des personnages de quete ("pnj" dans skins.txt).
+            // (invulnerable et immobile : ni coup, ni feu, ni explosion, ni eau ne la deplacent ; sa place est gardee :
+            // game/Fixtures.java)
             guides.put(key, w.spawn(at, org.bukkit.entity.Mannequin.class, v -> {
+                Fixtures.mark(v);
                 v.setPersistent(false);
                 v.setImmovable(true);
                 v.setInvulnerable(true);
@@ -560,6 +563,7 @@ public final class Places implements Listener {
             d.text(Msg.mm("<gold><bold>" + u.title() + "</bold>\n<gray>" + u.hint() + "\n<white>clic droit"));
         }));
         out.add(w.spawn(at.clone(), Interaction.class, d -> {
+            Fixtures.mark(d);
             d.setPersistent(false);
             d.setInteractionWidth(1.4f);
             d.setInteractionHeight(2.2f);

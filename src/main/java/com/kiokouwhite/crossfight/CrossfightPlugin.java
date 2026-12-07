@@ -93,6 +93,8 @@ public final class CrossfightPlugin extends JavaPlugin {
         // L'arene de Ferox est sur la map avant meme la partie : on la batit (ou on la retrouve) une fois le serveur pret.
         structures = new com.kiokouwhite.crossfight.game.Structures(this);
         pm.registerEvents(structures, this);
+        // Les elements du jeu poses dans les lieux (Anna, les piliers...) gardent leur place, quel que soit le reglage des lieux.
+        pm.registerEvents(new com.kiokouwhite.crossfight.game.Fixtures(), this);
         // Puis les structures (plugins/CrossfightUHC/structures/) qui ne sont pas encore sur cette map, a des endroits tires au sort.
         worldMap = new com.kiokouwhite.crossfight.game.WorldMap(this);
         pm.registerEvents(worldMap, this);

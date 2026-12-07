@@ -63,7 +63,10 @@ import java.util.concurrent.CompletableFuture;
  * au-dessus du niveau du sol, les blocs copies tels quels (sans mise a jour : rien ne tombe ni ne se casse), avec ce
  * que contiennent les panneaux et les bannieres (les coffres arrivent vides) et le decor (cadres, tableaux,
  * porte-armures, affichages ; pas les animaux ni les villageois), puis le dessous est comble jusqu'au terrain.
- * Un lieu pose est indestructible, et son decor ne se pille pas (structures.protegees).
+ * Un lieu pose se casse, se complete et se pille comme le reste de la map ; la regle lieux-proteges
+ * (structures.proteger-les-lieux, non par defaut) le rend indestructible, son decor compris. Tant que sa pose n'est pas
+ * finie, il est garde quoi qu'il arrive. Les elements du jeu qu'on y pose (Anna, les piliers...) ont leur propre garde
+ * (game/Fixtures.java).
  * L'endroit, la decoupe et l'avancement sont retenus par monde dans config.yml : un lieu n'est pose qu'une fois par
  * map, et une pose interrompue par un arret du serveur reprend au demarrage.
  */
@@ -92,6 +95,8 @@ public final class Structures implements Listener {
     private final List<Placed> placed = new ArrayList<>();
     /** Une pose est en cours : une seule a la fois. */
     private boolean working;
+    /** La boite du lieu en cours de pose (rien n'y tombe au sol), ou null. */
+    private Placed posing;
     /** Change quand on abandonne ce qui est en cours (une nouvelle map) : les poses lancees avant s'arretent. */
     private int run;
 
@@ -111,6 +116,7 @@ public final class Structures implements Listener {
     public void abort() {
         run++;
         working = false;
+        posing = null;
         skipped.clear();
     }
 
@@ -656,6 +662,7 @@ public final class Structures implements Listener {
         final int cx0 = box.x() >> 4, cz0 = box.z() >> 4, nx = ((box.x() + box.sx() - 1) >> 4) - cx0 + 1, nz = ((box.z() + box.sz() - 1) >> 4) - cz0 + 1;
         final int mine = run;
         final boolean whole = box.sx() == s.sx() && box.sz() == s.sz();
+        posing = box;
         Msg.send(to, "<yellow>Pose de <white>" + s.name() + "</white> en " + box.x() + " " + level + " " + box.z() + " : " + box.sx() + " x " + box.sz() + " blocs"
                 + (whole ? "" : " (recadre, sur " + s.sx() + " x " + s.sz() + ")") + ", " + (nx * nz) + " chunks. <gray>Socle : " + dec.note + ".");
         new Object() {
@@ -850,6 +857,7 @@ public final class Structures implements Listener {
                 plugin.getConfig().set(key(w, s.name()) + ".finie", true);
                 plugin.saveConfig();
                 working = false;
+                posing = null;
                 // Le monde d'origine n'a plus a rester en memoire (sauf si quelqu'un le visite).
                 if (from.getPlayers().isEmpty()) Bukkit.unloadWorld(from, true);
                 Msg.send(to, "<green>Lieu <white>" + s.name() + "</white> pose en <white>" + (box.x() + box.sx() / 2) + " " + level + " " + (box.z() + box.sz() / 2) + "</white>.");
@@ -1256,19 +1264,60 @@ public final class Structures implements Listener {
         return false;
     }
 
-    private boolean guarded(Location l) {
-        if (!plugin.getConfig().getBoolean("structures.protegees", true)) return false;
-        for (Placed p : placed) if (p.contains(l)) return true;
+    /** La cle de la regle lieux-proteges : avec oui, les lieux poses se gardent comme avant (non par defaut). */
+    public static final String PROTECT = "structures.proteger-les-lieux";
+
+    /**
+     * Les boites gardees de ce monde : tous ses lieux avec la regle lieux-proteges, sinon ceux dont la pose n'est pas
+     * finie (en cours, ou interrompue par un arret du serveur) : un lieu en cours de pose ne se casse pas.
+     */
+    private List<Placed> shielded(World w) {
+        boolean rule = plugin.getConfig().getBoolean(PROTECT, false);
+        List<Placed> out = new ArrayList<>();
+        for (Placed p : placed) if (p.world().equals(w.getName()) && Guard.shields(rule, done(w, p))) out.add(p);
+        return out;
+    }
+
+    /** Vrai si la pose de ce lieu est finie. */
+    private boolean done(World w, Placed p) {
+        return plugin.getConfig().getBoolean(key(w, p.name()) + ".finie", false);
+    }
+
+    private static boolean inside(List<Placed> boxes, Location l) {
+        for (Placed p : boxes) if (p.contains(l)) return true;
         return false;
     }
 
-    /** Les lieux ne se cassent pas, ne se completent pas, n'explosent pas et ne brulent pas (structures.protegees). */
+    /** Le lieu garde ou se trouve cet endroit (sa boite entiere), ou null. */
+    private Placed guardOf(Location l) {
+        boolean rule = plugin.getConfig().getBoolean(PROTECT, false);
+        for (Placed p : placed) if (p.contains(l) && Guard.shields(rule, done(l.getWorld(), p))) return p;
+        return null;
+    }
+
+    private boolean guarded(Location l) {
+        return guardOf(l) != null;
+    }
+
+    /** Vrai si ce bloc est le fond lumineux d'une faille (sa lumiere ou son verre) : il ne se ramasse pas, quel que soit le reglage. */
+    private boolean riftGlow(Block b) {
+        return (GLOW_SET.contains(b.getType()) || GLASS_SET.contains(b.getType())) && riftOf(b.getWorld(), b.getX(), b.getZ()) != null;
+    }
+
+    /**
+     * Un lieu pose se casse, se complete, explose et brule comme le reste de la map ; avec la regle lieux-proteges, ou
+     * tant que sa pose n'est pas finie, non. Le fond lumineux des failles ne se ramasse jamais. Les elements du jeu
+     * poses dans les lieux (Anna, les piliers...) ont leur propre garde : game/Fixtures.java.
+     */
     @EventHandler(ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) {
-        if (guarded(e.getBlock().getLocation())) { e.setCancelled(true); Msg.actionBar(e.getPlayer(), "<red>Ce lieu est indestructible."); }
-        // Le fond lumineux des failles ne se ramasse pas.
-        else if ((GLOW_SET.contains(e.getBlock().getType()) || GLASS_SET.contains(e.getBlock().getType())) && plugin.getConfig().getBoolean("structures.protegees", true)
-                && riftOf(e.getBlock().getWorld(), e.getBlock().getX(), e.getBlock().getZ()) != null) e.setCancelled(true);
+        Placed p = guardOf(e.getBlock().getLocation());
+        if (p != null) {
+            e.setCancelled(true);
+            boolean rule = plugin.getConfig().getBoolean(PROTECT, false);
+            Msg.actionBar(e.getPlayer(), rule ? "<red>Ce lieu est indestructible." : "<red>Ce lieu se pose encore : il ne se casse pas avant la fin de sa pose.");
+        }
+        else if (riftGlow(e.getBlock())) e.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -1278,12 +1327,19 @@ public final class Structures implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onExplode(EntityExplodeEvent e) {
-        e.blockList().removeIf(b -> guarded(b.getLocation()));
+        spare(e.blockList());
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent e) {
-        e.blockList().removeIf(b -> guarded(b.getLocation()));
+        spare(e.blockList());
+    }
+
+    /** Retire d'une explosion les blocs des lieux gardes et le fond lumineux des failles. */
+    private void spare(List<Block> blocks) {
+        if (blocks.isEmpty()) return;
+        List<Placed> boxes = shielded(blocks.get(0).getWorld());
+        blocks.removeIf(b -> inside(boxes, b.getLocation()) || riftGlow(b));
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -1302,8 +1358,9 @@ public final class Structures implements Listener {
     }
 
     /**
-     * Une balise d'un lieu ne se regle pas : son faisceau reste, mais sa pyramide (le village de RE4 en a quatre, de fer,
-     * sur trois etages) donnerait Force ou Resistance, a quarante blocs, a qui paierait un lingot.
+     * Avec la regle lieux-proteges, une balise d'un lieu ne se regle pas : son faisceau reste, mais sa pyramide (le
+     * village de RE4 en a quatre, de fer, sur trois etages) donnerait Force ou Resistance, a quarante blocs, a qui
+     * paierait un lingot. Sans elle, une balise de lieu se regle comme une autre.
      */
     @EventHandler(ignoreCancelled = true)
     public void onBeacon(org.bukkit.event.player.PlayerInteractEvent e) {
@@ -1314,12 +1371,23 @@ public final class Structures implements Listener {
     }
 
     /**
-     * Le decor d'un lieu ne tombe pas et ne se pille pas : un cadre ne se decroche pas (ni tout seul, quand son mur
-     * n'est pas encore pose, ni sous les coups), on ne prend pas ce que portent les cadres et les porte-armures.
+     * Le decor d'un lieu garde ne tombe pas et ne se pille pas : un cadre ne se decroche pas (ni tout seul, quand son
+     * mur n'est pas encore pose, ni sous les coups), on ne prend pas ce que portent les cadres et les porte-armures.
+     * Pendant la pose, c'est ce qui retient les cadres dont le mur arrive avec le chunk suivant.
+     * Dans un lieu qui n'est pas garde, un cadre ou un tableau se decroche sous les coups ou dans une explosion, mais
+     * pas tout seul : celui dont le mur n'a pas ete pose (au bord du lieu, la ou le socle l'a ecarte) reste accroche,
+     * au lieu de tomber avec ce qu'il porte quand un joueur passe.
      */
     @EventHandler(ignoreCancelled = true)
     public void onHangingBreak(org.bukkit.event.hanging.HangingBreakEvent e) {
         if (guarded(e.getEntity().getLocation())) e.setCancelled(true);
+        else if (e.getCause() == org.bukkit.event.hanging.HangingBreakEvent.RemoveCause.PHYSICS && inPlace(e.getEntity().getLocation())) e.setCancelled(true);
+    }
+
+    /** Vrai si cet endroit est dans la boite d'un lieu pose (fini ou non). */
+    private boolean inPlace(Location l) {
+        for (Placed p : placed) if (p.contains(l)) return true;
+        return false;
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -1337,9 +1405,13 @@ public final class Structures implements Listener {
         if (e.getRightClicked() instanceof Hanging && guarded(e.getRightClicked().getLocation())) e.setCancelled(true);
     }
 
-    /** Pendant qu'un lieu se pose, rien ne tombe au sol dans sa boite (un objet qui se detacherait malgre tout). */
+    /**
+     * Pendant qu'un lieu se pose, rien ne tombe au sol dans sa boite (un objet qui se detacherait malgre tout), quel que
+     * soit le reglage. Les autres lieux, eux, n'y sont pour rien : ce qu'un joueur y fait tomber reste.
+     */
     @EventHandler(ignoreCancelled = true)
     public void onDrop(org.bukkit.event.entity.ItemSpawnEvent e) {
-        if (working && guarded(e.getLocation())) e.setCancelled(true);
+        Placed box = posing;
+        if (working && box != null && box.contains(e.getLocation())) e.setCancelled(true);
     }
 }

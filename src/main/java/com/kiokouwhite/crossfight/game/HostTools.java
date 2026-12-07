@@ -99,6 +99,7 @@ public final class HostTools implements Listener {
         dial("roche-en-cobble", 42, Material.STONE_PICKAXE, 1);
         dial("combat", 43, Material.DIAMOND_SWORD, 1);
         dial("pommes-depart", 46, Material.APPLE, 1);
+        dial("lieux-proteges", 47, Material.BEDROCK, 1);
     }
 
     /** Le menu des regles d'un administrateur : ce qu'elles valaient a l'ouverture, pour annoncer les changements. */
