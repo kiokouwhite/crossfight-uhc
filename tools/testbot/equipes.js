@@ -23,7 +23,7 @@ const last = (bot, re) => bot.chatLog.filter(m => re.test(m)).pop();
   const c = await join('Carmin'); await sleep(3500);
   console.log('administrateur :', bar(a)); console.log('joueur :', bar(b));
   let w = await open(b); console.log('menu de Bleu : haut', [1, 3, 5, 7].map(s => w.slots[s] && w.slots[s].name + 'x' + w.slots[s].count).join(' '), '| equipes', teams(w));
-  await b.clickWindow(3, 0, 0); await sleep(600); console.log('Bleu cree un duo :', last(b, /cree|solitaire/), '| equipes', teams(b.currentWindow));
+  await b.clickWindow(3, 0, 0); await sleep(600); console.log('Bleu cree un duo :', last(b, /créé|solitaire/), '| equipes', teams(b.currentWindow));
   w = await open(c); console.log('Carmin voit :', teams(w));
   await c.clickWindow(18, 0, 0); await sleep(600); console.log('Carmin rejoint :', last(c, /rejoint/), '| Bleu lit :', last(b, /rejoint/), '| menu de Bleu :', teams(b.currentWindow));
   w = await open(a); await a.clickWindow(18, 0, 0); await sleep(500); console.log('Invite clique le duo complet :', last(a, /rejoint/) || 'refuse');
@@ -31,7 +31,7 @@ const last = (bot, re) => bot.chatLog.filter(m => re.test(m)).pop();
   for (const bot of [a, b, c]) if (bot.currentWindow) bot.closeWindow(bot.currentWindow);
   await sleep(500); a.chatLog.length = 0; a.chat('/cf team list'); await sleep(700); console.log('liste :', a.chatLog.join(' | '));
   // Carmin change d'avis : il quitte le duo, cree un trio ; puis la partie est lancee.
-  w = await open(c); await c.clickWindow(5, 0, 0); await sleep(600); console.log('Carmin cree un trio :', teams(c.currentWindow), '| Bleu lit :', last(b, /quitte/)); c.closeWindow(c.currentWindow);
+  w = await open(c); await c.clickWindow(5, 0, 0); await sleep(600); console.log('Carmin cree un trio :', teams(c.currentWindow), '| Bleu lit :', last(b, /quitté/)); c.closeWindow(c.currentWindow);
   a.chat('/cf start'); await sleep(3000); a.chatLog.length = 0; a.chat('/cf team list'); await sleep(700); console.log('apres le lancement :', a.chatLog.join(' | '));
   a.chat('/cf stop'); await sleep(2500); console.log('retour au lobby :', bar(b));
   for (const bot of [a, b, c]) bot.quit(); process.exit(0);

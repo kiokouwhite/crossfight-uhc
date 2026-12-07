@@ -23,7 +23,7 @@ async function use(bot, slot) { bot.setQuickBarSlot(slot); await sleep(300); bot
   await op.clickWindow(10, 0, 1); await sleep(400); console.log('maj + clic bordure :', label(op.currentWindow.slots[10]));
   await op.clickWindow(23, 0, 0); await sleep(400); console.log('regeneration :', label(op.currentWindow.slots[23]));
   await op.clickWindow(25, 0, 0); await sleep(400); console.log('equipes :', label(op.currentWindow.slots[25]));
-  op.closeWindow(op.currentWindow); await sleep(800); console.log('annonce :', other.chatLog.filter(m => m.includes('Regles changees')).pop());
+  op.closeWindow(op.currentWindow); await sleep(800); console.log('annonce :', other.chatLog.filter(m => m.includes('Règles changées')).pop());
   // On remet les valeurs.
   for (const c of ['pvp 30', 'bordure 1000', 'regeneration non']) { op.chat('/cf regle ' + c); await sleep(300); }
   // La taille des equipes, objet en main.

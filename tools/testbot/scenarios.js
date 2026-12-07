@@ -21,7 +21,7 @@ bot.once('spawn', async () => {
   bot.setQuickBarSlot(4); await sleep(300); bot.activateItem(); await sleep(150); bot.deactivateItem(); await sleep(800);
   const w = bot.currentWindow; console.log('menu des scenarios :', w ? w.slots.slice(10, 16).map(i => i && i.name).join(' ') : 'pas ouvert');
   for (let s = 10; s <= 15; s++) { await bot.clickWindow(s, 0, 0); await sleep(250); }
-  bot.closeWindow(bot.currentWindow); await sleep(800); console.log('annonce :', chat.filter(m => m.includes('Scenarios')).pop());
+  bot.closeWindow(bot.currentWindow); await sleep(800); console.log('annonce :', chat.filter(m => m.includes('Scénarios')).pop());
   bot.chat('/cf scenario'); await sleep(600); console.log('liste :', chat.slice(-6).map(m => m.slice(0, 16)).join(' | '));
   // Le monde de test.
   bot.chat('/cf test'); await sleep(3500); if (bot.currentWindow) bot.closeWindow(bot.currentWindow); await sleep(500);

@@ -37,7 +37,7 @@ const say = async (bot, cmd, re, wait = 700) => { bot.chatLog.length = 0; bot.ch
   await say(a, '/cf desactiver weiss', null, 300);
   w = await open(b, 'white_banner'); console.log('4. menu de Bleu, duo desactive :', top(w)); await b.clickWindow(5, 0, 0); await sleep(500);
   w = await open(c, 'white_banner'); console.log('   menu de Carmin, une seule licence trio sans doublons :', top(w)); await c.clickWindow(5, 0, 0); await sleep(500);
-  console.log('   Carmin :', c.chatLog.filter(m => /cree|solitaire/.test(m)).pop() || 'refuse', '|', await say(a, '/cf team list'));
+  console.log('   Carmin :', c.chatLog.filter(m => /créé|solitaire/.test(m)).pop() || 'refuse', '|', await say(a, '/cf team list'));
   await c.clickWindow(18, 0, 0); await sleep(500); for (const bot of [b, c]) if (bot.currentWindow) bot.closeWindow(bot.currentWindow);
   console.log('   Carmin rejoint Bleu, lancement :', await say(a, '/cf start', /Lancement|Impossible/, 3000), '|', await say(a, '/cf team list'));
   console.log('   Bleu veut Weiss (desactivee) :', await say(b, '/cf perso weiss', /incarnes|indisponible/, 1200), '| Ruby :', await say(b, '/cf perso ruby', /incarnes|indisponible/, 1200));
@@ -46,7 +46,7 @@ const say = async (bot, cmd, re, wait = 700) => { bot.chatLog.length = 0; bot.ch
   w = await open(a, 'armor_stand'); console.log('5. menu des licences :', w.slots.slice(0, 45).map((it, i) => it && it.name !== 'gray_stained_glass_pane' ? i + ':' + it.name : null).filter(Boolean).join(' '));
   await a.clickWindow(19, 1, 0); await sleep(700); console.log('   clic droit sur la premiere licence :', a.currentWindow.slots.slice(0, 27).map((it, i) => it && it.name !== 'gray_stained_glass_pane' ? i + ':' + it.name : null).filter(Boolean).join(' '));
   await a.clickWindow(0, 0, 0); await sleep(400); await a.clickWindow(22, 0, 0); await sleep(600); await a.clickWindow(7, 0, 0); await sleep(400); await a.clickWindow(8, 0, 0); await sleep(400);
-  a.chatLog.length = 0; a.closeWindow(a.currentWindow); await sleep(900); console.log('   annonce :', a.chatLog.filter(m => /reglee/.test(m)).pop());
+  a.chatLog.length = 0; a.closeWindow(a.currentWindow); await sleep(900); console.log('   annonce :', a.chatLog.filter(m => /réglée/.test(m)).pop());
   // Equipes aleatoires : trois joueurs, format duo -> un duo et un solitaire.
   w = await open(a, 'white_banner'); console.log('6. banniere en mode aleatoire :', [4, 8].map(s => w.slots[s] && w.slots[s].name).join(' ')); await a.clickWindow(8, 0, 0); await sleep(400); a.closeWindow(a.currentWindow);
   await say(a, '/cf activer duo'); await say(a, '/cf setsize DUO');

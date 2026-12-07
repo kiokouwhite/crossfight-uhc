@@ -44,17 +44,17 @@ public final class HostTools implements Listener {
     private record Tool(String id, int slot, Material icon, String name, List<String> lore) {}
 
     private static final List<Tool> TOOLS = List.of(
-            new Tool("regles", 0, Material.COMPARATOR, "<gold><bold>Regles de la partie", List.of("Bordure, PvP, vies, minerais, evenements...", "", "<yellow>Clic droit <gray>: ouvrir le menu")),
-            new Tool("roster", 1, Material.ARMOR_STAND, "<aqua><bold>Personnages et licences", List.of("Desactiver des personnages, des licences,", "des formats d'equipe ; autoriser les doublons", "", "<yellow>Clic droit <gray>: ouvrir")),
-            new Tool("map", 2, Material.GRASS_BLOCK, "<green><bold>Nouvelle map", List.of("Cree un monde tout neuf et y amene tout le monde", "", "<yellow>Deux clics droits <gray>: creer la map")),
-            new Tool("rappel", 3, Material.COMPASS, "<white><bold>Rappeler au lobby", List.of("Ramene tous les joueurs sur la plateforme", "", "<yellow>Clic droit <gray>: rappeler")),
-            new Tool("scenarios", 4, Material.ENCHANTED_BOOK, "<light_purple><bold>Scenarios", List.of("CutClean, Hasty Boys, Timber...", "", "<yellow>Clic droit <gray>: choisir les scenarios")),
-            new Tool("avantages", 6, Material.GOLDEN_APPLE, "<aqua><bold>Avantages de depart", List.of("Donner a un joueur moins experimente", "des pommes dorees, des pieces en diamant,", "une arme de plus haut niveau", "", "<yellow>Clic droit <gray>: choisir un joueur")),
+            new Tool("regles", 0, Material.COMPARATOR, "<gold><bold>Règles de la partie", List.of("Bordure, PvP, vies, minerais, événements...", "", "<yellow>Clic droit <gray>: ouvrir le menu")),
+            new Tool("roster", 1, Material.ARMOR_STAND, "<aqua><bold>Personnages et licences", List.of("Désactiver des personnages, des licences,", "des formats d'équipe ; autoriser les doublons", "", "<yellow>Clic droit <gray>: ouvrir")),
+            new Tool("map", 2, Material.GRASS_BLOCK, "<green><bold>Nouvelle map", List.of("Crée un monde tout neuf et y amène tout le monde", "", "<yellow>Deux clics droits <gray>: créer la map")),
+            new Tool("rappel", 3, Material.COMPASS, "<white><bold>Rappeler au lobby", List.of("Ramène tous les joueurs sur la plateforme", "", "<yellow>Clic droit <gray>: rappeler")),
+            new Tool("scenarios", 4, Material.ENCHANTED_BOOK, "<light_purple><bold>Scénarios", List.of("CutClean, Hasty Boys, Timber...", "", "<yellow>Clic droit <gray>: choisir les scénarios")),
+            new Tool("avantages", 6, Material.GOLDEN_APPLE, "<aqua><bold>Avantages de départ", List.of("Donner à un joueur moins expérimenté", "des pommes dorées, des pièces en diamant,", "une arme de plus haut niveau", "", "<yellow>Clic droit <gray>: choisir un joueur")),
             new Tool("lancer", 8, Material.LIME_DYE, "<green><bold>Lancer la partie", List.of("", "<yellow>Deux clics droits <gray>: lancer")));
 
     /** L'objet de tous les joueurs : choisir son equipe (case 5 ; case 6 pour un administrateur, qui a deja les siens). */
-    private static final Tool TEAM_TOOL = new Tool("equipe", 4, Material.WHITE_BANNER, "<yellow><bold>Choisir son equipe",
-            List.of("Jouer en solitaire, creer un duo ou une equipe de trois,", "ou rejoindre une equipe", "", "<yellow>Clic droit <gray>: ouvrir"));
+    private static final Tool TEAM_TOOL = new Tool("equipe", 4, Material.WHITE_BANNER, "<yellow><bold>Choisir son équipe",
+            List.of("Jouer en solitaire, créer un duo ou une équipe de trois,", "ou rejoindre une équipe", "", "<yellow>Clic droit <gray>: ouvrir"));
 
     /** Ce que change un clic dans le menu, par regle, et son icone. */
     private record Dial(Material icon, int step) {}
@@ -183,7 +183,7 @@ public final class HostTools implements Listener {
             case "roster" -> openRoster(p);
             case "avantages" -> plugin.advantages().open(p);
             case "rappel" -> p.performCommand("cf lobby");
-            case "map" -> { if (confirmed(p, tool, "creer une nouvelle map")) p.performCommand("cf regenere"); }
+            case "map" -> { if (confirmed(p, tool, "créer une nouvelle map")) p.performCommand("cf regenere"); }
             case "lancer" -> { if (confirmed(p, tool, "lancer la partie")) p.performCommand("cf start"); }
             default -> { }
         }
@@ -237,16 +237,16 @@ public final class HostTools implements Listener {
             List<String> lore = new ArrayList<>();
             lore.add(r.help());
             lore.add("");
-            if (r.toggle()) lore.add("<yellow>Clic <gray>: " + (rules.value(r) == 1 ? "desactiver" : "activer"));
+            if (r.toggle()) lore.add("<yellow>Clic <gray>: " + (rules.value(r) == 1 ? "désactiver" : "activer"));
             else if (r.choice()) {
                 for (int i = 0; i < r.choices().size(); i++)
                     lore.add(i == rules.value(r) ? "<gold>> <white><bold>" + r.choices().get(i) : "<dark_gray>  " + r.choices().get(i));
                 lore.add("");
-                lore.add("<yellow>Clic gauche <gray>: suivant   <yellow>Clic droit <gray>: precedent");
+                lore.add("<yellow>Clic gauche <gray>: suivant   <yellow>Clic droit <gray>: précédent");
             } else {
                 String unit = r.unit().isEmpty() ? "" : " " + r.unit();
                 lore.add("<yellow>Clic gauche <gray>: +" + d.step() + unit + "   <yellow>Clic droit <gray>: -" + d.step() + unit);
-                if (r.max() - r.min() > d.step() * 5) lore.add("<yellow>Maj + clic <gray>: de " + d.step() * 5 + unit + " a la fois");
+                if (r.max() - r.min() > d.step() * 5) lore.add("<yellow>Maj + clic <gray>: de " + d.step() * 5 + unit + " à la fois");
             }
             ItemStack it = Items.of(d.icon(), "<gold>" + r.name() + " <white><bold>" + rules.shown(r), lore);
             it.editMeta(m -> {
@@ -311,15 +311,15 @@ public final class HostTools implements Listener {
         menu.inv.setItem(WATCH_PLACE, watch);
         if (plugin.roster().randomTeams()) {
             // Equipes tirees au sort : rien a choisir, sinon de regarder.
-            menu.inv.setItem(RANDOM_PLACE, Items.of(Material.ENDER_CHEST, "<gold><bold>Equipes aleatoires",
-                    List.of("Les equipes sont tirees au sort au lancement", "<white>" + plugin.teams().teamSize().label())));
+            menu.inv.setItem(RANDOM_PLACE, Items.of(Material.ENDER_CHEST, "<gold><bold>Équipes aléatoires",
+                    List.of("Les équipes sont tirées au sort au lancement", "<white>" + plugin.teams().teamSize().label())));
             return;
         }
         menu.inv.setItem(SOLO_PLACE, create(TeamSize.SOLO, "<gold><bold>Jouer en solitaire", "Seul contre tous, avec un Personnage Solitaire", "jouer seul"));
-        menu.inv.setItem(DUO_PLACE, create(TeamSize.DUO, "<gold><bold>Creer un duo", "Une equipe de deux, avec une licence de Groupe Duo", "creer un duo"));
-        menu.inv.setItem(TRIO_PLACE, create(TeamSize.TRIO, "<gold><bold>Creer une equipe de trois", "Une equipe de trois, avec une licence d'Equipe de Trois", "creer une equipe de trois"));
-        menu.inv.setItem(LEAVE_PLACE, mine == null ? Items.of(Material.LIGHT_GRAY_DYE, watching ? "<gray>Aucune equipe" : "<red>Aucune equipe", List.of(watching ? "Tu regardes la partie" : "La partie ne se lance pas tant que", watching ? "" : "tu n'as pas choisi"))
-                : Items.of(Material.BARRIER, "<red><bold>Quitter mon equipe", List.of(mine.name() + " (" + mine.kind().shortLabel() + ")", "", "<yellow>Clic <gray>: quitter")));
+        menu.inv.setItem(DUO_PLACE, create(TeamSize.DUO, "<gold><bold>Créer un duo", "Une équipe de deux, avec une licence de Groupe Duo", "créer un duo"));
+        menu.inv.setItem(TRIO_PLACE, create(TeamSize.TRIO, "<gold><bold>Créer une équipe de trois", "Une équipe de trois, avec une licence d'Équipe de Trois", "créer une équipe de trois"));
+        menu.inv.setItem(LEAVE_PLACE, mine == null ? Items.of(Material.LIGHT_GRAY_DYE, watching ? "<gray>Aucune équipe" : "<red>Aucune équipe", List.of(watching ? "Tu regardes la partie" : "La partie ne se lance pas tant que", watching ? "" : "tu n'as pas choisi"))
+                : Items.of(Material.BARRIER, "<red><bold>Quitter mon équipe", List.of(mine.name() + " (" + mine.kind().shortLabel() + ")", "", "<yellow>Clic <gray>: quitter")));
         int place = TEAMS_FIRST;
         for (var t : shownTeams()) {
             List<String> lore = new ArrayList<>();
@@ -329,7 +329,7 @@ public final class HostTools implements Listener {
             }
             for (int i = t.size(); i < t.capacity(); i++) lore.add("<dark_gray>- place libre");
             lore.add("");
-            lore.add(t == mine ? "<green>Ton equipe" : t.isFull() ? "<red>Complete" : "<yellow>Clic <gray>: rejoindre");
+            lore.add(t == mine ? "<green>Ton équipe" : t.isFull() ? "<red>Complète" : "<yellow>Clic <gray>: rejoindre");
             ItemStack it = Items.of(WOOL.getOrDefault(t.color(), Material.WHITE_WOOL), t.coloredName() + " <gray>" + t.kind().shortLabel() + " <white>" + t.size() + "/" + t.capacity(), lore);
             it.setAmount(Math.max(1, t.size()));
             if (t == mine) it.editMeta(m -> m.setEnchantmentGlintOverride(true));
@@ -347,7 +347,7 @@ public final class HostTools implements Listener {
 
     /** Pourquoi on ne peut pas (ou plus) creer d'equipe de ce format, ou null. */
     private String closed(TeamSize kind) {
-        if (!plugin.roster().on(kind)) return "Format desactive pour cette partie";
+        if (!plugin.roster().on(kind)) return "Format désactivé pour cette partie";
         int room = plugin.roster().room(kind), taken = 0;
         if (room == 0) return "Aucune licence jouable dans ce format";
         for (var t : plugin.teams().all()) if (t.size() > 0 && t.kind() == kind) taken++;
@@ -368,7 +368,7 @@ public final class HostTools implements Listener {
             boolean watch = !cf.isSpectatorOnly();
             cf.setSpectatorOnly(watch);
             if (watch) leaveTeam(p, mine);
-            Msg.send(p, watch ? "<yellow>Tu regarderas la partie en spectateur." : "<green>Tu joues : choisis ton equipe.");
+            Msg.send(p, watch ? "<yellow>Tu regarderas la partie en spectateur." : "<green>Tu joues : choisis ton équipe.");
             p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, watch ? 0.9f : 1.3f);
             refreshTeamMenus();
             return;
@@ -384,12 +384,12 @@ public final class HostTools implements Listener {
             var t = teams.create(kind);
             teams.join(p, t);
             Msg.send(p, kind == TeamSize.SOLO ? "<green>Tu joues en solitaire <gray>(" + t.coloredName() + "<gray>)."
-                    : "<green>Tu as cree " + t.coloredName() + " <gray>(" + kind.shortLabel() + ")<green> : les autres la rejoignent depuis ce menu.");
+                    : "<green>Tu as créé " + t.coloredName() + " <gray>(" + kind.shortLabel() + ")<green> : les autres la rejoignent depuis ce menu.");
             p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.2f);
         } else if (slot == LEAVE_PLACE) {
             if (mine == null) { deny(p); return; }
             leaveTeam(p, mine);
-            Msg.send(p, "<yellow>Tu as quitte ton equipe.");
+            Msg.send(p, "<yellow>Tu as quitté ton équipe.");
             p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 0.9f);
         } else if (slot >= TEAMS_FIRST) {
             var shown = shownTeams();
@@ -400,7 +400,7 @@ public final class HostTools implements Listener {
             leaveTeam(p, mine);
             cf.setSpectatorOnly(false);
             teams.join(p, t);
-            for (Player member : t.onlineMembers()) Msg.send(member, member == p ? "<green>Tu as rejoint " + t.coloredName() + "<green>." : "<green>" + p.getName() + " a rejoint ton equipe.");
+            for (Player member : t.onlineMembers()) Msg.send(member, member == p ? "<green>Tu as rejoint " + t.coloredName() + "<green>." : "<green>" + p.getName() + " a rejoint ton équipe.");
             p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.2f);
         } else return;
         refreshTeamMenus();
@@ -409,7 +409,7 @@ public final class HostTools implements Listener {
     private void leaveTeam(Player p, com.kiokouwhite.crossfight.team.Team mine) {
         if (mine == null) return;
         plugin.teams().leave(p);
-        for (Player member : mine.onlineMembers()) Msg.send(member, "<yellow>" + p.getName() + " a quitte ton equipe.");
+        for (Player member : mine.onlineMembers()) Msg.send(member, "<yellow>" + p.getName() + " a quitté ton équipe.");
         plugin.teams().prune();
     }
 
@@ -451,7 +451,7 @@ public final class HostTools implements Listener {
     }
 
     private ItemStack toggle(Material icon, boolean on, String name, List<String> lore, int amount) {
-        ItemStack it = Items.of(on ? icon : Material.GRAY_DYE, (on ? "<green><bold>" : "<red>") + name + (on ? "" : " <dark_gray>(desactive)"), lore);
+        ItemStack it = Items.of(on ? icon : Material.GRAY_DYE, (on ? "<green><bold>" : "<red>") + name + (on ? "" : " <dark_gray>(désactivé)"), lore);
         it.setAmount(amount);
         it.editMeta(m -> m.addItemFlags(ItemFlag.HIDE_ATTRIBUTES));
         return it;
@@ -466,9 +466,9 @@ public final class HostTools implements Listener {
             int place = 0;
             for (var c : menu.licence.characters()) {
                 boolean on = roster.on(c);
-                List<String> lore = List.of(on ? "<green>Jouable" : "<red>Desactive", "", "<yellow>Clic <gray>: " + (on ? "desactiver" : "activer"));
+                List<String> lore = List.of(on ? "<green>Jouable" : "<red>Désactivé", "", "<yellow>Clic <gray>: " + (on ? "désactiver" : "activer"));
                 menu.inv.setItem(place++, on ? com.kiokouwhite.crossfight.util.Skins.icon(c, c.icon(), "<green><bold>" + c.name(), lore)
-                        : Items.of(Material.GRAY_DYE, "<red>" + c.name() + " <dark_gray>(desactive)", lore));
+                        : Items.of(Material.GRAY_DYE, "<red>" + c.name() + " <dark_gray>(désactivé)", lore));
             }
             for (int i = 18; i < 27; i++) menu.inv.setItem(i, pane);
             menu.inv.setItem(BACK_PLACE, Items.of(Material.ARROW, "<white>Retour aux licences", null));
@@ -478,28 +478,28 @@ public final class HostTools implements Listener {
         for (TeamSize kind : TeamSize.values()) {
             boolean on = roster.on(kind);
             menu.inv.setItem(FORMAT_FIRST + kind.ordinal(), toggle(Material.PLAYER_HEAD, on, kind.label(),
-                    List.of("Format d'equipe", "", "<yellow>Clic <gray>: " + (on ? "desactiver" : "activer")), kind.size()));
+                    List.of("Format d'équipe", "", "<yellow>Clic <gray>: " + (on ? "désactiver" : "activer")), kind.size()));
         }
         boolean dup = roster.duplicates();
-        menu.inv.setItem(DUPLICATES_PLACE, toggle(Material.ARMOR_STAND, dup, "Doublons " + (dup ? "autorises" : "interdits"),
-                List.of("Autorises : deux equipes peuvent avoir la meme licence,", "deux solitaires le meme personnage", "Interdits : une equipe par licence, un solitaire par personnage", "", "<yellow>Clic <gray>: " + (dup ? "interdire" : "autoriser")), 2));
+        menu.inv.setItem(DUPLICATES_PLACE, toggle(Material.ARMOR_STAND, dup, "Doublons " + (dup ? "autorisés" : "interdits"),
+                List.of("Autorisés : deux équipes peuvent avoir la même licence,", "deux solitaires le même personnage", "Interdits : une équipe par licence, un solitaire par personnage", "", "<yellow>Clic <gray>: " + (dup ? "interdire" : "autoriser")), 2));
         boolean random = roster.randomTeams();
-        menu.inv.setItem(RANDOM_TOGGLE, toggle(Material.ENDER_CHEST, random, "Equipes aleatoires",
-                List.of(random ? "Les equipes sont tirees au sort au lancement" : "Les joueurs choisissent leur equipe", "", "<yellow>Clic <gray>: " + (random ? "laisser choisir" : "tirer au sort")), 1));
+        menu.inv.setItem(RANDOM_TOGGLE, toggle(Material.ENDER_CHEST, random, "Équipes aléatoires",
+                List.of(random ? "Les équipes sont tirées au sort au lancement" : "Les joueurs choisissent leur équipe", "", "<yellow>Clic <gray>: " + (random ? "laisser choisir" : "tirer au sort")), 1));
         menu.inv.setItem(RANDOM_FORMAT, Items.of(Material.LEATHER_HELMET, "<gold>Format du tirage <white><bold>" + plugin.teams().teamSize().label(),
-                List.of("Le format des equipes tirees au sort", "(ceux qui restent forment une equipe plus petite)", "", "<yellow>Clic <gray>: solitaire, duo, trio")));
+                List.of("Le format des équipes tirées au sort", "(ceux qui restent forment une équipe plus petite)", "", "<yellow>Clic <gray>: solitaire, duo, trio")));
         int place = LICENCES_FIRST;
         for (var l : shownLicences()) {
             boolean on = roster.on(l);
             List<String> lore = new ArrayList<>();
             lore.add(l.teamSize().label());
             for (var c : l.characters()) lore.add((roster.on(c) ? "<green>✔ <white>" : "<red>✘ <gray>") + c.name());
-            if (on && !roster.playable(l)) lore.add("<red>Pas assez de personnages actifs : elle ne sera pas tiree");
+            if (on && !roster.playable(l)) lore.add("<red>Pas assez de personnages actifs : elle ne sera pas tirée");
             lore.add("");
-            lore.add("<yellow>Clic gauche <gray>: " + (on ? "desactiver" : "activer") + " la licence");
+            lore.add("<yellow>Clic gauche <gray>: " + (on ? "désactiver" : "activer") + " la licence");
             lore.add("<yellow>Clic droit <gray>: choisir ses personnages");
             var first = l.characters().isEmpty() ? null : l.characters().get(0);
-            ItemStack it = !on || first == null ? Items.of(Material.GRAY_DYE, "<red>" + l.name() + (on ? "" : " <dark_gray>(desactivee)"), lore)
+            ItemStack it = !on || first == null ? Items.of(Material.GRAY_DYE, "<red>" + l.name() + (on ? "" : " <dark_gray>(désactivée)"), lore)
                     : com.kiokouwhite.crossfight.util.Skins.icon(first, first.icon(), "<green><bold>" + l.name(), lore);
             it.editMeta(m -> m.addItemFlags(ItemFlag.HIDE_ATTRIBUTES));
             if (place % 9 == 8) place += 2;
@@ -554,7 +554,7 @@ public final class HostTools implements Listener {
             if (t.kind() != kind) continue;
             for (Player member : t.onlineMembers()) {
                 plugin.teams().leave(member);
-                Msg.send(member, "<yellow>Le format " + kind.label() + " est desactive : ton equipe est dissoute, choisis-en une autre.");
+                Msg.send(member, "<yellow>Le format " + kind.label() + " est désactivé : ton équipe est dissoute, choisis-en une autre.");
             }
         }
         plugin.teams().prune();
@@ -574,7 +574,7 @@ public final class HostTools implements Listener {
         if (!(e.getInventory().getHolder() instanceof RosterMenu) || !(e.getPlayer() instanceof Player p)) return;
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (p.getOpenInventory().getTopInventory().getHolder() instanceof RosterMenu) return;
-            if (rosterChanged.remove(p.getUniqueId())) Msg.broadcast("<aqua>Partie reglee par " + p.getName() + " <dark_gray>: " + plugin.roster().summary());
+            if (rosterChanged.remove(p.getUniqueId())) Msg.broadcast("<aqua>Partie réglée par " + p.getName() + " <dark_gray>: " + plugin.roster().summary());
         });
     }
 
@@ -605,8 +605,8 @@ public final class HostTools implements Listener {
         for (int i = 0; i < all.length; i++) {
             var s = all[i];
             boolean on = plugin.scenarios().on(s);
-            ItemStack it = Items.of(s.icon(), (on ? "<green><bold>" : "<gray>") + s.label() + (s.wip() ? "" : on ? " <white>active" : " <dark_gray>desactive"),
-                    s.wip() ? List.of(s.help(), "", "<dark_gray>Pas encore jouable") : List.of(s.help(), "", "<yellow>Clic <gray>: " + (on ? "desactiver" : "activer")));
+            ItemStack it = Items.of(s.icon(), (on ? "<green><bold>" : "<gray>") + s.label() + (s.wip() ? "" : on ? " <white>activé" : " <dark_gray>désactivé"),
+                    s.wip() ? List.of(s.help(), "", "<dark_gray>Pas encore jouable") : List.of(s.help(), "", "<yellow>Clic <gray>: " + (on ? "désactiver" : "activer")));
             it.editMeta(m -> {
                 m.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
                 m.setEnchantmentGlintOverride(on);
@@ -635,7 +635,7 @@ public final class HostTools implements Listener {
     public void onScenarioClose(InventoryCloseEvent e) {
         if (!(e.getInventory().getHolder() instanceof ScenarioMenu menu)) return;
         List<String> now = plugin.scenarios().active();
-        if (!now.equals(menu.before)) Msg.broadcast("<light_purple>Scenarios <gray>(" + e.getPlayer().getName() + ") : <white>" + (now.isEmpty() ? "aucun" : String.join("<gray>, <white>", now)));
+        if (!now.equals(menu.before)) Msg.broadcast("<light_purple>Scénarios <gray>(" + e.getPlayer().getName() + ") : <white>" + (now.isEmpty() ? "aucun" : String.join("<gray>, <white>", now)));
     }
 
     @EventHandler
@@ -682,6 +682,6 @@ public final class HostTools implements Listener {
             String now = rules.shown(r);
             if (!now.equals(menu.before.get(r.name()))) changed.add("<gold>" + r.name() + " <white>" + now);
         }
-        if (!changed.isEmpty()) Msg.broadcast("<yellow>Regles changees par " + e.getPlayer().getName() + " : " + String.join("<gray>, ", changed));
+        if (!changed.isEmpty()) Msg.broadcast("<yellow>Règles changées par " + e.getPlayer().getName() + " : " + String.join("<gray>, ", changed));
     }
 }

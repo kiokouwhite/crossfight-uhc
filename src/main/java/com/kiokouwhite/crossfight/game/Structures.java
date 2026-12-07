@@ -249,12 +249,12 @@ public final class Structures implements Listener {
     /** Pour un admin : pourquoi cette map n'a aucun lieu, et quoi faire (en MiniMessage). Null si elle en a. */
     public String advice(World w) {
         if (!placed(w).isEmpty()) return null;
-        if (!enabled()) return "les lieux sont desactives (<white>structures.enabled<gray> dans config.yml).";
+        if (!enabled()) return "les lieux sont désactivés (<white>structures.enabled<gray> dans config.yml).";
         int count = sheets().size();
-        if (count == 0) return "aucun lieu n'est installe sur ce serveur. Ils ne sont pas dans le plugin : decompresse leurs archives dans "
+        if (count == 0) return "aucun lieu n'est installé sur ce serveur. Ils ne sont pas dans le plugin : décompresse leurs archives dans "
                 + "<white>plugins/CrossfightUHC/structures/<gray> (un dossier par lieu, avec <white>structure.yml<gray> et <white>monde/<gray>), puis <white>/cf structure disperser<gray>.";
         if (working) return "la pose des lieux commence : ils apparaissent sur la carte un par un.";
-        return count + " lieu(x) installe(s), aucun pose sur cette map : <white>/cf structure disperser<gray> les pose (<white>/cf structure liste<gray> pour le detail).";
+        return count + " lieu(x) installé(s), aucun posé sur cette map : <white>/cf structure disperser<gray> les pose (<white>/cf structure liste<gray> pour le détail).";
     }
 
     /**
@@ -377,8 +377,8 @@ public final class Structures implements Listener {
     @SuppressWarnings("deprecation")
     public String refusal(File worldDir) {
         int made = dataVersion(new File(worldDir, "level.dat")), ours = Bukkit.getUnsafe().getDataVersion();
-        return made > ours ? "il vient d'une version de Minecraft plus recente que ce serveur (donnees " + made + " > " + ours
-                + ") ; a preparer avec tools/lieu.py --serveur " + ours : null;
+        return made > ours ? "il vient d'une version de Minecraft plus récente que ce serveur (données " + made + " > " + ours
+                + ") ; à préparer avec tools/lieu.py --serveur " + ours : null;
     }
 
     /** Le numero de version des donnees d'un monde, lu dans son level.dat (-1 si on ne le trouve pas). */
@@ -562,11 +562,11 @@ public final class Structures implements Listener {
      * {@code done} est appele a la fin. Rend faux si la pose n'a pas pu commencer ({@code done} n'est alors pas appele).
      */
     public boolean place(CommandSender to, Sheet s, World w, int atX, int atZ, int max, Runnable done) {
-        if (working) { Msg.send(to, "<red>Une pose est deja en cours."); return false; }
+        if (working) { Msg.send(to, "<red>Une pose est déjà en cours."); return false; }
         final World from = source(s);
         if (from == null) {
             String no = unusable(s);
-            Msg.send(to, "<red>Le monde de " + s.name() + " n'a pas pu etre charge" + (no != null ? " : " + no : "") + ".");
+            Msg.send(to, "<red>Le monde de " + s.name() + " n'a pas pu être chargé" + (no != null ? " : " + no : "") + ".");
             return false;
         }
         working = true;
@@ -600,7 +600,7 @@ public final class Structures implements Listener {
                         if (mine != run) return;
                         working = false;
                         skipped.add(s.name());
-                        Msg.send(to, "<red>Le lieu " + s.name() + " n'a pas pu etre lu (voir la console).");
+                        Msg.send(to, "<red>Le lieu " + s.name() + " n'a pas pu être lu (voir la console).");
                         if (done != null) done.run();
                     });
                     return;
@@ -678,7 +678,7 @@ public final class Structures implements Listener {
         final boolean whole = box.sx() == s.sx() && box.sz() == s.sz();
         posing = box;
         Msg.send(to, "<yellow>Pose de <white>" + s.name() + "</white> en " + box.x() + " " + level + " " + box.z() + " : " + box.sx() + " x " + box.sz() + " blocs"
-                + (whole ? "" : " (recadre, sur " + s.sx() + " x " + s.sz() + ")") + ", " + (nx * nz) + " chunks. <gray>Socle : " + dec.note + ".");
+                + (whole ? "" : " (recadré, sur " + s.sx() + " x " + s.sz() + ")") + ", " + (nx * nz) + " chunks. <gray>Socle : " + dec.note + ".");
         new Object() {
             int column = start, waited = 0;
             /** Les chunks du monde d'origine gardes charges (avec leurs entites) tant qu'on en a besoin. */
@@ -879,7 +879,7 @@ public final class Structures implements Listener {
                 posing = null;
                 // Le monde d'origine n'a plus a rester en memoire (sauf si quelqu'un le visite).
                 if (from.getPlayers().isEmpty()) Bukkit.unloadWorld(from, true);
-                Msg.send(to, "<green>Lieu <white>" + s.name() + "</white> pose en <white>" + (box.x() + box.sx() / 2) + " " + level + " " + (box.z() + box.sz() / 2) + "</white>.");
+                Msg.send(to, "<green>Lieu <white>" + s.name() + "</white> posé en <white>" + (box.x() + box.sx() / 2) + " " + level + " " + (box.z() + box.sz() / 2) + "</white>.");
                 tear(w, box);
                 if (done != null) done.run();
             }
@@ -1171,7 +1171,7 @@ public final class Structures implements Listener {
                 // Les admins en ligne suivent la pose : les lieux arrivent l'un apres l'autre, une minute chacun environ.
                 int done = finished(w).size();
                 for (org.bukkit.entity.Player pl : Bukkit.getOnlinePlayers()) if (pl.hasPermission("crossfight.admin"))
-                    Msg.send(pl, "<gray>Lieux : pose de <white>" + title(s.name()) + "<gray> (" + (done + 1) + " sur " + all.size() + "). Ils arrivent l'un apres l'autre, une minute chacun environ.");
+                    Msg.send(pl, "<gray>Lieux : pose de <white>" + title(s.name()) + "<gray> (" + (done + 1) + " sur " + all.size() + "). Ils arrivent l'un après l'autre, une minute chacun environ.");
                 return;
             }
             skipped.add(s.name());
@@ -1227,14 +1227,14 @@ public final class Structures implements Listener {
     public void unbar(CommandSender to, World w) {
         final List<int[]> chunks = new ArrayList<>();
         for (Placed p : finished(w)) for (int cx = p.x() >> 4; cx <= (p.x() + p.sx() - 1) >> 4; cx++) for (int cz = p.z() >> 4; cz <= (p.z() + p.sz() - 1) >> 4; cz++) chunks.add(new int[]{cx, cz});
-        Msg.send(to, "<gray>Recherche des barrieres invisibles dans " + chunks.size() + " chunks...");
+        Msg.send(to, "<gray>Recherche des barrières invisibles dans " + chunks.size() + " chunks...");
         final BlockData barrier = Material.BARRIER.createBlockData();
         new Object() {
             int i = 0, removed = 0;
 
             void next() {
                 if (!plugin.isEnabled()) return;
-                if (i >= chunks.size()) { Msg.send(to, "<green>" + removed + " barriere(s) invisible(s) retiree(s) des lieux."); return; }
+                if (i >= chunks.size()) { Msg.send(to, "<green>" + removed + " barrière(s) invisible(s) retirée(s) des lieux."); return; }
                 int[] c = chunks.get(i++);
                 w.getChunkAtAsync(c[0], c[1]).thenAccept(chunk -> Bukkit.getScheduler().runTask(plugin, () -> {
                     ChunkSnapshot snap = chunk.getChunkSnapshot(false, false, false, false);
