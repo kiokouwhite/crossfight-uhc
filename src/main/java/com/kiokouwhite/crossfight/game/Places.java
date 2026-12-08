@@ -137,6 +137,8 @@ public final class Places implements Listener {
     private final NamespacedKey mark, guide;
     /** Le lieu ou se trouve chaque joueur (son dossier), pour annoncer son nom quand il y entre. */
     private final Map<UUID, String> zone = new HashMap<>();
+    /** Le logo anime des lieux qui en ont un, a l'entree. */
+    private final PlaceLogo logos;
     /** Le personnage de quete de chaque lieu, tant que quelqu'un est pres. */
     private final Map<String, Entity> guides = new HashMap<>();
     /** La place d'Anna dans chaque lieu, cherchee une fois. */
@@ -151,6 +153,7 @@ public final class Places implements Listener {
 
     public Places(CrossfightPlugin plugin) {
         this.plugin = plugin;
+        this.logos = new PlaceLogo(plugin);
         this.mark = new NamespacedKey(plugin, "borne");
         this.guide = new NamespacedKey(plugin, "quete");
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 100L, 20L);
@@ -384,13 +387,21 @@ public final class Places implements Listener {
         return place == null ? List.of() : plugin.quests().lines(p, place);
     }
 
-    /** Qui entre dans un lieu voit son nom au milieu de l'ecran ; pres du centre, le personnage de la quete apparait, en surbrillance. */
+    /** Qui entre dans un lieu voit son nom au milieu de l'ecran (ou son logo, s'il en a un : game/PlaceLogo.java) ; pres du centre, le personnage de la quete apparait, en surbrillance. */
     private void zones(World w) {
         for (Player pl : Bukkit.getOnlinePlayers()) {
             Structures.Placed p = pl.getWorld().equals(w) ? plugin.structures().at(pl.getLocation()) : null;
             String now = p == null ? null : p.name(), before = now == null ? zone.remove(pl.getUniqueId()) : zone.put(pl.getUniqueId(), now);
-            if (now == null || now.equals(before)) continue;
+            if (now == null) continue;
+            // Le logo du lieu (game/PlaceLogo.java) ne rejoue pas pour qui vient d'en sortir : sa presence est notee ici.
+            boolean back = logos.seen(pl, now);
+            if (now.equals(before)) continue;
             Quests.Quest q = Quests.QUESTS.get(now);
+            if (logos.has(pl, now)) {
+                // Un lieu qui a son logo dans le pack du joueur : le logo sous les tirs d'encre a la place du nom.
+                if (!back) logos.play(pl, now, Msg.mm(q == null ? "" : "<gray>Quête : <white>" + q.title()));
+                continue;
+            }
             pl.showTitle(net.kyori.adventure.title.Title.title(Msg.mm("<gold><bold>" + plugin.structures().title(now)), Msg.mm(q == null ? "" : "<gray>Quête : <white>" + q.title()),
                     net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(400), java.time.Duration.ofMillis(2500), java.time.Duration.ofMillis(800))));
             pl.playSound(pl.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f, 0.7f);

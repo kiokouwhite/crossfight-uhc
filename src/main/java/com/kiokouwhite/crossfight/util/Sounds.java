@@ -251,6 +251,9 @@ public final class Sounds {
         return own.matches("[0-9a-f]{40}") ? own : packSha1;
     }
 
+    /** Vrai si le pack envoye n'est pas le pack public du jar : lui seul porte les images privees (logos des lieux). */
+    public static boolean completePack() { return !sha1().equals(packSha1); }
+
     /** A la connexion : le joueur va recevoir la demande du pack, les menus attendront sa reponse. */
     public static void expectPack(Player p) {
         if (packConfigured()) PACK_PENDING.add(p.getUniqueId());

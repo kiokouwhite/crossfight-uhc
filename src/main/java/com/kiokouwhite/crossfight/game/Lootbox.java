@@ -900,6 +900,9 @@ public final class Lootbox implements Listener {
     /** Les Marth dont l'animation est en cours. */
     private final Set<UUID> eveils = new HashSet<>();
 
+    /** Vrai tant que l'animation de l'Embleme se joue chez ce joueur (elle tient le titre : game/PlaceLogo.java attend). */
+    public boolean eveilEnCours(Player p) { return eveils.contains(p.getUniqueId()); }
+
     /**
      * Des que l'Embleme de Feu est dans l'inventaire de Marth (s'il n'a pas deja la Sainte-Falchion), l'animation se
      * lance ; a l'eclair, l'Embleme disparait et la Falchion devient la Sainte-Falchion. S'il se deconnecte ou meurt

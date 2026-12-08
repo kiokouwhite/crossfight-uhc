@@ -1,0 +1,125 @@
+package com.kiokouwhite.crossfight.game;
+
+import com.kiokouwhite.crossfight.CrossfightPlugin;
+import com.kiokouwhite.crossfight.util.Sounds;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.ShadowColor;
+import net.kyori.adventure.title.Title;
+import org.bukkit.Bukkit;
+import org.bukkit.Sound;
+import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitRunnable;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Le logo d'un lieu, a l'entree d'un joueur (game/Places.java, zones) : il apparait en titre sous des tirs d'encre, reste
+ * affiche, puis s'efface. Les images sont dans la police crossfight:logo_&lt;lieu&gt; du pack complet, une par tick a partir
+ * de U+E000 (tools/build_logo_lieu.py) ; leur calendrier (nombre d'images, tenue, fondu, image de chaque tir) est lu dans
+ * logos.txt, ecrit par le meme outil : rien a garder egal a la main. Un lieu sans logo, ou un joueur sans le pack, garde
+ * le titre ordinaire.
+ */
+final class PlaceLogo {
+
+    /** Le calendrier d'un logo : images de la police, ticks de tenue de la derniere, ticks de fondu, image de chaque tir. */
+    private record Anim(int images, int hold, int fade, int[] shots) {
+        /** Le rang du tir qui frappe a cette image, ou -1. */
+        int shot(int frame) {
+            for (int i = 0; i < shots.length; i++) if (shots[i] == frame) return i;
+            return -1;
+        }
+    }
+
+    /** Ou etait un joueur la derniere fois qu'on l'a vu dans un lieu, et a quel tick. */
+    private record Stay(String place, int tick) { }
+
+    /**
+     * Le logo ne rejoue pas pour qui longe la limite : il faut avoir ete vu hors du lieu pendant plus de cinq secondes
+     * (la presence est relevee chaque seconde).
+     */
+    private static final int AWAY_TICKS = 100;
+    /** La hauteur du bruit d'encre de chaque tir, a tour de role. */
+    private static final float[] PITCHES = {1.0f, 1.3f, 0.85f, 1.15f, 1.45f, 0.95f, 1.25f};
+
+    private final CrossfightPlugin plugin;
+    private final Map<String, Anim> anims = new HashMap<>();
+    private final Map<UUID, Stay> stays = new HashMap<>();
+    /** Ceux dont le logo est en train de se dessiner. */
+    private final Set<UUID> playing = new HashSet<>();
+
+    PlaceLogo(CrossfightPlugin plugin) {
+        this.plugin = plugin;
+        try (var in = plugin.getResource("logos.txt")) {
+            if (in != null) for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
+                String[] p = line.trim().split("\\s+");
+                if (p.length < 4 || p[0].startsWith("#")) continue;
+                int[] shots = new int[p.length - 4];
+                for (int i = 4; i < p.length; i++) shots[i - 4] = Integer.parseInt(p[i]);
+                Anim a = new Anim(Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]), shots);
+                if (a.images() > 0) anims.put(p[0], a);
+            }
+        } catch (Exception ex) { plugin.getLogger().warning("logos.txt illisible : " + ex); }
+    }
+
+    /**
+     * A appeler chaque fois qu'un joueur est vu dans un lieu. Rend vrai s'il y etait deja il y a peu (moins de
+     * AWAY_TICKS) : il n'en est pas vraiment sorti, son logo ne rejoue pas.
+     */
+    boolean seen(Player p, String place) {
+        int now = Bukkit.getCurrentTick();
+        Stay before = stays.put(p.getUniqueId(), new Stay(place, now));
+        return before != null && before.place().equals(place) && now - before.tick() <= AWAY_TICKS;
+    }
+
+    /** Vrai si ce lieu a un logo que ce joueur peut voir (le pack complet le porte, et il l'a charge). */
+    boolean has(Player p, String place) {
+        return anims.containsKey(place) && Sounds.has("font.logo_" + place) && Sounds.completePack() && Sounds.hasPackLoaded(p);
+    }
+
+    /** Joue le logo du lieu a ce joueur, le sous-titre dessous. Rien si un logo ou l'Embleme de Feu se joue deja chez lui. */
+    void play(Player p, String place, Component subtitle) {
+        final Anim a = anims.get(place);
+        final UUID id = p.getUniqueId();
+        // L'animation de l'Embleme de Feu (game/Lootbox.java) ecrit elle aussi le titre a chaque tick : elle passe devant.
+        if (a == null || plugin.lootbox().eveilEnCours(p) || !playing.add(id)) return;
+        final Key font = Key.key("crossfight", "logo_" + place);
+        // Chaque image reste 1,5 s si la suivante tarde : la suivante la remplace de toute facon, sans clignoter.
+        final Title.Times step = Title.Times.times(Duration.ZERO, Duration.ofMillis(1500), Duration.ZERO);
+        // La derniere image (le logo entier) : le client la tient puis l'efface lui-meme, par les durees du titre.
+        final Title.Times last = Title.Times.times(Duration.ZERO, Duration.ofMillis(50L * a.hold()), Duration.ofMillis(50L * a.fade()));
+        new BukkitRunnable() {
+            int f = 0;
+
+            @Override public void run() {
+                if (!p.isOnline() || p.isDead()) {
+                    playing.remove(id);
+                    if (p.isOnline()) p.clearTitle();
+                    cancel();
+                    return;
+                }
+                // Un tir frappe : un bruit d'encre, pour lui seul, a une hauteur qui change d'un tir a l'autre.
+                int shot = a.shot(f);
+                if (shot >= 0) {
+                    float pitch = PITCHES[shot % PITCHES.length];
+                    p.playSound(p, Sound.BLOCK_SLIME_BLOCK_PLACE, 0.7f, pitch);
+                    if (shot % 2 == 0) p.playSound(p, Sound.ITEM_BUCKET_EMPTY, 0.3f, Math.min(2f, pitch + 0.5f));
+                    else p.playSound(p, Sound.ENTITY_SLIME_SQUISH_SMALL, 0.5f, pitch);
+                }
+                boolean end = f == a.images() - 1;
+                // Sans ombre : celle du titre doublerait chaque tache d'une copie sombre decalee.
+                p.showTitle(Title.title(Component.text(String.valueOf((char) (0xE000 + f))).font(font).color(NamedTextColor.WHITE)
+                        .shadowColor(ShadowColor.none()), subtitle, end ? last : step));
+                f++;
+                if (end) { playing.remove(id); cancel(); }
+            }
+        }.runTaskTimer(plugin, 0L, 1L);
+    }
+}

@@ -794,6 +794,7 @@ font.hud_titre_petit
 font.hud_titre_petit_haut
 font.icones
 font.logo
+font.logo_chromapolis
 font.lootbox
 font.menu
 font.panneau_omori
