@@ -123,6 +123,14 @@ public final class Structures implements Listener {
     /** L'avancement de la copie en cours : chunks faits a son debut, faits, a faire, et l'heure de son debut. */
     private int pasteFrom, pasteDone, pasteTotal;
     private long pasteSince;
+    /** Change a chaque pose lancee, et quand la lecture d'un lieu est abandonnee pour le lieu attendu : elle s'arrete. */
+    private int reading;
+    /**
+     * Les anciens emplacements des lieux reposes ailleurs (structures.anciennes.<monde>) : leur copie reste sur la map.
+     * Aucun lieu n'est pose dessus et leurs blocs precieux ne lachent toujours rien, mais ce ne sont plus des lieux
+     * (ni quete, ni faille, ni annonce).
+     */
+    private final List<Placed> olds = new ArrayList<>();
 
     public Structures(CrossfightPlugin plugin) {
         this.plugin = plugin;
@@ -528,6 +536,15 @@ public final class Structures implements Listener {
     /** Les lieux poses sur les maps (lus dans config.yml). */
     private void reload() {
         placed.clear();
+        olds.clear();
+        var former = plugin.getConfig().getConfigurationSection("structures.anciennes");
+        if (former != null) for (String world : former.getKeys(false)) for (String line : former.getStringList(world)) {
+            String[] v = line.trim().split("\\s+");
+            if (v.length != 7) continue;
+            try {
+                olds.add(new Placed(v[0], world, Integer.parseInt(v[1]), Integer.parseInt(v[2]), Integer.parseInt(v[3]), Integer.parseInt(v[4]), Integer.parseInt(v[5]), Integer.parseInt(v[6])));
+            } catch (NumberFormatException ignored) { }
+        }
         var worlds = plugin.getConfig().getConfigurationSection("structures.posees");
         if (worlds == null) return;
         for (String world : worlds.getKeys(false)) {
@@ -552,6 +569,21 @@ public final class Structures implements Listener {
     }
 
     private String key(World w, String name) { return "structures.posees." + w.getName() + "." + name; }
+
+    /** Ce lieu est repose ailleurs : son ancien emplacement est retenu (le decor y reste). L'appelant enregistre config.yml. */
+    private void retire(Placed old) {
+        olds.add(old);
+        List<String> lines = new ArrayList<>(plugin.getConfig().getStringList("structures.anciennes." + old.world()));
+        lines.add(old.name() + " " + old.x() + " " + old.y() + " " + old.z() + " " + old.sx() + " " + old.sy() + " " + old.sz());
+        plugin.getConfig().set("structures.anciennes." + old.world(), lines);
+    }
+
+    /** Les anciens emplacements des lieux reposes ailleurs sur cette map. */
+    private List<Placed> olds(World w) {
+        List<Placed> out = new ArrayList<>();
+        for (Placed p : olds) if (p.world().equals(w.getName())) out.add(p);
+        return out;
+    }
 
     // ------------------------------------------------------------------ la part de chaque lieu
 
@@ -600,7 +632,7 @@ public final class Structures implements Listener {
         working = true;
         current = s.name();
         pasteTotal = 0;
-        final int mine = run;
+        final int mine = run, reader = ++reading;
         final int x0 = Math.floorDiv(atX, 16) * 16, z0 = Math.floorDiv(atZ, 16) * 16;
         final Placed before = find(w, s.name());
         final List<Integer> saved = plugin.getConfig().getIntegerList(key(w, s.name()) + ".decoupe");
@@ -614,7 +646,7 @@ public final class Structures implements Listener {
         Msg.send(to, "<gray>Lecture de <white>" + s.name() + "</white> : " + cut[2] + " x " + (maxY - minY + 1) + " x " + cut[3] + " blocs...");
         if (maxY < minY) { working = false; current = null; Msg.send(to, "<red>Le lieu " + s.name() + " est hors de son monde d'origine."); return false; }
         Socle.kinds();
-        Socle.scan(plugin, from, cut[0], cut[1], cut[2], cut[3], minY, maxY, () -> mine == run, volume -> {
+        Socle.scan(plugin, from, cut[0], cut[1], cut[2], cut[3], minY, maxY, () -> mine == run && reader == reading, volume -> {
             final boolean[] inside = new boolean[cut[2] * cut[3]];
             for (int z = 0; z < cut[3]; z++) for (int x = 0; x < cut[2]; x++) inside[z * cut[2] + x] = within(w, outline, x0 + x, z0 + z);
             // La decision se calcule hors du fil du serveur : elle parcourt tout le volume.
@@ -627,18 +659,20 @@ public final class Structures implements Listener {
                 } catch (Throwable ex) {
                     plugin.getLogger().log(java.util.logging.Level.SEVERE, "Lieu " + s.name() + " : socle non calcule", ex);
                     Bukkit.getScheduler().runTask(plugin, () -> {
-                        if (mine != run) return;
+                        if (mine != run || reader != reading) return;
                         working = false;
                         current = null;
                         skipped.add(s.name());
                         Msg.send(to, "<red>Le lieu " + s.name() + " n'a pas pu etre lu (voir la console).");
                         if (s.name().equals(urgent)) fail("il n'a pas pu être lu (voir la console)");
                         if (done != null) done.run();
+                        // Une pose lancee a la main (sans suite) : le lieu qu'un admin attend ne reste pas en plan.
+                        else if (urgent != null) scatter(w);
                     });
                     return;
                 }
                 Bukkit.getScheduler().runTask(plugin, () -> {
-                    if (mine != run) return;
+                    if (mine != run || reader != reading) return;
                     // Une pose ne reprend la ou elle s'etait arretee que si le socle retient le meme sol qu'alors ; sinon
                     // (pose commencee par une ancienne version) elle recommence, au meme endroit.
                     if (resume && plugin.getConfig().getInt(key(w, s.name()) + ".sol", Integer.MIN_VALUE) == minY + dec.sol) {
@@ -647,7 +681,7 @@ public final class Structures implements Listener {
                         paste(to, s, from, w, before, cut[0], cut[1], plugin.getConfig().getInt(key(w, s.name()) + ".avancement", 0), level, minY, volume.h, dec, done);
                         return;
                     }
-                    place(to, s, from, w, x0, z0, cut, rag, minY, volume.h, dec, mine, done);
+                    place(to, s, from, w, x0, z0, cut, rag, minY, volume.h, dec, mine, reader, done);
                 });
             });
         });
@@ -655,14 +689,14 @@ public final class Structures implements Listener {
     }
 
     /** La suite de la pose, une fois le socle decide : le niveau du terrain, la boite, puis la copie. */
-    private void place(CommandSender to, Sheet s, World from, World w, int x0, int z0, int[] cut, int rag, int minY, int height, Socle.Decision dec, int mine, Runnable done) {
+    private void place(CommandSender to, Sheet s, World from, World w, int x0, int z0, int[] cut, int rag, int minY, int height, Socle.Decision dec, int mine, int reader, Runnable done) {
         // Le niveau du terrain : la mediane de vingt-cinq hauteurs prises sous le lieu, chunks charges sans attendre.
         List<int[]> points = new ArrayList<>();
         for (int i = 0; i < 5; i++) for (int j = 0; j < 5; j++) points.add(new int[]{x0 + (int) ((i + 0.5) * cut[2] / 5.0), z0 + (int) ((j + 0.5) * cut[3] / 5.0)});
         List<CompletableFuture<?>> loads = new ArrayList<>();
         for (int[] p : points) loads.add(w.getChunkAtAsync(p[0] >> 4, p[1] >> 4));
         CompletableFuture.allOf(loads.toArray(new CompletableFuture[0])).whenComplete((v, error) -> Bukkit.getScheduler().runTask(plugin, () -> {
-            if (mine != run) return;
+            if (mine != run || reader != reading) return;
             List<Integer> heights = new ArrayList<>();
             for (int[] p : points) heights.add(w.getHighestBlockYAt(p[0], p[1], HeightMap.MOTION_BLOCKING_NO_LEAVES) + 1);
             Collections.sort(heights);
@@ -671,6 +705,9 @@ public final class Structures implements Listener {
             int under = Math.min(sol - s.y1(), DEPTH), over = s.y2() - sol + 1;
             int level = Math.max(w.getMinHeight() + under + 2, Math.min(w.getMaxHeight() - over - 2, heights.get(heights.size() / 2)));
             Placed box = new Placed(s.name(), w.getName(), x0, level - (sol - s.y1()), z0, cut[2], s.sy(), cut[3]);
+            // Repose ailleurs : l'ancienne copie reste sur la map, son emplacement est retenu (rien d'autre n'y sera pose).
+            Placed old = find(w, s.name());
+            if (old != null && (old.x() != box.x() || old.z() != box.z())) retire(old);
             placed.removeIf(p -> p.world().equals(w.getName()) && p.name().equals(s.name()));
             placed.add(box);
             plugin.getConfig().set(key(w, s.name()) + ".boite", List.of(box.x(), box.y(), box.z(), box.sx(), box.sy(), box.sz()));
@@ -943,6 +980,8 @@ public final class Structures implements Listener {
                 if (s.name().equals(urgent)) arrived(box);
                 tear(w, box);
                 if (done != null) done.run();
+                // Une pose lancee a la main (sans suite) : le lieu qu'un admin attend est pose apres elle.
+                else if (urgent != null) scatter(w);
             }
         }.next();
     }
@@ -1256,7 +1295,7 @@ public final class Structures implements Listener {
             // Une ile volante n'est jamais recadree : coupee, elle montrerait des pans droits en plein ciel.
             final int room = s.floating() ? Math.max(max, Math.max(s.sx(), s.sz())) : max;
             int[] cut = cut(s, room);
-            int[] at = before != null ? new int[]{before.x(), before.z()} : s.name().equals(middle) ? new int[]{-cut[2] / 2, -cut[3] / 2} : spot(w, s.name(), cut[2], cut[3], plugin.getConfig().getInt("structures.marge", 60), null);
+            int[] at = before != null ? new int[]{before.x(), before.z()} : s.name().equals(middle) ? new int[]{-cut[2] / 2, -cut[3] / 2} : spot(w, s.name(), cut[2], cut[3], plugin.getConfig().getInt("structures.marge", 60), List.of());
             if (at == null) { plugin.getLogger().warning("Lieu " + s.name() + " : aucun emplacement libre sur cette map (" + cut[2] + " x " + cut[3] + " blocs)."); continue; }
             if (place(Bukkit.getConsoleSender(), s, w, at[0], at[1], room, () -> scatter(w))) {
                 // Les admins en ligne suivent la pose : les lieux arrivent l'un apres l'autre, une minute chacun environ.
@@ -1278,7 +1317,7 @@ public final class Structures implements Listener {
     }
 
     /** Un emplacement libre pour un lieu de cette taille (son coin, aligne sur les chunks), ou null. */
-    private int[] spot(World w, String name, int wide, int deep, int margin, Placed reserved) {
+    private int[] spot(World w, String name, int wide, int deep, int margin, List<Placed> reserved) {
         int border = plugin.game().rules().value("bordure");
         int keepOut = plugin.getConfig().getInt("structures.arene", 160);
         Random r = new Random(w.getSeed() * 31 + name.hashCode());
@@ -1292,10 +1331,12 @@ public final class Structures implements Listener {
             double nearX = Math.max(x, Math.min(arena.getX(), x + wide)), nearZ = Math.max(z, Math.min(arena.getZ(), z + deep));
             if (Math.hypot(nearX - arena.getX(), nearZ - arena.getZ()) < keepOut) continue;
             boolean free = true;
+            // Pris : les autres lieux, les emplacements reserves, et les anciennes copies (meme celles de ce lieu).
             List<Placed> taken = placed(w);
-            if (reserved != null) taken.add(reserved);
+            taken.removeIf(p -> p.name().equals(name));
+            taken.addAll(reserved);
+            taken.addAll(olds(w));
             for (Placed p : taken) {
-                if (p.name().equals(name)) continue;
                 if (x < p.x() + p.sx() + margin && x + wide + margin > p.x() && z < p.z() + p.sz() + margin && z + deep + margin > p.z()) { free = false; break; }
             }
             if (!free) continue;
@@ -1350,19 +1391,30 @@ public final class Structures implements Listener {
         boolean moved = before != null && !reachable(before);
         skipped.remove(name);
         waiting.put(who, ready);
-        if (name.equals(urgent)) return new Rushed(null, false, null, urgentMoved, extra);
+        if (name.equals(urgent)) return new Rushed(null, false, null, urgentMoved || moved, extra);
         urgent = name;
         urgentMoved = false;
-        // Une pose est en cours : si c'est une autre, elle cedera la place a son prochain chunk (ou a la fin de sa lecture).
+        String paused = null;
+        Runnable then = null;
+        if (working && !name.equals(current) && pasteTotal <= 0) {
+            // Un autre lieu en est encore a sa lecture (rien n'est pose) : elle est abandonnee, il sera relu apres.
+            reading++;
+            working = false;
+            paused = current;
+            current = null;
+            then = () -> scatter(w);
+        }
+        // Une pose est en cours : si c'est une autre, elle cedera la place a son prochain chunk.
         if (working) return new Rushed(null, false, name.equals(current) || current == null ? null : current, moved, extra);
         // Rien n'est en cours : ce lieu seulement, sans relancer la pose de ceux qui manquent.
-        String failed = hurry(w, s, null);
+        String failed = hurry(w, s, then);
         if (failed != null) {
             urgent = null;
             waiting.clear();
+            if (then != null) then.run();
             return new Rushed(failed, false, null, false, false);
         }
-        return new Rushed(null, false, null, moved, extra);
+        return new Rushed(null, false, paused, moved, extra);
     }
 
     /**
@@ -1380,18 +1432,28 @@ public final class Structures implements Listener {
         boolean keep = before != null && reachable(before);
         int[] at;
         if (keep) at = new int[]{before.x(), before.z()};
-        else if (s.name().equals(middle)) at = new int[]{-cut[2] / 2, -cut[3] / 2};
-        else {
-            // Le milieu de la map reste au lieu du centre, s'il n'y est pas encore.
+        else if (s.name().equals(middle)) {
+            at = new int[]{-cut[2] / 2, -cut[3] / 2};
+            // Le lieu du centre va au milieu de la map : pas par-dessus un autre lieu, ni une ancienne copie.
+            List<Placed> taken = placed(w);
+            taken.removeIf(p -> p.name().equals(s.name()));
+            taken.addAll(olds(w));
+            for (Placed p : taken)
+                if (at[0] < p.x() + p.sx() && at[0] + cut[2] > p.x() && at[1] < p.z() + p.sz() && at[1] + cut[3] > p.z())
+                    return "le milieu de la map, où il se pose, est déjà pris par " + title(p.name()) + " (/cf regenere pour une map neuve)";
+        } else {
+            // Le milieu de la map reste au lieu du centre, s'il n'y est pas encore ; l'ancienne copie de ce lieu reste ou elle est.
+            List<Placed> reserved = new ArrayList<>();
             Sheet m = sheet(middle);
-            Placed heart = null;
             if (m != null && find(w, middle) == null) {
                 int[] c = cut(m, m.floating() ? Math.max(max, Math.max(m.sx(), m.sz())) : max);
-                heart = new Placed(middle, w.getName(), -c[2] / 2, 0, -c[3] / 2, c[2], m.sy(), c[3]);
+                reserved.add(new Placed(middle, w.getName(), -c[2] / 2, 0, -c[3] / 2, c[2], m.sy(), c[3]));
             }
-            at = spot(w, s.name(), cut[2], cut[3], margin, heart);
-            // La map est pleine : plus pres des autres lieux et de la bordure, mais toujours dedans et sans rien toucher.
-            if (at == null) at = spot(w, s.name(), cut[2], cut[3], margin / 3, heart);
+            if (before != null) reserved.add(before);
+            at = spot(w, s.name(), cut[2], cut[3], margin, reserved);
+            // La map est pleine : plus pres des autres lieux et de la bordure, mais toujours dedans, sans rien toucher,
+            // et assez loin pour que les failles ne se rejoignent pas.
+            if (at == null) at = spot(w, s.name(), cut[2], cut[3], Math.min(margin, Math.max(margin / 3, REACH + 10)), reserved);
         }
         if (at == null) return "aucun emplacement libre dans la bordure pour ses " + cut[2] + " x " + cut[3] + " blocs (agrandis-la : /cf regle bordure, ou /cf regenere pour une map neuve)";
         boolean moving = before != null && !keep;
@@ -1404,7 +1466,8 @@ public final class Structures implements Listener {
     private void arrived(Placed box) {
         urgent = null;
         // Repose ailleurs : Anna, ses bulles et les bornes de l'ancien endroit sont oubliees.
-        if (urgentMoved) plugin.places().reset();
+        // (pas en pleine partie : cela effacerait aussi les quetes en cours des joueurs)
+        if (urgentMoved && (plugin.game().isLobby() || plugin.game().isTest())) plugin.places().reset();
         urgentMoved = false;
         List<java.util.function.BiConsumer<Placed, String>> all = new ArrayList<>(waiting.values());
         waiting.clear();
@@ -1561,6 +1624,8 @@ public final class Structures implements Listener {
     /** Vrai si cet endroit est dans la boite d'un lieu pose (fini ou non). */
     private boolean inPlace(Location l) {
         for (Placed p : placed) if (p.contains(l)) return true;
+        // L'ancienne copie d'un lieu repose ailleurs : ses blocs precieux ne lachent toujours rien.
+        for (Placed p : olds) if (p.contains(l)) return true;
         return false;
     }
 

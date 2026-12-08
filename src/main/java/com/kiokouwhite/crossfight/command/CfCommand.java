@@ -770,14 +770,16 @@ public final class CfCommand implements TabExecutor {
                             else tp.enter(sp, c);
                             return true;
                         }
-                        if (args.length > 1) {
+                        if (args.length > 1 && !args[1].isEmpty()) {
                             // Essayer un lieu : /cf test <lieu> y emmene tout de suite, en ne posant que lui s'il n'est pas sur la map.
                             List<String> names = new ArrayList<>();
                             for (var s : plugin.structures().sheets()) names.add(s.name());
                             String place = com.kiokouwhite.crossfight.game.Rush.resolve(args[1], names);
                             if (place == null) {
-                                Msg.send(sp, "<red>Ni un mode de test, ni un lieu : <white>" + args[1] + "<red>. <gray>Modes : duo, third-person, duo-third-person, selection, arbre, omori, enigme. Lieux : "
-                                        + (names.isEmpty() ? "aucun n'est installé" : String.join(", ", names)) + ".");
+                                Msg.send(sp, "<red>Ni un mode de test, ni un lieu : <white>" + args[1] + "<red>. <gray>Modes : " + String.join(", ", com.kiokouwhite.crossfight.game.Rush.MODES)
+                                        + " (ou " + String.join(", ", com.kiokouwhite.crossfight.game.Rush.ALIASES) + "). Lieux : "
+                                        + (names.isEmpty() ? "aucun n'est installé" : String.join(", ", names))
+                                        + ". <gray>Un lieu se nomme en entier ou par ses " + com.kiokouwhite.crossfight.game.Rush.PREFIX + " premières lettres au moins, s'il est le seul à commencer ainsi.");
                                 return true;
                             }
                             testPlace(sp, place);
@@ -1202,10 +1204,10 @@ public final class CfCommand implements TabExecutor {
         if (r.error() != null) { Msg.send(sp, "<red>" + title + " : " + r.error() + "."); return; }
         if (r.there()) return;
         if (going != null) Msg.send(sp, "<yellow>La pose de <white>" + title + "<yellow> est en cours : <white>" + going[0] + " %<yellow>" + (going[1] >= 0 ? ", " + com.kiokouwhite.crossfight.game.Rush.left(going[1]) : "") + ". Je t'y emmène dès qu'elle est finie.");
-        else if (r.moved()) Msg.send(sp, "<yellow><white>" + title + "<yellow> est posé hors de la bordure : je le repose dedans, seul, et je t'y emmène dès qu'il est prêt (moins d'une minute). <gray>L'ancien reste dehors, en décor.");
-        else Msg.send(sp, "<yellow><white>" + title + "<yellow> n'est pas encore sur cette map : je le pose seul, devant les autres, et je t'y emmène dès qu'il est prêt (moins d'une minute).");
-        if (r.paused() != null) Msg.send(sp, "<gray>La pose de <white>" + st.title(r.paused()) + "<gray> lui cède la place : elle reprendra après, là où elle en est.");
-        if (r.extra()) Msg.send(sp, "<gray>C'est un Écho que le tirage n'avait pas donné à cette map : il y reste, en plus des autres (<white>/cf regenere<gray> pour une map neuve).");
+        else if (r.moved()) Msg.send(sp, "<yellow><white>" + title + "<yellow> est posé hors de la bordure : je le repose dedans, seul, et je t'y emmène dès qu'il est prêt (l'avancement s'affiche au-dessus de ta barre). <gray>L'ancienne copie reste où elle est, en décor : plus rien n'y sera posé, et ses blocs précieux ne lâchent toujours rien.");
+        else Msg.send(sp, "<yellow><white>" + title + "<yellow> n'est pas encore sur cette map : je le pose seul, devant les autres, et je t'y emmène dès qu'il est prêt (l'avancement s'affiche au-dessus de ta barre).");
+        if (r.paused() != null) Msg.send(sp, "<gray>La pose de <white>" + st.title(r.paused()) + "<gray> lui cède la place : elle reprendra après.");
+        if (r.extra()) Msg.send(sp, "<gray>C'est un Écho que le tirage n'avait pas donné à cette map : il y reste, en plus des autres, et les lieux pas encore posés auront une part un peu plus petite (<white>/cf regenere<gray> pour une map neuve).");
         var old = placeBars.remove(id);
         if (old != null) old.cancel();
         placeBars.put(id, Bukkit.getScheduler().runTaskTimer(plugin, () -> {
@@ -1237,7 +1239,7 @@ public final class CfCommand implements TabExecutor {
             return;
         }
         org.bukkit.World w = Bukkit.getWorld(box.world());
-        if (w == null) return;
+        if (w == null) { Msg.send(sp, "<red>" + title + " est posé, mais sa map (" + box.world() + ") n'est plus chargée : je ne peux pas t'y emmener."); return; }
         boolean quest = com.kiokouwhite.crossfight.game.Quests.QUESTS.containsKey(place);
         org.bukkit.Location to = null;
         // Devant Anna, tourne vers elle, si le lieu a une quete ; sinon sur son coeur.
@@ -1259,6 +1261,8 @@ public final class CfCommand implements TabExecutor {
             Msg.send(sp, "<green>Te voilà à <white>" + title + "<green>" + (npc != null ? ", devant Anna" : "") + ". <gray>"
                     + (quest ? "/cf quete lancer|parler|montrer|finir|oublier " + place + " ; " : "") + "/cf test " + place + " pour y revenir"
                     + (freed ? " ; tu es en survie pour l'essayer, /cf lobby te ramène à la plateforme." : "."));
+            if (sp.getGameMode() == org.bukkit.GameMode.SURVIVAL || sp.getGameMode() == org.bukkit.GameMode.CREATIVE)
+                Msg.send(sp, "<gray>C'est la map de jeu : ce que tu y casses, poses ou prends reste pour la partie.");
             if (!st.reachable(box)) Msg.send(sp, "<red>Attention : ce lieu est hors de la bordure, tu y prends des dégâts.");
         });
     }
@@ -1348,10 +1352,12 @@ public final class CfCommand implements TabExecutor {
                 case "test" -> {
                     // Les modes de test, puis les lieux a essayer (/cf test <lieu>).
                     String start = args[1].toLowerCase(java.util.Locale.ROOT);
-                    for (String mode : List.of("duo", "third-person", "duo-third-person", "selection", "arbre", "omori", "enigme")) if (mode.startsWith(start)) out.add(mode);
-                    List<String> names = new ArrayList<>();
-                    for (var s : plugin.structures().sheets()) names.add(s.name());
-                    out.addAll(com.kiokouwhite.crossfight.game.Rush.complete(start, names));
+                    for (String mode : com.kiokouwhite.crossfight.game.Rush.MODES) if (mode.startsWith(start)) out.add(mode);
+                    if (sender.hasPermission("crossfight.admin")) {
+                        List<String> names = new ArrayList<>();
+                        for (var s : plugin.structures().sheets()) names.add(s.name());
+                        out.addAll(com.kiokouwhite.crossfight.game.Rush.complete(start, names));
+                    }
                 }
                 case "passif", "passifs", "scoreboard", "tableau" -> out.addAll(List.of("show", "hide"));
                 case "hud" -> { if (sender.hasPermission("crossfight.admin")) out.add("demo"); }

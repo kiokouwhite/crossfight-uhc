@@ -17,7 +17,11 @@ class RushTest {
         assertEquals("jouki", Rush.resolve("JOUKI", NAMES), "la casse ne compte pas");
         assertEquals("mondstadt", Rush.resolve("mond", NAMES));
         assertEquals("beacon_academy", Rush.resolve("beacon-academy", NAMES), "un tiret vaut un souligne");
-        assertEquals("pearl", Rush.resolve("pe", NAMES));
+        assertEquals("pearl", Rush.resolve("pea", NAMES));
+        assertNull(Rush.resolve("pe", NAMES), "trois lettres au moins : une faute de frappe ne pose pas un lieu");
+        assertNull(Rush.resolve("sel", List.of("selva")), "selection commence pareil : on ne devine pas");
+        assertNull(Rush.resolve("for", List.of("forteresse")), "foret (autre nom d'arbre) commence pareil");
+        assertEquals("selva", Rush.resolve("selv", List.of("selva")));
         assertNull(Rush.resolve("c", NAMES), "trois lieux commencent par c : on ne devine pas");
         assertNull(Rush.resolve("p", NAMES));
         assertNull(Rush.resolve("hyrule", NAMES));

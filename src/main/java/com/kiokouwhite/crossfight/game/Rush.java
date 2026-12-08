@@ -17,15 +17,26 @@ public final class Rush {
     /** Chunks de la map traites par tranche pour le lieu qu'un admin attend, si la configuration ne dit rien. */
     public static final int FAST = 6;
 
+    /** Les sous-modes de /cf test, et leurs autres noms : un debut de mot qui en designe un aussi ne designe pas un lieu. */
+    public static final List<String> MODES = List.of("duo", "third-person", "duo-third-person", "selection", "arbre", "omori", "enigme");
+    public static final List<String> ALIASES = List.of("arbres", "foret", "3p", "duo-3p");
+
+    /** Lettres qu'il faut au moins pour designer un lieu par le debut de son nom : une faute de frappe ne pose rien. */
+    public static final int PREFIX = 3;
+
     /**
      * Le lieu que designe ce mot parmi ceux du serveur : son nom exact, sinon le seul dont le nom commence ainsi
-     * (« mond » pour mondstadt), sinon null. Les tirets valent des soulignes, la casse ne compte pas.
+     * (« mond » pour mondstadt ; trois lettres au moins, et aucun mode de test ne commence pareil), sinon null. Les
+     * tirets valent des soulignes, la casse ne compte pas.
      */
     public static String resolve(String word, Collection<String> names) {
         if (word == null) return null;
         String w = word.toLowerCase(Locale.ROOT).replace('-', '_');
         if (w.isEmpty()) return null;
         if (names.contains(w)) return w;
+        if (w.length() < PREFIX) return null;
+        for (String mode : MODES) if (mode.replace('-', '_').startsWith(w)) return null;
+        for (String mode : ALIASES) if (mode.replace('-', '_').startsWith(w)) return null;
         String found = null;
         for (String n : names) {
             if (!n.startsWith(w)) continue;
