@@ -96,7 +96,7 @@ public final class Places implements Listener {
             Map.entry("marchand", new Use("Marchand", Material.EMERALD, "quatre objets de lootbox contre des diamants, changes toutes les 10 minutes")),
             Map.entry("nourriture", new Use("Roulette", Material.GOLDEN_APPLE, "la roulette d'Anna : 3 a 10 pommes dorees, toutes les 10 minutes")),
             Map.entry("experience", new Use("Experience", Material.EXPERIENCE_BOTTLE, "le jeu de tir d'Anna : de l'experience a chaque vaisseau abattu, autant qu'on veut")),
-            Map.entry("amelioration", new Use("Améliorations d'armure", Material.DIAMOND_CHESTPLATE, "le tir d'Anna : un module d'amélioration à dégager de la pierre, qui se charge en 20 minutes et devient une Amélioration d'armure")),
+            Map.entry("amelioration", new Use("Améliorations d'armure", Material.DIAMOND_CHESTPLATE, "le tir d'Anna : un plan d'amélioration à dégager de la pierre, qui donne le droit de fabriquer une Amélioration d'armure de plus (un tir gagné toutes les 20 minutes)")),
             Map.entry("simulation", new Use("Simulation", Material.PRISMARINE_SHARD, "la simulation d'Anna : une course ou l'arme gagne de l'experience, 100 points toutes les 20 minutes au plus")),
             Map.entry("lootbox", new Use("Lootbox", Material.ENDER_CHEST, "une lootbox garantie a l'evenement")),
             Map.entry("arc", new Use("Arc", Material.BOW, "Anna donne un arc à qui a fini la quête du lieu")),

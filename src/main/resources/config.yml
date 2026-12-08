@@ -28,7 +28,8 @@ game:
   # Armure en fer complete, Protection II, portee des le depart
   starting-armor: true
   # Les armures ne se fabriquent pas : une Amelioration d'armure (8 diamants autour d'un bloc d'or) change une piece en fer
-  # portee, tiree au hasard, en diamant. Une seule par joueur, sauf privilege du lieu "amelioration" (structures.utilites)
+  # portee, tiree au hasard, en diamant. Une seule par joueur, plus une par tir
+  # gagne dans le lieu "amelioration" (structures.utilites)
   armor-upgrades: true
   # L'arme de chaque personnage fait les degats d'une epee en fer (6)
   iron-weapons: true

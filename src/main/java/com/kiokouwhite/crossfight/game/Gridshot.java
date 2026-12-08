@@ -35,7 +35,7 @@ import java.util.function.Consumer;
 /**
  * Le tir d'Hyrule : la recompense de la ville du chateau d'Hyrule, dans le gout des jeux d'entrainement a la visee
  * (Gridshot). Il se joue sur place : un tableau sombre flotte devant le joueur, a hauteur de ses yeux, du cote d'Anna ;
- * au milieu, le module d'amelioration est pris dans un bloc de pierre. Trois boules cyan flottent devant le tableau,
+ * au milieu, le plan d'amelioration (l'icone de l'amelioration) est pris dans un bloc de pierre. Trois boules cyan flottent devant le tableau,
  * chacune dans une case d'une grille de 5 x 3 (la case du milieu est celle de la pierre) : on vise, on clique, la boule
  * touchee eclate et une autre apparait dans une case libre.
  *
@@ -44,8 +44,8 @@ import java.util.function.Consumer;
  * viser sans grands gestes de souris.
  *
  * La pierre cede toute seule en trente secondes ; chaque boule touchee l'entame d'un quarante-cinquieme de plus, mais
- * elle ne cede jamais en moins de dix secondes (trois boules par seconde y suffisent). Elle cede : le module s'en
- * echappe et vole jusqu'au joueur ; ArmorUpgrades le met dans son inventaire, ou il se charge.
+ * elle ne cede jamais en moins de dix secondes (trois boules par seconde y suffisent). Elle cede : le plan s'en
+ * echappe et vole jusqu'au joueur ; ArmorUpgrades lui donne le droit de fabriquer une amelioration de plus.
  *
  * Ce sont les entites des boules (des boites de clic) qui recoivent les coups : le jeu sait laquelle le joueur a
  * touchee, sans dependre du regard que le serveur connait (en retard d'un tick sur un geste vif). Une boule touchee
@@ -79,7 +79,7 @@ final class Gridshot extends PanelGame {
     final Interaction[] targets = new Interaction[BALLS];
     final int[] cell = {-1, -1, -1};
     BlockDisplay stone;
-    ItemDisplay module;
+    ItemDisplay plan;
     TextDisplay crack, stats, fill;
     int age, hits, misses, stage = -1, struckAt = -100;
     double progress;
@@ -152,7 +152,7 @@ final class Gridshot extends PanelGame {
         // la jauge de la pierre
         rect(0, BAR_V * k, (BAR_W + 0.04) * k, 0.09 * k, 0.008, TRACK);
         fill = rect(-BAR_W * k / 2, BAR_V * k, 0.001, 0.05 * k, 0.012, FILL);
-        // la pierre, et le module pris dedans (sur sa face, sous les fissures)
+        // la pierre, et le plan pris dedans (sur sa face, sous les fissures)
         stone = centre.getWorld().spawn(at(0, MID, DEPTH), BlockDisplay.class, d -> {
             d.setPersistent(false);
             d.setVisibleByDefault(false);
@@ -165,7 +165,7 @@ final class Gridshot extends PanelGame {
         player.showEntity(plugin, stone);
         all.add(stone);
         double face = (DEPTH + STONE / 2) * k;
-        module = item(0, MID * k, 0.4 * k, face + 0.004, prize);
+        plan = item(0, MID * k, 0.4 * k, face + 0.004, prize);
         if (pack) crack = picture("gridshot", '', 16, 16, 0, MID * k, STONE * k, STONE * k, face + 0.008, NONE);
         backstop();
         for (int i = 0; i < BALLS; i++) ball(i);
@@ -292,7 +292,7 @@ final class Gridshot extends PanelGame {
         if (progress >= 1) shatter();
     }
 
-    /** La pierre cede : elle vole en eclats, le module s'en echappe, grandit et vole jusqu'au joueur. */
+    /** La pierre cede : elle vole en eclats, le plan s'en echappe, grandit et vole jusqu'au joueur. */
     private void shatter() {
         broken = true;
         player.spawnParticle(Particle.BLOCK, at(0, MID, DEPTH), 70, STONE * k / 3, STONE * k / 3, STONE * k / 3, 0, Material.STONE.createBlockData());
@@ -307,12 +307,12 @@ final class Gridshot extends PanelGame {
         stats.text(Msg.mm("<#6fe6ff>BRISÉE EN <white>" + String.format("%.1f", age / 20.0).replace('.', ',') + " s     <#6fe6ff>TOUCHÉES <white>" + hits
                 + "     <#6fe6ff>PRÉCISION <white>" + accuracy()));
         float grown = (float) (0.7 * k);
-        module.setGlowing(true);
-        module.setGlowColorOverride(Color.fromRGB(110, 235, 255));
-        module.setInterpolationDelay(0);
-        module.setInterpolationDuration(6);
-        module.setTransformation(new Transformation(new Vector3f(), new Quaternionf().rotateY((float) Math.PI), new Vector3f(grown, grown, 0.01f), new Quaternionf()));
-        ItemDisplay flying = module;
+        plan.setGlowing(true);
+        plan.setGlowColorOverride(Color.fromRGB(110, 235, 255));
+        plan.setInterpolationDelay(0);
+        plan.setInterpolationDuration(6);
+        plan.setTransformation(new Transformation(new Vector3f(), new Quaternionf().rotateY((float) Math.PI), new Vector3f(grown, grown, 0.01f), new Quaternionf()));
+        ItemDisplay flying = plan;
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!flying.isValid() || !player.isOnline()) return;
             Location eye = player.getEyeLocation();
@@ -343,5 +343,5 @@ final class Gridshot extends PanelGame {
 
     @Override String hint() { return "<aqua>Touche les boules cyan : chaque boule touchée fait céder la pierre plus vite. <gray>Accroupi : abandonner."; }
 
-    @Override String quit() { return "<gray>Tir abandonné : le module reste dans la pierre. Reparle à Anna pour réessayer."; }
+    @Override String quit() { return "<gray>Tir abandonné : le plan d'amélioration reste dans la pierre. Reparle à Anna pour réessayer."; }
 }

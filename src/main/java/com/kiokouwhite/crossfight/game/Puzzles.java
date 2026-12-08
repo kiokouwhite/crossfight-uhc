@@ -127,7 +127,7 @@ public final class Puzzles implements Listener {
     }
 
     /**
-     * Ouvre le tir d'Hyrule a ce joueur, sur place : le module d'amelioration ({@code prize}, tel qu'il se montre) est
+     * Ouvre le tir d'Hyrule a ce joueur, sur place : le plan d'amelioration ({@code prize}, l'objet montre) est
      * pris dans la pierre ; {@code solved} est appele quand la pierre cede. Le tableau flotte devant le joueur, a hauteur
      * de ses yeux, dans le sens de son regard. Si Anna ({@code npc}) se tient derriere, il se pose devant elle ; si elle
      * est trop pres pour cela, elle s'efface pour lui le temps du tir.
@@ -236,6 +236,8 @@ public final class Puzzles implements Listener {
         if (g != null) g.remove();
         restore(p);
         leave(p);
+        // Une enigme resolue le reste, meme fermee avant la fin de son dernier effet (joueur parti, accroupi, trop loin).
+        if (g != null && g.solvedAt >= 0) g.solved.accept(p);
     }
 
     /** Par joueur : ce qu'on lui cache tant que son tableau est ouvert (les entites qui brillent, les feux de camp allumes). */
@@ -290,7 +292,7 @@ public final class Puzzles implements Listener {
             Player p = g.player;
             if (g.lost()) { close(p); continue; }
             if (g.solvedAt >= 0) {
-                if (Bukkit.getCurrentTick() - g.solvedAt > 25) { close(p); g.solved.accept(p); }
+                if (Bukkit.getCurrentTick() - g.solvedAt > 25) close(p);
                 continue;
             }
             g.tick();
@@ -341,7 +343,7 @@ public final class Puzzles implements Listener {
         PanelGame g = games.get(e.getPlayer().getUniqueId());
         if (e.isSneaking() && g != null) {
             close(e.getPlayer());
-            Msg.actionBar(e.getPlayer(), g.quit());
+            if (g.solvedAt < 0) Msg.actionBar(e.getPlayer(), g.quit());
         }
     }
 

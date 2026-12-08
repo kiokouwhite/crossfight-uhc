@@ -3,8 +3,8 @@
 
 Usage :  python3 tools/build_gridshot.py   (puis tools/build_pack.py)
 
-Ecrit    resourcepack/assets/crossfight/textures/font/gridshot_boule.png   une boule cyan ombree, comme une cible de
-                                                                         jeu de visee (dessinee ici, 64 x 64)
+Ecrit    resourcepack/assets/crossfight/textures/font/gridshot_boule.png   une boule cyan en pixel art (dessinee ici,
+                                                                         16 x 16, montree en 64)
          resourcepack/assets/crossfight/font/gridshot.json               la police :
              U+E900          la boule
              U+E910..E919    les fissures de la pierre, du premier au dixieme stade : celles du jeu
@@ -21,38 +21,32 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 PACK = ROOT / "resourcepack" / "assets" / "crossfight"
-SIZE, SS = 64, 4                      # la boule, et le sur-echantillonnage qui adoucit son bord
+SIZE, N = 64, 16                      # la taille a l'ecran, et celle du dessin : 16 x 16, agrandi sans lissage
+# du contour au reflet : le pixel art du reste de l'interface, en aplats
+PAL = [(14, 60, 78), (22, 120, 146), (38, 178, 204), (92, 226, 232), (190, 250, 250), (255, 255, 255)]
 
 
 def ball():
-    n = SIZE * SS
-    y, x = np.mgrid[0:n, 0:n].astype(np.float64)
-    r = n / 2 - SS * 1.5                 # un pixel et demi de marge
-    u, v = (x + 0.5 - n / 2) / r, (y + 0.5 - n / 2) / r
-    d2 = u * u + v * v
-    inside = d2 <= 1
-    z = np.sqrt(np.clip(1 - d2, 0, 1))
-    normal = np.stack([u, -v, z], -1)
-    light = np.array([-0.45, 0.55, 0.70])
+    im = np.zeros((N, N, 4), np.uint8)
+    c, r = (N - 1) / 2, 7.9
+    light = np.array([-0.5, -0.6, 0.62])
     light /= np.linalg.norm(light)
-    lambert = np.clip(normal @ light, 0, 1)
-    half = light + np.array([0, 0, 1.0])
-    half /= np.linalg.norm(half)
-    spec = np.clip(normal @ half, 0, 1) ** 36
-    rim = (1 - z) ** 2.5                  # le bord s'assombrit un peu : la boule se detache du fond
-    base = np.array([36, 196, 232], dtype=np.float64)
-    col = base * (0.42 + 0.68 * lambert)[..., None] * (1 - 0.35 * rim)[..., None] + 255 * 0.55 * spec[..., None]
-    col = np.clip(col, 0, 255)
-    alpha = inside.astype(np.float64) * 255
-    big = np.dstack([col, alpha]).astype(np.uint8)
-    # moyenne par blocs (sur-echantillonnage), couleur ponderee par l'alpha
-    big = big.reshape(SIZE, SS, SIZE, SS, 4).astype(np.float64)
-    a = big[..., 3].mean(axis=(1, 3))
-    rgb = (big[..., :3] * big[..., 3:4]).sum(axis=(1, 3)) / np.maximum(big[..., 3:4].sum(axis=(1, 3)), 1e-6)
-    out = np.dstack([rgb, a])
-    # le texte du jeu jette les points presque transparents : on arrondit le bord plutot que de le perdre
-    out[..., 3] = np.where(out[..., 3] < 40, 0, np.maximum(out[..., 3], 90))
-    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA")
+
+    def inside(x, y):
+        return 0 <= x < N and 0 <= y < N and (x - c) ** 2 + (y - c) ** 2 <= r * r
+
+    for y in range(N):
+        for x in range(N):
+            if not inside(x, y):
+                continue
+            edge = any(not inside(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            u, v = (x - c) / r, (y - c) / r
+            lit = u * light[0] + v * light[1] + max(0.0, 1 - u * u - v * v) ** 0.5 * light[2]
+            k = 0 if edge else 1 if lit < 0.25 else 2 if lit < 0.62 else 3 if lit < 0.9 else 4
+            im[y, x] = (*PAL[k], 255)
+    for x, y in ((5, 4), (4, 5)):         # le reflet
+        im[y, x] = (*PAL[5], 255)
+    return Image.fromarray(im, "RGBA")
 
 
 def main():

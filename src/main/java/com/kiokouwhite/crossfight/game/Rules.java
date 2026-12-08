@@ -59,7 +59,7 @@ public final class Rules {
         toggle("armures-incassables", "game.unbreakable-armor", true, "Les armures ne s'usent pas");
         toggle("armure-depart", "game.starting-armor", true, "Les joueurs commencent avec une armure en fer complete, Protection II");
         add("pommes-depart", "game.starting-apples", 3, 0, 64, "", "Pommes dorees de chaque joueur au debut de la partie");
-        toggle("ameliorations-armure", "game.armor-upgrades", true, "Les armures ne se fabriquent pas : une Amelioration d'armure (8 diamants autour d'un bloc d'or) change une piece en fer portee en diamant ; une seule par joueur, sauf privilege d'un lieu");
+        toggle("ameliorations-armure", "game.armor-upgrades", true, "Les armures ne se fabriquent pas : une Amelioration d'armure (8 diamants autour d'un bloc d'or) change une piece en fer portee en diamant ; une seule par joueur, plus une par tir gagne dans le lieu qui en donne le droit");
         toggle("niveaux-armes", "game.weapon-levels", true, "L'arme de chaque personnage gagne de l'experience (10 points tous les 10 coeurs infliges, 10 par capacite active en combat) et monte du niveau 1 au niveau 5");
         toggle("armes-en-fer", "game.iron-weapons", true, "L'arme de chaque personnage fait les degats d'une epee en fer (6)");
         add("annonce-vies", "game.life-report-minutes", 20, 1, 120, "min", "Toutes les N minutes, le bilan des vies perdues s'ecrit dans le ciel (les morts ne sont plus dites dans le chat)");

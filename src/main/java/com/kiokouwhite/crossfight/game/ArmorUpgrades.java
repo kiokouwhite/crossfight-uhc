@@ -13,20 +13,19 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.CrafterCraftEvent;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.ShapedRecipe;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -35,51 +34,27 @@ import java.util.concurrent.ThreadLocalRandom;
  * une "Amelioration d'armure" (8 diamants autour d'un bloc d'or). Un clic droit avec elle change une piece en fer
  * portee, tiree au hasard, en la meme piece en diamant, sans enchantement.
  *
- * Chaque joueur n'en fabrique qu'une par partie. Le lieu qui rend le service "amelioration" (la ville du chateau
- * d'Hyrule), une fois sa quete faite, en donne d'autres : Anna y garde un module d'amelioration pris dans la pierre, et
- * le tir d'Hyrule (Gridshot) l'en degage. Le module va dans l'inventaire et s'y charge en vingt minutes (dix quand le
- * lieu est renforce, quarante quand il est affaibli) ; charge, il devient une Amelioration d'armure. Un module a la fois
- * par joueur : le suivant se degage une fois le premier charge.
+ * Chaque joueur a le droit d'en fabriquer une par partie. Le lieu qui rend le service "amelioration" (la ville du
+ * chateau d'Hyrule), une fois sa quete faite, donne d'autres droits : Anna y garde un plan d'amelioration pris dans la
+ * pierre, et le tir d'Hyrule (Gridshot) l'en degage. Chaque tir gagne donne le droit de fabriquer une amelioration de
+ * plus (avec la meme recette) ; il ne donne pas l'objet. Les droits se cumulent.
  *
- * Le module se charge tant que l'equipe qui l'a degage tient le lieu. Si une autre equipe lui prend sa place, sa charge
- * s'arrete, et l'equipe a cinq minutes pour reprendre le lieu (refaire la quete) ; passe ce delai, le module s'eteint et
- * disparait. Les modules se suivent par un numero (dans l'objet) : ou qu'il soit, un module se met a jour, se change en
- * amelioration ou disparait des qu'il passe dans l'inventaire d'un joueur en ligne.
+ * Apres un tir gagne, le joueur attend vingt minutes de partie avant de pouvoir rejouer (dix quand le lieu est renforce
+ * par l'evenement des lieux, quarante quand il est affaibli). Un tir abandonne ne lance pas l'attente. Hors partie
+ * (un administrateur qui essaie le tir), rien n'est limite : ni attente, ni compte des fabrications.
  */
 public final class ArmorUpgrades implements Listener {
 
     private static final NamespacedKey TAG = new NamespacedKey("crossfight", "amelioration_armure");
-    private static final NamespacedKey MODULE = new NamespacedKey("crossfight", "module_amelioration");
-    /** La charge d'un module, et le delai pour reprendre le lieu perdu, en secondes. */
-    private static final int CHARGE = 20 * 60, GRACE = 5 * 60;
-    /** La jauge de charge de l'objet (sa barre d'usure), en crans. */
-    private static final int STEPS = 1000;
-
-    /** Un module en charge : son numero, qui l'a degage, pour quelle equipe et de quel lieu, sa charge, le delai qui court. */
-    private static final class Module {
-        final UUID id, owner;
-        final String team, place;
-        /** En secondes, sur CHARGE. */
-        double charged;
-        /** Les secondes qui restent pour reprendre le lieu ; -1 tant que l'equipe le tient. */
-        int grace = -1;
-
-        Module(UUID id, UUID owner, String team, String place) {
-            this.id = id;
-            this.owner = owner;
-            this.team = team;
-            this.place = place;
-        }
-    }
+    /** L'ancien "module d'amelioration" (un objet qui se chargeait) : il n'existe plus, ceux qui restent sont retires. */
+    private static final NamespacedKey OLD_MODULE = new NamespacedKey("crossfight", "module_amelioration");
 
     private final CrossfightPlugin plugin;
     private final NamespacedKey recipeKey;
-    /** Par joueur : combien il en a fabrique. */
-    private final Map<UUID, Integer> crafted = new HashMap<>();
-    /** Les modules en charge, par numero ; ceux qui sont charges (a changer en amelioration), ceux qui se sont eteints. */
-    private final Map<UUID, Module> modules = new HashMap<>();
-    private final Set<UUID> ready = new HashSet<>(), dead = new HashSet<>();
-    private int seconds;
+    /** Par joueur : combien il en a fabrique, et combien de droits de plus il a gagnes au tir. */
+    private final Map<UUID, Integer> crafted = new HashMap<>(), credits = new HashMap<>();
+    /** Par joueur : ce qui reste de son attente avant le prochain tir, en secondes (sur UpgradeRights.WAIT). */
+    private final Map<UUID, Double> wait = new HashMap<>();
 
     public ArmorUpgrades(CrossfightPlugin plugin) {
         this.plugin = plugin;
@@ -93,7 +68,7 @@ public final class ArmorUpgrades implements Listener {
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 100L, 20L);
     }
 
-    /** L'icone de l'amelioration (et du module), avec le pack complet (tools/build_icones.py) ; sinon, l'etoile du Nether. */
+    /** L'icone de l'amelioration, avec le pack complet (tools/build_icones.py) ; sinon, l'etoile du Nether. */
     private static void icon(ItemStack it) {
         if (!com.kiokouwhite.crossfight.util.Sounds.has("icone.amelioration_armure")) return;
         var meta = it.getItemMeta();
@@ -110,18 +85,19 @@ public final class ArmorUpgrades implements Listener {
 
     public static boolean isUpgrade(ItemStack it) { return it != null && Items.tag(it, TAG) != null; }
 
-    private static boolean isModule(ItemStack it) { return it != null && Items.tag(it, MODULE) != null; }
+    private static boolean isOldModule(ItemStack it) { return it != null && Items.tag(it, OLD_MODULE) != null; }
 
-    /** Une nouvelle partie : tout le monde repart avec une seule amelioration a fabriquer, et sans module. */
+    /** Une nouvelle partie : tout le monde repart avec une seule amelioration a fabriquer, sans droit gagne ni attente. */
     public void reset() {
         crafted.clear();
-        modules.clear();
-        ready.clear();
-        dead.clear();
+        credits.clear();
+        wait.clear();
     }
 
-    /** Combien d'ameliorations ce joueur peut encore fabriquer (une par partie). */
-    public int left(Player p) { return Math.max(0, 1 - crafted.getOrDefault(p.getUniqueId(), 0)); }
+    /** Combien d'ameliorations ce joueur peut encore fabriquer (game/UpgradeRights.java). */
+    public int left(Player p) {
+        return UpgradeRights.left(credits.getOrDefault(p.getUniqueId(), 0), crafted.getOrDefault(p.getUniqueId(), 0));
+    }
 
     /** Le lieu des ameliorations que ce joueur a debloque, ou null. */
     private String unlockedPlace(Player p) {
@@ -131,194 +107,88 @@ public final class ArmorUpgrades implements Listener {
         return null;
     }
 
-    // ------------------------------------------------------------------ le module d'amelioration (Hyrule)
-
-    /** Le module que ce joueur a en charge, ou null. */
-    private Module moduleOf(Player p) {
-        for (Module m : modules.values()) if (m.owner.equals(p.getUniqueId())) return m;
-        return null;
-    }
-
-    /** Combien de secondes de charge par seconde : 2 quand le lieu est renforce, 1/2 quand il est affaibli. */
-    private double rate() {
-        int mood = plugin.placeEvents().mood("amelioration");
-        return mood > 0 ? 2 : mood < 0 ? 0.5 : 1;
-    }
-
-    private static String duration(int s) {
-        return s >= 60 ? s / 60 + " min " + String.format("%02d", s % 60) + " s" : s + " s";
-    }
-
-    /** Ou en est un module, en une ligne (pour la barre d'action). */
-    private String status(Module m) {
-        int pct = (int) Math.floor(100 * m.charged / CHARGE);
-        if (m.grace >= 0) return "<red>Module en pause (" + pct + " %) : <white>reprends ta place avant " + duration(m.grace) + "<red>, sinon il s'éteint.";
-        return "<aqua>Module en charge : <white>" + pct + " % <gray>(encore " + duration((int) Math.ceil((CHARGE - m.charged) / rate())) + ")";
-    }
-
     private String placeName(String place) {
         String title = plugin.structures().title(place);
         return title == null || title.isBlank() ? place : title;
     }
 
-    /** Le module tel qu'il est montre : dans la pierre (le tir), puis dans l'inventaire. Sa jauge (la barre d'usure) dit sa charge. */
-    private ItemStack moduleItem(Module m) {
-        ItemStack it = new ItemStack(Material.NETHER_STAR);
-        icon(it);
-        if (m != null) {
-            Items.tag(it, MODULE, m.id.toString());
-            dress(it, m);
-        } else {
-            var meta = it.getItemMeta();
-            meta.displayName(Msg.mm("<!italic><aqua><bold>Module d'amélioration"));
-            it.setItemMeta(meta);
-        }
-        return it;
-    }
+    private static String plural(int n, String one, String many) { return n + " " + (n > 1 ? many : one); }
 
-    /** Le nom, les lignes et la jauge d'un module, d'apres son etat. */
-    private void dress(ItemStack it, Module m) {
-        var meta = it.getItemMeta();
-        meta.displayName(Msg.mm("<!italic><aqua><bold>Module d'amélioration" + (m.grace >= 0 ? " <red>(en pause)" : " <gray>(en charge)")));
-        int pct = (int) Math.floor(100 * m.charged / CHARGE);
-        List<net.kyori.adventure.text.Component> lore = new ArrayList<>();
-        if (m.grace >= 0) {
-            lore.add(Msg.mm("<!italic><red>En pause à " + pct + " % : ta place à " + placeName(m.place) + " est prise."));
-            lore.add(Msg.mm("<!italic><red>Reprends-la à temps, sinon le module s'éteint."));
-        } else {
-            int left = (int) Math.ceil((CHARGE - m.charged) / rate() / 60.0);
-            lore.add(Msg.mm("<!italic><gray>Charge : <white>" + pct + " % <gray>(encore " + left + " min environ)"));
-        }
-        lore.add(Msg.mm("<!italic><dark_gray>Chargé, il devient une Amélioration d'armure."));
-        lore.add(Msg.mm("<!italic><dark_gray>Clic droit : où en est la charge."));
-        meta.lore(lore);
-        // (un objet qui s'use ne s'empile pas : le jeu refuse l'un sans l'autre)
-        meta.setMaxStackSize(1);
-        if (meta instanceof org.bukkit.inventory.meta.Damageable d) {
-            d.setMaxDamage(STEPS);
-            d.setDamage(Math.max(1, Math.min(STEPS - 1, (int) Math.round(STEPS * (1 - m.charged / CHARGE)))));
-        }
-        it.setItemMeta(meta);
+    // ------------------------------------------------------------------ le tir d'Hyrule : le droit de fabriquer
+
+    /** Combien de secondes d'attente passent par seconde : 2 quand le lieu est renforce, 1/2 quand il est affaibli. */
+    private double rate() {
+        int mood = plugin.placeEvents().mood("amelioration");
+        return mood > 0 ? 2 : mood < 0 ? 0.5 : 1;
     }
 
     /**
-     * Un clic sur Anna, dans le lieu des ameliorations, une fois sa quete faite : le tir d'Hyrule, si le joueur n'a pas
-     * deja un module en charge.
+     * Un clic sur Anna, dans le lieu des ameliorations, une fois sa quete faite : le tir d'Hyrule, si le joueur n'attend
+     * pas apres un tir gagne. La pierre montre l'icone de l'amelioration.
      */
     public void forge(Player p, Location npc, String place) {
-        Module m = moduleOf(p);
-        if (m != null) {
-            Msg.send(p, "<yellow>Anna <gray>: <white>Ton module se charge encore ! Reviens quand il sera prêt, il y en a un autre dans la pierre.");
-            Msg.actionBar(p, status(m));
+        // Un tir gagne dont la pierre finit de ceder est compte tout de suite, avant de regarder l'attente.
+        plugin.quests().puzzles().close(p);
+        Double w = plugin.game().isRunning() ? wait.get(p.getUniqueId()) : null;
+        if (w != null) {
+            Msg.send(p, "<yellow>Anna <gray>: <white>Le forgeron taille encore le prochain plan ! Reviens dans "
+                    + plural(UpgradeRights.minutes(w, rate()), "minute", "minutes") + "."
+                    + (left(p) > 0 ? " <gray>En attendant, il te reste " + plural(left(p), "Amélioration d'armure", "Améliorations d'armure") + " à fabriquer." : ""));
             return;
         }
         if (p.getGameMode() == org.bukkit.GameMode.SPECTATOR) return;
-        plugin.quests().puzzles().openGridshot(p, npc, moduleItem(null), who -> give(who, place));
+        plugin.quests().puzzles().openGridshot(p, npc, item(), this::grant);
     }
 
-    /** La pierre a cede : le module va dans l'inventaire du joueur (a ses pieds s'il est plein) et commence a se charger. */
-    private void give(Player p, String place) {
-        if (moduleOf(p) != null) return;
-        Module m = new Module(UUID.randomUUID(), p.getUniqueId(), plugin.quests().holderKey(p, place), place);
-        modules.put(m.id, m);
-        ItemStack it = moduleItem(m);
-        for (ItemStack rest : p.getInventory().addItem(it).values()) p.getWorld().dropItem(p.getLocation(), rest);
-        int minutes = (int) Math.round(CHARGE / rate() / 60);
-        Msg.send(p, "<aqua>Module d'amélioration dégagé ! <gray>Il se charge en " + minutes + " minutes dans ton inventaire, puis devient une Amélioration d'armure.");
-        Msg.send(p, "<gray>Si une autre équipe te prend ta place dans ce lieu (<gold>" + placeName(place) + "<gray>), tu as 5 minutes pour la reprendre, sinon le module s'éteint.");
-        p.playSound(p.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1f, 0.8f);
+    /** La pierre a cede : le joueur gagne le droit de fabriquer une amelioration de plus, et son attente commence. */
+    private void grant(Player p) {
+        credits.merge(p.getUniqueId(), 1, Integer::sum);
+        Msg.send(p, "<aqua>Tir gagné ! <white>Tu peux fabriquer une Amélioration d'armure de plus : 8 diamants autour d'un bloc d'or."
+                + (left(p) > 1 ? " <gray>(" + left(p) + " à fabriquer en tout)" : ""));
+        // L'attente ne s'ecoule qu'en partie : hors partie, elle ne finirait jamais.
+        if (plugin.game().isRunning()) {
+            wait.put(p.getUniqueId(), (double) UpgradeRights.WAIT);
+            Msg.send(p, "<gray>Prochain tir dans " + plural(UpgradeRights.minutes(UpgradeRights.WAIT, rate()), "minute", "minutes") + ".");
+        }
         p.playSound(p.getLocation(), Sound.BLOCK_SMITHING_TABLE_USE, 0.8f, 1.2f);
     }
 
-    private void tell(UUID owner, String mini) {
-        Player p = Bukkit.getPlayer(owner);
-        if (p != null) Msg.send(p, mini);
-    }
-
     private void tick() {
-        seconds++;
-        if (plugin.game().isRunning()) {
+        // L'attente compte en temps de partie.
+        if (plugin.game().isRunning() && !wait.isEmpty()) {
             double rate = rate();
-            for (Module m : new ArrayList<>(modules.values())) {
-                Player owner = Bukkit.getPlayer(m.owner);
-                if (plugin.quests().held(m.team, m.place)) {
-                    if (m.grace >= 0) {
-                        m.grace = -1;
-                        tell(m.owner, "<green>Ta place est reprise : ton module d'amélioration se charge de nouveau.");
-                        if (owner != null) { owner.playSound(owner.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 0.8f, 1.4f); refresh(owner); }
-                    }
-                    m.charged += rate;
-                    if (m.charged >= CHARGE) {
-                        modules.remove(m.id);
-                        ready.add(m.id);
-                        if (owner != null) {
-                            Msg.send(owner, "<aqua>Ton module d'amélioration est chargé : <white>c'est une Amélioration d'armure. <gray>Clic droit avec elle : une pièce en fer que tu portes passe en diamant.");
-                            owner.playSound(owner.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 1.3f);
-                            owner.playSound(owner.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f);
-                        }
-                    }
-                    continue;
-                }
-                // La place est perdue : la charge s'arrete, le delai court.
-                if (m.grace < 0) {
-                    m.grace = GRACE;
-                    if (owner != null) {
-                        owner.showTitle(net.kyori.adventure.title.Title.title(Msg.mm("<red><bold>Module en pause"), Msg.mm("<white>5 minutes pour reprendre ta place")));
-                        Msg.send(owner, "<red>Une autre équipe a pris ta place (<gold>" + placeName(m.place) + "<red>) : <white>ton module d'amélioration ne se charge plus. "
-                                + "<red>Reprends-la dans les 5 minutes (refais la quête d'Anna), sinon le module s'éteint.");
-                        owner.playSound(owner.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 1f, 0.8f);
-                        refresh(owner);
-                    }
-                    continue;
-                }
-                if (--m.grace <= 0) {
-                    modules.remove(m.id);
-                    dead.add(m.id);
-                    if (owner != null) {
-                        Msg.send(owner, "<red>Ton module d'amélioration s'est éteint : ta place n'a pas été reprise à temps.");
-                        owner.playSound(owner.getLocation(), Sound.ENTITY_ITEM_BREAK, 1f, 0.7f);
-                    }
-                    continue;
-                }
-                if (owner != null && (m.grace % 60 == 0 || m.grace == 30 || m.grace <= 10)) Msg.actionBar(owner, status(m));
+            for (var it = wait.entrySet().iterator(); it.hasNext(); ) {
+                var e = it.next();
+                e.setValue(e.getValue() - rate);
+                if (e.getValue() > 0) continue;
+                it.remove();
+                Player p = Bukkit.getPlayer(e.getKey());
+                // Seulement a qui peut encore y aller : en jeu, et son equipe tient toujours le lieu.
+                if (p == null || p.getGameMode() == org.bukkit.GameMode.SPECTATOR || unlockedPlace(p) == null) continue;
+                Msg.send(p, "<aqua>Le tir d'Hyrule t'attend de nouveau : <white>reparle à Anna pour gagner une Amélioration d'armure de plus à fabriquer.");
+                p.playSound(p.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 0.8f, 1.4f);
             }
         }
-        // Les objets : ceux des joueurs en ligne se mettent a jour (toutes les 30 secondes : changer l'objet tenu le fait
-        // tressauter dans la main), se changent en amelioration une fois charges, disparaissent une fois eteints.
-        for (Player p : Bukkit.getOnlinePlayers()) sync(p, seconds % 30 == 0);
+        for (Player p : Bukkit.getOnlinePlayers()) purge(p);
     }
 
-    /** Le module de ce joueur se met a jour tout de suite (il change d'etat). */
-    private void refresh(Player p) { sync(p, true); }
-
-    private void sync(Player p, boolean redress) {
-        PlayerInventory inv = p.getInventory();
-        ItemStack[] all = inv.getContents();
-        for (int slot = 0; slot < all.length; slot++) {
-            ItemStack it = all[slot];
-            if (!isModule(it)) continue;
-            ItemStack now = settle(p, it, redress);
-            if (now != it) inv.setItem(slot, now);
-        }
-        ItemStack cursor = p.getItemOnCursor();
-        if (isModule(cursor)) {
-            ItemStack now = settle(p, cursor, redress);
-            if (now != cursor) p.setItemOnCursor(now);
-        }
+    /**
+     * Retire les anciens modules d'amelioration (une partie commencee avant leur retrait). Chacun venait d'un tir gagne :
+     * il est echange contre le droit de fabriquer une amelioration.
+     */
+    private void purge(Player p) {
+        int found = 0;
+        ItemStack[] all = p.getInventory().getContents();
+        for (int slot = 0; slot < all.length; slot++) if (isOldModule(all[slot])) { found += all[slot].getAmount(); p.getInventory().setItem(slot, null); }
+        if (isOldModule(p.getItemOnCursor())) { found += p.getItemOnCursor().getAmount(); p.setItemOnCursor(null); }
+        if (found == 0) return;
+        credits.merge(p.getUniqueId(), found, Integer::sum);
+        Msg.send(p, "<aqua>Le Module d'amélioration n'existe plus : <white>à la place, tu peux fabriquer "
+                + plural(found, "Amélioration d'armure", "Améliorations d'armure") + " de plus (8 diamants autour d'un bloc d'or).");
     }
 
-    /** Ce que devient un module : le meme (a jour, ou tel quel), une amelioration (charge), rien (eteint, ou inconnu en partie). */
-    private ItemStack settle(Player p, ItemStack it, boolean redress) {
-        UUID id;
-        try { id = UUID.fromString(Items.tag(it, MODULE)); } catch (IllegalArgumentException e) { return null; }
-        if (ready.remove(id)) return item();
-        Module m = modules.get(id);
-        if (m == null) return plugin.game().isRunning() || dead.contains(id) ? null : it;
-        if (!redress) return it;
-        ItemStack copy = it.clone();
-        dress(copy, m);
-        return copy;
-    }
+    /** Ce qui se dit a qui n'a plus rien a fabriquer. */
+    private static final String NONE_LEFT = "<red>Tu n'as plus d'Amélioration d'armure à fabriquer : gagne le tir d'Hyrule (Anna) pour en fabriquer une autre.";
 
     // ------------------------------------------------------------------ la fabrication, l'usage
 
@@ -332,12 +202,12 @@ public final class ArmorUpgrades implements Listener {
     public void onPrepare(PrepareItemCraftEvent e) {
         ItemStack result = e.getInventory().getResult();
         if (result == null || e.getViewers().isEmpty() || !(e.getViewers().get(0) instanceof Player p)) return;
-        // Une amelioration ou un module est une etoile du Nether : elle ne sert pas a fabriquer une balise.
-        for (ItemStack in : e.getInventory().getMatrix()) if (isUpgrade(in) || isModule(in)) { e.getInventory().setResult(null); return; }
+        // Une amelioration est une etoile du Nether : elle ne sert pas a fabriquer une balise.
+        for (ItemStack in : e.getInventory().getMatrix()) if (isUpgrade(in) || isOldModule(in)) { e.getInventory().setResult(null); return; }
         if (isUpgrade(result)) {
             if (plugin.game().isRunning() && left(p) <= 0) {
                 e.getInventory().setResult(null);
-                Msg.actionBar(p, "<red>Tu as déjà fabriqué ton Amélioration d'armure.");
+                Msg.actionBar(p, NONE_LEFT);
             }
             return;
         }
@@ -351,33 +221,34 @@ public final class ArmorUpgrades implements Listener {
     public void onCraft(CraftItemEvent e) {
         if (!isUpgrade(e.getRecipe().getResult()) || !(e.getWhoClicked() instanceof Player p)) return;
         if (!plugin.game().isRunning()) return;
-        // Une a la fois : un clic avec Maj en fabriquerait plusieurs d'un coup.
-        if (e.isShiftClick() || left(p) <= 0) {
+        // Une a la fois, d'un clic simple : avec Maj ou Ctrl+jeter, une seule fabrication comptee en donnerait plusieurs.
+        boolean simple = e.getClick() == ClickType.LEFT || e.getClick() == ClickType.RIGHT;
+        if (!simple || left(p) <= 0) {
             e.setCancelled(true);
-            Msg.actionBar(p, left(p) <= 0 ? "<red>Tu as déjà fabriqué ton Amélioration d'armure." : "<red>Fabrique-la d'un clic simple.");
+            Msg.actionBar(p, left(p) <= 0 ? NONE_LEFT : "<red>Fabrique-la d'un clic simple.");
             return;
         }
         ItemStack cursor = e.getCursor();
         if (cursor != null && !cursor.getType().isAir()) { e.setCancelled(true); return; }
         crafted.merge(p.getUniqueId(), 1, Integer::sum);
-        Msg.send(p, "<aqua>Amélioration d'armure fabriquée. <gray>" + (unlockedPlace(p) != null
-                ? "C'était la seule à fabriquer : Anna t'en donne d'autres (<gold>" + placeName(unlockedPlace(p)) + "<gray> : un module à dégager de la pierre)."
-                : "C'était la seule : un lieu de la map en donne d'autres."));
+        String place = unlockedPlace(p);
+        Msg.send(p, "<aqua>Amélioration d'armure fabriquée. <gray>" + (left(p) > 0
+                ? "Il t'en reste " + left(p) + " à fabriquer."
+                : place != null ? "C'était la dernière : gagne le tir d'Anna (<gold>" + placeName(place) + "<gray>) pour en fabriquer une autre."
+                : credits.getOrDefault(p.getUniqueId(), 0) > 0 ? "C'était la dernière."
+                : "C'était la seule : un lieu de la map donne le droit d'en fabriquer d'autres."));
+    }
+
+    /** Le bloc Crafter ne fabrique pas d'amelioration : il passerait a cote du compte des droits. */
+    @EventHandler(ignoreCancelled = true)
+    public void onCrafter(CrafterCraftEvent e) {
+        if (isUpgrade(e.getResult())) e.setCancelled(true);
     }
 
     @EventHandler
     public void onUse(PlayerInteractEvent e) {
         if (e.getHand() != EquipmentSlot.HAND || (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK)) return;
         ItemStack held = e.getItem();
-        if (isModule(held)) {
-            e.setCancelled(true);
-            Player p = e.getPlayer();
-            sync(p, true);
-            Module m = null;
-            try { m = modules.get(UUID.fromString(Items.tag(held, MODULE))); } catch (IllegalArgumentException ignored) { }
-            if (m != null) Msg.actionBar(p, status(m));
-            return;
-        }
         if (!isUpgrade(held)) return;
         e.setCancelled(true);
         Player p = e.getPlayer();

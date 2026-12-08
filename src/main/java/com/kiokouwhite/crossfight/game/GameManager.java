@@ -455,6 +455,7 @@ public final class GameManager {
         plugin.teams().clear();
         state = GameState.TEST;
         elapsed = 0;
+        plugin.armorUpgrades().reset();
         pvpEnabled = false;
         startClock();
     }

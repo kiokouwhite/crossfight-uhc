@@ -237,7 +237,7 @@ Cet événement n'est pas encore conçu : pour l'instant, le jeu se contente de 
 | Blossoming Arcadia | La roulette donne de 6 à 10 pommes dorées | La roulette ne donne que 3 à 6 pommes dorées |
 | Sun-Speckled Terrace | Expérience doublée | Expérience divisée par deux |
 | Forest of Hope | 4 diamants par pièce trouvée | 1 seul diamant par pièce trouvée |
-| Ville du château d'Hyrule | Le module d'amélioration se charge en 10 minutes | Le module d'amélioration met 40 minutes à se charger |
+| Ville du château d'Hyrule | Le tir d'Hyrule se rejoue au bout de 10 minutes | Le tir d'Hyrule ne se rejoue qu'au bout de 40 minutes |
 | Sanctuaire de Lige-Feu | 100 points d'arme toutes les 10 minutes dans la simulation | 100 points d'arme toutes les 40 minutes seulement |""",
 }
 # La quête des Échos en préparation (leurs tableaux ne sont pas encore dessinés).
@@ -261,7 +261,7 @@ LIEUX = [
     ("forest-of-hope", "Forest of Hope", "#4f9a55", "Chasse aux pièces", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Forest of Hope : crème, vert feuille et fleurs.",
      "Cinq pièces cachées dans le lieu : 2 diamants et de l'expérience par pièce trouvée, le contenu d'une Lootbox à la troisième."),
     ("hyrule", "Ville du château d'Hyrule", "#3f9a7a", "Améliorations d'armure", "Les pots du marché : des pots sont posés dans les rues de la ville. On les casse d'un coup : certains sont vides, d'autres cachent un rubis. Il en faut dix. Anna attend sur la place du marché, devant la fontaine.",
-     "Le tir d'Anna : un module d'amélioration pris dans la pierre, à dégager en touchant des boules (de 30 à 10 secondes selon ta vitesse). Il se charge 20 minutes dans l'inventaire, puis devient une Amélioration d'armure. Si une autre équipe prend ta place, tu as 5 minutes pour la reprendre, sinon le module s'éteint."),
+     "Le tir d'Anna : un plan d'amélioration pris dans la pierre, à dégager en touchant des boules (de 30 à 10 secondes selon ta vitesse). Chaque tir gagné te donne le droit de fabriquer une Amélioration d'armure de plus (8 diamants autour d'un bloc d'or), en plus de celle que chacun peut fabriquer par partie. Après un tir gagné, tu attends 20 minutes avant de rejouer."),
     ("firelink", "Sanctuaire de Lige-Feu", "#c07a3a", "Simulation d'Anna", "Les éclats de titanite : abattre les cinq carcasses qui rôdent autour d'Anna, chacune porte un éclat, puis allumer le feu de camp.",
      "Anna plonge le joueur dans sa simulation : une course vue de côté, où l'arme gagne 1 point d'expérience par pièce ramassée. 100 points au plus toutes les 20 minutes."),
     ("mondstadt", "Mondstadt", "#3e6a8a", "Arc", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Mondstadt : murs blancs, toits bleu ardoise, or et tourbillons de vent.",
