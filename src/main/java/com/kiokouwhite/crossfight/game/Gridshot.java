@@ -40,8 +40,8 @@ import java.util.function.Consumer;
  * touchee eclate et une autre apparait dans une case libre.
  *
  * Le tableau se pose entre 1,2 et 2,2 blocs des yeux (moins loin devant un mur, ou devant Anna) et sa taille suit sa
- * distance : vu du joueur, il fait toujours 35 degres de large, et les boules sont a 14 degres du milieu au plus, pour
- * viser sans grands gestes de souris.
+ * distance : vu du joueur, il fait toujours 64 degres de large, et les boules sont a 26 degres du milieu au plus, pour
+ * qu'il remplisse bien l'ecran.
  *
  * La pierre cede toute seule en trente secondes ; chaque boule touchee l'entame d'un quarante-cinquieme de plus, mais
  * elle ne cede jamais en moins de dix secondes (trois boules par seconde y suffisent). Elle cede : le plan s'en
@@ -60,7 +60,7 @@ final class Gridshot extends PanelGame {
      */
     private static final double W = 4.4, H = 2.7, SX = 0.78, SY = 0.66, MID = -0.02, BALL = 0.46, DEPTH = 0.6, STONE = 0.6, BAR_V = -1.0, BAR_W = 1.6;
     /** Le tableau se pose entre NEAR et FAR blocs des yeux ; une unite de tableau y vaut SIZE fois sa distance. */
-    static final double NEAR = 1.2, FAR = 2.2, SIZE = 1 / 7.0;
+    static final double NEAR = 1.2, FAR = 2.2, SIZE = 2 / 7.0;
     /** La pierre cede seule en 30 s, jamais avant 10 s ; chaque boule touchee l'entame d'un 45e. */
     private static final int SLOW = 30 * 20, FAST = 10 * 20;
     private static final double PER_HIT = 1 / 45.0;
