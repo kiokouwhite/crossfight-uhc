@@ -102,6 +102,9 @@ public final class CrossfightPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(quests, this);
         rhythm = new com.kiokouwhite.crossfight.game.Rhythm(this);
         getServer().getPluginManager().registerEvents(rhythm, this);
+        // La salle des mini-jeux (/cf minijeu) : un poste par mini-jeu, dans un monde a part cree a la premiere visite.
+        arcade = new com.kiokouwhite.crossfight.game.Arcade(this);
+        pm.registerEvents(arcade, this);
         places = new com.kiokouwhite.crossfight.game.Places(this);
         headquarters = new com.kiokouwhite.crossfight.game.Headquarters(this);
         getServer().getPluginManager().registerEvents(headquarters, this);
@@ -199,6 +202,8 @@ public final class CrossfightPlugin extends JavaPlugin {
     public void onDisable() {
         com.kiokouwhite.crossfight.util.PackHost.stop();
         if (rhythm != null) rhythm.reset();
+        // La salle des mini-jeux : chacun retourne d'ou il venait, les postes s'en vont.
+        if (arcade != null) arcade.closeAll();
         com.kiokouwhite.crossfight.util.Puppet.removeAll();
         com.kiokouwhite.crossfight.util.AngelWings.removeAll();
         com.kiokouwhite.crossfight.util.ClientSlots.unrelayAll();
@@ -265,6 +270,9 @@ public final class CrossfightPlugin extends JavaPlugin {
     public com.kiokouwhite.crossfight.game.PlaceEvents placeEvents() { return placeEvents; }
     private com.kiokouwhite.crossfight.game.Rhythm rhythm;
     public com.kiokouwhite.crossfight.game.Rhythm rhythm() { return rhythm; }
+    private com.kiokouwhite.crossfight.game.Arcade arcade;
+    /** La salle des mini-jeux (/cf minijeu). */
+    public com.kiokouwhite.crossfight.game.Arcade arcade() { return arcade; }
     private com.kiokouwhite.crossfight.game.Quests quests;
     public com.kiokouwhite.crossfight.game.Quests quests() { return quests; }
     public com.kiokouwhite.crossfight.game.Lootbox lootbox() { return lootbox; }

@@ -241,7 +241,8 @@ final class Shooter extends PanelGame {
         comboLeft = COMBO_TICKS;
         int by = times();
         score += FOE_EXP[kind] * 10 * by;
-        if (plugin.game().isRunning() && plugin.players().get(player).isAlive() && player.getGameMode() == org.bukkit.GameMode.SURVIVAL) {
+        // (pas dans la salle des mini-jeux, ouverte aussi quand le mode test tourne)
+        if (!plugin.arcade().has(player) && plugin.game().isRunning() && plugin.players().get(player).isAlive() && player.getGameMode() == org.bukkit.GameMode.SURVIVAL) {
             int m = mood.getAsInt(), base = FOE_EXP[kind] * by, exp = m > 0 ? base * 2 : m < 0 ? Math.max(1, base / 2) : base;
             player.giveExp(exp);
             earned += exp;

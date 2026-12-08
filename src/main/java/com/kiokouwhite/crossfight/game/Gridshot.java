@@ -343,5 +343,9 @@ final class Gridshot extends PanelGame {
 
     @Override String hint() { return "<aqua>Touche les boules cyan : chaque boule touchée fait céder la pierre plus vite. <gray>Accroupi : abandonner."; }
 
-    @Override String quit() { return "<gray>Tir abandonné : le plan d'amélioration reste dans la pierre. Reparle à Anna pour réessayer."; }
+    @Override String quit() {
+        // (dans la salle des mini-jeux, il n'y a ni Anna ni plan)
+        if (plugin.arcade().has(player)) return "<gray>Tir abandonné : reclique sur le poste pour réessayer.";
+        return "<gray>Tir abandonné : le plan d'amélioration reste dans la pierre. Reparle à Anna pour réessayer.";
+    }
 }

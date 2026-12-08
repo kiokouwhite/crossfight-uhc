@@ -141,7 +141,8 @@ public final class HostTools implements Listener {
     public void refresh(Player p) {
         var inv = p.getInventory();
         for (int i = 0; i < inv.getSize(); i++) if (toolOf(inv.getItem(i)) != null) inv.setItem(i, null);
-        if (!waiting() || plugin.testMode().isTester(p)) return;
+        // (ni dans la salle des mini-jeux : un clic sur un tableau, l'outil en main, lancerait la partie ou rappellerait au lobby)
+        if (!waiting() || plugin.testMode().isTester(p) || plugin.arcade().has(p)) return;
         boolean host = canHost(p);
         inv.setItem(host ? TEAM_TOOL.slot() + 1 : TEAM_TOOL.slot(), item(TEAM_TOOL));
         if (host) for (Tool t : TOOLS) inv.setItem(t.slot(), item(t));

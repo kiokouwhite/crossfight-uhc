@@ -240,6 +240,19 @@ public final class Puzzles implements Listener {
         if (g != null && g.solvedAt >= 0) g.solved.accept(p);
     }
 
+    /**
+     * Ferme le tableau de ce joueur sans le ramener d'ou il venait : il est deja parti ailleurs (salle des mini-jeux
+     * quittee par /cf lobby ou /cf test depuis la salle noire de la simulation), et son point de retour ne vaut plus.
+     */
+    public void drop(Player p) {
+        UUID id = p.getUniqueId();
+        PanelGame g = games.remove(id);
+        if (g != null) g.remove();
+        restore(p);
+        rooms.remove(id);
+        origins.remove(id);
+    }
+
     /** Par joueur : ce qu'on lui cache tant que son tableau est ouvert (les entites qui brillent, les feux de camp allumes). */
     private final Map<UUID, List<org.bukkit.entity.Entity>> hidden = new HashMap<>();
     private final Map<UUID, List<Location>> doused = new HashMap<>();

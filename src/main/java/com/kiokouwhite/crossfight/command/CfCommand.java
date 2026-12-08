@@ -254,6 +254,16 @@ public final class CfCommand implements TabExecutor {
                         plugin.quests().tryPuzzle(sp, kind, place);
                         return true;
                     }
+                    case "minijeu", "mini-jeu", "minijeux", "mini-jeux", "arcade" -> {
+                        // La salle des mini-jeux : /cf minijeu (y aller ; une seconde fois, ou /cf minijeu quitter, pour en revenir)
+                        if (!(sender instanceof Player sp)) { Msg.send(sender, "<red>Commande reservee aux joueurs."); return true; }
+                        var arcade = plugin.arcade();
+                        boolean out = args.length > 1 && (args[1].equalsIgnoreCase("quitter") || args[1].equalsIgnoreCase("sortir"));
+                        if (arcade.has(sp)) arcade.leave(sp, true);
+                        else if (out) Msg.send(sp, "<gray>Tu n'es pas dans la salle des mini-jeux.");
+                        else arcade.enter(sp);
+                        return true;
+                    }
                     case "tablette" -> {
                         // Essayer le casse-tete des piliers de Central Town, sans la quete
                         if (sender instanceof Player sp) plugin.quests().tryTablet(sp);
@@ -1088,6 +1098,7 @@ public final class CfCommand implements TabExecutor {
             Msg.raw(s, "<red>/cf test <gray>- entrer ou sortir du mode test");
             Msg.raw(s, "<red>/cf change [perso] <gray>- changer de personnage en mode test");
             Msg.raw(s, "<red>/cf clear <gray>- remettre le terrain de test a neuf");
+            Msg.raw(s, "<red>/cf minijeu [quitter] <gray>- la salle des mini-jeux : un poste par mini-jeu (hors partie)");
             Msg.raw(s, "<red>/cf ally <testeur> <gray>- rejoindre l'equipe d'un autre testeur (mode test)");
             Msg.raw(s, "<red>/cf duo [pourcent] <gray>- remplir les jauges d'Ultime en Duo (test)");
             Msg.raw(s, "<red>/cf credits [n] <gray>- regler ses credits Valorant (test)");
@@ -1311,7 +1322,7 @@ public final class CfCommand implements TabExecutor {
         if (args.length == 1) {
             List<String> subs = new ArrayList<>(List.of("status", "licences", "perso", "team", "map", "choose", "pack", "scenario", "ferox", "passif", "scoreboard", "hud"));
             if (!sender.hasPermission("crossfight.admin") && isHost(sender)) subs.addAll(List.of("start", "stop", "lobby", "regenere", "setsize", "regle", "avantage", "outils", "desactiver", "activer"));
-            if (sender.hasPermission("crossfight.admin")) subs.addAll(List.of("avantage", "maj", "admin", "structure", "quete", "tp", "rythme", "pearl", "omori", "lootbox", "loot", "naga", "sukuna", "ofa", "fleche", "prevoir", "terrassement", "ryuk", "triforce", "arme", "outils", "desactiver", "activer", "regle", "start", "stop", "lobby", "regenere", "setsize", "setborder", "setpvp", "give", "ult", "heal", "mannequin", "test", "annonce", "change", "clear", "ally", "duo", "credits", "titan", "aura", "delta", "kills", "tome", "burst", "sante", "shoja", "son", "musique", "pose", "effet", "dialogue", "demo"));
+            if (sender.hasPermission("crossfight.admin")) subs.addAll(List.of("avantage", "maj", "admin", "structure", "quete", "tp", "rythme", "minijeu", "pearl", "omori", "lootbox", "loot", "naga", "sukuna", "ofa", "fleche", "prevoir", "terrassement", "ryuk", "triforce", "arme", "outils", "desactiver", "activer", "regle", "start", "stop", "lobby", "regenere", "setsize", "setborder", "setpvp", "give", "ult", "heal", "mannequin", "test", "annonce", "change", "clear", "ally", "duo", "credits", "titan", "aura", "delta", "kills", "tome", "burst", "sante", "shoja", "son", "musique", "pose", "effet", "dialogue", "demo"));
             for (String sub : subs) if (sub.startsWith(args[0].toLowerCase())) out.add(sub);
         } else if (args.length == 2) {
             switch (args[0].toLowerCase()) {
@@ -1340,6 +1351,7 @@ public final class CfCommand implements TabExecutor {
                 case "rythme", "concert", "forge" -> { out.addAll(plugin.rhythm().ids()); out.add("recharger"); out.add("resultat"); }
                 case "pearl" -> out.add("glowing");
                 case "enigme", "enigmes" -> { out.addAll(com.kiokouwhite.crossfight.game.Puzzles.KINDS); out.addAll(List.of("briques", "tir")); }
+                case "minijeu", "mini-jeu", "minijeux", "mini-jeux", "arcade" -> { if (sender.hasPermission("crossfight.admin")) out.add("quitter"); }
                 case "marchand" -> out.add("nouveau");
                 case "qg" -> out.addAll(List.of("prendre", "liberer", "voir"));
                 case "evenement", "evenements" -> { out.add("tirer"); out.add("arreter"); out.addAll(plugin.placeEvents().places()); }

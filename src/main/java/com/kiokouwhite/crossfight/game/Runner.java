@@ -291,7 +291,9 @@ final class Runner extends PanelGame {
                 if (Math.abs(shardU[i] - RUN_U) < bodyW / 2 + 0.12 && Math.abs(shardV[i] - (v + bodyH / 2)) < bodyH / 2 + 0.14) {
                     hideShard(i);
                     picked++;
-                    double got = plugin.weaponLevels().simulated(player, 1);
+                    // dans la salle des mini-jeux, l'eclat ne donne rien a l'arme : juste le son de l'eclat ramasse
+                    boolean free = plugin.arcade().has(player);
+                    double got = free ? 1 : plugin.weaponLevels().simulated(player, 1);
                     player.playSound(player.getLocation(), got > 0 ? Sound.ENTITY_EXPERIENCE_ORB_PICKUP : Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, got > 0 ? 1.3f : 0.7f);
                 }
             }

@@ -666,6 +666,12 @@ public final class Rhythm implements Listener {
         stop(p, false);
         Msg.send(p, "<gold>" + song.title() + " <gray>: <white>" + Math.round(share * 100) + " % <gray>(" + play.perfect + " parfaits, " + play.good + " bien, " + play.ok + " justes, " + play.missed
                 + " manquées ; plus long combo : " + play.best + ")");
+        if (plugin.arcade().has(p)) {
+            // La salle des mini-jeux : la note s'affiche, mais rien n'est forge ni retenu (comme /cf rythme resultat).
+            Msg.send(p, "<gray>Salle des mini-jeux : rien n'est forgé ici.");
+            results.put(p.getUniqueId(), new Result(play, share, grade, null));
+            return;
+        }
         Map<String, Integer> mine = grades.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>());
         Integer before = mine.get(song.id());
         if (grade < 0) Msg.send(p, "<red>Raté : <gray>il faut " + Math.round(NEEDED[0] * 100) + " % pour un C.");
@@ -932,9 +938,24 @@ public final class Rhythm implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
-        stop(e.getPlayer(), false);
-        closeResult(e.getPlayer());
-        leave(e.getPlayer());
+        quit(e.getPlayer());
+    }
+
+    /** Ce joueur arrete de forger (deconnexion, salle des mini-jeux quittee) : sa musique et son panneau s'en vont, il retourne d'ou il venait. */
+    public void quit(Player p) {
+        stop(p, false);
+        closeResult(p);
+        leave(p);
+    }
+
+    /** Comme {@link #quit}, mais sans le ramener d'ou il venait : il est deja parti ailleurs (salle des mini-jeux quittee depuis la salle de forge). */
+    public void drop(Player p) {
+        UUID id = p.getUniqueId();
+        stop(p, false);
+        Result r = results.remove(id);
+        if (r != null) r.remove();
+        rooms.remove(id);
+        origins.remove(id);
     }
 
     /** Une partie commence, ou le plugin s'arrete : tout repart de zero. */

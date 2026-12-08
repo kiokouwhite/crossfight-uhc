@@ -251,6 +251,8 @@ public final class GameManager {
     public boolean start() {
         plugin.places().newGame();
         if (startProblem() != null) return false;
+        // La salle des mini-jeux ferme : chacun revient d'ou il venait avant d'etre pris dans la partie.
+        plugin.arcade().closeAll();
         if (plugin.roster().randomTeams()) plugin.teams().shuffle(plugin.roster().randomPlan(plugin.teams().playing().size()));
         int lives = plugin.getConfig().getInt("game.lives", 3);
         for (Team t : plugin.teams().all()) t.setEliminated(false);
