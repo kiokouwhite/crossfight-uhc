@@ -1265,7 +1265,8 @@ public final class CfCommand implements TabExecutor {
 
     /**
      * Ou se tenir pour etre devant ce personnage, tourne vers lui : a deux blocs et demi dans la direction ou il regarde,
-     * si l'on peut s'y tenir (deux blocs libres, du sol dessous) ; sinon tout pres de lui, comme avant.
+     * si l'on peut s'y tenir (deux blocs libres, du sol dessous) ; sinon au milieu de la case libre la plus proche de
+     * lui (jusqu'a trois blocs), pour ne pas arriver a cheval sur un mur ; sinon tout pres de lui, comme avant.
      */
     private static org.bukkit.Location facing(org.bukkit.Location npc) {
         double rad = Math.toRadians(npc.getYaw());
@@ -1280,6 +1281,20 @@ public final class CfCommand implements TabExecutor {
                     return stand;
                 }
             }
+        }
+        org.bukkit.Location best = null;
+        double bestGap = Double.MAX_VALUE;
+        for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) for (int dy : new int[]{0, 1, -1}) {
+            if (dx == 0 && dz == 0) continue;
+            org.bukkit.block.Block feet = npc.getBlock().getRelative(dx, dy, dz);
+            if (!feet.isPassable() || feet.isLiquid() || !feet.getRelative(0, 1, 0).isPassable() || !feet.getRelative(0, -1, 0).getType().isSolid()) continue;
+            double gap = dx * dx + dz * dz + Math.abs(dy) * 0.5;
+            if (gap < bestGap) { bestGap = gap; best = feet.getLocation().add(0.5, 0, 0.5); }
+        }
+        if (best != null) {
+            best.setDirection(npc.toVector().subtract(best.toVector()).setY(0));
+            best.setPitch(0);
+            return best;
         }
         org.bukkit.Location near = npc.clone().add(1.5, 0, 1.5);
         near.setDirection(npc.toVector().subtract(near.toVector()));
