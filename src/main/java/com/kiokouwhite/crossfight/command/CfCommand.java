@@ -1202,9 +1202,9 @@ public final class CfCommand implements TabExecutor {
         if (r.error() != null) { Msg.send(sp, "<red>" + title + " : " + r.error() + "."); return; }
         if (r.there()) return;
         if (going != null) Msg.send(sp, "<yellow>La pose de <white>" + title + "<yellow> est en cours : <white>" + going[0] + " %<yellow>" + (going[1] >= 0 ? ", " + com.kiokouwhite.crossfight.game.Rush.left(going[1]) : "") + ". Je t'y emmène dès qu'elle est finie.");
+        else if (r.moved()) Msg.send(sp, "<yellow><white>" + title + "<yellow> est posé hors de la bordure : je le repose dedans, seul, et je t'y emmène dès qu'il est prêt (moins d'une minute). <gray>L'ancien reste dehors, en décor.");
         else Msg.send(sp, "<yellow><white>" + title + "<yellow> n'est pas encore sur cette map : je le pose seul, devant les autres, et je t'y emmène dès qu'il est prêt (moins d'une minute).");
         if (r.paused() != null) Msg.send(sp, "<gray>La pose de <white>" + st.title(r.paused()) + "<gray> lui cède la place : elle reprendra après, là où elle en est.");
-        if (r.moved()) Msg.send(sp, "<gray>Il était posé hors de la bordure (une bordure plus grande, avant) : je le repose dedans. L'ancien reste dehors, en décor.");
         if (r.extra()) Msg.send(sp, "<gray>C'est un Écho que le tirage n'avait pas donné à cette map : il y reste, en plus des autres (<white>/cf regenere<gray> pour une map neuve).");
         var old = placeBars.remove(id);
         if (old != null) old.cancel();
@@ -1253,8 +1253,12 @@ public final class CfCommand implements TabExecutor {
         sp.teleportAsync(to).thenAccept(ok -> {
             if (!ok) { Msg.send(sp, "<red>La téléportation vers " + title + " a été refusée."); return; }
             sp.setFallDistance(0);
+            // Au lobby on est en aventure, sans pouvoir casser ni poser : pour essayer le lieu, la survie (/cf lobby la retire).
+            boolean freed = plugin.game().isLobby() && !plugin.testMode().isTester(sp) && sp.getGameMode() == org.bukkit.GameMode.ADVENTURE;
+            if (freed) sp.setGameMode(org.bukkit.GameMode.SURVIVAL);
             Msg.send(sp, "<green>Te voilà à <white>" + title + "<green>" + (npc != null ? ", devant Anna" : "") + ". <gray>"
-                    + (quest ? "/cf quete lancer|montrer|finir|oublier " + place + " ; " : "") + "/cf test " + place + " pour y revenir.");
+                    + (quest ? "/cf quete lancer|parler|montrer|finir|oublier " + place + " ; " : "") + "/cf test " + place + " pour y revenir"
+                    + (freed ? " ; tu es en survie pour l'essayer, /cf lobby te ramène à la plateforme." : "."));
             if (!st.reachable(box)) Msg.send(sp, "<red>Attention : ce lieu est hors de la bordure, tu y prends des dégâts.");
         });
     }
