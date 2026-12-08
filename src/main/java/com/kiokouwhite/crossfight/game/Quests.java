@@ -296,16 +296,17 @@ public final class Quests implements Listener {
             }
             case POTS -> {
                 // Des pots dans les rues (a trois blocs au plus de la hauteur de la place d'Anna : jamais sur les toits),
-                // a six blocs au moins l'un de l'autre et d'Anna ; dix cachent un rubis.
+                // a cinq blocs au moins l'un de l'autre et a six d'Anna ; le double du compte demande cache un rubis, pour ne
+                // pas avoir a trouver le dernier pot cache.
                 List<Location> pots = new ArrayList<>();
                 for (int tries = 0; tries < POTS * 40 && pots.size() < POTS; tries++) {
                     Location c = plugin.places().questSpot(w, box);
                     if (c == null || c.distanceSquared(r.home) < 36 || Math.abs(c.getY() - r.home.getY()) > 3) continue;
-                    if (pots.stream().noneMatch(o -> o.distanceSquared(c) < 36)) pots.add(c);
+                    if (pots.stream().noneMatch(o -> o.distanceSquared(c) < 25)) pots.add(c);
                 }
                 for (Location c : pots) r.spots.put(c, null);
                 java.util.Collections.shuffle(pots);
-                r.full.addAll(pots.subList(0, Math.min(q.count(), pots.size())));
+                r.full.addAll(pots.subList(0, Math.min(q.count() * 2, pots.size())));
                 if (r.full.isEmpty()) { finish(r, q); return true; }
             }
             case KILL -> {
@@ -494,7 +495,7 @@ public final class Quests implements Listener {
     }
 
     /** Combien de pots sont poses dans les rues pour la quete du marche. */
-    private static final int POTS = 25;
+    private static final int POTS = 45;
 
     /**
      * Un objet du pack prive fait d'un modele composite (tools/build_zelda.py : le pot et le rubis de Zelda). Chaque
