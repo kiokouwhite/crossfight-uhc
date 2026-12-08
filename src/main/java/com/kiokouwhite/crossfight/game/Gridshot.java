@@ -75,7 +75,7 @@ final class Gridshot extends PanelGame {
     final Interaction[] targets = new Interaction[BALLS];
     final int[] cell = {-1, -1, -1};
     TextDisplay stats, fill;
-    int age, hits, misses, struckAt = -100;
+    int age, hits;
     double progress;
     boolean broken;
 
@@ -141,7 +141,7 @@ final class Gridshot extends PanelGame {
         rect(0, 0, width - 0.06 * k, height - 0.06 * k, 0.002, BACK);
         for (double u = -2.0; u <= 2.01; u += 0.5) rect(u * k, 0, 0.006, height - 0.06 * k, 0.004, LINE);
         for (double v = -1.0; v <= 1.01; v += 0.5) rect(0, v * k, width - 0.06 * k, 0.006, 0.004, LINE);
-        stats = text(0, H / 2 - 0.30, "", 0.6f);
+        stats = text(0, H / 2 - 0.42, "", 1.2f);
         text(0, -H / 2 + 0.07, "<#8a93ad>VISE LES BOULES ET CLIQUE     <#5b6380>ACCROUPI : ABANDONNER", 0.5f);
         // la jauge
         rect(0, BAR_V * k, (BAR_W + 0.04) * k, 0.09 * k, 0.008, TRACK);
@@ -218,33 +218,20 @@ final class Gridshot extends PanelGame {
 
     @Override boolean strike(Entity e) {
         if (broken || solvedAt >= 0) return true;
-        struckAt = Bukkit.getCurrentTick();
         for (int i = 0; i < BALLS; i++) if (e.equals(targets[i])) { hit(i); return true; }
-        // derriere le tableau, ou une autre entite : un coup a cote
-        misses++;
-        hud();
         return true;
     }
 
-    /** Un coup de bras sans entite touchee (hors du tableau) : un coup dans le vide. Celui qui suit un coup sur le tableau ne compte pas. */
-    @Override void onClick() {
-        if (broken || Bukkit.getCurrentTick() - struckAt <= 1) return;
-        misses++;
-        hud();
-    }
+    /** Un clic a cote des boules ne compte pas. */
+    @Override void onClick() { }
 
     private static String clock(int ticks) {
         int s = ticks / 20;
         return s / 60 + ":" + String.format("%02d", s % 60);
     }
 
-    private String accuracy() {
-        int shots = hits + misses;
-        return shots == 0 ? "-" : Math.round(100.0 * hits / shots) + " %";
-    }
-
     private void hud() {
-        stats.text(Msg.mm("<#6fe6ff>TOUCHÉES <white>" + hits + "     <#6fe6ff>PRÉCISION <white>" + accuracy() + "     <#6fe6ff>TEMPS <white>" + clock(age)));
+        stats.text(Msg.mm("<#6fe6ff>TOUCHÉES <white>" + hits + "     <#6fe6ff>TEMPS <white>" + clock(age)));
     }
 
     @Override void onTick() {
@@ -269,8 +256,7 @@ final class Gridshot extends PanelGame {
             if (balls[i] != null) balls[i].remove();
             if (targets[i] != null) targets[i].remove();
         }
-        stats.text(Msg.mm("<#6fe6ff>TERMINÉ EN <white>" + String.format("%.1f", age / 20.0).replace('.', ',') + " s     <#6fe6ff>TOUCHÉES <white>" + hits
-                + "     <#6fe6ff>PRÉCISION <white>" + accuracy()));
+        stats.text(Msg.mm("<#6fe6ff>TERMINÉ EN <white>" + String.format("%.1f", age / 20.0).replace('.', ',') + " s     <#6fe6ff>TOUCHÉES <white>" + hits));
         win(Sound.BLOCK_AMETHYST_BLOCK_CHIME);
     }
 
