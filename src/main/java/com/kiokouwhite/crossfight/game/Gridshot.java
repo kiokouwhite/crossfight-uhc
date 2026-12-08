@@ -40,8 +40,9 @@ import java.util.function.Consumer;
  * distance : vu du joueur, il fait toujours 64 degres de large, et les boules sont a 26 degres du milieu au plus, pour
  * qu'il remplisse bien l'ecran.
  *
- * La jauge se remplit toute seule en une minute, et chaque boule touchee la fait avancer d'un soixantieme de plus, d'un
- * coup : a deux boules par seconde, elle est pleine en vingt secondes. Pleine, le tir est
+ * La jauge n'avance que par les coups : chaque boule touchee la remplit d'un quarantieme (quarante boules, soit
+ * vingt secondes a deux boules par seconde). Les boules flottent tout pres du tableau, pour ne pas en sortir quand on
+ * le regarde de biais. Pleine, le tir est
  * gagne : le bilan s'affiche, et ArmorUpgrades donne au joueur le droit de fabriquer une amelioration de plus.
  *
  * Ce sont les entites des boules (des boites de clic) qui recoivent les coups : le jeu sait laquelle le joueur a
@@ -55,12 +56,10 @@ final class Gridshot extends PanelGame {
      * Le tableau, en unites de tableau (k blocs chacune) : sa taille, l'ecart des cases, la hauteur de leur milieu, la
      * boule, ou flottent les boules, la jauge.
      */
-    private static final double W = 4.4, H = 2.7, SX = 0.78, SY = 0.66, MID = -0.02, BALL = 0.46, DEPTH = 0.6, BAR_V = -1.0, BAR_W = 1.6;
+    private static final double W = 4.4, H = 2.7, SX = 0.78, SY = 0.66, MID = -0.02, BALL = 0.46, DEPTH = 0.12, BAR_V = -1.0, BAR_W = 1.6;
     /** Le tableau se pose entre NEAR et FAR blocs des yeux ; une unite de tableau y vaut SIZE fois sa distance. */
     static final double NEAR = 1.2, FAR = 2.2, SIZE = 2 / 7.0;
-    /** La jauge se remplit seule en 60 s ; chaque boule touchee la fait avancer d'un 60e de plus, tout de suite. */
-    private static final int SLOW = 60 * 20;
-    private static final double PER_HIT = 1 / 60.0;
+    private static final double PER_HIT = 1 / 40.0;
     private static final Color FRAME = Color.fromARGB(255, 62, 68, 88), BACK = Color.fromARGB(242, 16, 18, 26), LINE = Color.fromARGB(255, 29, 33, 45),
             TRACK = Color.fromARGB(255, 40, 44, 58), FILL = Color.fromARGB(255, 92, 220, 245);
     private static final NamespacedKey REACH = new NamespacedKey("crossfight", "tir_hyrule_portee");
@@ -251,7 +250,7 @@ final class Gridshot extends PanelGame {
     @Override void onTick() {
         if (broken) return;
         age++;
-        double p = Math.min(1, (double) age / SLOW + hits * PER_HIT);
+        double p = Math.min(1, hits * PER_HIT);
         if (p != progress) {
             progress = p;
             double w = Math.max(0.001, BAR_W * k * p);
@@ -288,7 +287,7 @@ final class Gridshot extends PanelGame {
         super.remove();
     }
 
-    @Override String hint() { return "<aqua>Touche les boules cyan : chaque boule touchée remplit la jauge plus vite. <gray>Accroupi : abandonner."; }
+    @Override String hint() { return "<aqua>Touche les boules cyan : la jauge avance à chaque boule touchée. <gray>Accroupi : abandonner."; }
 
     @Override String quit() {
         // (dans la salle des mini-jeux, il n'y a pas d'Anna)
