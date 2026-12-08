@@ -127,12 +127,12 @@ public final class Puzzles implements Listener {
     }
 
     /**
-     * Ouvre le tir d'Hyrule a ce joueur, sur place : le plan d'amelioration ({@code prize}, l'objet montre) est
-     * pris dans la pierre ; {@code solved} est appele quand la pierre cede. Le tableau flotte devant le joueur, a hauteur
+     * Ouvre le tir d'Hyrule a ce joueur, sur place : {@code solved} est appele quand la jauge est pleine
+     * (le tir est gagne). Le tableau flotte devant le joueur, a hauteur
      * de ses yeux, dans le sens de son regard. Si Anna ({@code npc}) se tient derriere, il se pose devant elle ; si elle
      * est trop pres pour cela, elle s'efface pour lui le temps du tir.
      */
-    public void openGridshot(Player p, Location npc, org.bukkit.inventory.ItemStack prize, Consumer<Player> solved) {
+    public void openGridshot(Player p, Location npc, Consumer<Player> solved) {
         close(p);
         Location eye = p.getEyeLocation();
         org.bukkit.util.Vector dir = eye.getDirection().setY(0);
@@ -145,7 +145,7 @@ public final class Puzzles implements Listener {
         boolean behind = along > 0 && aside < along * Gridshot.SIZE * 2.2 + 0.5;
         double d = Gridshot.room(eye, dir);
         if (behind && along - 0.45 >= Gridshot.NEAR) d = Math.min(d, along - 0.45);
-        PanelGame g = new Gridshot(plugin, p, Gridshot.pillar(eye, dir, d), d, new Random(), prize, solved);
+        PanelGame g = new Gridshot(plugin, p, Gridshot.pillar(eye, dir, d), d, new Random(), solved);
         games.put(p.getUniqueId(), g);
         calm(p, g);
         if (behind && along - 0.45 < d) for (org.bukkit.entity.Entity e : npc.getWorld().getNearbyEntities(npc, 0.4, 0.4, 0.4)) {

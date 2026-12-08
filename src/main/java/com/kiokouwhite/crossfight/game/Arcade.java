@@ -391,8 +391,8 @@ public final class Arcade implements Listener {
                 });
             }
             case "tir" -> puzzles.openShooter(p, at, () -> 0);
-            // une cible dans la pierre, pas le plan d'amelioration : rien n'est a gagner (le droit de fabrication se donne dans ArmorUpgrades, qu'on ne touche pas)
-            case "hyrule" -> puzzles.openGridshot(p, at, new ItemStack(Material.TARGET), who -> Msg.send(who, "<green>La pierre a cédé. " + FREE));
+            // le meme tir que chez Anna, mais rien n'est a gagner (le droit de fabrication se donne dans ArmorUpgrades, qu'on ne touche pas)
+            case "hyrule" -> puzzles.openGridshot(p, at, who -> Msg.send(who, "<green>Tir gagné. " + FREE));
             case "simulation" -> puzzles.openRunner(p, at);
             default -> puzzles.open(p, id, at, null, who -> {
                 Msg.send(who, "<green>Énigme résolue : " + title(id) + ". " + FREE);

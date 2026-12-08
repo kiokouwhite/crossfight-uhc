@@ -35,8 +35,8 @@ import java.util.concurrent.ThreadLocalRandom;
  * portee, tiree au hasard, en la meme piece en diamant, sans enchantement.
  *
  * Chaque joueur a le droit d'en fabriquer une par partie. Le lieu qui rend le service "amelioration" (la ville du
- * chateau d'Hyrule), une fois sa quete faite, donne d'autres droits : Anna y garde un plan d'amelioration pris dans la
- * pierre, et le tir d'Hyrule (Gridshot) l'en degage. Chaque tir gagne donne le droit de fabriquer une amelioration de
+ * chateau d'Hyrule), une fois sa quete faite, donne d'autres droits : Anna y propose le tir d'Hyrule
+ * (Gridshot). Chaque tir gagne donne le droit de fabriquer une amelioration de
  * plus (avec la meme recette) ; il ne donne pas l'objet. Les droits se cumulent.
  *
  * Apres un tir gagne, le joueur attend vingt minutes de partie avant de pouvoir rejouer (dix quand le lieu est renforce
@@ -124,23 +124,23 @@ public final class ArmorUpgrades implements Listener {
 
     /**
      * Un clic sur Anna, dans le lieu des ameliorations, une fois sa quete faite : le tir d'Hyrule, si le joueur n'attend
-     * pas apres un tir gagne. La pierre montre l'icone de l'amelioration.
+     * pas apres un tir gagne.
      */
     public void forge(Player p, Location npc, String place) {
-        // Un tir gagne dont la pierre finit de ceder est compte tout de suite, avant de regarder l'attente.
+        // Un tir gagne dont le bilan s'affiche encore est compte tout de suite, avant de regarder l'attente.
         plugin.quests().puzzles().close(p);
         Double w = plugin.game().isRunning() ? wait.get(p.getUniqueId()) : null;
         if (w != null) {
-            Msg.send(p, "<yellow>Anna <gray>: <white>Le forgeron taille encore le prochain plan ! Reviens dans "
+            Msg.send(p, "<yellow>Anna <gray>: <white>Le forgeron n'est pas encore prêt ! Reviens dans "
                     + plural(UpgradeRights.minutes(w, rate()), "minute", "minutes") + "."
                     + (left(p) > 0 ? " <gray>En attendant, il te reste " + plural(left(p), "Amélioration d'armure", "Améliorations d'armure") + " à fabriquer." : ""));
             return;
         }
         if (p.getGameMode() == org.bukkit.GameMode.SPECTATOR) return;
-        plugin.quests().puzzles().openGridshot(p, npc, item(), this::grant);
+        plugin.quests().puzzles().openGridshot(p, npc, this::grant);
     }
 
-    /** La pierre a cede : le joueur gagne le droit de fabriquer une amelioration de plus, et son attente commence. */
+    /** Le tir est gagne : le joueur gagne le droit de fabriquer une amelioration de plus, et son attente commence. */
     private void grant(Player p) {
         credits.merge(p.getUniqueId(), 1, Integer::sum);
         Msg.send(p, "<aqua>Tir gagné ! <white>Tu peux fabriquer une Amélioration d'armure de plus : 8 diamants autour d'un bloc d'or."

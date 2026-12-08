@@ -7,11 +7,8 @@ Ecrit    resourcepack/assets/crossfight/textures/font/gridshot_boule.png   une b
                                                                          16 x 16, montree en 64)
          resourcepack/assets/crossfight/font/gridshot.json               la police :
              U+E900          la boule
-             U+E910..E919    les fissures de la pierre, du premier au dixieme stade : celles du jeu
-                             (minecraft:block/destroy_stage_N), seulement nommees, rien n'est copie
 
-Le plugin (game/Gridshot.java) pose ces images sur son tableau ; sans le pack, les boules sont des coeurs de la mer
-et la pierre n'a pas de fissures (sa jauge suffit).
+Le plugin (game/Gridshot.java) pose cette image sur son tableau ; sans le pack, les boules sont des coeurs de la mer.
 """
 import json
 from pathlib import Path
@@ -53,10 +50,8 @@ def main():
     (PACK / "textures" / "font").mkdir(parents=True, exist_ok=True)
     ball().save(PACK / "textures" / "font" / "gridshot_boule.png")
     providers = [{"type": "bitmap", "file": "crossfight:font/gridshot_boule.png", "height": SIZE, "ascent": SIZE, "chars": [""]}]
-    for k in range(10):
-        providers.append({"type": "bitmap", "file": f"minecraft:block/destroy_stage_{k}.png", "height": 16, "ascent": 16, "chars": [chr(0xE910 + k)]})
     (PACK / "font" / "gridshot.json").write_text(json.dumps({"providers": providers}, ensure_ascii=True, indent=1) + "\n", encoding="utf-8")
-    print("gridshot : la boule et les dix fissures")
+    print("gridshot : la boule")
 
 
 if __name__ == "__main__":
