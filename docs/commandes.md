@@ -48,6 +48,7 @@
 | `/cf credits [n]` | Régler ses crédits Valorant (test) |
 | `/cf titan [nom\|tous]` | Donner à Eren les pouvoirs d'un titan primordial (test) |
 | `/cf test duo-third-person [perso]` | Troisième personne en duo : le mannequin du centre, ses coéquipières en mannequins duo, et ses ultimes en duo lancés sur le testeur (une seconde fois pour revenir) |
+| `/cf test <lieu>` | Essayer un lieu tout de suite : emmène devant Anna (ou sur le cœur du lieu s'il n'a pas de quête), en survie pour pouvoir y casser et poser (`/cf lobby` ramène à la plateforme). Déjà posé sur la map, c'est immédiat ; sinon lui seul est posé, devant les autres et plus vite, et l'on y est emmené dès qu'il est prêt (avancement dans la barre d'action). Le début du nom suffit s'il a trois lettres au moins et ne désigne que lui (`/cf test mond`). Refusé pendant une partie |
 | `/cf test arbre` | Forêt de test : des épicéas de taïga pour essayer l'équipement tridimensionnel (une seconde fois pour revenir) |
 | `/cf effet resurrection` | Aperçu d'un effet qu'on ne peut pas déclencher seul (test) |
 | `/cf aura <type>` | Recevoir une épée d'Aura sans la crafter (test) |
