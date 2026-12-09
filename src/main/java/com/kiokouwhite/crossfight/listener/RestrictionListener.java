@@ -265,6 +265,25 @@ public final class RestrictionListener implements Listener {
         Msg.actionBar(e.getPlayer(), "<red>Les seaux de lave sont desactives.");
     }
 
+    /**
+     * Pas de bloc gorge d'eau : un seau vide sur une dalle, un escalier, une barriere... remplirait ce bloc au lieu de
+     * poser de l'eau dessus, et celui qui amortit sa chute au seau se ferait surprendre. L'eau va dans la case d'a cote
+     * (celle de la face cliquee), comme sur un bloc plein ; si cette case est prise, le seau ne se vide pas.
+     */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
+    public void onWaterlog(org.bukkit.event.player.PlayerBucketEmptyEvent e) {
+        if (e.getBucket() != Material.WATER_BUCKET || !plugin.getConfig().getBoolean("game.no-waterlog", true)) return;
+        org.bukkit.block.Block into = e.getBlock();
+        if (!(into.getBlockData() instanceof org.bukkit.block.data.Waterlogged)) return;
+        e.setCancelled(true);
+        org.bukkit.block.Block beside = e.getBlockClicked().getRelative(e.getBlockFace());
+        if (!beside.getType().isAir() || beside.getWorld().isUltraWarm()) return;
+        beside.setType(Material.WATER);
+        org.bukkit.entity.Player p = e.getPlayer();
+        if (p.getGameMode() != org.bukkit.GameMode.CREATIVE) p.getInventory().setItem(e.getHand(), new org.bukkit.inventory.ItemStack(Material.BUCKET));
+        beside.getWorld().playSound(beside.getLocation(), org.bukkit.Sound.ITEM_BUCKET_EMPTY, 1f, 1f);
+    }
+
     /** Regle briquet : ni le briquet ni la boule de feu n'allument quoi que ce soit (bloc, TNT, creeper). */
     @EventHandler(priority = EventPriority.LOW)
     public void onLighter(org.bukkit.event.player.PlayerInteractEvent e) {

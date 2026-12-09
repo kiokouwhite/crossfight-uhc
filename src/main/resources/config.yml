@@ -4,6 +4,8 @@ game:
   team-size: TRIO
   # Vies par joueur
   lives: 3
+  # Un seau d'eau ne remplit pas une dalle, un escalier... : l'eau se pose dans la case d'a cote (amortir sa chute au seau)
+  no-waterlog: true
   # Minute a laquelle le PvP s'active (0 : des le depart)
   pvp-minute: 0
   # Invincibilite au depart, en secondes
