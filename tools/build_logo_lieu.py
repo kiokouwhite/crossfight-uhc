@@ -8,9 +8,9 @@ Puis :  python3 tools/build_pack.py   (le plugin apprend que le pack a ce logo :
 
 Lit     prive/logos/<lieu>/logo.png   le logo, fond transparent (hors dépôt). Étape manuelle optionnelle, s'il vient
                                       d'un SVG : node tools/rendu_logo_svg.js logo.svg police.ttf logo.png largeur hauteur
-Écrit   resourcepack-prive/assets/crossfight/textures/font/logo_<lieu>/fNN.png   une image par tick
+Écrit   resourcepack-prive/assets/crossfight/textures/font/logo_<lieu>/fNN_RC.png   six tuiles par tick
         resourcepack-prive/assets/crossfight/font/logo_<lieu>.json               la police crossfight:logo_<lieu>
-                                                                                 (un caractère par image, dès U+E000)
+                                                                                 (un caractère par tuile, dès U+E000)
         src/main/resources/logos.txt   le calendrier de chaque logo, que le plugin lit (game/PlaceLogo.java) : des
                                        nombres, aucune image. Le plugin n'a donc aucune constante à garder égale.
 Un logo peut reprendre des éléments du logo d'un jeu : TOUT reste dans resourcepack-prive/ (pack complet), rien dans
@@ -21,15 +21,15 @@ le logo est entier : c'est la dernière image de la police (IMAGES - 1). Le plug
 (TENUE ticks, 3 s) au lieu de soixante caractères identiques, et le FONDU est celui du titre (10 ticks, linéaire comme
 dans la maquette) : pas d'images de fondu, le client l'interpole lui-même et un serveur à la peine ne le saccade pas.
 
-La taille à l'écran. Un titre est dessiné 4 fois plus grand que le texte, et sa ligne de base passe 12 pixels
-d'interface au-dessus du milieu de l'écran (le viseur fait 15 pixels, 8 de chaque côté du milieu). Le jeu refuse une
-montée plus grande que la hauteur : pour remonter le logo, l'image a donc MARGE lignes vides sous lui. Le logo tient
-dans 256 x 177 pixels, l'image en fait 256 x 192, pour HAUTEUR = MONTEE = 28 : un pixel de l'image vaut
-28 / 192 x 4 = 0,58 pixel d'interface. Le logo fait donc 149 x 103 pixels d'interface ; son bas est à
-12 + 15 x 0,58 = 21 pixels au-dessus du milieu (13 au-dessus du viseur), son haut à (3 + 28) x 4 = 124. La demi-hauteur
-de l'écran est de 135 pixels d'interface en 1080p à l'échelle automatique (4), 128 en 1366 x 768 (3), 270 à
-l'échelle 2 : il tient entier ; seul un écran de 720 lignes à l'échelle 3 (demi-hauteur 120) en perd 4 pixels en haut.
-En 1080p, il occupe environ 31 % de la largeur à l'échelle 4, 16 % à l'échelle 2.
+La taille à l'écran : presque tout l'écran. Un caractère n'accepte que 256 pixels de côté : le logo (576 x 384) est
+découpé en 3 x 2 tuiles carrées de 192 pixels, un caractère chacune, de hauteur 28 dans la police. Un titre est dessiné
+4 fois plus grand que le texte : une tuile fait 112 pixels d'interface, le logo 336 x 224. La ligne de base du titre
+passe 12 pixels d'interface au-dessus du milieu de l'écran ; le rang du haut monte de 25 (100 pixels) et celui du bas
+de -3 : le logo est centré sur le milieu de l'écran, viseur compris. Le plugin écrit le rang du haut, recule
+(espace négatif de la même police), puis le rang du bas ; un recul de 1 après chaque tuile annule l'espace que le jeu
+met entre deux caractères. L'écran fait au moins 320 x 240 pixels d'interface, 480 x 270 en 1080p à l'échelle
+automatique : le logo y occupe 70 % de la largeur et 83 % de la hauteur, et tient entier partout où l'interface
+fait au moins 336 pixels de large (en dessous, les bords gauche et droit sont coupés).
 
 --apercu : une planche de toutes les images et une animation GIF (tenue et fondu compris), dans ce dossier.
 --sans-ecrire : avec --apercu, ne touche ni au pack ni au calendrier (pour montrer une animation avant de la poser).
@@ -51,11 +51,14 @@ PRIVE = ROOT / "resourcepack-prive" / "assets" / "crossfight"
 SOURCES = ROOT / "prive" / "logos"
 CALENDRIER = ROOT / "src" / "main" / "resources" / "logos.txt"
 
-LARGEUR, HAUT_LOGO = 256, 177    # la place du logo dans l'image (256 : le plus large qu'un caractère accepte)
-MARGE = 15                       # lignes vides sous le logo : elles le remontent au-dessus du viseur
-HAUTEUR = 28                     # la hauteur du caractère dans la police (le titre est dessiné 4 fois plus grand)
-MONTEE = 28                      # au-dessus de la ligne de base (le jeu la refuse plus grande que la hauteur)
-SUR = 2                          # rendu deux fois plus grand (la taille de la maquette), puis réduit
+COLONNES, RANGS = 3, 2           # le logo est decoupe en tuiles carrees : un caractere n'accepte que 256 pixels de cote
+TUILE = 192                      # le cote d'une tuile, en pixels
+LARGEUR, HAUT_LOGO = COLONNES * TUILE, RANGS * TUILE     # 576 x 384 : la place du logo
+MARGE = 0
+HAUTEUR = 28                     # le cote d'une tuile dans la police (le titre est dessine 4 fois plus grand)
+MONTEE = 25                      # la montee du rang du haut ; celui du bas est HAUTEUR plus bas : le logo est centre
+SUR = 1                          # on travaille a la taille finale
+RECUL_1, RECUL_RANG = 0xF000, 0xF001     # deux espaces negatifs de la police : -1, et le retour au debut du rang
 PREMIER = 0xE000
 
 # Le calendrier, en images. Le plugin le lit dans logos.txt.
@@ -143,7 +146,7 @@ def images_encre(source: Path):
         grand = Image.fromarray((np.dstack([rgb, a]) * 255).clip(0, 255).astype(np.uint8), "RGBA")
         petit = grand.resize((w // SUR, h // SUR), Image.LANCZOS)
         im = Image.new("RGBA", (LARGEUR, HAUT_LOGO + MARGE), (0, 0, 0, 0))
-        im.paste(petit, ((LARGEUR - petit.width) // 2, HAUT_LOGO - petit.height))
+        im.paste(petit, ((LARGEUR - petit.width) // 2, (HAUT_LOGO - petit.height) // 2))
         out.append(im)
     return out, TIRS
 
@@ -236,7 +239,7 @@ def images_fleche(source: Path):
             grand.alpha_composite(im, (int(x - im.width / 2), int(y - im.height / 2))) if -im.width < x - im.width / 2 < w and -im.height < y - im.height / 2 < h else None
         petit = grand.resize((w // SUR, h // SUR), Image.LANCZOS)
         im = Image.new("RGBA", (LARGEUR, HAUT_LOGO + MARGE), (0, 0, 0, 0))
-        im.paste(petit, ((LARGEUR - petit.width) // 2, HAUT_LOGO - petit.height))
+        im.paste(petit, ((LARGEUR - petit.width) // 2, (HAUT_LOGO - petit.height) // 2))
         out.append(im)
     return out, F_SONS
 
@@ -251,17 +254,23 @@ def ecrire(lieu, frames):
     dossier.mkdir(parents=True, exist_ok=True)
     for old in dossier.glob("*.png"):
         old.unlink()
-    providers = []
+    # Les deux espaces negatifs : un caractere avance de sa largeur plus 1, et le rang du bas repart du debut.
+    providers = [{"type": "space", "advances": {chr(RECUL_1): -1, chr(RECUL_RANG): -COLONNES * HAUTEUR}}]
+    code = PREMIER
     for i, im in enumerate(frames):
-        # Minecraft prend pour largeur d'un caractère sa dernière colonne non transparente, et centre le titre sur
-        # cette largeur : un point presque invisible dans le coin haut droit donne à toutes les images la même
-        # largeur, et l'animation reste au milieu de l'écran (comme tools/build_embleme_anim.py).
-        im = im.copy()
-        if im.getpixel((LARGEUR - 1, 0))[3] == 0:
-            im.putpixel((LARGEUR - 1, 0), (255, 255, 255, 1))
-        im.save(dossier / f"f{i:02d}.png", optimize=True)
-        providers.append({"type": "bitmap", "file": f"crossfight:font/{nom}/f{i:02d}.png",
-                          "height": HAUTEUR, "ascent": MONTEE, "chars": [chr(PREMIER + i)]})
+        for r in range(RANGS):
+            for c in range(COLONNES):
+                t = im.crop((c * TUILE, r * TUILE, (c + 1) * TUILE, (r + 1) * TUILE))
+                # Minecraft prend pour largeur d'un caractere sa derniere colonne non transparente : un point presque
+                # invisible dans le coin haut droit donne a toutes les tuiles la meme largeur, et le logo reste
+                # d'un seul tenant, au milieu de l'ecran.
+                if t.getpixel((TUILE - 1, 0))[3] == 0:
+                    t.putpixel((TUILE - 1, 0), (255, 255, 255, 1))
+                nomf = f"f{i:02d}_{r}{c}.png"
+                t.save(dossier / nomf, optimize=True)
+                providers.append({"type": "bitmap", "file": f"crossfight:font/{nom}/{nomf}",
+                                  "height": HAUTEUR, "ascent": MONTEE - r * HAUTEUR, "chars": [chr(code)]})
+                code += 1
     police = PRIVE / "font" / f"{nom}.json"
     police.parent.mkdir(parents=True, exist_ok=True)
     police.write_text(json.dumps({"providers": providers}, indent=1, ensure_ascii=True) + "\n", encoding="utf-8")
@@ -275,9 +284,9 @@ def calendrier(lieu, style, n, sons):
         for line in CALENDRIER.read_text(encoding="utf-8").splitlines():
             if line.strip() and not line.startswith("#"):
                 lignes[line.split()[0]] = line.strip()
-    lignes[lieu] = " ".join(str(v) for v in [lieu, style, n, TENUE, FONDU] + list(sons))
-    CALENDRIER.write_text("# Genere par tools/build_logo_lieu.py : lieu, style, images de la police, ticks de tenue de la derniere, ticks de\n"
-                          "# fondu, puis les images ou un son se joue (game/PlaceLogo.java)\n"
+    lignes[lieu] = " ".join(str(v) for v in [lieu, style, COLONNES, RANGS, n, TENUE, FONDU] + list(sons))
+    CALENDRIER.write_text("# Genere par tools/build_logo_lieu.py : lieu, style, colonnes et rangs de tuiles, images, ticks de tenue de la\n"
+                          "# derniere, ticks de fondu, puis les images ou un son se joue (game/PlaceLogo.java)\n"
                           + "".join(v + "\n" for _, v in sorted(lignes.items())), encoding="utf-8")
 
 
@@ -292,6 +301,7 @@ def apercu(lieu, frames, dossier: Path):
     for i, im in enumerate(frames):
         planche.alpha_composite(im, ((i % cols) * w, (i // cols) * h))
         d.text(((i % cols) * w + 3, (i // cols) * h + 2), str(i), fill=(200, 200, 200))
+    planche = planche.resize((planche.width // 3, planche.height // 3), Image.LANCZOS)
     planche.convert("RGB").save(dossier / f"logo_{lieu}_planche.png")
     # L'animation comme en jeu : la dernière image tenue, puis le fondu du titre (linéaire).
     suite = list(frames)

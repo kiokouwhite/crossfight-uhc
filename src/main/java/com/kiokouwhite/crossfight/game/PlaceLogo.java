@@ -30,7 +30,7 @@ import java.util.UUID;
 final class PlaceLogo {
 
     /** Le calendrier d'un logo : son style, images de la police, ticks de tenue de la derniere, ticks de fondu, image de chaque son. */
-    private record Anim(String style, int images, int hold, int fade, int[] shots) {
+    private record Anim(String style, int cols, int rows, int images, int hold, int fade, int[] shots) {
         /** Le rang du son qui se joue a cette image, ou -1. */
         int shot(int frame) {
             for (int i = 0; i < shots.length; i++) if (shots[i] == frame) return i;
@@ -60,10 +60,10 @@ final class PlaceLogo {
         try (var in = plugin.getResource("logos.txt")) {
             if (in != null) for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
                 String[] p = line.trim().split("\\s+");
-                if (p.length < 5 || p[0].startsWith("#")) continue;
-                int[] shots = new int[p.length - 5];
-                for (int i = 5; i < p.length; i++) shots[i - 5] = Integer.parseInt(p[i]);
-                Anim a = new Anim(p[1], Integer.parseInt(p[2]), Integer.parseInt(p[3]), Integer.parseInt(p[4]), shots);
+                if (p.length < 7 || p[0].startsWith("#")) continue;
+                int[] shots = new int[p.length - 7];
+                for (int i = 7; i < p.length; i++) shots[i - 7] = Integer.parseInt(p[i]);
+                Anim a = new Anim(p[1], Integer.parseInt(p[2]), Integer.parseInt(p[3]), Integer.parseInt(p[4]), Integer.parseInt(p[5]), Integer.parseInt(p[6]), shots);
                 if (a.images() > 0) anims.put(p[0], a);
             }
         } catch (Exception ex) { plugin.getLogger().warning("logos.txt illisible : " + ex); }
@@ -84,8 +84,8 @@ final class PlaceLogo {
         return anims.containsKey(place) && Sounds.has("font.logo_" + place) && Sounds.completePack() && Sounds.hasPackLoaded(p);
     }
 
-    /** Joue le logo du lieu a ce joueur, le sous-titre dessous. Rien si un logo ou l'Embleme de Feu se joue deja chez lui. */
-    void play(Player p, String place, Component subtitle) {
+    /** Joue le logo du lieu a ce joueur, seul a l'ecran (rien dessous). Rien si un logo ou l'Embleme de Feu se joue deja chez lui. */
+    void play(Player p, String place) {
         final Anim a = anims.get(place);
         final UUID id = p.getUniqueId();
         // L'animation de l'Embleme de Feu (game/Lootbox.java) ecrit elle aussi le titre a chaque tick : elle passe devant.
@@ -120,8 +120,16 @@ final class PlaceLogo {
                 }
                 boolean end = f == a.images() - 1;
                 // Sans ombre : celle du titre doublerait chaque tache d'une copie sombre decalee.
-                p.showTitle(Title.title(Component.text(String.valueOf((char) (0xE000 + f))).font(font).color(NamedTextColor.WHITE)
-                        .shadowColor(ShadowColor.none()), subtitle, end ? last : step));
+                // Le logo est decoupe en tuiles, un caractere chacune : un rang, le retour au debut (U+F001), le rang suivant.
+                // U+F000 recule de 1 apres chaque tuile : l'espace que le jeu met entre deux caracteres.
+                StringBuilder text = new StringBuilder();
+                int code = 0xE000 + f * a.cols() * a.rows();
+                for (int r = 0; r < a.rows(); r++) {
+                    if (r > 0) text.append('\uF001');
+                    for (int c = 0; c < a.cols(); c++) text.append((char) code++).append('\uF000');
+                }
+                p.showTitle(Title.title(Component.text(text.toString()).font(font).color(NamedTextColor.WHITE)
+                        .shadowColor(ShadowColor.none()), Component.empty(), end ? last : step));
                 f++;
                 if (end) { playing.remove(id); cancel(); }
             }

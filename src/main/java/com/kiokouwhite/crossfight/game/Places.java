@@ -398,8 +398,8 @@ public final class Places implements Listener {
             if (now.equals(before)) continue;
             Quests.Quest q = Quests.QUESTS.get(now);
             if (logos.has(pl, now)) {
-                // Un lieu qui a son logo dans le pack du joueur : le logo sous les tirs d'encre a la place du nom.
-                if (!back) logos.play(pl, now, Msg.mm(q == null ? "" : "<gray>Quête : <white>" + q.title()));
+                // Un lieu qui a son logo dans le pack du joueur : son logo anime, seul et en grand, a la place du nom et de la quete.
+                if (!back) logos.play(pl, now);
                 continue;
             }
             pl.showTitle(net.kyori.adventure.title.Title.title(Msg.mm("<gold><bold>" + plugin.structures().title(now)), Msg.mm(q == null ? "" : "<gray>Quête : <white>" + q.title()),
