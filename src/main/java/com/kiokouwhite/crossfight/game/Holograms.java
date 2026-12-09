@@ -46,9 +46,9 @@ import java.util.concurrent.ThreadLocalRandom;
  *
  * La transparence : le jeu ne dessine en transparence qu'une entite invisible de la meme equipe de tableau que celui
  * qui regarde. Le mannequin est donc invisible, et chaque tableau (ScoreboardManager) l'inscrit dans l'equipe de son
- * joueur. Une image seule est presque invisible : plusieurs sont superposees. Mieux : si le pack a un skin
- * d'hologramme pour son personnage (tools/build_holo_skins.py : bleu, translucide, raye), le mannequin le porte et
- * n'a plus besoin de cette ruse. Les parasites : par instants des tranches horizontales de couleur (bleu, violet) traversent le corps, un double de l'image
+ * joueur. Une image seule est presque invisible : plusieurs sont superposees. Mieux : si le pack a la version
+ * hologramme du skin qu'il porte (tools/build_holo_skins.py : bleu, translucide, raye ; "holo.<skin>" dans sounds.txt),
+ * le mannequin la porte, visible telle quelle, avec un contour bleu, et n'a plus besoin de cette ruse. Les parasites : par instants des tranches horizontales de couleur (bleu, violet) traversent le corps, un double de l'image
  * apparait decale de quelques centimetres, l'image se coupe ou redevient pleine ; la mention se brouille ; une ligne
  * bleue balaie le corps. L'image elle-meme ne bouge pas.
  */
@@ -56,8 +56,7 @@ public final class Holograms implements Listener {
 
     public static final String TAG = "cf_hologramme";
     private static final int LAYERS = 3;
-    /** Les personnages qui ont un skin d'hologramme (bleu, translucide, raye) dans le pack complet : holo_skins.txt. */
-    private static final Set<String> SKINS = new HashSet<>();
+
     private static final Color BLUE = Color.fromRGB(0x58, 0xD8, 0xFF);
 
     private final class Holo implements InventoryHolder {
@@ -86,14 +85,16 @@ public final class Holograms implements Listener {
             this.at = p.getLocation().clone();
             this.at.setPitch(0);
             this.name = p.getName();
-            var cf = plugin.players().get(p);
-            String id = cf == null || cf.character() == null ? null : cf.character().id();
-            this.tinted = id != null && SKINS.contains(id);
+            // Le skin qu'il porte (son personnage, ou une forme : le Titan d'Eren) a-t-il sa version hologramme dans le pack ?
+            String id = com.kiokouwhite.crossfight.util.Skins.wornBy(p);
+            this.tinted = id != null && com.kiokouwhite.crossfight.util.Sounds.has("holo." + id);
             // Le skin bleu du pack remplace l'image du skin ; le reste du profil (modele fin ou large) ne change pas.
             this.profile = !tinted ? ResolvableProfile.resolvableProfile(p.getPlayerProfile())
                     : ResolvableProfile.resolvableProfile().uuid(p.getUniqueId()).name(p.getName())
                             .addProperties(p.getPlayerProfile().getProperties())
-                            .skinPatch(b -> b.body(net.kyori.adventure.key.Key.key("crossfight", "entity/holo/" + id))).build();
+                            // Le modele (bras fins ou larges) est redit : la texture bleue a la forme du skin porte.
+                            .skinPatch(b -> b.body(net.kyori.adventure.key.Key.key("crossfight", "entity/holo/" + id))
+                                    .model(p.getPlayerProfile().getTextures().getSkinModel())).build();
             Pose now = p.getPose();
             this.pose = now == Pose.SNEAKING || now == Pose.SWIMMING || now == Pose.FALL_FLYING ? now : Pose.STANDING;
             var eq = p.getEquipment();
@@ -125,6 +126,7 @@ public final class Holograms implements Listener {
         /** Fait (ou refait, apres le dechargement de son troncon) l'image et sa mention. */
         void build() {
             body = image(at);
+            body.setGlowing(tinted);
             ghost = image(at);
             if (!tinted) for (int i = 0; i < LAYERS; i++) layers.add(image(at));
             for (Player v : at.getWorld().getPlayers()) v.hideEntity(plugin, ghost);
@@ -262,12 +264,6 @@ public final class Holograms implements Listener {
 
     public Holograms(CrossfightPlugin plugin) {
         this.plugin = plugin;
-        try (var in = plugin.getResource("holo_skins.txt")) {
-            if (in != null) for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
-                line = line.trim();
-                if (!line.isEmpty() && !line.startsWith("#")) SKINS.add(line);
-            }
-        } catch (java.io.IOException ignored) { }
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
     }
 
@@ -349,10 +345,29 @@ public final class Holograms implements Listener {
     /** DeathListener : ce mort n'en est pas a sa derniere vie, son butin ira a son hologramme. */
     public void expect(Player p) { expected.add(p.getUniqueId()); }
 
-    /** Les entrees (uuid) que chaque tableau inscrit dans l'equipe de son joueur : c'est ce qui les lui montre en transparence. */
+    /**
+     * Les entrees (uuid) que chaque tableau inscrit dans l'equipe de son joueur : les images au skin d'origine, que le
+     * jeu ne dessine en transparence que pour un coequipier.
+     */
     public List<String> entries() {
         List<String> out = new ArrayList<>();
-        for (Holo h : holos) if (h.body != null) { out.add(h.body.getUniqueId().toString()); if (h.ghost != null) out.add(h.ghost.getUniqueId().toString()); for (Mannequin m : h.layers) out.add(m.getUniqueId().toString()); }
+        for (Holo h : holos) {
+            if (h.tinted || h.body == null) continue;
+            out.add(h.body.getUniqueId().toString());
+            if (h.ghost != null) out.add(h.ghost.getUniqueId().toString());
+            for (Mannequin m : h.layers) out.add(m.getUniqueId().toString());
+        }
+        return out;
+    }
+
+    /** Les images au skin bleu du pack : chaque tableau les inscrit dans une equipe bleue, qui colore leur contour. */
+    public List<String> tintedEntries() {
+        List<String> out = new ArrayList<>();
+        for (Holo h : holos) {
+            if (!h.tinted || h.body == null) continue;
+            out.add(h.body.getUniqueId().toString());
+            if (h.ghost != null) out.add(h.ghost.getUniqueId().toString());
+        }
         return out;
     }
 

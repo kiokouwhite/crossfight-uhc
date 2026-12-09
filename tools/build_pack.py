@@ -224,6 +224,10 @@ def overlays(base: Path):
             m = re.fullmatch(r"([a-z0-9]+)_\d+_[12]([a-z])", f.stem)
             if m:
                 names.add(f"actif.{m.group(1)}.{m.group(2)}")
+    # Les skins bleus des hologrammes (tools/build_holo_skins.py) : "holo.<personnage>".
+    holos = base / "assets" / NS / "textures" / "entity" / "holo"
+    if holos.is_dir():
+        names |= {"holo." + f.stem for f in holos.glob("*.png")}
     # La petite case du second actif (actif2/) : "actif2.<perso>.<j>".
     seconds = base / "assets" / NS / "textures" / "actif2"
     if seconds.is_dir():

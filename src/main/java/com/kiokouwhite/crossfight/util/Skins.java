@@ -82,6 +82,15 @@ public final class Skins {
     /** Vrai si la table a un skin de ce nom (un personnage, ou une de ses formes : "eren_titan"). */
     public static boolean has(String id) { return enabled() && SKINS.containsKey(id); }
 
+    /** Le nom du skin de la table que ce joueur porte en ce moment (un personnage, ou une de ses formes), ou null. */
+    public static String wornBy(Player p) {
+        for (ProfileProperty now : p.getPlayerProfile().getProperties()) {
+            if (!"textures".equals(now.getName())) continue;
+            for (var e : SKINS.entrySet()) if (e.getValue().getValue().equals(now.getValue())) return e.getKey();
+        }
+        return null;
+    }
+
     /** Met au joueur un skin de la table par son nom ; null, ou un nom sans skin : son skin d'origine. */
     public static void wear(Player p, String id) {
         if (MannequinPlayer.isProxy(p)) {

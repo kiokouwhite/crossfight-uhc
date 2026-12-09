@@ -310,6 +310,13 @@ public final class ScoreboardManager {
             if (!mine.canSeeFriendlyInvisibles()) mine.setCanSeeFriendlyInvisibles(true);
             for (String entry : holos) if (!mine.hasEntry(entry)) mine.addEntry(entry);
         }
+        // Ceux qui portent un skin bleu du pack n'ont pas besoin de cette ruse : une equipe bleue colore leur contour.
+        List<String> blue = plugin.holograms().tintedEntries();
+        if (!blue.isEmpty()) {
+            org.bukkit.scoreboard.Team holo = board.getTeam("cf_holo");
+            if (holo == null) { holo = board.registerNewTeam("cf_holo"); holo.color(net.kyori.adventure.text.format.NamedTextColor.AQUA); }
+            for (String entry : blue) if (!holo.hasEntry(entry)) holo.addEntry(entry);
+        }
     }
 
     private String characterId(Player q) {

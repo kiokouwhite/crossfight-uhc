@@ -1,75 +1,75 @@
-   1.7s [Tester] [Crossfight] Bienvenue sur Crossfight UHC. En attente du lancement.
-   1.7s [Tester] [Crossfight] Dans ta barre : tes outils d'administrateur (règles, scénarios, nouvelle map, lancement...) et la banniere pour choisir ton équipe.
-   1.7s [Tester] [Crossfight] Tester a rejoint.
-   2.3s [Tester] [Crossfight] Vic a rejoint.
-   2.4s [Vic] [Crossfight] Bienvenue sur Crossfight UHC. En attente du lancement.
-   2.4s [Vic] [Crossfight] La banniere dans ta barre sert a choisir ton équipe : solitaire, duo ou équipe de trois.
-   2.4s [Vic] [Crossfight] Vic a rejoint.
-   3.0s [Tester] [Crossfight] Autre a rejoint.
-   3.0s [Vic] [Crossfight] Autre a rejoint.
-   3.0s [Autre] [Crossfight] Bienvenue sur Crossfight UHC. En attente du lancement.
-   3.0s [Autre] [Crossfight] La banniere dans ta barre sert a choisir ton équipe : solitaire, duo ou équipe de trois.
-   3.0s [Autre] [Crossfight] Autre a rejoint.
-   3.5s [Tester] [Crossfight] Pack de sons refuse : tu joueras sans bruitages ni voix. /cf pack pour le redemander.
-   4.3s [Vic] [Crossfight] Pack de sons refuse : tu joueras sans bruitages ni voix. /cf pack pour le redemander.
-   4.9s [Tester] [Crossfight] Tu joues en solitaire (Équipe 1).
-   4.9s [Autre] [Crossfight] Pack de sons refuse : tu joueras sans bruitages ni voix. /cf pack pour le redemander.
-   5.5s [Vic] [Crossfight] Tu joues en solitaire (Équipe 2).
-   6.1s [Autre] [Crossfight] Tu joues en solitaire (Équipe 3).
-   7.0s [Tester] [Crossfight] Ton équipe : Équipe 1 - Licence : PERSONNAGE SOLITAIRE
-   7.0s [Tester] [Crossfight] Burst : second ultime charge à 1000 % de dégâts infligés, conservé entre les morts.
-   7.1s [Vic] [Crossfight] Ton équipe : Équipe 2 - Licence : PERSONNAGE SOLITAIRE
-   7.1s [Vic] [Crossfight] Burst : second ultime charge à 1000 % de dégâts infligés, conservé entre les morts.
-   7.1s [Autre] [Crossfight] Ton équipe : Équipe 3 - Licence : PERSONNAGE SOLITAIRE
-   7.1s [Autre] [Crossfight] Burst : second ultime charge à 1000 % de dégâts infligés, conservé entre les morts.
-   7.2s [Autre] [Crossfight] Choisissez votre personnage ! (60 secondes)
-   7.2s [Vic] [Crossfight] Choisissez votre personnage ! (60 secondes)
-   7.2s [Tester] [Crossfight] Choisissez votre personnage ! (60 secondes)
-   7.2s [Tester] [Crossfight] Lancement de la partie.
-   8.9s [Tester] [Crossfight] Impossible de lancer : une partie est déjà en cours.
-  21.9s [Vic] [Crossfight] Choix du personnage : encore 45s
-  21.9s [Tester] [Crossfight] Choix du personnage : encore 45s
-  21.9s [Autre] [Crossfight] Choix du personnage : encore 45s
-  36.9s [Vic] [Crossfight] Choix du personnage : encore 30s
-  36.9s [Tester] [Crossfight] Choix du personnage : encore 30s
-  36.9s [Autre] [Crossfight] Choix du personnage : encore 30s
-  51.9s [Tester] [Crossfight] Choix du personnage : encore 15s
-  51.9s [Vic] [Crossfight] Choix du personnage : encore 15s
-  51.9s [Autre] [Crossfight] Choix du personnage : encore 15s
-  66.9s [Autre] [Crossfight] Tu incarnes Shoja (Voie de la Destruction)
-  66.9s [Tester] [Crossfight] Tu incarnes Shoja (Voie de la Destruction)
-  66.9s [Vic] [Crossfight] Tu incarnes Shoja (Voie de la Destruction)
-  79.3s [Tester] [Crossfight] L'arène de Regna Ferox se dresse en 251 63 -398.
-  79.3s [Tester] [Crossfight] La partie commence ! Le PvP est actif des maintenant.
-  79.3s [Autre] [Crossfight] L'arène de Regna Ferox se dresse en 251 63 -398.
-  79.3s [Autre] [Crossfight] La partie commence ! Le PvP est actif des maintenant.
-  79.3s [Vic] [Crossfight] L'arène de Regna Ferox se dresse en 251 63 -398.
-  79.3s [Vic] [Crossfight] La partie commence ! Le PvP est actif des maintenant.
-  79.9s partie lancee true
-  83.0s [Tester] [Server: Teleported Tester to Vic]
-  84.4s Vic inv avant : chest iron_sword oak_sapling nether_star golden_applex3 echo_shard
-  85.2s [Vic] [Crossfight] Arbre : Foudre Incontrolable (Foudre) est débloquée !
-  85.2s [Tester] [Server: Killed Vic]
-  85.3s [Vic] [Crossfight] Tu es mort. Il te reste 2 vie(s).
-  85.3s [Vic] [Crossfight] Que veux-tu faire ?
+   1.4s [Tester] [Crossfight] Bienvenue sur Crossfight UHC. En attente du lancement.
+   1.4s [Tester] [Crossfight] Dans ta barre : tes outils d'administrateur (règles, scénarios, nouvelle map, lancement...) et la banniere pour choisir ton équipe.
+   1.4s [Tester] [Crossfight] Tester a rejoint.
+   2.0s [Tester] [Crossfight] Vic a rejoint.
+   2.1s [Vic] [Crossfight] Bienvenue sur Crossfight UHC. En attente du lancement.
+   2.1s [Vic] [Crossfight] La banniere dans ta barre sert a choisir ton équipe : solitaire, duo ou équipe de trois.
+   2.1s [Vic] [Crossfight] Vic a rejoint.
+   2.6s [Tester] [Crossfight] Autre a rejoint.
+   2.6s [Vic] [Crossfight] Autre a rejoint.
+   2.7s [Autre] [Crossfight] Bienvenue sur Crossfight UHC. En attente du lancement.
+   2.7s [Autre] [Crossfight] La banniere dans ta barre sert a choisir ton équipe : solitaire, duo ou équipe de trois.
+   2.7s [Autre] [Crossfight] Autre a rejoint.
+   3.1s [Tester] [Crossfight] Pack de sons refuse : tu joueras sans bruitages ni voix. /cf pack pour le redemander.
+   3.9s [Vic] [Crossfight] Pack de sons refuse : tu joueras sans bruitages ni voix. /cf pack pour le redemander.
+   4.6s [Autre] [Crossfight] Pack de sons refuse : tu joueras sans bruitages ni voix. /cf pack pour le redemander.
+   4.6s [Tester] [Crossfight] Tu joues en solitaire (Équipe 1).
+   5.2s [Vic] [Crossfight] Tu joues en solitaire (Équipe 2).
+   5.8s [Autre] [Crossfight] Tu joues en solitaire (Équipe 3).
+   6.7s [Tester] [Crossfight] Ton équipe : Équipe 1 - Licence : PERSONNAGE SOLITAIRE
+   6.8s [Tester] [Crossfight] Burst : second ultime charge à 1000 % de dégâts infligés, conservé entre les morts.
+   6.8s [Vic] [Crossfight] Ton équipe : Équipe 2 - Licence : PERSONNAGE SOLITAIRE
+   6.8s [Vic] [Crossfight] Burst : second ultime charge à 1000 % de dégâts infligés, conservé entre les morts.
+   6.9s [Autre] [Crossfight] Ton équipe : Équipe 3 - Licence : PERSONNAGE SOLITAIRE
+   6.9s [Autre] [Crossfight] Burst : second ultime charge à 1000 % de dégâts infligés, conservé entre les morts.
+   7.0s [Tester] [Crossfight] Choisissez votre personnage ! (60 secondes)
+   7.0s [Tester] [Crossfight] Lancement de la partie.
+   7.0s [Vic] [Crossfight] Choisissez votre personnage ! (60 secondes)
+   7.0s [Autre] [Crossfight] Choisissez votre personnage ! (60 secondes)
+   8.6s [Tester] [Crossfight] Impossible de lancer : une partie est déjà en cours.
+  21.7s [Autre] [Crossfight] Choix du personnage : encore 45s
+  21.7s [Tester] [Crossfight] Choix du personnage : encore 45s
+  21.7s [Vic] [Crossfight] Choix du personnage : encore 45s
+  36.7s [Tester] [Crossfight] Choix du personnage : encore 30s
+  36.7s [Vic] [Crossfight] Choix du personnage : encore 30s
+  36.7s [Autre] [Crossfight] Choix du personnage : encore 30s
+  51.7s [Tester] [Crossfight] Choix du personnage : encore 15s
+  51.7s [Autre] [Crossfight] Choix du personnage : encore 15s
+  51.7s [Vic] [Crossfight] Choix du personnage : encore 15s
+  66.7s [Autre] [Crossfight] Tu incarnes Shoja (Voie de la Destruction)
+  66.7s [Tester] [Crossfight] Tu incarnes Yuki (Voie de la Chasse)
+  66.7s [Vic] [Crossfight] Tu incarnes Le Drifter (Voie de la Chasse)
+  79.6s [Vic] [Crossfight] L'arène de Regna Ferox se dresse en 251 63 -398.
+  79.6s [Vic] [Crossfight] La partie commence ! Le PvP est actif des maintenant.
+  79.6s [Tester] [Crossfight] L'arène de Regna Ferox se dresse en 251 63 -398.
+  79.6s [Tester] [Crossfight] La partie commence ! Le PvP est actif des maintenant.
+  79.6s [Autre] [Crossfight] L'arène de Regna Ferox se dresse en 251 63 -398.
+  79.6s [Autre] [Crossfight] La partie commence ! Le PvP est actif des maintenant.
+  79.6s partie lancee true
+  82.7s [Tester] [Server: Teleported Tester to Vic]
+  84.1s Vic inv avant : chest golden_sword iron_horse_armor feather fire_charge nether_star golden_applex3 anvil
+  84.9s [Tester] [Server: Killed Vic]
+  85.0s [Vic] [Crossfight] Tu es mort. Il te reste 2 vie(s).
+  85.0s [Vic] [Crossfight] Que veux-tu faire ?
   [Réapparaître maintenant] ailleurs sur la map
   [Attendre] tu reapparaitras avec ton équipe, ou en tapant /vivre
-  85.3s [Vic] [Crossfight] Toute ton équipe est tombee : réapparition collective.
-  87.7s [Tester] [Server: Killed Vic]
+  85.0s [Vic] [Crossfight] Toute ton équipe est tombee : réapparition collective.
+  87.4s [Tester] [Server: Killed Vic]
   88.2s [Vic] [Crossfight] Tu reapparais ! Il te reste 2 vie(s).
-  90.2s objets au sol : 0
-  92.2s positions du mannequin sur 2 s : 93.50,200.50
-  92.2s [Tester] [Crossfight] Ton hologramme est devant toi (clic droit pour le depouiller ; il s'éteint une fois vide).
-  99.2s mannequins : 10 meta0 32
- 101.0s fenetre : {"type":"compound","value":{"color":{"type":"string","value":"aqua"},"text":{"type":"string","value":"Hologramme de Vic" | golden_applex1
- 102.7s apres depouille : mannequin encore la ? true | inv chest iron_sword oak_sapling nether_star golden_applex4 echo_shard
- 106.7s Vic inv apres : chest iron_sword oak_sapling nether_star golden_applex2 echo_shard | mode survival
- 106.7s Vic : [Crossfight] Tu es mort. Il te reste 2 vie(s). | [Crossfight] Que veux-tu faire ?
+  89.8s objets au sol : 0
+  89.8s drapeaux du mannequin : 64 | profil : {"type":"partial","name":"Vic","uuid":"856459d0-b061-3ea5-ad85-8308e4425dac","properties":"1 proprietes","skinPatch":{"body":"crossfight:entity/holo/drifter","model":"wide"}}
+  91.9s positions du mannequin sur 2 s : -707.50,736.50
+  91.9s [Tester] [Crossfight] Ton hologramme est devant toi (clic droit pour le depouiller ; il s'éteint une fois vide).
+  98.9s mannequins : 2 meta0 64
+ 100.7s fenetre : {"type":"compound","value":{"color":{"type":"string","value":"aqua"},"text":{"type":"string","value":"Hologramme de Vic" | golden_applex1
+ 102.3s apres depouille : mannequin encore la ? true | inv chest iron_sword feather wither_rose nether_star golden_applex4 snow_block
+ 106.3s Vic inv apres : chest golden_sword iron_horse_armor feather fire_charge nether_star golden_applex2 anvil | mode survival
+ 106.3s Vic : [Crossfight] Tu es mort. Il te reste 2 vie(s). | [Crossfight] Que veux-tu faire ?
   [Réapparaître maintenant] ailleurs sur la map
   [Attendre] tu reapparaitras avec ton équipe, ou en tapant /vivre | [Crossfight] Toute ton équipe est tombee : réapparition collective. | [Crossfight] Tu reapparais ! Il te reste 2 vie(s).
- 106.7s [Autre] [Crossfight] La partie est terminee sans vainqueur.
- 106.7s [Autre] [Crossfight] La partie a été arretee, retour au lobby.
- 106.7s [Tester] [Crossfight] La partie est terminee sans vainqueur.
- 106.7s [Tester] [Crossfight] La partie a été arretee, retour au lobby.
- 106.8s [Vic] [Crossfight] La partie est terminee sans vainqueur.
- 106.8s [Vic] [Crossfight] La partie a été arretee, retour au lobby.
+ 106.5s [Tester] [Crossfight] La partie est terminee sans vainqueur.
+ 106.5s [Tester] [Crossfight] La partie a été arretee, retour au lobby.
+ 106.5s [Vic] [Crossfight] La partie est terminee sans vainqueur.
+ 106.5s [Vic] [Crossfight] La partie a été arretee, retour au lobby.
+ 106.5s [Autre] [Crossfight] La partie est terminee sans vainqueur.
+ 106.5s [Autre] [Crossfight] La partie a été arretee, retour au lobby.
