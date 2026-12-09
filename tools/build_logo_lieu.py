@@ -3,7 +3,7 @@
 frappent l'une après l'autre (chacune arrive en encre pure, s'étale en débordant, puis laisse voir le morceau de logo
 dessous), les derniers trous se comblent, le logo entier reste affiché, puis s'efface en fondu.
 
-Usage : python3 tools/build_logo_lieu.py <lieu> [--apercu dossier]      (exemple : chromapolis)
+Usage : python3 tools/build_logo_lieu.py <lieu> [--apercu dossier [--sans-ecrire]]      (exemple : chromapolis)
 Puis :  python3 tools/build_pack.py   (le plugin apprend que le pack a ce logo : "font.logo_<lieu>")
 
 Lit     prive/logos/<lieu>/logo.png   le logo, fond transparent (hors dépôt). Étape manuelle optionnelle, s'il vient
@@ -32,6 +32,9 @@ l'échelle 2 : il tient entier ; seul un écran de 720 lignes à l'échelle 3 (d
 En 1080p, il occupe environ 31 % de la largeur à l'échelle 4, 16 % à l'échelle 2.
 
 --apercu : une planche de toutes les images et une animation GIF (tenue et fondu compris), dans ce dossier.
+--sans-ecrire : avec --apercu, ne touche ni au pack ni au calendrier (pour montrer une animation avant de la poser).
+
+Chaque lieu a son style (STYLES) : l'encre pour Chromapolis (décrite ci-dessus), la flèche pour Shiganshina.
 """
 import json
 import math
@@ -98,8 +101,8 @@ def tache(w, h, cx, cy, r, seed, k=1.0):
     return np.asarray(m.resize((w, h), Image.LANCZOS)).astype(np.float64) / 255
 
 
-def images(source: Path):
-    """Les IMAGES images de l'animation, à la taille du caractère (LARGEUR x (HAUT_LOGO + MARGE)), le logo centré."""
+def images_encre(source: Path):
+    """Style « encre » (Chromapolis). Les IMAGES images de l'animation, à la taille du caractère (LARGEUR x (HAUT_LOGO + MARGE)), le logo centré."""
     logo = Image.open(source).convert("RGBA")
     # Le logo tient dans LARGEUR x HAUT_LOGO ; on travaille à la taille de la maquette (deux fois plus grand).
     e = min(LARGEUR / logo.width, HAUT_LOGO / logo.height)
@@ -142,7 +145,104 @@ def images(source: Path):
         im = Image.new("RGBA", (LARGEUR, HAUT_LOGO + MARGE), (0, 0, 0, 0))
         im.paste(petit, ((LARGEUR - petit.width) // 2, HAUT_LOGO - petit.height))
         out.append(im)
-    return out
+    return out, TIRS
+
+
+# ---------------------------------------------------------------------------------------------------- style « fleche »
+# Shiganshina : une flèche traverse l'écran de gauche à droite et le logo apparaît dans son sillage, derrière un fil de
+# lumière penché ; des feuilles d'érable (un dessin fait ici) s'envolent du sillage et retombent en s'effaçant ; puis
+# un reflet passe sur le logo entier.
+F_VOL = 16                       # images que met la flèche à traverser
+F_REFLET = (20, 30)              # le reflet passe entre ces images
+F_IMAGES = 34                    # la dernière image est le logo seul
+F_SONS = [0, F_VOL - 1, F_REFLET[0]]     # le tir, l'arrivée, le reflet
+FEUILLES = [(226, 92, 28), (244, 142, 40), (200, 58, 30), (250, 178, 70)]
+
+
+def feuille(taille, angle, couleur):
+    """Une feuille d'érable stylisée (dessin original) : cinq lobes pointus et une tige, tournée de cet angle."""
+    s = 4
+    n = int(taille * 3 * s)
+    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    c = n / 2
+    pts = []
+    lobes = [(-90, 1.0), (-38, .78), (38, .78), (-140, .6), (140, .6)]
+    ordre = sorted(lobes, key=lambda l: l[0])
+    for i, (a, r) in enumerate(ordre):
+        pts.append((c + taille * s * r * math.cos(math.radians(a)), c + taille * s * r * math.sin(math.radians(a))))
+        b = (a + ordre[(i + 1) % len(ordre)][0] + (360 if i == len(ordre) - 1 else 0)) / 2
+        pts.append((c + taille * s * .32 * math.cos(math.radians(b)), c + taille * s * .32 * math.sin(math.radians(b))))
+    d.polygon(pts, fill=couleur + (255,))
+    d.line([(c, c), (c, c + taille * s * .75)], fill=tuple(int(v * .7) for v in couleur) + (255,), width=max(1, int(s * taille * .09)))
+    return im.rotate(angle, resample=Image.BICUBIC).resize((n // s, n // s), Image.LANCZOS)
+
+
+def images_fleche(source: Path):
+    logo = Image.open(source).convert("RGBA")
+    e = min(LARGEUR / logo.width, HAUT_LOGO / logo.height)
+    w, h = max(1, round(logo.width * e)) * SUR, max(1, round(logo.height * e)) * SUR
+    L = np.asarray(logo.resize((w, h), Image.LANCZOS)).astype(np.float64) / 255
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float64)
+    pente = 0.45                                   # le fil de lumière est penché comme un « / »
+    biais = xx + pente * (yy - h / 2)
+    y_fleche = 0.80 * h                            # la hauteur où vole la flèche (celle de la flèche du logo)
+    g = random.Random(11)
+    feuilles = [dict(t=g.randint(1, F_VOL - 1), y=g.uniform(.05, .95) * h, dx=g.uniform(-3, 5), dy=g.uniform(3, 7),
+                     taille=g.uniform(13, 21), a=g.uniform(0, 360), da=g.uniform(-28, 28), couleur=FEUILLES[i % 4],
+                     vie=g.randint(12, 16)) for i in range(26)]
+    out = []
+    for t in range(F_IMAGES):
+        k = min(1.0, t / (F_VOL - 1))
+        k = 1 - (1 - k) ** 1.5                     # elle part vite et ralentit
+        front = -0.25 * w + k * 1.6 * w
+        d = front - biais
+        vis = np.clip(d / 34 + .5, 0, 1)
+        vis = vis * vis * (3 - 2 * vis)
+        a = L[..., 3] * vis
+        rgb = L[..., :3].copy()
+        ajout = np.zeros((h, w, 3))
+        aa = np.zeros((h, w))
+        if t < F_VOL + 2:
+            force = 1.0 if t < F_VOL else (F_VOL + 2 - t) / 3
+            fil = np.exp(-(d / 7) ** 2) * force                                   # le fil de lumière du sillage
+            ajout += fil[..., None] * np.array([1.0, .93, .72])
+            aa = np.maximum(aa, fil * .9)
+            xt = front - pente * (y_fleche - h / 2)                                # la pointe de la flèche
+            trait = np.exp(-((yy - y_fleche) / 3.2) ** 2) * np.clip((xt - xx) / (.55 * w), 0, 1) ** .0 \
+                * np.where(xx <= xt, np.exp(-(xt - xx) / (.30 * w)), 0) * force
+            halo = np.exp(-(((xx - xt) / 13) ** 2 + ((yy - y_fleche) / 9) ** 2)) * force
+            ajout += trait[..., None] * np.array([1.0, .80, .45]) + halo[..., None] * np.array([1.0, .97, .85])
+            aa = np.maximum(aa, np.maximum(trait * .85, halo))
+        r0, r1 = F_REFLET
+        if r0 <= t <= r1:                                                          # le reflet sur le logo entier
+            pos = -0.2 * w + (t - r0) / (r1 - r0) * 1.5 * w
+            bande = np.exp(-((biais - pos) / 26) ** 2) * .6 * L[..., 3]
+            ajout += bande[..., None]
+        rgb = np.clip(rgb * (1 - np.clip(ajout.max(axis=2), 0, 1)[..., None] * .0) + ajout, 0, 1)
+        a = np.maximum(a, aa)
+        grand = Image.fromarray((np.dstack([rgb, a]) * 255).clip(0, 255).astype(np.uint8), "RGBA")
+        for f in feuilles:
+            age = t - f["t"]
+            if age < 0 or age >= f["vie"]:
+                continue
+            kf = min(1.0, f["t"] / (F_VOL - 1))
+            x0 = -0.25 * w + (1 - (1 - kf) ** 1.5) * 1.6 * w - pente * (f["y"] - h / 2) - 8
+            im = feuille(f["taille"], f["a"] + f["da"] * age, f["couleur"])
+            op = 1 - (age / f["vie"]) ** 2
+            im.putalpha(im.getchannel("A").point(lambda v, q=op: int(v * q)))
+            x = x0 + f["dx"] * age + 6 * math.sin(age * .7 + f["a"])
+            y = f["y"] + f["dy"] * age - 10 * math.exp(-age * .5)
+            grand.alpha_composite(im, (int(x - im.width / 2), int(y - im.height / 2))) if -im.width < x - im.width / 2 < w and -im.height < y - im.height / 2 < h else None
+        petit = grand.resize((w // SUR, h // SUR), Image.LANCZOS)
+        im = Image.new("RGBA", (LARGEUR, HAUT_LOGO + MARGE), (0, 0, 0, 0))
+        im.paste(petit, ((LARGEUR - petit.width) // 2, HAUT_LOGO - petit.height))
+        out.append(im)
+    return out, F_SONS
+
+
+# Le style de chaque lieu ; un lieu absent d'ici prend l'encre.
+STYLES = {"shiganshina": ("fleche", images_fleche)}
 
 
 def ecrire(lieu, frames):
@@ -168,16 +268,16 @@ def ecrire(lieu, frames):
     return dossier, police
 
 
-def calendrier(lieu):
+def calendrier(lieu, style, n, sons):
     """Écrit la ligne de ce lieu dans logos.txt (les autres lieux gardent la leur)."""
     lignes = {}
     if CALENDRIER.exists():
         for line in CALENDRIER.read_text(encoding="utf-8").splitlines():
             if line.strip() and not line.startswith("#"):
                 lignes[line.split()[0]] = line.strip()
-    lignes[lieu] = " ".join(str(v) for v in [lieu, IMAGES, TENUE, FONDU] + TIRS)
-    CALENDRIER.write_text("# Genere par tools/build_logo_lieu.py : lieu, images de la police, ticks de tenue de la derniere, ticks de fondu,\n"
-                          "# puis l'image ou frappe chaque tir d'encre (game/PlaceLogo.java)\n"
+    lignes[lieu] = " ".join(str(v) for v in [lieu, style, n, TENUE, FONDU] + list(sons))
+    CALENDRIER.write_text("# Genere par tools/build_logo_lieu.py : lieu, style, images de la police, ticks de tenue de la derniere, ticks de\n"
+                          "# fondu, puis les images ou un son se joue (game/PlaceLogo.java)\n"
                           + "".join(v + "\n" for _, v in sorted(lignes.items())), encoding="utf-8")
 
 
@@ -220,9 +320,14 @@ def main() -> int:
     if not source.exists():
         print(f"pas de {source.relative_to(ROOT)} (fichier privé, hors dépôt) : rien à faire")
         return 0
-    frames = images(source)
+    style, rendu = STYLES.get(lieu, ("encre", images_encre))
+    frames, sons = rendu(source)
+    if "--sans-ecrire" in sys.argv:
+        for p in apercu(lieu, frames, Path(sys.argv[sys.argv.index("--apercu") + 1])):
+            print("apercu :", p)
+        return 0
     dossier, police = ecrire(lieu, frames)
-    calendrier(lieu)
+    calendrier(lieu, style, len(frames), sons)
     print(f"{len(frames)} images -> {dossier.relative_to(ROOT)}, police {police.relative_to(ROOT)}, calendrier {CALENDRIER.relative_to(ROOT)}")
     if "--apercu" in sys.argv:
         for p in apercu(lieu, frames, Path(sys.argv[sys.argv.index("--apercu") + 1])):

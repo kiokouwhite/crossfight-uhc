@@ -1,3 +1,3 @@
-# Genere par tools/build_logo_lieu.py : lieu, images de la police, ticks de tenue de la derniere, ticks de fondu,
-# puis l'image ou frappe chaque tir d'encre (game/PlaceLogo.java)
-chromapolis 34 60 10 2 4 6 8 10 12 14 16 18 20 22 24 26 28
+# Genere par tools/build_logo_lieu.py : lieu, style, images de la police, ticks de tenue de la derniere, ticks de
+# fondu, puis les images ou un son se joue (game/PlaceLogo.java)
+chromapolis encre 34 60 10 2 4 6 8 10 12 14 16 18 20 22 24 26 28

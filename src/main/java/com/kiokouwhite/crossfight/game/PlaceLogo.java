@@ -29,9 +29,9 @@ import java.util.UUID;
  */
 final class PlaceLogo {
 
-    /** Le calendrier d'un logo : images de la police, ticks de tenue de la derniere, ticks de fondu, image de chaque tir. */
-    private record Anim(int images, int hold, int fade, int[] shots) {
-        /** Le rang du tir qui frappe a cette image, ou -1. */
+    /** Le calendrier d'un logo : son style, images de la police, ticks de tenue de la derniere, ticks de fondu, image de chaque son. */
+    private record Anim(String style, int images, int hold, int fade, int[] shots) {
+        /** Le rang du son qui se joue a cette image, ou -1. */
         int shot(int frame) {
             for (int i = 0; i < shots.length; i++) if (shots[i] == frame) return i;
             return -1;
@@ -60,10 +60,10 @@ final class PlaceLogo {
         try (var in = plugin.getResource("logos.txt")) {
             if (in != null) for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
                 String[] p = line.trim().split("\\s+");
-                if (p.length < 4 || p[0].startsWith("#")) continue;
-                int[] shots = new int[p.length - 4];
-                for (int i = 4; i < p.length; i++) shots[i - 4] = Integer.parseInt(p[i]);
-                Anim a = new Anim(Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]), shots);
+                if (p.length < 5 || p[0].startsWith("#")) continue;
+                int[] shots = new int[p.length - 5];
+                for (int i = 5; i < p.length; i++) shots[i - 5] = Integer.parseInt(p[i]);
+                Anim a = new Anim(p[1], Integer.parseInt(p[2]), Integer.parseInt(p[3]), Integer.parseInt(p[4]), shots);
                 if (a.images() > 0) anims.put(p[0], a);
             }
         } catch (Exception ex) { plugin.getLogger().warning("logos.txt illisible : " + ex); }
@@ -105,9 +105,14 @@ final class PlaceLogo {
                     cancel();
                     return;
                 }
-                // Un tir frappe : un bruit d'encre, pour lui seul, a une hauteur qui change d'un tir a l'autre.
+                // Un son du calendrier, pour lui seul. La fleche : le tir, l'arrivee, puis le reflet.
                 int shot = a.shot(f);
-                if (shot >= 0) {
+                if (shot >= 0 && a.style().equals("fleche")) {
+                    if (shot == 0) { p.playSound(p, Sound.ENTITY_ARROW_SHOOT, 0.8f, 0.9f); p.playSound(p, Sound.ITEM_TRIDENT_RIPTIDE_1, 0.25f, 1.6f); }
+                    else if (shot == 1) p.playSound(p, Sound.ENTITY_ARROW_HIT, 0.7f, 0.8f);
+                    else p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.3f);
+                } else if (shot >= 0) {
+                    // L'encre : un tir frappe, a une hauteur qui change d'un tir a l'autre.
                     float pitch = PITCHES[shot % PITCHES.length];
                     p.playSound(p, Sound.BLOCK_SLIME_BLOCK_PLACE, 0.7f, pitch);
                     if (shot % 2 == 0) p.playSound(p, Sound.ITEM_BUCKET_EMPTY, 0.3f, Math.min(2f, pitch + 0.5f));
