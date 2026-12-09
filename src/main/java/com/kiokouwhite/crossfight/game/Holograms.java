@@ -46,8 +46,9 @@ import java.util.concurrent.ThreadLocalRandom;
  *
  * La transparence : le jeu ne dessine en transparence qu'une entite invisible de la meme equipe de tableau que celui
  * qui regarde. Le mannequin est donc invisible, et chaque tableau (ScoreboardManager) l'inscrit dans l'equipe de son
- * joueur. Une image seule est presque invisible : plusieurs sont superposees, et un voile bleu est tendu devant
- * elles. Les parasites : par instants des tranches horizontales de couleur (bleu, violet) traversent le corps, un double de l'image
+ * joueur. Une image seule est presque invisible : plusieurs sont superposees. Mieux : si le pack a un skin
+ * d'hologramme pour son personnage (tools/build_holo_skins.py : bleu, translucide, raye), le mannequin le porte et
+ * n'a plus besoin de cette ruse. Les parasites : par instants des tranches horizontales de couleur (bleu, violet) traversent le corps, un double de l'image
  * apparait decale de quelques centimetres, l'image se coupe ou redevient pleine ; la mention se brouille ; une ligne
  * bleue balaie le corps. L'image elle-meme ne bouge pas.
  */
@@ -55,6 +56,8 @@ public final class Holograms implements Listener {
 
     public static final String TAG = "cf_hologramme";
     private static final int LAYERS = 3;
+    /** Les personnages qui ont un skin d'hologramme (bleu, translucide, raye) dans le pack complet : holo_skins.txt. */
+    private static final Set<String> SKINS = new HashSet<>();
     private static final Color BLUE = Color.fromRGB(0x58, 0xD8, 0xFF);
 
     private final class Holo implements InventoryHolder {
@@ -71,8 +74,8 @@ public final class Holograms implements Listener {
         final List<TextDisplay> bars = new ArrayList<>();
         /** D'autres images au meme endroit : une seule est presque invisible, leurs transparences s'additionnent. */
         final List<Mannequin> layers = new ArrayList<>();
-        /** Un voile bleu devant l'image, de quelque cote qu'on la regarde. */
-        TextDisplay veil;
+        /** Vrai si son personnage a un skin d'hologramme dans le pack : l'image est alors bleue et translucide d'elle-meme. */
+        final boolean tinted;
         TextDisplay label;
         int blink;
 
@@ -83,7 +86,14 @@ public final class Holograms implements Listener {
             this.at = p.getLocation().clone();
             this.at.setPitch(0);
             this.name = p.getName();
-            this.profile = ResolvableProfile.resolvableProfile(p.getPlayerProfile());
+            var cf = plugin.players().get(p);
+            String id = cf == null || cf.character() == null ? null : cf.character().id();
+            this.tinted = id != null && SKINS.contains(id);
+            // Le skin bleu du pack remplace l'image du skin ; le reste du profil (modele fin ou large) ne change pas.
+            this.profile = !tinted ? ResolvableProfile.resolvableProfile(p.getPlayerProfile())
+                    : ResolvableProfile.resolvableProfile().uuid(p.getUniqueId()).name(p.getName())
+                            .addProperties(p.getPlayerProfile().getProperties())
+                            .skinPatch(b -> b.body(net.kyori.adventure.key.Key.key("crossfight", "entity/holo/" + id))).build();
             Pose now = p.getPose();
             this.pose = now == Pose.SNEAKING || now == Pose.SWIMMING || now == Pose.FALL_FLYING ? now : Pose.STANDING;
             var eq = p.getEquipment();
@@ -116,8 +126,7 @@ public final class Holograms implements Listener {
         void build() {
             body = image(at);
             ghost = image(at);
-            for (int i = 0; i < LAYERS; i++) layers.add(image(at));
-            veil = panel(at, Color.fromARGB(70, 0x28, 0x98, 0xFF), 1.9f, pose == Pose.STANDING ? 8.2f : pose == Pose.SNEAKING ? 7f : 3.4f);
+            if (!tinted) for (int i = 0; i < LAYERS; i++) layers.add(image(at));
             for (Player v : at.getWorld().getPlayers()) v.hideEntity(plugin, ghost);
             double top = pose == Pose.STANDING ? 2.25 : pose == Pose.SNEAKING ? 1.95 : 1.1;
             label = (TextDisplay) at.getWorld().spawnEntity(at.clone().add(0, top, 0), EntityType.TEXT_DISPLAY);
@@ -140,7 +149,7 @@ public final class Holograms implements Listener {
             m.setInvulnerable(true);
             m.setPersistent(false);
             m.setCollidable(false);
-            m.setInvisible(true);
+            m.setInvisible(!tinted);
             if (pose != Pose.STANDING) m.setPose(pose, true);
             var eq = m.getEquipment();
             eq.setHelmet(worn[0]); eq.setChestplate(worn[1]); eq.setLeggings(worn[2]); eq.setBoots(worn[3]);
@@ -183,7 +192,7 @@ public final class Holograms implements Listener {
             for (Player v : at.getWorld().getPlayers()) if (blink == 0 && v.canSee(ghost)) v.hideEntity(plugin, ghost);
             if (blink > 0) {
                 if (--blink == 0) {
-                    body.setInvisible(true);
+                    body.setInvisible(!tinted);
                     for (Player v : at.getWorld().getPlayers()) { v.showEntity(plugin, body); for (Mannequin m : layers) v.showEntity(plugin, m); v.hideEntity(plugin, ghost); }
                     for (TextDisplay d : bars) d.remove();
                     bars.clear();
@@ -239,8 +248,6 @@ public final class Holograms implements Listener {
             ghost = null;
             for (Mannequin m : layers) m.remove();
             layers.clear();
-            if (veil != null) veil.remove();
-            veil = null;
             if (label != null) label.remove();
             body = null;
             label = null;
@@ -255,6 +262,12 @@ public final class Holograms implements Listener {
 
     public Holograms(CrossfightPlugin plugin) {
         this.plugin = plugin;
+        try (var in = plugin.getResource("holo_skins.txt")) {
+            if (in != null) for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
+                line = line.trim();
+                if (!line.isEmpty() && !line.startsWith("#")) SKINS.add(line);
+            }
+        } catch (java.io.IOException ignored) { }
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
     }
 

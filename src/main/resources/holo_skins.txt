@@ -1,0 +1,1 @@
+# Les personnages qui ont un skin d'hologramme dans le pack complet (tools/build_holo_skins.py)
