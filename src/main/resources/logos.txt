@@ -1,3 +1,4 @@
 # Genere par tools/build_logo_lieu.py : lieu, style, images de la police, ticks de tenue de la derniere, ticks de
 # fondu, puis les images ou un son se joue (game/PlaceLogo.java)
 chromapolis encre 34 60 10 2 4 6 8 10 12 14 16 18 20 22 24 26 28
+shiganshina fleche 34 60 10 0 15 20
