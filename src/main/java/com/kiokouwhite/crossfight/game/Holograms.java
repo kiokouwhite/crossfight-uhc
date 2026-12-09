@@ -45,13 +45,15 @@ import java.util.concurrent.ThreadLocalRandom;
  *
  * La transparence : le jeu ne dessine en transparence qu'une entite invisible de la meme equipe de tableau que celui
  * qui regarde. Le mannequin est donc invisible, et chaque tableau (ScoreboardManager) l'inscrit dans l'equipe de son
- * joueur. Les parasites : par instants des tranches horizontales de couleur (bleu, violet) traversent le corps, un double de l'image
+ * joueur. Une image seule est presque invisible : plusieurs sont superposees, et un voile bleu est tendu devant
+ * elles. Les parasites : par instants des tranches horizontales de couleur (bleu, violet) traversent le corps, un double de l'image
  * apparait decale de quelques centimetres, l'image se coupe ou redevient pleine ; la mention se brouille ; une ligne
  * bleue balaie le corps. L'image elle-meme ne bouge pas.
  */
 public final class Holograms implements Listener {
 
     public static final String TAG = "cf_hologramme";
+    private static final int LAYERS = 3;
     private static final Color BLUE = Color.fromRGB(0x58, 0xD8, 0xFF);
 
     private final class Holo implements InventoryHolder {
@@ -66,6 +68,10 @@ public final class Holograms implements Listener {
         /** Le double : la meme image, cachee, qui apparait decalee de quelques centimetres pendant un parasite. */
         Mannequin ghost;
         final List<TextDisplay> bars = new ArrayList<>();
+        /** D'autres images au meme endroit : une seule est presque invisible, leurs transparences s'additionnent. */
+        final List<Mannequin> layers = new ArrayList<>();
+        /** Un voile bleu devant l'image, de quelque cote qu'on la regarde. */
+        TextDisplay veil;
         TextDisplay label;
         int blink;
 
@@ -113,6 +119,8 @@ public final class Holograms implements Listener {
         void build() {
             body = image(at);
             ghost = image(at);
+            for (int i = 0; i < LAYERS; i++) layers.add(image(at));
+            veil = panel(at, Color.fromARGB(70, 0x28, 0x98, 0xFF), 1.9f, pose == Pose.STANDING ? 8.2f : pose == Pose.SNEAKING ? 7f : 3.4f);
             for (Player v : at.getWorld().getPlayers()) v.hideEntity(plugin, ghost);
             double top = pose == Pose.STANDING ? 2.25 : pose == Pose.SNEAKING ? 1.95 : 1.1;
             label = (TextDisplay) at.getWorld().spawnEntity(at.clone().add(0, top, 0), EntityType.TEXT_DISPLAY);
@@ -143,20 +151,27 @@ public final class Holograms implements Listener {
             return m;
         }
 
-        /** Une barre horizontale de couleur, fine et large, a une hauteur du corps : une tranche de l'image qui decroche. */
-        private void bar(ThreadLocalRandom rnd, double height) {
-            double side = rnd.nextDouble(-0.35, 0.35);
-            Vector across = new Vector(-Math.sin(Math.toRadians(at.getYaw() + 90)), 0, Math.cos(Math.toRadians(at.getYaw() + 90))).multiply(side);
-            TextDisplay d = (TextDisplay) at.getWorld().spawnEntity(at.clone().add(across).add(0, rnd.nextDouble(0.05, height), 0), EntityType.TEXT_DISPLAY);
+        /** Un panneau de couleur tourne vers celui qui regarde, et avance vers lui d'un demi-bloc (devant l'image). */
+        private TextDisplay panel(Location where, Color colour, float wide, float tall) {
+            TextDisplay d = (TextDisplay) where.getWorld().spawnEntity(where, EntityType.TEXT_DISPLAY);
             d.addScoreboardTag(TAG);
             d.setPersistent(false);
             d.setBillboard(Display.Billboard.VERTICAL);
             d.text(Component.text("      "));
-            int[] tint = rnd.nextInt(3) == 0 ? new int[]{0xE0, 0x60, 0xFF} : rnd.nextInt(4) == 0 ? new int[]{0xFF, 0xFF, 0xFF} : new int[]{0x58, 0xD8, 0xFF};
-            d.setBackgroundColor(Color.fromARGB(rnd.nextInt(90, 170), tint[0], tint[1], tint[2]));
+            d.setBackgroundColor(colour);
             d.setBrightness(new Display.Brightness(15, 15));
-            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(),
-                    new org.joml.Vector3f(rnd.nextFloat(1.5f, 5.5f), rnd.nextFloat(0.08f, 0.45f), 1f), new org.joml.Quaternionf()));
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(0f, 0f, 0.5f), new org.joml.Quaternionf(),
+                    new org.joml.Vector3f(wide, tall, 1f), new org.joml.Quaternionf()));
+            return d;
+        }
+
+        /** Une barre horizontale de couleur, fine et large, a une hauteur du corps : une tranche de l'image qui decroche. */
+        private void bar(ThreadLocalRandom rnd, double height) {
+            double side = rnd.nextDouble(-0.35, 0.35);
+            Vector across = new Vector(-Math.sin(Math.toRadians(at.getYaw() + 90)), 0, Math.cos(Math.toRadians(at.getYaw() + 90))).multiply(side);
+            int[] tint = rnd.nextInt(5) == 0 ? new int[]{0xC0, 0x70, 0xFF} : rnd.nextInt(5) == 0 ? new int[]{0xE0, 0xF8, 0xFF} : new int[]{0x40, 0xB8, 0xFF};
+            TextDisplay d = panel(at.clone().add(across).add(0, rnd.nextDouble(0.05, height), 0),
+                    Color.fromARGB(rnd.nextInt(120, 210), tint[0], tint[1], tint[2]), rnd.nextFloat(1.2f, 4.5f), rnd.nextFloat(0.15f, 0.9f));
             bars.add(d);
         }
 
@@ -172,22 +187,22 @@ public final class Holograms implements Listener {
             if (blink > 0) {
                 if (--blink == 0) {
                     body.setInvisible(true);
-                    for (Player v : at.getWorld().getPlayers()) { v.showEntity(plugin, body); v.hideEntity(plugin, ghost); }
+                    for (Player v : at.getWorld().getPlayers()) { v.showEntity(plugin, body); for (Mannequin m : layers) v.showEntity(plugin, m); v.hideEntity(plugin, ghost); }
                     for (TextDisplay d : bars) d.remove();
                     bars.clear();
                     label.text(text(false));
-                } else if (rnd.nextBoolean()) bar(rnd, h);
-            } else if (rnd.nextInt(16) == 0) {
-                blink = 2 + rnd.nextInt(5);
+                } else { bar(rnd, h); if (rnd.nextBoolean()) bar(rnd, h); }
+            } else if (rnd.nextInt(6) == 0) {
+                blink = 3 + rnd.nextInt(6);
                 int kind = rnd.nextInt(10);
                 if (kind == 0) body.setInvisible(false);                                                        // image pleine
-                else if (kind <= 2) for (Player v : at.getWorld().getPlayers()) v.hideEntity(plugin, body);     // coupure
+                else if (kind <= 2) for (Player v : at.getWorld().getPlayers()) { v.hideEntity(plugin, body); for (Mannequin m : layers) v.hideEntity(plugin, m); }     // coupure
                 if (kind >= 2) {                                                                                // l'image bave
-                    Location off = at.clone().add(rnd.nextDouble(-0.18, 0.18), rnd.nextDouble(-0.04, 0.04), rnd.nextDouble(-0.18, 0.18));
+                    Location off = at.clone().add(rnd.nextDouble(-0.3, 0.3), rnd.nextDouble(-0.06, 0.06), rnd.nextDouble(-0.3, 0.3));
                     ghost.teleport(off);
                     for (Player v : at.getWorld().getPlayers()) v.showEntity(plugin, ghost);
                 }
-                for (int i = 2 + rnd.nextInt(4); i > 0; i--) bar(rnd, h);
+                for (int i = 4 + rnd.nextInt(5); i > 0; i--) bar(rnd, h);
                 label.text(text(true));
                 at.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, at.clone().add(0, rnd.nextDouble(0.2, 1.7), 0), 6, 0.3, 0.05, 0.3, 0.03);
                 if (rnd.nextInt(3) == 0) at.getWorld().playSound(at, Sound.BLOCK_REDSTONE_TORCH_BURNOUT, 0.25f, 1.9f);
@@ -195,13 +210,14 @@ public final class Holograms implements Listener {
             // Le bleu : une ligne de balayage qui monte le long du corps, et quelques etincelles.
             if (age % 2 == 0) {
                 double y = (age % 40) / 40.0 * h;
-                var dust = new Particle.DustOptions(BLUE, 0.7f);
+                var dust = new Particle.DustOptions(BLUE, 1.1f);
                 for (int i = 0; i < 8; i++) {
                     double a = Math.PI * 2 * i / 8;
                     at.getWorld().spawnParticle(Particle.DUST, at.clone().add(Math.cos(a) * 0.45, y, Math.sin(a) * 0.45), 1, 0, 0, 0, 0, dust);
                 }
             }
-            if (rnd.nextInt(12) == 0) at.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, at.clone().add(0, 1, 0), 3, 0.3, 0.6, 0.3, 0.02);
+            if (rnd.nextInt(4) == 0) at.getWorld().spawnParticle(Particle.DUST, at.clone().add(0, 1, 0), 4, 0.35, 0.8, 0.35, 0, new Particle.DustOptions(BLUE, 0.6f));
+            if (rnd.nextInt(8) == 0) at.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, at.clone().add(0, 1, 0), 3, 0.3, 0.6, 0.3, 0.02);
             if (age % 80 == 0) at.getWorld().playSound(at, Sound.BLOCK_BEACON_AMBIENT, 0.35f, 2f);
         }
 
@@ -223,6 +239,10 @@ public final class Holograms implements Listener {
             for (TextDisplay d : bars) d.remove();
             bars.clear();
             ghost = null;
+            for (Mannequin m : layers) m.remove();
+            layers.clear();
+            if (veil != null) veil.remove();
+            veil = null;
             if (label != null) label.remove();
             body = null;
             label = null;
@@ -264,7 +284,7 @@ public final class Holograms implements Listener {
     /** Les entrees (uuid) que chaque tableau inscrit dans l'equipe de son joueur : c'est ce qui les lui montre en transparence. */
     public List<String> entries() {
         List<String> out = new ArrayList<>();
-        for (Holo h : holos) if (h.body != null) { out.add(h.body.getUniqueId().toString()); if (h.ghost != null) out.add(h.ghost.getUniqueId().toString()); }
+        for (Holo h : holos) if (h.body != null) { out.add(h.body.getUniqueId().toString()); if (h.ghost != null) out.add(h.ghost.getUniqueId().toString()); for (Mannequin m : h.layers) out.add(m.getUniqueId().toString()); }
         return out;
     }
 
@@ -335,7 +355,11 @@ public final class Holograms implements Listener {
 
     private Holo of(org.bukkit.entity.Entity e) {
         if (!e.getScoreboardTags().contains(TAG)) return null;
-        for (Holo h : holos) if (h.body != null && h.body.getUniqueId().equals(e.getUniqueId())) return h;
+        for (Holo h : holos) {
+            if (h.body != null && h.body.getUniqueId().equals(e.getUniqueId())) return h;
+            if (h.ghost != null && h.ghost.getUniqueId().equals(e.getUniqueId())) return h;
+            for (Mannequin m : h.layers) if (m.getUniqueId().equals(e.getUniqueId())) return h;
+        }
         return null;
     }
 
