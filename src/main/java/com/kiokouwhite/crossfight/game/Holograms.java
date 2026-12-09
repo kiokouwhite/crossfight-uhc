@@ -204,6 +204,23 @@ public final class Holograms implements Listener {
         at.getWorld().playSound(at, Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 1.8f);
     }
 
+    /**
+     * /cf hologramme [course|marche|coup|fixe] : l'hologramme de ce joueur, deux blocs devant lui, avec une copie de ce
+     * qu'il porte (il ne perd rien). Pour le voir sans mourir ; sa pose du moment (accroupi, nage, vol) est reprise.
+     */
+    public void demo(Player p, String gesture) {
+        Gesture g = switch (gesture) { case "marche" -> Gesture.WALK; case "coup" -> Gesture.HIT; case "fixe" -> Gesture.STILL; default -> Gesture.RUN; };
+        List<ItemStack> copy = new ArrayList<>();
+        for (ItemStack it : p.getInventory().getContents()) if (it != null && !it.getType().isAir()) copy.add(it.clone());
+        Holo h = new Holo(p, copy, g);
+        Vector front = p.getLocation().getDirection().setY(0);
+        if (front.lengthSquared() > 1e-6) h.at.add(front.normalize().multiply(2));
+        h.at.setYaw(p.getLocation().getYaw() + 90);
+        h.build();
+        holos.add(h);
+        h.at.getWorld().playSound(h.at, Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 1.8f);
+    }
+
     private void tick() {
         tick++;
         if (tick % 5 == 0) {

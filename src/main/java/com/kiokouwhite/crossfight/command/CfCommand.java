@@ -264,6 +264,13 @@ public final class CfCommand implements TabExecutor {
                         else arcade.enter(sp);
                         return true;
                     }
+                    case "hologramme", "holo" -> {
+                        // Voir l'hologramme d'un mort sans mourir : /cf hologramme [course|marche|coup|fixe]
+                        if (!(sender instanceof Player sp)) { Msg.send(sender, "<red>Commande reservee aux joueurs."); return true; }
+                        plugin.holograms().demo(sp, args.length > 1 ? args[1].toLowerCase(java.util.Locale.ROOT) : "course");
+                        Msg.send(sp, "<aqua>Ton hologramme est devant toi <gray>(clic droit pour le depouiller ; il s'eteint une fois vide).");
+                        return true;
+                    }
                     case "tablette" -> {
                         // Essayer le casse-tete des piliers de Central Town, sans la quete
                         if (sender instanceof Player sp) plugin.quests().tryTablet(sp);
@@ -1324,7 +1331,7 @@ public final class CfCommand implements TabExecutor {
         if (args.length == 1) {
             List<String> subs = new ArrayList<>(List.of("status", "licences", "perso", "team", "map", "choose", "pack", "scenario", "ferox", "passif", "scoreboard", "hud"));
             if (!sender.hasPermission("crossfight.admin") && isHost(sender)) subs.addAll(List.of("start", "stop", "lobby", "regenere", "setsize", "regle", "avantage", "outils", "desactiver", "activer"));
-            if (sender.hasPermission("crossfight.admin")) subs.addAll(List.of("avantage", "maj", "admin", "structure", "quete", "tp", "rythme", "minijeu", "pearl", "omori", "lootbox", "loot", "naga", "sukuna", "ofa", "fleche", "prevoir", "terrassement", "ryuk", "triforce", "arme", "outils", "desactiver", "activer", "regle", "start", "stop", "lobby", "regenere", "setsize", "setborder", "setpvp", "give", "ult", "heal", "mannequin", "test", "annonce", "change", "clear", "ally", "duo", "credits", "titan", "aura", "delta", "kills", "tome", "burst", "sante", "shoja", "son", "musique", "pose", "effet", "dialogue", "demo"));
+            if (sender.hasPermission("crossfight.admin")) subs.addAll(List.of("avantage", "maj", "admin", "structure", "quete", "tp", "rythme", "minijeu", "hologramme", "pearl", "omori", "lootbox", "loot", "naga", "sukuna", "ofa", "fleche", "prevoir", "terrassement", "ryuk", "triforce", "arme", "outils", "desactiver", "activer", "regle", "start", "stop", "lobby", "regenere", "setsize", "setborder", "setpvp", "give", "ult", "heal", "mannequin", "test", "annonce", "change", "clear", "ally", "duo", "credits", "titan", "aura", "delta", "kills", "tome", "burst", "sante", "shoja", "son", "musique", "pose", "effet", "dialogue", "demo"));
             for (String sub : subs) if (sub.startsWith(args[0].toLowerCase())) out.add(sub);
         } else if (args.length == 2) {
             switch (args[0].toLowerCase()) {
@@ -1354,6 +1361,7 @@ public final class CfCommand implements TabExecutor {
                 case "pearl" -> out.add("glowing");
                 case "enigme", "enigmes" -> { out.addAll(com.kiokouwhite.crossfight.game.Puzzles.KINDS); out.addAll(List.of("briques", "tir")); }
                 case "minijeu", "mini-jeu", "minijeux", "mini-jeux", "arcade" -> { if (sender.hasPermission("crossfight.admin")) out.add("quitter"); }
+                case "hologramme", "holo" -> out.addAll(List.of("course", "marche", "coup", "fixe"));
                 case "marchand" -> out.add("nouveau");
                 case "qg" -> out.addAll(List.of("prendre", "liberer", "voir"));
                 case "evenement", "evenements" -> { out.add("tirer"); out.add("arreter"); out.addAll(plugin.placeEvents().places()); }
