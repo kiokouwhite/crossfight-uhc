@@ -132,16 +132,16 @@ public final class EffectHud implements Listener {
         // Les cases qui portent une image sont tenues (util/ClientSlots) : un renvoi de la vraie armure par le serveur
         // (clic droit refuse, inventaire renvoye a la fin d'une animation...) ne les efface plus entre deux ticks.
         ClientSlots.pin(p, new int[]{HEAD, CHEST, LEGS, FEET, OFFHAND}, new ItemStack[]{
-                st.passiveImage == null ? null : overlayItem(EquipmentSlot.HEAD, st.passiveImage),
-                st.influence0 == null ? null : overlayItem(EquipmentSlot.CHEST, st.influence0),
-                st.influence1 == null ? null : overlayItem(EquipmentSlot.LEGS, st.influence1),
-                st.ultImage == null ? null : overlayItem(EquipmentSlot.FEET, st.ultImage),
+                st.passiveImage == null ? null : overlayItem(EquipmentSlot.HEAD, st.passiveImage, p.getInventory().getHelmet()),
+                st.influence0 == null ? null : overlayItem(EquipmentSlot.CHEST, st.influence0, p.getInventory().getChestplate()),
+                st.influence1 == null ? null : overlayItem(EquipmentSlot.LEGS, st.influence1, p.getInventory().getLeggings()),
+                st.ultImage == null ? null : overlayItem(EquipmentSlot.FEET, st.ultImage, p.getInventory().getBoots()),
                 st.active2 == null ? null : overlayItem(EquipmentSlot.OFF_HAND, st.active2)});
         st.shown = ClientSlots.show(p, new int[]{HEAD, CHEST, LEGS, FEET}, new ItemStack[]{
-                st.passiveImage == null ? p.getInventory().getHelmet() : overlayItem(EquipmentSlot.HEAD, st.passiveImage),
-                st.influence0 == null ? p.getInventory().getChestplate() : overlayItem(EquipmentSlot.CHEST, st.influence0),
-                st.influence1 == null ? p.getInventory().getLeggings() : overlayItem(EquipmentSlot.LEGS, st.influence1),
-                st.ultImage == null ? p.getInventory().getBoots() : overlayItem(EquipmentSlot.FEET, st.ultImage)});
+                st.passiveImage == null ? p.getInventory().getHelmet() : overlayItem(EquipmentSlot.HEAD, st.passiveImage, p.getInventory().getHelmet()),
+                st.influence0 == null ? p.getInventory().getChestplate() : overlayItem(EquipmentSlot.CHEST, st.influence0, p.getInventory().getChestplate()),
+                st.influence1 == null ? p.getInventory().getLeggings() : overlayItem(EquipmentSlot.LEGS, st.influence1, p.getInventory().getLeggings()),
+                st.ultImage == null ? p.getInventory().getBoots() : overlayItem(EquipmentSlot.FEET, st.ultImage, p.getInventory().getBoots())});
         if (st.active2 != null && st.shown) {
             ClientSlots.show(p, OFFHAND, overlayItem(EquipmentSlot.OFF_HAND, st.active2));
             st.offhandShown = true;
@@ -152,10 +152,10 @@ public final class EffectHud implements Listener {
     public ItemStack shownIn(Player p, int slot) {
         State st = states.get(p.getUniqueId());
         if (st == null) return null;
-        if (slot == FEET && st.ultImage != null) return overlayItem(EquipmentSlot.FEET, st.ultImage);
-        if (slot == HEAD && st.passiveImage != null) return overlayItem(EquipmentSlot.HEAD, st.passiveImage);
-        if (slot == CHEST && st.influence0 != null) return overlayItem(EquipmentSlot.CHEST, st.influence0);
-        if (slot == LEGS && st.influence1 != null) return overlayItem(EquipmentSlot.LEGS, st.influence1);
+        if (slot == FEET && st.ultImage != null) return overlayItem(EquipmentSlot.FEET, st.ultImage, p.getInventory().getBoots());
+        if (slot == HEAD && st.passiveImage != null) return overlayItem(EquipmentSlot.HEAD, st.passiveImage, p.getInventory().getHelmet());
+        if (slot == CHEST && st.influence0 != null) return overlayItem(EquipmentSlot.CHEST, st.influence0, p.getInventory().getChestplate());
+        if (slot == LEGS && st.influence1 != null) return overlayItem(EquipmentSlot.LEGS, st.influence1, p.getInventory().getLeggings());
         if (slot == OFFHAND && st.active2 != null) return overlayItem(EquipmentSlot.OFF_HAND, st.active2);
         return null;
     }
@@ -203,6 +203,18 @@ public final class EffectHud implements Listener {
     }
 
     private final Map<String, ItemStack> items = new HashMap<>();
+
+    /**
+     * L'image portee par une case d'armure. Si le joueur y porte une vraie piece, c'est une copie de cette piece qui
+     * porte l'image : dans son inventaire il voit toujours son armure (icone, nom, enchantements), pas une case vide.
+     */
+    private ItemStack overlayItem(EquipmentSlot slot, String image, ItemStack real) {
+        if (real == null || real.getType().isAir()) return overlayItem(slot, image);
+        ItemStack it = real.clone();
+        Equippable worn = it.getData(DataComponentTypes.EQUIPPABLE);
+        it.setData(DataComponentTypes.EQUIPPABLE, (worn == null ? Equippable.equippable(slot) : worn.toBuilder()).cameraOverlay(Key.key("crossfight", image)).build());
+        return it;
+    }
 
     private ItemStack overlayItem(EquipmentSlot slot, String image) {
         return items.computeIfAbsent(slot + ":" + image, k -> {
