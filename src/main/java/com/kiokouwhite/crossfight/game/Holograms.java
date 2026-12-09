@@ -81,14 +81,30 @@ public final class Holograms implements Listener {
                     hide ? null : copy(eq.getHelmet()), hide ? null : copy(eq.getChestplate()),
                     hide ? null : copy(eq.getLeggings()), hide ? null : copy(eq.getBoots()),
                     copy(eq.getItemInMainHand()), copy(eq.getItemInOffHand()) };
-            this.loot = Bukkit.createInventory(this, 45, Msg.mm("<aqua>Hologramme de " + name));
-            for (ItemStack it : drops) if (it != null && !it.getType().isAir()) loot.addItem(it);
+            // Le butin : a gauche, l'armure qu'il portait, de haut en bas comme dans un inventaire (une vitre grise
+            // la ou il n'avait rien) ; une colonne de vitres ; puis le reste.
+            this.loot = Bukkit.createInventory(this, 54, Msg.mm("<aqua>Hologramme de " + name));
+            List<ItemStack> rest = new ArrayList<>();
+            for (ItemStack it : drops) if (it != null && !it.getType().isAir()) rest.add(it);
+            ItemStack[] armour = { eq.getHelmet(), eq.getChestplate(), eq.getLeggings(), eq.getBoots() };
+            String[] none = { "Pas de casque", "Pas de plastron", "Pas de jambières", "Pas de bottes" };
+            for (int i = 0; i < 4; i++) {
+                ItemStack piece = null;
+                if (armour[i] != null && !armour[i].getType().isAir())
+                    for (var it = rest.iterator(); it.hasNext(); ) { ItemStack d = it.next(); if (d.isSimilar(armour[i])) { piece = d; it.remove(); break; } }
+                loot.setItem(i * 9, piece != null ? piece : filler(org.bukkit.Material.GRAY_STAINED_GLASS_PANE, "<gray>" + none[i]));
+            }
+            for (int row = 0; row < 6; row++) {
+                if (row >= 4) loot.setItem(row * 9, filler(org.bukkit.Material.LIGHT_BLUE_STAINED_GLASS_PANE, " "));
+                loot.setItem(row * 9 + 1, filler(org.bukkit.Material.LIGHT_BLUE_STAINED_GLASS_PANE, row == 0 ? "<aqua>← Son armure" : " "));
+            }
+            for (ItemStack it : rest) loot.addItem(it);
         }
 
         @Override public Inventory getInventory() { return loot; }
 
         boolean empty() {
-            for (ItemStack it : loot.getContents()) if (it != null && !it.getType().isAir()) return false;
+            for (ItemStack it : loot.getContents()) if (it != null && !it.getType().isAir() && !isFiller(it)) return false;
             return true;
         }
 
@@ -173,6 +189,22 @@ public final class Holograms implements Listener {
 
     private static ItemStack copy(ItemStack it) { return it == null ? null : it.clone(); }
 
+    private static final org.bukkit.NamespacedKey FILLER = new org.bukkit.NamespacedKey("crossfight", "holo_vitre");
+
+    /** Une vitre de decor du butin : on ne peut pas la prendre. */
+    private static ItemStack filler(org.bukkit.Material m, String name) {
+        ItemStack it = com.kiokouwhite.crossfight.util.Items.of(m, name, List.of());
+        com.kiokouwhite.crossfight.util.Items.tag(it, FILLER, "1");
+        return it;
+    }
+
+    private static boolean isFiller(ItemStack it) { return com.kiokouwhite.crossfight.util.Items.tag(it, FILLER) != null; }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onLootClick(org.bukkit.event.inventory.InventoryClickEvent e) {
+        if (e.getInventory().getHolder() instanceof Holo && (isFiller(e.getCurrentItem()) || isFiller(e.getCursor()))) e.setCancelled(true);
+    }
+
     /** DeathListener : ce mort n'en est pas a sa derniere vie, son butin ira a son hologramme. */
     public void expect(Player p) { expected.add(p.getUniqueId()); }
 
@@ -240,7 +272,7 @@ public final class Holograms implements Listener {
         holos.remove(h);
         for (var v : List.copyOf(h.loot.getViewers())) v.closeInventory();
         if (h.at.isChunkLoaded()) {
-            for (ItemStack it : h.loot.getContents()) if (it != null && !it.getType().isAir()) h.at.getWorld().dropItemNaturally(h.at, it);
+            for (ItemStack it : h.loot.getContents()) if (it != null && !it.getType().isAir() && !isFiller(it)) h.at.getWorld().dropItemNaturally(h.at, it);
             h.at.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, h.at.clone().add(0, 1, 0), 30, 0.3, 0.7, 0.3, 0.1);
             h.at.getWorld().playSound(h.at, Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.8f);
         }
