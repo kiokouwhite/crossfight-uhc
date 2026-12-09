@@ -78,7 +78,7 @@ public final class SukunaFingers implements Listener {
         return Items.tag(it, KEY, "1");
     }
 
-    private static boolean isFinger(ItemStack it) { return it != null && Items.tag(it, KEY) != null; }
+    static boolean isFinger(ItemStack it) { return it != null && Items.tag(it, KEY) != null; }
 
     /** Le nombre de doigts que ce joueur a manges. */
     public int count(Player p) { return eaten.getOrDefault(p.getUniqueId(), 0); }

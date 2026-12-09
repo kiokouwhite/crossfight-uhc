@@ -281,7 +281,8 @@ world:
 lives:
   # Zone dans laquelle un joueur reapparait aleatoirement
   respawn-radius: 500
-  # Un mort a qui il reste une vie laisse un hologramme qui garde son butin (clic droit pour le depouiller)
+  # Un mort a qui il reste une vie garde son inventaire et laisse un hologramme a depouiller (clic droit) :
+  # la moitie de ses pommes dorees, ses objets uniques, une amelioration d'armure s'il en portait une
   hologram: true
   # Secondes avant que l'hologramme s'eteigne ; ce qu'il garde encore tombe alors au sol
   hologram-seconds: 300

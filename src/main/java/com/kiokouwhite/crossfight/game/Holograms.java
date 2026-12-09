@@ -40,8 +40,9 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * L'hologramme d'un mort a qui il reste une vie : la ou il est tombe, son image reste, immobile, dans la pose qu'il
  * avait (debout, accroupi, a la nage, en vol), transparente et parcourue de parasites, comme une projection en panne.
- * Ce qu'il portait ne tombe pas au sol : c'est l'hologramme qui le garde, et un clic droit l'ouvre comme un coffre.
- * Vide, ou au bout de {@code lives.hologram-seconds}, il s'eteint (ce qui reste tombe alors au sol).
+ * Le mort ne perd presque rien : l'hologramme ne garde que la moitie de ses pommes dorees, ses objets uniques
+ * (evenements, lootbox, amelioration fabriquee) et, s'il portait une piece amelioree, une amelioration d'armure pour qui
+ * est en retard sur lui ; un clic droit l'ouvre comme un coffre. Vide, ou au bout de {@code lives.hologram-seconds}, il s'eteint (ce qui reste tombe alors au sol).
  *
  * La transparence : le jeu ne dessine en transparence qu'une entite invisible de la meme equipe de tableau que celui
  * qui regarde. Le mannequin est donc invisible, et chaque tableau (ScoreboardManager) l'inscrit dans l'equipe de son
@@ -75,7 +76,10 @@ public final class Holograms implements Listener {
         TextDisplay label;
         int blink;
 
-        Holo(Player p, List<ItemStack> drops) {
+        /** Les pieces d'armure ameliorees (diamant, netherite) qu'il portait : casque, plastron, jambieres, bottes. */
+        final boolean[] upgraded = new boolean[4];
+
+        Holo(Player p, List<ItemStack> spoils) {
             this.at = p.getLocation().clone();
             this.at.setPitch(0);
             this.name = p.getName();
@@ -88,24 +92,17 @@ public final class Holograms implements Listener {
                     hide ? null : copy(eq.getHelmet()), hide ? null : copy(eq.getChestplate()),
                     hide ? null : copy(eq.getLeggings()), hide ? null : copy(eq.getBoots()),
                     copy(eq.getItemInMainHand()), copy(eq.getItemInOffHand()) };
-            // Le butin : a gauche, l'armure qu'il portait, de haut en bas comme dans un inventaire (une vitre grise
-            // la ou il n'avait rien) ; une colonne de vitres ; puis le reste.
-            this.loot = Bukkit.createInventory(this, 54, Msg.mm("<aqua>Hologramme de " + name));
-            List<ItemStack> rest = new ArrayList<>();
-            for (ItemStack it : drops) if (it != null && !it.getType().isAir()) rest.add(it);
+            // Le butin : la moitie de ses pommes dorees, ses objets uniques, et une amelioration d'armure s'il en portait une.
+            this.loot = Bukkit.createInventory(this, 18, Msg.mm("<aqua>Hologramme de " + name));
+            for (ItemStack it : spoils) if (it != null && !it.getType().isAir()) loot.addItem(it);
             ItemStack[] armour = { eq.getHelmet(), eq.getChestplate(), eq.getLeggings(), eq.getBoots() };
-            String[] none = { "Pas de casque", "Pas de plastron", "Pas de jambières", "Pas de bottes" };
-            for (int i = 0; i < 4; i++) {
-                ItemStack piece = null;
-                if (armour[i] != null && !armour[i].getType().isAir())
-                    for (var it = rest.iterator(); it.hasNext(); ) { ItemStack d = it.next(); if (d.isSimilar(armour[i])) { piece = d; it.remove(); break; } }
-                loot.setItem(i * 9, piece != null ? piece : filler(org.bukkit.Material.GRAY_STAINED_GLASS_PANE, "<gray>" + none[i]));
+            boolean any = false;
+            for (int i = 0; i < 4; i++) { upgraded[i] = better(armour[i]); any |= upgraded[i]; }
+            if (any) {
+                ItemStack up = ArmorUpgrades.item();
+                com.kiokouwhite.crossfight.util.Items.tag(up, TOKEN, "1");
+                loot.addItem(up);
             }
-            for (int row = 0; row < 6; row++) {
-                if (row >= 4) loot.setItem(row * 9, filler(org.bukkit.Material.LIGHT_BLUE_STAINED_GLASS_PANE, " "));
-                loot.setItem(row * 9 + 1, filler(org.bukkit.Material.LIGHT_BLUE_STAINED_GLASS_PANE, row == 0 ? "<aqua>← Son armure" : " "));
-            }
-            for (ItemStack it : rest) loot.addItem(it);
         }
 
         @Override public Inventory getInventory() { return loot; }
@@ -230,6 +227,7 @@ public final class Holograms implements Listener {
                 for (int i = 0; i < 6; i++) { int k = rnd.nextInt(b.length()); if (b.charAt(k) != ' ') b.setCharAt(k, "#%&/01_▒".charAt(rnd.nextInt(8))); }
                 line = b.toString();
             }
+            if (empty()) line = scrambled ? "Ri#n à d_pou1ller" : "Rien à dépouiller";
             return Msg.mm("<aqua>" + name + "\n<white>").append(Component.text(line));
         }
 
@@ -262,6 +260,52 @@ public final class Holograms implements Listener {
 
     private static ItemStack copy(ItemStack it) { return it == null ? null : it.clone(); }
 
+    /** L'amelioration d'armure d'un hologramme : seul peut la prendre celui dont l'armure est en retard sur celle du mort. */
+    private static final org.bukkit.NamespacedKey TOKEN = new org.bukkit.NamespacedKey("crossfight", "holo_amelioration");
+
+    private static boolean isToken(ItemStack it) { return com.kiokouwhite.crossfight.util.Items.tag(it, TOKEN) != null; }
+
+    /** Une piece d'armure amelioree : en diamant ou en netherite. */
+    private static boolean better(ItemStack it) {
+        if (it == null) return false;
+        String m = it.getType().name();
+        return (m.startsWith("DIAMOND_") || m.startsWith("NETHERITE_")) && it.getType().getEquipmentSlot() != EquipmentSlot.HAND;
+    }
+
+    /** Ce qu'on peut prendre a un mort : ses objets uniques (evenements, lootbox, amelioration d'armure fabriquee). */
+    private static boolean unique(ItemStack it) {
+        return RyukBoredom.isNote(it) || SukunaFingers.isFinger(it) || StandArrow.isArrow(it) || Lootbox.isLoot(it) || ArmorUpgrades.isUpgrade(it);
+    }
+
+    /**
+     * Retire de l'inventaire du mort (ou copie, pour /cf hologramme) ce que son hologramme gardera : la moitie de ses
+     * pommes dorees (arrondie en dessous) et ses objets uniques. Tout le reste lui reste.
+     */
+    private static List<ItemStack> spoils(Player p, boolean take) {
+        List<ItemStack> out = new ArrayList<>();
+        var inv = p.getInventory();
+        for (org.bukkit.Material apple : new org.bukkit.Material[]{org.bukkit.Material.GOLDEN_APPLE, org.bukkit.Material.ENCHANTED_GOLDEN_APPLE}) {
+            int total = 0;
+            for (ItemStack it : inv.getContents()) if (it != null && it.getType() == apple && !unique(it)) total += it.getAmount();
+            int half = total / 2, left = half;
+            for (int i = 0; i < inv.getSize() && left > 0 && take; i++) {
+                ItemStack it = inv.getItem(i);
+                if (it == null || it.getType() != apple || unique(it)) continue;
+                int n = Math.min(left, it.getAmount());
+                left -= n;
+                if (n == it.getAmount()) inv.setItem(i, null); else { it.setAmount(it.getAmount() - n); inv.setItem(i, it); }
+            }
+            for (int n = half; n > 0; n -= 64) out.add(new ItemStack(apple, Math.min(64, n)));
+        }
+        for (int i = 0; i < inv.getSize(); i++) {
+            ItemStack it = inv.getItem(i);
+            if (it == null || !unique(it)) continue;
+            out.add(it.clone());
+            if (take) inv.setItem(i, null);
+        }
+        return out;
+    }
+
     private static final org.bukkit.NamespacedKey FILLER = new org.bukkit.NamespacedKey("crossfight", "holo_vitre");
 
     /** Une vitre de decor du butin : on ne peut pas la prendre. */
@@ -275,7 +319,18 @@ public final class Holograms implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onLootClick(org.bukkit.event.inventory.InventoryClickEvent e) {
-        if (e.getInventory().getHolder() instanceof Holo && (isFiller(e.getCurrentItem()) || isFiller(e.getCursor()))) e.setCancelled(true);
+        if (!(e.getInventory().getHolder() instanceof Holo h)) return;
+        if (isFiller(e.getCurrentItem()) || isFiller(e.getCursor())) { e.setCancelled(true); return; }
+        // L'amelioration d'armure : pour qui porte, a la meme place, une piece moins bonne que celle du mort.
+        if (isToken(e.getCurrentItem()) && e.getWhoClicked() instanceof Player who) {
+            ItemStack[] mine = { who.getInventory().getHelmet(), who.getInventory().getChestplate(), who.getInventory().getLeggings(), who.getInventory().getBoots() };
+            boolean behind = false;
+            for (int i = 0; i < 4; i++) behind |= h.upgraded[i] && !better(mine[i]);
+            if (!behind) {
+                e.setCancelled(true);
+                Msg.actionBar(who, "<red>Ton armure vaut déjà la sienne : cette amélioration n'est pas pour toi.");
+            }
+        }
     }
 
     /** DeathListener : ce mort n'en est pas a sa derniere vie, son butin ira a son hologramme. */
@@ -288,7 +343,7 @@ public final class Holograms implements Listener {
         return out;
     }
 
-    /** Apres tous les autres : la liste de ce qui tombe est alors definitive (objets de capacite retires...). */
+    /** Le mort garde tout (DeathListener), sauf ce que son hologramme lui prend : voir spoils. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDeath(PlayerDeathEvent e) {
         Player p = e.getPlayer();
@@ -297,21 +352,18 @@ public final class Holograms implements Listener {
         Location at = p.getLocation();
         // Dans le vide, personne ne pourrait le depouiller : le butin tombe comme avant.
         if (at.getY() < at.getWorld().getMinHeight()) return;
-        Holo h = new Holo(p, new ArrayList<>(e.getDrops()));
-        e.getDrops().clear();
+        Holo h = new Holo(p, spoils(p, true));
         h.build();
         holos.add(h);
         at.getWorld().playSound(at, Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 1.8f);
     }
 
     /**
-     * /cf hologramme : l'hologramme de ce joueur, deux blocs devant lui, avec une copie de ce qu'il porte (il ne perd
-     * rien). Pour le voir sans mourir ; sa pose du moment (accroupi, nage, vol) est reprise.
+     * /cf hologramme : l'hologramme de ce joueur, deux blocs devant lui, avec une copie de ce qu'on lui prendrait (il ne
+     * perd rien). Pour le voir sans mourir ; sa pose du moment (accroupi, nage, vol) est reprise.
      */
     public void demo(Player p) {
-        List<ItemStack> copy = new ArrayList<>();
-        for (ItemStack it : p.getInventory().getContents()) if (it != null && !it.getType().isAir()) copy.add(it.clone());
-        Holo h = new Holo(p, copy);
+        Holo h = new Holo(p, spoils(p, false));
         Vector front = p.getLocation().getDirection().setY(0);
         if (front.lengthSquared() > 1e-6) h.at.add(front.normalize().multiply(2));
         h.at.setYaw(p.getLocation().getYaw() + 90);
@@ -335,7 +387,7 @@ public final class Holograms implements Listener {
         holos.remove(h);
         for (var v : List.copyOf(h.loot.getViewers())) v.closeInventory();
         if (h.at.isChunkLoaded()) {
-            for (ItemStack it : h.loot.getContents()) if (it != null && !it.getType().isAir() && !isFiller(it)) h.at.getWorld().dropItemNaturally(h.at, it);
+            for (ItemStack it : h.loot.getContents()) if (it != null && !it.getType().isAir() && !isFiller(it) && !isToken(it)) h.at.getWorld().dropItemNaturally(h.at, it);
             h.at.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, h.at.clone().add(0, 1, 0), 30, 0.3, 0.7, 0.3, 0.1);
             h.at.getWorld().playSound(h.at, Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.8f);
         }
@@ -369,6 +421,7 @@ public final class Holograms implements Listener {
         if (h == null) return;
         e.setCancelled(true);
         if (e.getHand() != EquipmentSlot.HAND || e.getPlayer().getGameMode() == org.bukkit.GameMode.SPECTATOR) return;
+        if (h.empty()) { Msg.actionBar(e.getPlayer(), "<gray>Cet hologramme n'a rien à dépouiller."); return; }
         e.getPlayer().openInventory(h.loot);
         e.getPlayer().playSound(h.at, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.7f, 1.6f);
     }

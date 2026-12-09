@@ -90,7 +90,7 @@ public final class StandArrow implements Listener {
         return Items.tag(it, KEY, String.valueOf(uses));
     }
 
-    private static boolean isArrow(ItemStack it) { return it != null && Items.tag(it, KEY) != null; }
+    static boolean isArrow(ItemStack it) { return it != null && Items.tag(it, KEY) != null; }
 
     /** La Fleche tombe dans un lieu tire au sort ; faux s'il n'y a aucun lieu sur la map. */
     public boolean drop() {

@@ -79,7 +79,7 @@ public final class RyukBoredom implements Listener {
         return Items.tag(it, KEY, "1");
     }
 
-    private static boolean isNote(ItemStack it) { return it != null && Items.tag(it, KEY) != null; }
+    static boolean isNote(ItemStack it) { return it != null && Items.tag(it, KEY) != null; }
 
     /** Le carnet tombe dans un lieu tire au sort ; faux s'il n'y a aucun lieu sur la map. */
     public boolean drop() {

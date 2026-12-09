@@ -149,7 +149,15 @@ public final class LivesManager {
         p.setSaturation(10);
         p.setFireTicks(0);
         p.addPotionEffect(new PotionEffect(org.bukkit.potion.PotionEffectType.RESISTANCE, 20 * 10, 4, false, false));
+        // Il a garde son inventaire : ce qui occupe les cases ou vont l'arme et les capacites est mis de cote, puis rendu.
+        java.util.List<org.bukkit.inventory.ItemStack> aside = new java.util.ArrayList<>();
+        for (int i = 0; i < 9; i++) {
+            org.bukkit.inventory.ItemStack it = p.getInventory().getItem(i);
+            if (it != null && !it.getType().isAir()) { aside.add(it); p.getInventory().setItem(i, null); }
+        }
         plugin.abilities().equip(p);
+        for (org.bukkit.inventory.ItemStack rest : p.getInventory().addItem(aside.toArray(new org.bukkit.inventory.ItemStack[0])).values())
+            p.getWorld().dropItemNaturally(p.getLocation(), rest);
         p.playSound(p.getLocation(), Sound.ITEM_TOTEM_USE, 0.8f, 1.2f);
         Msg.send(p, "<green>Tu reapparais ! Il te reste <red>" + cf.lives() + "</red> vie(s).");
     }

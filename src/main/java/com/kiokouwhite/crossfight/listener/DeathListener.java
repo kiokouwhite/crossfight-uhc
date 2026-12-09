@@ -51,8 +51,15 @@ public final class DeathListener implements Listener {
         // Les capacites qui gerent leur propre mort (dimension de Byleth) doivent voir le joueur
         // la ou il est mort : on les previent maintenant, avant la reapparition.
         boolean handled = plugin.abilities().dispatchDeath(p);
-        // Il lui reste une vie : ce qu'il portait reste dans son hologramme (game.Holograms) au lieu de tomber au sol.
-        if (!handled && !plugin.game().isTest() && cf.lives() > 1) plugin.holograms().expect(p);
+        if (!handled && !plugin.game().isTest() && cf.lives() > 1) {
+            // Il garde tout, niveaux compris ; son hologramme lui prendra seulement la moitie de ses pommes dorees et
+            // ses objets uniques (apres les autres ecouteurs).
+            e.setKeepInventory(true);
+            e.getDrops().clear();
+            e.setKeepLevel(true);
+            e.setDroppedExp(0);
+            plugin.holograms().expect(p);
+        }
 
         // On laisse la mort se produire (drops), puis on gere les vies au tick suivant.
         Bukkit.getScheduler().runTask(plugin, () -> {
