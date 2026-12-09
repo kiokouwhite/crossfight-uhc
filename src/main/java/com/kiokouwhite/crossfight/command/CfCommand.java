@@ -265,9 +265,9 @@ public final class CfCommand implements TabExecutor {
                         return true;
                     }
                     case "hologramme", "holo" -> {
-                        // Voir l'hologramme d'un mort sans mourir : /cf hologramme [course|marche|coup|fixe]
+                        // Voir l'hologramme d'un mort sans mourir
                         if (!(sender instanceof Player sp)) { Msg.send(sender, "<red>Commande reservee aux joueurs."); return true; }
-                        plugin.holograms().demo(sp, args.length > 1 ? args[1].toLowerCase(java.util.Locale.ROOT) : "course");
+                        plugin.holograms().demo(sp);
                         Msg.send(sp, "<aqua>Ton hologramme est devant toi <gray>(clic droit pour le depouiller ; il s'eteint une fois vide).");
                         return true;
                     }
@@ -1361,7 +1361,6 @@ public final class CfCommand implements TabExecutor {
                 case "pearl" -> out.add("glowing");
                 case "enigme", "enigmes" -> { out.addAll(com.kiokouwhite.crossfight.game.Puzzles.KINDS); out.addAll(List.of("briques", "tir")); }
                 case "minijeu", "mini-jeu", "minijeux", "mini-jeux", "arcade" -> { if (sender.hasPermission("crossfight.admin")) out.add("quitter"); }
-                case "hologramme", "holo" -> out.addAll(List.of("course", "marche", "coup", "fixe"));
                 case "marchand" -> out.add("nouveau");
                 case "qg" -> out.addAll(List.of("prendre", "liberer", "voir"));
                 case "evenement", "evenements" -> { out.add("tirer"); out.add("arreter"); out.addAll(plugin.placeEvents().places()); }

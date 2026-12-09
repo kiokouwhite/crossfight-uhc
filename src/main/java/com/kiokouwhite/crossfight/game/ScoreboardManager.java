@@ -296,10 +296,20 @@ public final class ScoreboardManager {
         org.bukkit.scoreboard.Team prey = board.getTeam("cf_proie");
         if (prey == null) { prey = board.registerNewTeam("cf_proie"); prey.color(net.kyori.adventure.text.format.NamedTextColor.RED); }
         for (String entry : plugin.quests().prey(viewer.getWorld())) if (!prey.hasEntry(entry)) prey.addEntry(entry);
-        // Les hologrammes des morts (game.Holograms) ont un contour bleu.
-        org.bukkit.scoreboard.Team holo = board.getTeam("cf_holo");
-        if (holo == null) { holo = board.registerNewTeam("cf_holo"); holo.color(net.kyori.adventure.text.format.NamedTextColor.AQUA); }
-        for (String entry : plugin.holograms().entries()) if (!holo.hasEntry(entry)) holo.addEntry(entry);
+        // Les hologrammes des morts (game.Holograms) sont transparents : le jeu dessine ainsi une entite invisible de
+        // l'equipe de celui qui regarde. Chaque tableau les inscrit donc dans l'equipe de son joueur (celle de sa tete,
+        // ou une equipe a lui s'il n'en a pas).
+        List<String> holos = plugin.holograms().entries();
+        if (!holos.isEmpty()) {
+            org.bukkit.scoreboard.Team mine = board.getEntryTeam(viewer.getName());
+            if (mine == null) {
+                mine = board.getTeam("cf_moi");
+                if (mine == null) mine = board.registerNewTeam("cf_moi");
+                mine.addEntry(viewer.getName());
+            }
+            if (!mine.canSeeFriendlyInvisibles()) mine.setCanSeeFriendlyInvisibles(true);
+            for (String entry : holos) if (!mine.hasEntry(entry)) mine.addEntry(entry);
+        }
     }
 
     private String characterId(Player q) {

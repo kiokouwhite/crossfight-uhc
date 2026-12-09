@@ -38,43 +38,44 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * L'hologramme d'un mort a qui il reste une vie : la ou il est tombe, son image reste figee dans son dernier geste
- * (course, marche, coup, accroupi, nage, vol), bleutee et parcourue de parasites. Ce qu'il portait ne tombe pas au sol :
- * c'est l'hologramme qui le garde, et un clic droit l'ouvre comme un coffre. Vide, ou au bout de
- * {@code lives.hologram-seconds}, il s'eteint (ce qui reste tombe alors au sol).
+ * L'hologramme d'un mort a qui il reste une vie : la ou il est tombe, son image reste, immobile, dans la pose qu'il
+ * avait (debout, accroupi, a la nage, en vol), transparente et parcourue de parasites, comme une projection en panne.
+ * Ce qu'il portait ne tombe pas au sol : c'est l'hologramme qui le garde, et un clic droit l'ouvre comme un coffre.
+ * Vide, ou au bout de {@code lives.hologram-seconds}, il s'eteint (ce qui reste tombe alors au sol).
  *
- * Le jeu ne sait pas figer une image d'animation : le geste est rejoue. Un mannequin balance bras et jambes quand il
- * se deplace ; celui-ci avance de quelques centimetres puis revient d'un coup, en boucle : il court sur place, par
- * a-coups. Le coup est un balancement du bras repete. Les poses (accroupi, nage, vol) sont, elles, vraiment figees.
+ * La transparence : le jeu ne dessine en transparence qu'une entite invisible de la meme equipe de tableau que celui
+ * qui regarde. Le mannequin est donc invisible, et chaque tableau (ScoreboardManager) l'inscrit dans l'equipe de son
+ * joueur. Les parasites : par instants des tranches horizontales de couleur (bleu, violet) traversent le corps, un double de l'image
+ * apparait decale de quelques centimetres, l'image se coupe ou redevient pleine ; la mention se brouille ; une ligne
+ * bleue balaie le corps. L'image elle-meme ne bouge pas.
  */
 public final class Holograms implements Listener {
 
     public static final String TAG = "cf_hologramme";
     private static final Color BLUE = Color.fromRGB(0x58, 0xD8, 0xFF);
 
-    private enum Gesture { RUN, WALK, HIT, STILL }
-
     private final class Holo implements InventoryHolder {
         final Location at;
         final String name;
         final ResolvableProfile profile;
         final Pose pose;
-        final Gesture gesture;
         final ItemStack[] worn;          // casque, plastron, jambieres, bottes, main, autre main
         final Inventory loot;
         final long born = tick;
         Mannequin body;
+        /** Le double : la meme image, cachee, qui apparait decalee de quelques centimetres pendant un parasite. */
+        Mannequin ghost;
+        final List<TextDisplay> bars = new ArrayList<>();
         TextDisplay label;
         int blink;
 
-        Holo(Player p, List<ItemStack> drops, Gesture gesture) {
+        Holo(Player p, List<ItemStack> drops) {
             this.at = p.getLocation().clone();
             this.at.setPitch(0);
             this.name = p.getName();
             this.profile = ResolvableProfile.resolvableProfile(p.getPlayerProfile());
             Pose now = p.getPose();
             this.pose = now == Pose.SNEAKING || now == Pose.SWIMMING || now == Pose.FALL_FLYING ? now : Pose.STANDING;
-            this.gesture = gesture;
             var eq = p.getEquipment();
             boolean hide = plugin.getConfig().getBoolean("visuals.hide-armor", true);
             this.worn = new ItemStack[] {
@@ -110,21 +111,9 @@ public final class Holograms implements Listener {
 
         /** Fait (ou refait, apres le dechargement de son troncon) l'image et sa mention. */
         void build() {
-            body = (Mannequin) at.getWorld().spawnEntity(at, EntityType.MANNEQUIN);
-            body.addScoreboardTag(TAG);
-            body.setProfile(profile);
-            body.setDescription(Component.empty());
-            body.setImmovable(true);
-            body.setGravity(false);
-            body.setSilent(true);
-            body.setInvulnerable(true);
-            body.setPersistent(false);
-            body.setCollidable(false);
-            body.setGlowing(true);
-            if (pose != Pose.STANDING) body.setPose(pose, true);
-            var eq = body.getEquipment();
-            eq.setHelmet(worn[0]); eq.setChestplate(worn[1]); eq.setLeggings(worn[2]); eq.setBoots(worn[3]);
-            eq.setItemInMainHand(worn[4]); eq.setItemInOffHand(worn[5]);
+            body = image(at);
+            ghost = image(at);
+            for (Player v : at.getWorld().getPlayers()) v.hideEntity(plugin, ghost);
             double top = pose == Pose.STANDING ? 2.25 : pose == Pose.SNEAKING ? 1.95 : 1.1;
             label = (TextDisplay) at.getWorld().spawnEntity(at.clone().add(0, top, 0), EntityType.TEXT_DISPLAY);
             label.addScoreboardTag(TAG);
@@ -132,29 +121,79 @@ public final class Holograms implements Listener {
             label.setBillboard(Display.Billboard.CENTER);
             label.setBackgroundColor(Color.fromARGB(90, 0, 40, 70));
             label.setSeeThrough(false);
-            label.text(Msg.mm("<aqua>" + name + "\n<white>Clic droit pour dépouiller l'hologramme"));
+            label.text(text(false));
+        }
+
+        private Mannequin image(Location where) {
+            Mannequin m = (Mannequin) where.getWorld().spawnEntity(where, EntityType.MANNEQUIN);
+            m.addScoreboardTag(TAG);
+            m.setProfile(profile);
+            m.setDescription(Component.empty());
+            m.setImmovable(true);
+            m.setGravity(false);
+            m.setSilent(true);
+            m.setInvulnerable(true);
+            m.setPersistent(false);
+            m.setCollidable(false);
+            m.setInvisible(true);
+            if (pose != Pose.STANDING) m.setPose(pose, true);
+            var eq = m.getEquipment();
+            eq.setHelmet(worn[0]); eq.setChestplate(worn[1]); eq.setLeggings(worn[2]); eq.setBoots(worn[3]);
+            eq.setItemInMainHand(worn[4]); eq.setItemInOffHand(worn[5]);
+            return m;
+        }
+
+        /** Une barre horizontale de couleur, fine et large, a une hauteur du corps : une tranche de l'image qui decroche. */
+        private void bar(ThreadLocalRandom rnd, double height) {
+            double side = rnd.nextDouble(-0.35, 0.35);
+            Vector across = new Vector(-Math.sin(Math.toRadians(at.getYaw() + 90)), 0, Math.cos(Math.toRadians(at.getYaw() + 90))).multiply(side);
+            TextDisplay d = (TextDisplay) at.getWorld().spawnEntity(at.clone().add(across).add(0, rnd.nextDouble(0.05, height), 0), EntityType.TEXT_DISPLAY);
+            d.addScoreboardTag(TAG);
+            d.setPersistent(false);
+            d.setBillboard(Display.Billboard.VERTICAL);
+            d.text(Component.text("      "));
+            int[] tint = rnd.nextInt(3) == 0 ? new int[]{0xE0, 0x60, 0xFF} : rnd.nextInt(4) == 0 ? new int[]{0xFF, 0xFF, 0xFF} : new int[]{0x58, 0xD8, 0xFF};
+            d.setBackgroundColor(Color.fromARGB(rnd.nextInt(90, 170), tint[0], tint[1], tint[2]));
+            d.setBrightness(new Display.Brightness(15, 15));
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(),
+                    new org.joml.Vector3f(rnd.nextFloat(1.5f, 5.5f), rnd.nextFloat(0.08f, 0.45f), 1f), new org.joml.Quaternionf()));
+            bars.add(d);
         }
 
         void tick(long age) {
             if (!at.isChunkLoaded()) return;
             if (body == null || !body.isValid()) { clear(); build(); }
             var rnd = ThreadLocalRandom.current();
-            // Le geste : avancer un peu puis revenir d'un coup fait balancer bras et jambes, sur place.
-            Location to = at.clone();
-            if (gesture == Gesture.RUN || gesture == Gesture.WALK) {
-                int period = gesture == Gesture.RUN ? 5 : 8;
-                double reach = gesture == Gesture.RUN ? 0.45 : 0.3;
-                Vector dir = at.getDirection().setY(0);
-                if (dir.lengthSquared() > 1e-6) to.add(dir.normalize().multiply(reach * (age % period) / period));
-            } else if (gesture == Gesture.HIT && age % 9 == 0) body.swingMainHand();
-            // Les parasites : un saut de cote de temps en temps, et l'image qui s'eteint un instant (son contour reste).
-            if (rnd.nextInt(14) == 0) to.add(rnd.nextDouble(-0.12, 0.12), 0, rnd.nextDouble(-0.12, 0.12));
-            if (blink > 0) { if (--blink == 0) body.setInvisible(false); }
-            else if (rnd.nextInt(45) == 0) { body.setInvisible(true); blink = 1 + rnd.nextInt(3); }
-            body.teleport(to);
+            // Les parasites, sans jamais deplacer l'image : quelques ticks ou la projection decroche, puis elle revient.
+            // Des tranches horizontales de couleur traversent le corps, son double apparait decale (l'image bave), et
+            // parfois elle se coupe ou redevient pleine un instant.
+            double h = pose == Pose.STANDING ? 1.9 : pose == Pose.SNEAKING ? 1.6 : 0.7;
+            for (Player v : at.getWorld().getPlayers()) if (blink == 0 && v.canSee(ghost)) v.hideEntity(plugin, ghost);
+            if (blink > 0) {
+                if (--blink == 0) {
+                    body.setInvisible(true);
+                    for (Player v : at.getWorld().getPlayers()) { v.showEntity(plugin, body); v.hideEntity(plugin, ghost); }
+                    for (TextDisplay d : bars) d.remove();
+                    bars.clear();
+                    label.text(text(false));
+                } else if (rnd.nextBoolean()) bar(rnd, h);
+            } else if (rnd.nextInt(16) == 0) {
+                blink = 2 + rnd.nextInt(5);
+                int kind = rnd.nextInt(10);
+                if (kind == 0) body.setInvisible(false);                                                        // image pleine
+                else if (kind <= 2) for (Player v : at.getWorld().getPlayers()) v.hideEntity(plugin, body);     // coupure
+                if (kind >= 2) {                                                                                // l'image bave
+                    Location off = at.clone().add(rnd.nextDouble(-0.18, 0.18), rnd.nextDouble(-0.04, 0.04), rnd.nextDouble(-0.18, 0.18));
+                    ghost.teleport(off);
+                    for (Player v : at.getWorld().getPlayers()) v.showEntity(plugin, ghost);
+                }
+                for (int i = 2 + rnd.nextInt(4); i > 0; i--) bar(rnd, h);
+                label.text(text(true));
+                at.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, at.clone().add(0, rnd.nextDouble(0.2, 1.7), 0), 6, 0.3, 0.05, 0.3, 0.03);
+                if (rnd.nextInt(3) == 0) at.getWorld().playSound(at, Sound.BLOCK_REDSTONE_TORCH_BURNOUT, 0.25f, 1.9f);
+            }
             // Le bleu : une ligne de balayage qui monte le long du corps, et quelques etincelles.
             if (age % 2 == 0) {
-                double h = pose == Pose.STANDING ? 1.9 : pose == Pose.SNEAKING ? 1.6 : 0.7;
                 double y = (age % 40) / 40.0 * h;
                 var dust = new Particle.DustOptions(BLUE, 0.7f);
                 for (int i = 0; i < 8; i++) {
@@ -166,8 +205,24 @@ public final class Holograms implements Listener {
             if (age % 80 == 0) at.getWorld().playSound(at, Sound.BLOCK_BEACON_AMBIENT, 0.35f, 2f);
         }
 
+        /** La mention ; brouillee, quelques lettres sont remplacees par des signes. */
+        Component text(boolean scrambled) {
+            String line = "Clic droit pour dépouiller l'hologramme";
+            if (scrambled) {
+                var rnd = ThreadLocalRandom.current();
+                StringBuilder b = new StringBuilder(line);
+                for (int i = 0; i < 6; i++) { int k = rnd.nextInt(b.length()); if (b.charAt(k) != ' ') b.setCharAt(k, "#%&/01_▒".charAt(rnd.nextInt(8))); }
+                line = b.toString();
+            }
+            return Msg.mm("<aqua>" + name + "\n<white>").append(Component.text(line));
+        }
+
         void clear() {
             if (body != null) body.remove();
+            if (ghost != null) ghost.remove();
+            for (TextDisplay d : bars) d.remove();
+            bars.clear();
+            ghost = null;
             if (label != null) label.remove();
             body = null;
             label = null;
@@ -178,8 +233,6 @@ public final class Holograms implements Listener {
     private final List<Holo> holos = new ArrayList<>();
     /** Les morts dont il faut garder le butin, notes par DeathListener (a qui il reste une vie). */
     private final Set<UUID> expected = new HashSet<>();
-    /** Ou etait chaque joueur il y a quelques ticks : pour savoir s'il marchait quand il est mort. */
-    private final Map<UUID, Location> lastSeen = new HashMap<>();
     private long tick;
 
     public Holograms(CrossfightPlugin plugin) {
@@ -208,10 +261,10 @@ public final class Holograms implements Listener {
     /** DeathListener : ce mort n'en est pas a sa derniere vie, son butin ira a son hologramme. */
     public void expect(Player p) { expected.add(p.getUniqueId()); }
 
-    /** Les entrees (uuid) a inscrire dans l'equipe bleue des tableaux : c'est elle qui colore le contour. */
+    /** Les entrees (uuid) que chaque tableau inscrit dans l'equipe de son joueur : c'est ce qui les lui montre en transparence. */
     public List<String> entries() {
         List<String> out = new ArrayList<>();
-        for (Holo h : holos) if (h.body != null) out.add(h.body.getUniqueId().toString());
+        for (Holo h : holos) if (h.body != null) { out.add(h.body.getUniqueId().toString()); if (h.ghost != null) out.add(h.ghost.getUniqueId().toString()); }
         return out;
     }
 
@@ -224,12 +277,7 @@ public final class Holograms implements Listener {
         Location at = p.getLocation();
         // Dans le vide, personne ne pourrait le depouiller : le butin tombe comme avant.
         if (at.getY() < at.getWorld().getMinHeight()) return;
-        Location before = lastSeen.get(p.getUniqueId());
-        double moved = before == null || before.getWorld() != at.getWorld() ? 0
-                : Math.hypot(before.getX() - at.getX(), before.getZ() - at.getZ());
-        Gesture g = p.isSprinting() ? Gesture.RUN : moved > 0.4 ? Gesture.WALK
-                : p.getAttackCooldown() < 1f ? Gesture.HIT : Gesture.STILL;
-        Holo h = new Holo(p, new ArrayList<>(e.getDrops()), g);
+        Holo h = new Holo(p, new ArrayList<>(e.getDrops()));
         e.getDrops().clear();
         h.build();
         holos.add(h);
@@ -237,14 +285,13 @@ public final class Holograms implements Listener {
     }
 
     /**
-     * /cf hologramme [course|marche|coup|fixe] : l'hologramme de ce joueur, deux blocs devant lui, avec une copie de ce
-     * qu'il porte (il ne perd rien). Pour le voir sans mourir ; sa pose du moment (accroupi, nage, vol) est reprise.
+     * /cf hologramme : l'hologramme de ce joueur, deux blocs devant lui, avec une copie de ce qu'il porte (il ne perd
+     * rien). Pour le voir sans mourir ; sa pose du moment (accroupi, nage, vol) est reprise.
      */
-    public void demo(Player p, String gesture) {
-        Gesture g = switch (gesture) { case "marche" -> Gesture.WALK; case "coup" -> Gesture.HIT; case "fixe" -> Gesture.STILL; default -> Gesture.RUN; };
+    public void demo(Player p) {
         List<ItemStack> copy = new ArrayList<>();
         for (ItemStack it : p.getInventory().getContents()) if (it != null && !it.getType().isAir()) copy.add(it.clone());
-        Holo h = new Holo(p, copy, g);
+        Holo h = new Holo(p, copy);
         Vector front = p.getLocation().getDirection().setY(0);
         if (front.lengthSquared() > 1e-6) h.at.add(front.normalize().multiply(2));
         h.at.setYaw(p.getLocation().getYaw() + 90);
@@ -255,10 +302,6 @@ public final class Holograms implements Listener {
 
     private void tick() {
         tick++;
-        if (tick % 5 == 0) {
-            lastSeen.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
-            for (Player p : Bukkit.getOnlinePlayers()) lastSeen.put(p.getUniqueId(), p.getLocation());
-        }
         if (holos.isEmpty()) return;
         long life = 20L * plugin.getConfig().getInt("lives.hologram-seconds", 300);
         for (Holo h : List.copyOf(holos)) {
