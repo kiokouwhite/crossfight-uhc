@@ -39,6 +39,7 @@ public final class CrossfightPlugin extends JavaPlugin {
     private com.kiokouwhite.crossfight.listener.BedrockCombatListener bedrockCombat;
     private com.kiokouwhite.crossfight.game.Downs downs;
     private com.kiokouwhite.crossfight.game.LifeReport lifeReport;
+    private com.kiokouwhite.crossfight.game.Holograms holograms;
 
     public static CrossfightPlugin get() {
         return instance;
@@ -140,6 +141,8 @@ public final class CrossfightPlugin extends JavaPlugin {
         ores = new com.kiokouwhite.crossfight.game.Ores(this);
         pm.registerEvents(ores, this);
         ores.boostLoaded();
+        holograms = new com.kiokouwhite.crossfight.game.Holograms(this);
+        pm.registerEvents(holograms, this);
         pm.registerEvents(new DeathListener(this), this);
         pm.registerEvents(new RestrictionListener(this), this);
         pm.registerEvents(new com.kiokouwhite.crossfight.listener.PlacedBlocks(this), this);
@@ -205,6 +208,7 @@ public final class CrossfightPlugin extends JavaPlugin {
         // La salle des mini-jeux : chacun retourne d'ou il venait, les postes s'en vont.
         if (arcade != null) arcade.closeAll();
         com.kiokouwhite.crossfight.util.Puppet.removeAll();
+        if (holograms != null) holograms.removeAll();
         com.kiokouwhite.crossfight.util.AngelWings.removeAll();
         com.kiokouwhite.crossfight.util.ClientSlots.unrelayAll();
         com.kiokouwhite.crossfight.game.DemoAdversaire.removeAll();
@@ -293,4 +297,5 @@ public final class CrossfightPlugin extends JavaPlugin {
     public com.kiokouwhite.crossfight.listener.LegacyCombatListener legacyCombat() { return legacyCombat; }
     public com.kiokouwhite.crossfight.game.Downs downs() { return downs; }
     public com.kiokouwhite.crossfight.game.LifeReport lifeReport() { return lifeReport; }
+    public com.kiokouwhite.crossfight.game.Holograms holograms() { return holograms; }
 }

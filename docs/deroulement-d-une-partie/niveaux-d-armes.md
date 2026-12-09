@@ -47,4 +47,4 @@ Comme à la forge, le joueur est emmené dans une salle noire à part (le monde 
 
 Côté code : `game/Runner.java` (un tableau `PanelGame`, comme le casse-briques), `WeaponLevels.simulated` (100 points au plus par période de 20 minutes, qui commence au premier point gagné ; 10 minutes quand le lieu est renforcé, 40 affaibli ; en mode test, le compte repart de zéro dès qu'il est plein). Essai sans le lieu : `/cf arme simulation`.
 
-Pas encore fait : l'expérience des passifs (à définir par personnage), ce qu'un adversaire laisse à sa mort. Armed Blue Gunvolt et les armes à feu de Valorant restent sans niveaux.
+Pas encore fait : l'expérience des passifs (à définir par personnage). Armed Blue Gunvolt et les armes à feu de Valorant restent sans niveaux.

@@ -296,6 +296,10 @@ public final class ScoreboardManager {
         org.bukkit.scoreboard.Team prey = board.getTeam("cf_proie");
         if (prey == null) { prey = board.registerNewTeam("cf_proie"); prey.color(net.kyori.adventure.text.format.NamedTextColor.RED); }
         for (String entry : plugin.quests().prey(viewer.getWorld())) if (!prey.hasEntry(entry)) prey.addEntry(entry);
+        // Les hologrammes des morts (game.Holograms) ont un contour bleu.
+        org.bukkit.scoreboard.Team holo = board.getTeam("cf_holo");
+        if (holo == null) { holo = board.registerNewTeam("cf_holo"); holo.color(net.kyori.adventure.text.format.NamedTextColor.AQUA); }
+        for (String entry : plugin.holograms().entries()) if (!holo.hasEntry(entry)) holo.addEntry(entry);
     }
 
     private String characterId(Player q) {

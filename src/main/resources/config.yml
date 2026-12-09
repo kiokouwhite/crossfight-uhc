@@ -279,6 +279,10 @@ world:
 lives:
   # Zone dans laquelle un joueur reapparait aleatoirement
   respawn-radius: 500
+  # Un mort a qui il reste une vie laisse un hologramme qui garde son butin (clic droit pour le depouiller)
+  hologram: true
+  # Secondes avant que l'hologramme s'eteigne ; ce qu'il garde encore tombe alors au sol
+  hologram-seconds: 300
 
 ultimate:
   # Pourcentage d'ultime gagne par 1% de degats (1% = 0.2 PV, soit 1/10 de coeur)

@@ -506,6 +506,7 @@ public final class GameManager {
         }
         com.kiokouwhite.crossfight.util.TempBlocks.restoreAll();
         com.kiokouwhite.crossfight.util.Clones.removeAll();
+        plugin.holograms().removeAll();
     }
 
     /** Arret force par un administrateur : retour au lobby. */
