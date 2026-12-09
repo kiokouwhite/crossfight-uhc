@@ -11,6 +11,21 @@ personnage, invoque un mannequin et déclenche les capacités en traçant positi
 3. Lancer `./start.sh` : la console est accessible par le tube `console.in`
    (`echo "op Tester" > console.in`).
 
+## Serveur en 26.3
+
+Les bots parlent au mieux le protocole 1.21.10 / 26.1 : sur un serveur Paper 26.3, poser ViaVersion et ViaBackwards
+(Hangar) dans `plugins/`. Mettre `max-players` assez haut et `allow-flight=true` dans `server.properties` (les bots
+ne simulent pas la physique). A travers ViaBackwards, le serveur expulse un bot qui envoie deux fois la meme position
+seule : `partie_lib.js` contourne cela, les anciens scripts non.
+
+## Une partie entiere
+
+`node partie.js` joue une partie avec sept bots (un trio, un duo, un solitaire, un spectateur) et ecrit tout dans
+`sim.log` : les lignes `## JOURNAL SERVEUR` sont les erreurs du serveur, `-PV` les pertes de vie avec ce qu'il y a
+autour. Pour que les evenements arrivent en dix minutes, raccourcir d'abord `game.events.*`, `border-shrink-minute`
+et les minutes des evenements aleatoires dans le `config.yml` du serveur de test. Les bots ne bougent pas : la nuit,
+les monstres les tuent, et la bordure aussi.
+
 ## Bots
 
 ```bash

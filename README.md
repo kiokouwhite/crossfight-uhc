@@ -11,7 +11,7 @@ Règles complètes : https://celecias-organization.gitbook.io/crossfight-uhc/
 
 Crossfight UHC est un UHC par équipes où l'on joue un personnage venu d'une autre œuvre. Chaque équipe reçoit une licence (Fire Emblem, RWBY, Valorant, Shingeki no Kyojin, unOrdinary, ou des univers originaux comme Earth Delta, Bloody Snow et Shoja's Memories) et ses membres se partagent les personnages de cette licence.
 
-**La base reste un UHC.** Chaque joueur apparaît à un endroit tiré au hasard sur la map et doit se constituer son équipement pour terrasser ses adversaires. La vie ne remonte pas toute seule, et la dernière équipe en vie gagne. Chaque joueur a trois vies : après une mort, il réapparaît ailleurs sur la map tant qu'il lui en reste. En équipe, un coup mortel met d'abord à terre : un allié peut relever son coéquipier, un ennemi peut l'achever.
+**La base reste un UHC.** Chaque joueur apparaît à un endroit tiré au hasard sur la map et doit se constituer son équipement pour terrasser ses adversaires. La vie ne remonte pas toute seule, et la dernière équipe en vie gagne. Chaque joueur a trois vies : après une mort, il réapparaît ailleurs sur la map tant qu'il lui en reste. Celui qui a perdu sa dernière vie reste spectateur dans la map de la partie. En équipe, un coup mortel met d'abord à terre : un allié peut relever son coéquipier, un ennemi peut l'achever.
 
 **Un personnage, pas un équipement.** Ce qui fait la différence entre deux joueurs, c'est le personnage qu'ils incarnent :
 
@@ -130,7 +130,7 @@ Avant le lancement, les joueurs attendent dans un lobby dans les airs : une plat
 
 Dans le lobby, chaque joueur a une bannière « Choisir son équipe » dans sa barre (clic droit). Le menu propose de jouer en solitaire, de créer un duo ou de créer une équipe de trois, et montre les équipes déjà formées (un bloc de laine à leur couleur, avec leurs membres et leurs places libres) : un clic sur une équipe incomplète la rejoint, « Quitter mon équipe » la quitte. Une équipe que tout le monde a quittée disparaît, et un joueur qui se déconnecte du lobby libère sa place.
 
-Les formats se mélangent dans une même partie : chaque équipe tire sa licence parmi celles de son format (Personnage Solitaire, Groupe Duo, Équipe de Trois). L'œil « Regarder la partie » du même menu fait du joueur un spectateur.
+Les formats se mélangent dans une même partie : chaque équipe tire sa licence parmi celles de son format (Personnage Solitaire, Groupe Duo, Équipe de Trois). L'œil « Regarder la partie » du même menu fait du joueur un spectateur. Prendre ensuite une équipe, par le menu ou par `/cf team create`, `join` ou `add`, annule ce choix : à la partie suivante, le joueur devra de nouveau choisir.
 
 La partie ne se lance pas tant qu'un joueur n'a ni équipe ni choisi de regarder : `/cf start` répond qui manque, et ces joueurs sont prévenus. Une équipe incomplète (un trio à deux) peut jouer.
 
@@ -175,8 +175,8 @@ Les outils ne se jettent pas et ne se déplacent pas ; ils disparaissent au lanc
 | `pvp` | 0 min | Minute où le PvP s'active (0, par défaut : dès le départ) |
 | `invincibilite` | 30 s | Invincibilité au départ |
 | `vies` | 3 | Vies par joueur |
-| `dispersion` | 800 blocs | Rayon dans lequel les équipes sont dispersées au départ |
-| `reapparition` | 500 blocs | Rayon dans lequel on réapparaît après une mort |
+| `dispersion` | 800 blocs | Rayon dans lequel les équipes sont dispersées au départ ; jamais au-delà de la bordure, même réglée plus petite (`/cf prevoir`, `/cf regle bordure`) |
+| `reapparition` | 500 blocs | Rayon dans lequel on réapparaît après une mort ; jamais au-delà de la bordure telle qu'elle est à cet instant, donc toujours dedans une fois qu'elle s'est réduite |
 | `force` | 1 pt | Points d'attaque par niveau de Force, potion comprise (3 : comme dans Minecraft) |
 | `minerais` | 5 x | Minerais multipliés sous terre (1 : comme dans Minecraft) |
 | `doublons` | oui | Deux équipes peuvent avoir la même licence (et deux solitaires le même personnage) |

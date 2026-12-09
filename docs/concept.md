@@ -2,7 +2,7 @@
 
 Crossfight UHC est un UHC par équipes où l'on joue un personnage venu d'une autre œuvre. Chaque équipe reçoit une licence (Fire Emblem, RWBY, Valorant, Shingeki no Kyojin, unOrdinary, ou des univers originaux comme Earth Delta, Bloody Snow et Shoja's Memories) et ses membres se partagent les personnages de cette licence.
 
-**La base reste un UHC.** Chaque joueur apparaît à un endroit tiré au hasard sur la map et doit se constituer son équipement pour terrasser ses adversaires. La vie ne remonte pas toute seule, et la dernière équipe en vie gagne. Chaque joueur a trois vies : après une mort, il réapparaît ailleurs sur la map tant qu'il lui en reste. En équipe, un coup mortel met d'abord à terre : un allié peut relever son coéquipier, un ennemi peut l'achever.
+**La base reste un UHC.** Chaque joueur apparaît à un endroit tiré au hasard sur la map et doit se constituer son équipement pour terrasser ses adversaires. La vie ne remonte pas toute seule, et la dernière équipe en vie gagne. Chaque joueur a trois vies : après une mort, il réapparaît ailleurs sur la map tant qu'il lui en reste. Celui qui a perdu sa dernière vie reste spectateur dans la map de la partie. En équipe, un coup mortel met d'abord à terre : un allié peut relever son coéquipier, un ennemi peut l'achever.
 
 **Un personnage, pas un équipement.** Ce qui fait la différence entre deux joueurs, c'est le personnage qu'ils incarnent :
 

@@ -1157,6 +1157,8 @@ public final class CfCommand implements TabExecutor {
                 plugin.teams().prune();
                 Team t = plugin.teams().create(kind);
                 plugin.teams().join(p, t);
+                // Prendre une equipe par commande, c'est ne plus regarder : comme par la banniere.
+                plugin.players().get(p).setSpectatorOnly(false);
                 Msg.send(p, kind == TeamSize.SOLO ? "<green>Tu joues en solitaire <gray>(" + t.coloredName() + "<gray>)."
                         : "<green>Tu as cree " + t.coloredName() + " <gray>(" + kind.shortLabel() + ")<green>. Les autres rejoignent avec l'objet <white>Choisir son equipe</white> ou <white>/cf team join " + t.id());
                 plugin.hostTools().refreshTeamMenus();
@@ -1167,7 +1169,7 @@ public final class CfCommand implements TabExecutor {
                 Team t = null;
                 try { t = plugin.teams().get(Integer.parseInt(args[2])); } catch (Exception ignored) { }
                 if (t == null) { Msg.send(p, "<red>Equipe introuvable."); return; }
-                if (plugin.teams().join(p, t)) { plugin.teams().prune(); Msg.send(p, "<green>Tu as rejoint " + t.coloredName()); }
+                if (plugin.teams().join(p, t)) { plugin.teams().prune(); plugin.players().get(p).setSpectatorOnly(false); Msg.send(p, "<green>Tu as rejoint " + t.coloredName()); }
                 else Msg.send(p, "<red>Cette equipe est pleine.");
                 plugin.hostTools().refreshTeamMenus();
             }
@@ -1186,7 +1188,7 @@ public final class CfCommand implements TabExecutor {
                 Team t = null;
                 try { t = plugin.teams().get(Integer.parseInt(args[3])); } catch (Exception ignored) { }
                 if (target == null || t == null) { Msg.send(s, "<red>Joueur ou equipe introuvable."); return; }
-                if (plugin.teams().join(target, t)) Msg.send(s, "<green>" + target.getName() + " ajoute a " + t.coloredName());
+                if (plugin.teams().join(target, t)) { plugin.players().get(target).setSpectatorOnly(false); Msg.send(s, "<green>" + target.getName() + " ajoute a " + t.coloredName()); }
                 else Msg.send(s, "<red>Equipe pleine.");
             }
             default -> Msg.send(s, "<red>Usage : /cf team list|create [solo|duo|trio]|join <id>|leave");

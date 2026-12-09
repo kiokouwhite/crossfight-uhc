@@ -546,9 +546,14 @@ public final class GameManager {
 
     // --------------------------------------------------------------- helpers
 
-    /** Position aleatoire au sol dans un rayon autour du centre, en evitant l'eau et la lave. */
+    /**
+     * Position aleatoire au sol dans un rayon autour du centre, en evitant l'eau et la lave. Le rayon ne depasse
+     * jamais la bordure telle qu'elle est a cet instant : personne n'apparait ni ne reapparait dehors, meme une fois
+     * la bordure reduite, ou reglee plus petite que la zone de dispersion.
+     */
     public Location randomGroundLocation(int radius) {
         World w = world();
+        radius = Spread.insideBorder(radius, w.getWorldBorder().getSize());
         ThreadLocalRandom r = ThreadLocalRandom.current();
         for (int i = 0; i < 40; i++) {
             int x = r.nextInt(-radius, radius + 1);

@@ -27,8 +27,8 @@ Les outils ne se jettent pas et ne se déplacent pas ; ils disparaissent au lanc
 | `pvp` | 0 min | Minute où le PvP s'active (0, par défaut : dès le départ) |
 | `invincibilite` | 30 s | Invincibilité au départ |
 | `vies` | 3 | Vies par joueur |
-| `dispersion` | 800 blocs | Rayon dans lequel les équipes sont dispersées au départ |
-| `reapparition` | 500 blocs | Rayon dans lequel on réapparaît après une mort |
+| `dispersion` | 800 blocs | Rayon dans lequel les équipes sont dispersées au départ ; jamais au-delà de la bordure, même réglée plus petite (`/cf prevoir`, `/cf regle bordure`) |
+| `reapparition` | 500 blocs | Rayon dans lequel on réapparaît après une mort ; jamais au-delà de la bordure telle qu'elle est à cet instant, donc toujours dedans une fois qu'elle s'est réduite |
 | `force` | 1 pt | Points d'attaque par niveau de Force, potion comprise (3 : comme dans Minecraft) |
 | `minerais` | 5 x | Minerais multipliés sous terre (1 : comme dans Minecraft) |
 | `doublons` | oui | Deux équipes peuvent avoir la même licence (et deux solitaires le même personnage) |

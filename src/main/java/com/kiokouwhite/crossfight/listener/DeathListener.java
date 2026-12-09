@@ -59,6 +59,18 @@ public final class DeathListener implements Listener {
         });
     }
 
+    /**
+     * En partie, un mort revient au point d'apparition de la map de la partie : sans cela le serveur le renvoie a
+     * celui de son monde principal, qui n'est pas la map quand elle vient de /cf regenere, et l'elimine se
+     * retrouvait spectateur d'un monde vide. Celui a qui il reste une vie y attend, puis est envoye ailleurs sur la map.
+     */
+    @EventHandler
+    public void onRespawn(org.bukkit.event.player.PlayerRespawnEvent e) {
+        if (!plugin.game().isRunning() || plugin.game().isTest()) return;
+        org.bukkit.World map = plugin.game().world();
+        if (!map.equals(e.getRespawnLocation().getWorld())) e.setRespawnLocation(map.getSpawnLocation());
+    }
+
     @SuppressWarnings("unused")
     private static boolean isEmpty(ItemStack it) {
         return it == null || it.getType().isAir();
