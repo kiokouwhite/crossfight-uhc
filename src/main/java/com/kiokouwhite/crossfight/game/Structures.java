@@ -183,6 +183,8 @@ public final class Structures implements Listener {
      * structures.echos ; tout autre lieu est un Ancrage.
      */
     public boolean echo(String name) {
+        // Forest of Hope etait un Echo avant de porter les Pikmin : une liste d'avant le nomme encore, sans que personne l'ait choisi.
+        if ("forest_of_hope".equals(name) && !plugin.getConfig().getBoolean("structures.forest-of-hope-en-echo", false)) return false;
         return plugin.getConfig().getStringList("structures.echos").contains(name);
     }
 

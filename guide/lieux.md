@@ -26,7 +26,7 @@ Chaque équipe fait sa propre quête. Une autre équipe ne peut pas te la voler,
 | Arcadia | La récolte | Rattraper quinze pommes au casse-briques | Roulette : toutes les dix minutes, Anna te fait gagner de 3 à 10 pommes dorées |
 | Terrace | L'ascension | Monter au sommet en passant par tous les drapeaux | De l'expérience tant que tu restes dans le lieu |
 | Beacon | Les trois énigmes | Résoudre les énigmes des trois piliers d'Anna | À chaque événement Lootbox, une caisse tombe ici |
-| Forest of Hope | Les trois énigmes | Résoudre les énigmes des trois piliers d'Anna | Le sifflet d'Anna, qui rappelle tes Pikmin (l'Oignon du lieu, lui, sert tout le monde) |
+| Forest of Hope | Les trois énigmes | Résoudre en équipe les énigmes des trois piliers d'Anna | Le sifflet d'Anna, un pour chacun de ton équipe, qui rappelle tes Pikmin (l'Oignon du lieu, lui, sert tout le monde) |
 | Quartier général | (pas de quête) | Payer Anna : 5 diamants, 10 pommes dorées ou 20 niveaux | La carte montre tous les joueurs ; on ouvre leur fiche et on les traque |
 
 ## Le détail des quêtes
@@ -51,7 +51,7 @@ Les récompenses s'additionnent : chaque note que tu atteins te donne la sienne.
 
 **Le casse-briques (Arcadia).** Parle à Anna : un mur de briques se dresse devant toi. Ta raquette suit ton viseur, un clic lance la balle. Certaines briques portent une pomme et dessinent un motif : casse-les, et rattrape chaque pomme qui tombe avec la raquette. Quand toutes les briques à pomme sont cassées, un nouveau mur arrive, avec un autre motif. Toutes les pommes de ton équipe s'additionnent, et à quinze le lieu est à vous. Si la balle t'échappe, elle revient sur la raquette : tu ne perds rien.
 
-**Les énigmes des piliers (Pearl, Central Town, Beacon, Forest of Hope).** Dans ces quatre lieux, la quête est la même : trois piliers éteints se dressent autour d'Anna, et chacun garde une énigme. Tes trois énigmes sont tirées au hasard pour toi parmi quatorze, et tes piliers ne sont qu'à toi : un autre joueur voit les siens. Un clic droit sur un pilier dresse un tableau devant toi : tu y joues en visant et en cliquant, et tu le fermes en t'accroupissant (rouvert, il te propose une nouvelle énigme du même genre). Résous l'énigme, et le pilier se rallume ; rallume les trois, et le lieu est à toi. Chaque lieu dessine ses tableaux à sa façon, mais les énigmes sont les mêmes partout.
+**Les énigmes des piliers (Pearl, Central Town, Beacon, Forest of Hope).** Dans ces quatre lieux, la quête est la même : trois piliers éteints se dressent autour d'Anna, et chacun garde une énigme. Tes trois énigmes sont tirées au hasard pour toi parmi quatorze, et tes piliers ne sont qu'à toi : un autre joueur voit les siens. Un clic droit sur un pilier dresse un tableau devant toi : tu y joues en visant et en cliquant, et tu le fermes en t'accroupissant (rouvert, il te propose une nouvelle énigme du même genre). Résous l'énigme, et le pilier se rallume ; rallume les trois, et le lieu est à toi. Chaque lieu dessine ses tableaux à sa façon, mais les énigmes sont les mêmes partout. À Forest of Hope, la quête se fait en équipe : tes coéquipiers voient les mêmes piliers que toi, et vous les rallumez ensemble.
 
 - **La tablette.** À gauche la figure à obtenir, à droite une grille, en bas trois pièces dorées. Clique une pièce pour l'attraper, amène-la sur la grille, clique pour la poser ; la touche F la tourne. Là où deux pièces se recouvrent, les cases s'annulent : sers-t'en pour creuser la figure.
 - **Le circuit.** Une source orange, deux lampes rouges, et des tuiles de fils. Clique une tuile pour la faire pivoter : le courant doit courir de la source jusqu'aux deux lampes.
@@ -84,9 +84,11 @@ Un Pikmin se lance d'un clic droit. Il s'accroche à l'ennemi qu'il touche et le
 | Jaune | Se lance deux fois plus loin, et s'accroche à l'ennemi qu'il frôle |
 | Bleu | Mord deux fois moins fort (0,05 cœur), mais l'eau ne le détache pas |
 
+**Feuille, bourgeon, fleur.** Tes Pikmin grandissent en mordant des joueurs. Quand tes Pikmin à feuille d'une couleur ont infligé 10 cœurs à eux tous, l'un d'eux devient un bourgeon : sa morsure double. Quand tes bourgeons de cette couleur ont infligé 20 cœurs, l'un d'eux fleurit : elle double encore. Un rouge à fleur mord donc de 0,8 cœur par seconde. Le nom de l'objet dit son stade, et une fleur brille.
+
 **S'en débarrasser.** Entre dans l'eau, ou verses-en à tes pieds : les rouges et les jaunes lâchent aussitôt. Sinon, ils lâchent tout seuls au bout de 5 secondes. Une fois au sol, un Pikmin attend son maître, qui le reprend en passant dessus : frappe-le avant, un seul coup l'écrase.
 
-**Le sifflet.** La quête d'Anna réussie, elle te donne son sifflet, rien qu'à toi : un clic droit, et tes Pikmin à 32 blocs à la ronde reviennent vers toi, sans que rien puisse les toucher en chemin.
+**Le sifflet.** La quête d'Anna réussie (elle se fait en équipe), elle donne son sifflet à chacun de ton équipe : un clic droit, et tes Pikmin à 32 blocs à la ronde reviennent vers toi, sans que rien puisse les toucher en chemin.
 
 ## Les potions d'Anna (Pearl)
 

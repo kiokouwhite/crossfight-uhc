@@ -205,7 +205,9 @@ structures:
   # perd son privilege (l'equipe ecartee peut refaire la quete).
   # Les Echos : les lieux tires au sort a la creation de chaque map (leur quete et leur privilege sont a chaque joueur).
   # Tout autre lieu est un Ancrage : il est sur toutes les maps, et son privilege se tient par equipes.
-  echos: [pearl, central_town, beacon, forest_of_hope, laputa, mondstadt, chromapolis, cocorico, pueblo]
+  # (Forest of Hope etait un Echo : c'est maintenant un Ancrage, meme si une liste d'avant le nomme encore ; pour en
+  # refaire un Echo : structures.forest-of-hope-en-echo: true)
+  echos: [pearl, central_town, beacon, laputa, mondstadt, chromapolis, cocorico, pueblo]
   # Nombre d'Echos par map (-1 : d'apres le rayon de la bordure : 0 sous 650, 1 sous 775, 2 sous 925, 3 sous 1125,
   # 4 sous 1325, 5 sous 1500, 6 au-dela)
   nombre-echos: -1
@@ -234,8 +236,9 @@ structures:
   # remettre vraiment : structures.lootbox-a-beacon: true)
   # "pikmin" : l'Oignon du lieu, ouvert a tous sans quete, change la depouille d'un adversaire (la tete que laisse toute
   # mort qui coute une vie, dans l'hologramme du mort ou la ou il tombe) en 2 a 5 Pikmin rouges, jaunes ou bleus, a
-  # lancer sur l'ennemi ; Anna donne un sifflet, qui les rappelle, a qui a fini la quete du lieu. Sans lieu "pikmin" sur
-  # la map, les morts ne laissent pas de depouille. (Forest of Hope avait la chasse aux pieces : "chasse" y est lu comme
+  # lancer sur l'ennemi (ils grandissent en mordant des joueurs : feuille, bourgeon apres 10 coeurs infliges, fleur apres
+  # 20 de plus, et leur morsure double a chaque stade) ; Anna donne un sifflet, qui les rappelle, a l'equipe qui a fini
+  # la quete du lieu. Sans lieu "pikmin" sur la map, les morts ne laissent pas de depouille. (Forest of Hope avait la chasse aux pieces : "chasse" y est lu comme
   # "pikmin" ; pour l'y remettre vraiment : structures.chasse-a-forest-of-hope: true)
   utilites:
     garreg_mach: enchantement

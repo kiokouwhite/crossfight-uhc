@@ -1,6 +1,7 @@
 package com.kiokouwhite.crossfight.game;
 
 import com.kiokouwhite.crossfight.game.PikminRules.Kind;
+import com.kiokouwhite.crossfight.game.PikminRules.Stage;
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumSet;
@@ -106,8 +107,65 @@ class PikminRulesTest {
         for (Kind k : Kind.values()) {
             List<String> lore = PikminRules.lore(k);
             assertTrue(lore.get(2).contains(PikminRules.hearts(PikminRules.bite(k))), lore.toString());
-            for (String line : lore) assertTrue(line.length() <= 40, line);
+            assertEquals(lore, PikminRules.lore(k, Stage.FEUILLE));
+            for (Stage g : Stage.values()) {
+                List<String> at = PikminRules.lore(k, g);
+                assertTrue(at.get(2).contains(PikminRules.hearts(PikminRules.bite(k, g))), at.toString());
+                for (String line : at) assertTrue(line.length() <= 40, line);
+            }
         }
+    }
+
+    @Test
+    void aStageDoublesTheBite() {
+        for (Kind k : Kind.values()) {
+            assertEquals(PikminRules.bite(k), PikminRules.bite(k, Stage.FEUILLE), 1e-9);
+            assertEquals(2 * PikminRules.bite(k), PikminRules.bite(k, Stage.BOURGEON), 1e-9);
+            assertEquals(4 * PikminRules.bite(k), PikminRules.bite(k, Stage.FLEUR), 1e-9);
+            assertEquals(4 * PikminRules.total(k), PikminRules.total(k, Stage.FLEUR), 1e-9);
+        }
+        assertEquals(1.6, PikminRules.bite(Kind.ROUGE, Stage.FLEUR), 1e-9, "un rouge a fleur : 0,8 coeur par morsure");
+        assertEquals(Stage.BOURGEON, Stage.FEUILLE.next());
+        assertEquals(Stage.FLEUR, Stage.BOURGEON.next());
+        assertNull(Stage.FLEUR.next());
+        assertEquals(Stage.FEUILLE, Stage.of(null), "un objet sans stade est une feuille");
+        assertEquals(Stage.FEUILLE, Stage.of("inconnu"));
+        assertEquals(Stage.BOURGEON, Stage.of("bourgeon"));
+        assertEquals(Stage.FLEUR, Stage.of("fleur"));
+    }
+
+    @Test
+    void tenHeartsMakeABudAndTwentyMoreAFlower() {
+        assertEquals(20, PikminRules.grow(Stage.FEUILLE), 1e-9);      // 10 coeurs
+        assertEquals(40, PikminRules.grow(Stage.BOURGEON), 1e-9);     // 20 coeurs
+        assertEquals(0, PikminRules.grow(Stage.FLEUR), 1e-9);
+        assertEquals(0, PikminRules.grown(19.5, Stage.FEUILLE));
+        assertEquals(1, PikminRules.grown(20, Stage.FEUILLE));
+        assertEquals(2, PikminRules.grown(45, Stage.FEUILLE));
+        assertEquals(0, PikminRules.grown(39.5, Stage.BOURGEON));
+        assertEquals(1, PikminRules.grown(40, Stage.BOURGEON));
+        assertEquals(0, PikminRules.grown(1000, Stage.FLEUR), "une fleur ne grandit plus");
+        // cent morsures d'un jaune a feuille font 10 coeurs, malgre les arrondis
+        double pool = 0;
+        for (int i = 0; i < 100; i++) pool += PikminRules.bite(Kind.JAUNE);
+        assertEquals(1, PikminRules.grown(pool, Stage.FEUILLE));
+        // un bourgeon mord deux fois plus fort : il lui faut autant de morsures qu'a une feuille
+        for (Kind k : Kind.values())
+            assertEquals(PikminRules.grow(Stage.FEUILLE) / PikminRules.bite(k, Stage.FEUILLE), PikminRules.grow(Stage.BOURGEON) / PikminRules.bite(k, Stage.BOURGEON), 1e-9);
+    }
+
+    @Test
+    void wordsOfTheStages() {
+        assertEquals("Pikmin rouge", PikminRules.label(Kind.ROUGE, Stage.FEUILLE));
+        assertEquals("Pikmin jaune à bourgeon", PikminRules.label(Kind.JAUNE, Stage.BOURGEON));
+        assertEquals("Pikmin bleu à fleur", PikminRules.label(Kind.BLEU, Stage.FLEUR));
+        assertEquals("Pikmin rouges à feuille", PikminRules.plural(Kind.ROUGE, Stage.FEUILLE));
+        assertEquals("Pikmin bleus à bourgeon", PikminRules.plural(Kind.BLEU, Stage.BOURGEON));
+        assertEquals("<green>Un de tes <red>Pikmin rouges à feuille<green> bourgeonne : sa morsure double.", PikminRules.grew(Kind.ROUGE, Stage.FEUILLE));
+        assertEquals("<green>Un de tes <aqua>Pikmin bleus à bourgeon<green> fleurit : sa morsure double encore.", PikminRules.grew(Kind.BLEU, Stage.BOURGEON));
+        assertTrue(String.join(" ", PikminRules.lore(Kind.ROUGE, Stage.FEUILLE)).contains("ont infligé 10 cœurs à des joueurs, l'un d'eux bourgeonne"));
+        assertTrue(String.join(" ", PikminRules.lore(Kind.ROUGE, Stage.BOURGEON)).contains("ont infligé 20 cœurs à des joueurs, l'un d'eux fleurit"));
+        assertTrue(PikminRules.lore(Kind.ROUGE, Stage.FLEUR).contains("Fleur : sa morsure est quadruplée."));
     }
 
     @Test

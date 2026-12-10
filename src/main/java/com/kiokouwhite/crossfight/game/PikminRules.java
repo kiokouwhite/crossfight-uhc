@@ -13,6 +13,10 @@ import java.util.Random;
  *   jaune  0,1 coeur ; lance deux fois plus loin, et il s'accroche a qui il frole
  *   bleu   0,05 coeur (la moitie) ; l'eau ne le detache pas
  * L'eau (y entrer, ou en verser a ses pieds) detache les rouges et les jaunes.
+ *
+ * Les stades, comme dans Pikmin : feuille, bourgeon, fleur. Chaque stade double la morsure. Les Pikmin d'un joueur,
+ * d'une couleur et d'un stade, grandissent ensemble : chaque fois qu'ils ont inflige 10 coeurs (les feuilles) ou
+ * 20 coeurs (les bourgeons), l'un d'eux passe au stade suivant.
  */
 public final class PikminRules {
 
@@ -37,10 +41,46 @@ public final class PikminRules {
         }
     }
 
+    /**
+     * Les trois stades d'un Pikmin, d'apres ce qu'il porte sur la tete : son identifiant (sur l'objet ; la feuille n'en
+     * a pas), et ce que son nom ajoute ("Pikmin rouge a bourgeon").
+     */
+    public enum Stage {
+        FEUILLE("feuille", ""), BOURGEON("bourgeon", " à bourgeon"), FLEUR("fleur", " à fleur");
+
+        private final String id, suffix;
+
+        Stage(String id, String suffix) { this.id = id; this.suffix = suffix; }
+
+        public String id() { return id; }
+        public String suffix() { return suffix; }
+
+        /** Le stade suivant, ou null pour la fleur. */
+        public Stage next() {
+            return this == FLEUR ? null : values()[ordinal() + 1];
+        }
+
+        /** Par combien ce stade multiplie la morsure : 1, 2, 4. */
+        public int factor() {
+            return 1 << ordinal();
+        }
+
+        /** Le stade de cet identifiant ; la feuille pour un objet qui n'en porte pas. */
+        public static Stage of(String id) {
+            for (Stage g : values()) if (g.id.equals(id)) return g;
+            return FEUILLE;
+        }
+    }
+
     /** Ce que rend une depouille : de 2 a 5 Pikmin. */
     public static final int MIN = 2, MAX = 5;
     /** Une morsure ordinaire, en points de vie (2 = 1 coeur) : 0,1 coeur. */
     public static final double BITE = 0.2;
+    /**
+     * Ce que les Pikmin d'un stade doivent infliger, en points de vie, pour que l'un d'eux passe au suivant : 10 coeurs
+     * pour une feuille, 20 pour un bourgeon (qui mord deux fois plus fort : autant de morsures).
+     */
+    public static final double BUD = 20, FLOWER = 40;
     /** Un Pikmin mord toutes les secondes, et tient cinq secondes. */
     public static final int BITE_TICKS = 20, HOLD_TICKS = 100;
     /** La vitesse d'un lancer ordinaire (blocs par tick) : une vingtaine de blocs au plus loin. */
@@ -74,6 +114,29 @@ public final class PikminRules {
         };
     }
 
+    /** Pareil a ce stade : le double pour un bourgeon, le quadruple pour une fleur. */
+    public static double bite(Kind k, Stage g) {
+        return bite(k) * g.factor();
+    }
+
+    /** Ce que les Pikmin de ce stade doivent infliger (points de vie) pour que l'un d'eux grandisse ; 0 pour la fleur. */
+    public static double grow(Stage g) {
+        return switch (g) {
+            case FEUILLE -> BUD;
+            case BOURGEON -> FLOWER;
+            case FLEUR -> 0;
+        };
+    }
+
+    /**
+     * Combien de Pikmin de ce stade grandissent quand leur reserve (ce qu'ils ont inflige depuis la derniere fois, en
+     * points de vie) en est la. Une morsure de 0,1 point cent fois de suite ne fait pas tout a fait 10 : on arrondit.
+     */
+    public static int grown(double pool, Stage g) {
+        double need = grow(g);
+        return need <= 0 ? 0 : (int) Math.floor((pool + 1e-6) / need);
+    }
+
     /** Vrai si l'eau detache ce Pikmin (pas le bleu). */
     public static boolean washes(Kind k) {
         return k != Kind.BLEU;
@@ -92,6 +155,11 @@ public final class PikminRules {
     /** Ce que fait un Pikmin laisse cinq secondes sur sa cible, en points de vie. */
     public static double total(Kind k) {
         return bite(k) * (HOLD_TICKS / BITE_TICKS);
+    }
+
+    /** Pareil a ce stade. */
+    public static double total(Kind k, Stage g) {
+        return total(k) * g.factor();
     }
 
     /** La vitesse du lancer de ce Pikmin : celle qui double la portee pour le jaune. */
@@ -154,18 +222,54 @@ public final class PikminRules {
         return s + (h >= 2 ? " cœurs" : " cœur");
     }
 
-    /** Ce que l'objet dit de ce Pikmin, ligne a ligne. */
+    /** "Pikmin rouge", "Pikmin rouge à bourgeon", "Pikmin rouge à fleur". */
+    public static String label(Kind k, Stage g) {
+        return k.label() + g.suffix();
+    }
+
+    /** "Pikmin rouges à bourgeon" : ceux d'une couleur et d'un stade, au pluriel (la feuille se dit ici). */
+    public static String plural(Kind k, Stage g) {
+        return k.label() + "s" + (g == Stage.FEUILLE ? " à feuille" : g.suffix());
+    }
+
+    /** Ce que l'objet dit d'un Pikmin a feuille, ligne a ligne. */
     public static List<String> lore(Kind k) {
+        return lore(k, Stage.FEUILLE);
+    }
+
+    /** Ce que l'objet dit de ce Pikmin a ce stade, ligne a ligne. */
+    public static List<String> lore(Kind k, Stage g) {
         List<String> out = new ArrayList<>();
         out.add("Clic droit : le lancer. Il s'accroche");
         out.add("à l'ennemi touché " + HOLD_TICKS / 20 + " secondes et le mord");
-        out.add("de " + hearts(bite(k)) + " par seconde.");
+        out.add("de " + hearts(bite(k, g)) + " par seconde.");
         switch (k) {
             case ROUGE -> out.add("Rouge : il mord deux fois plus fort.");
             case JAUNE -> { out.add("Jaune : lancé deux fois plus loin,"); out.add("il s'accroche à qui il frôle."); }
             case BLEU -> { out.add("Bleu : l'eau ne le détache pas,"); out.add("mais il mord deux fois moins fort."); }
         }
+        switch (g) {
+            case FEUILLE -> {
+                out.add("Feuille. Quand tes " + k.label() + "s");
+                out.add("à feuille ont infligé " + hearts(BUD) + " à des");
+                out.add("joueurs, l'un d'eux bourgeonne :");
+                out.add("sa morsure double.");
+            }
+            case BOURGEON -> {
+                out.add("Bourgeon : sa morsure est doublée.");
+                out.add("Quand tes " + plural(k, g));
+                out.add("ont infligé " + hearts(FLOWER) + " à des joueurs,");
+                out.add("l'un d'eux fleurit : elle double encore.");
+            }
+            case FLEUR -> out.add("Fleur : sa morsure est quadruplée.");
+        }
         return out;
+    }
+
+    /** Ce que son maitre lit quand un de ses Pikmin de ce stade grandit (balises MiniMessage). */
+    public static String grew(Kind k, Stage from) {
+        return "<green>Un de tes <" + k.colour() + ">" + plural(k, from) + "<green> "
+                + (from == Stage.FEUILLE ? "bourgeonne : sa morsure double." : "fleurit : sa morsure double encore.");
     }
 
     /** "3 Pikmin rouges", "1 Pikmin bleu" : le compte d'une couleur. */

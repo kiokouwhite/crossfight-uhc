@@ -2,10 +2,12 @@ package com.kiokouwhite.crossfight.game;
 
 import com.kiokouwhite.crossfight.CrossfightPlugin;
 import com.kiokouwhite.crossfight.game.PikminRules.Kind;
+import com.kiokouwhite.crossfight.game.PikminRules.Stage;
 import com.kiokouwhite.crossfight.player.CfPlayer;
 import com.kiokouwhite.crossfight.team.Team;
 import com.kiokouwhite.crossfight.util.Effects;
 import com.kiokouwhite.crossfight.util.Items;
+import com.kiokouwhite.crossfight.util.MannequinPlayer;
 import com.kiokouwhite.crossfight.util.Msg;
 import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
@@ -73,11 +75,19 @@ import java.util.concurrent.ThreadLocalRandom;
  * Detache (ou tombe a cote de sa cible), le Pikmin attend au sol : son maitre le reprend en passant dessus ; un
  * adversaire l'ecrase d'un coup. Il ne compte plus des que son maitre est elimine.
  *
+ * Les stades : feuille, bourgeon, fleur ; chacun double la morsure. Les objets s'empilent par couleur et par stade,
+ * ils n'ont donc pas chacun leur compte : ce que les Pikmin d'un joueur, d'une couleur et d'un stade infligent a des
+ * joueurs s'ajoute dans une reserve commune, et chaque fois qu'elle atteint 10 coeurs (les feuilles) ou 20 coeurs (les
+ * bourgeons), l'un d'eux passe au stade suivant : celui qui mord, sinon un autre, ou qu'il soit (accroche, au sol, en
+ * l'air, dans le sac). Seul compte ce que la morsure retire vraiment a un joueur ; en mode test et hors partie, a
+ * tout ce qu'elle mord.
+ *
  * Le sifflet : l'objet d'Anna de Forest of Hope (game/EchoItems.java), a qui a fini la quete du lieu. Un clic droit
  * rappelle ses Pikmin a 32 blocs a la ronde, accroches, au sol ou en l'air : ils volent vers lui, et rien ne les touche
  * en chemin.
  *
- * L'allure : des fleurs du jeu (coquelicot, pissenlit, bleuet), sans rien du pack.
+ * L'allure : des fleurs du jeu (coquelicot, pissenlit, bleuet), sans rien du pack ; un bourgeon est un peu plus grand,
+ * une fleur plus grande encore, et elle brille.
  */
 public final class Pikmin implements Listener {
 
@@ -97,12 +107,13 @@ public final class Pikmin implements Listener {
     private static final double LEAD = 1.5;
 
     /** Un Pikmin en l'air : la boule de neige qui porte son lancer. */
-    private record Flying(Snowball ball, UUID owner, Kind kind) {}
+    private record Flying(Snowball ball, UUID owner, Kind kind, Stage stage) {}
 
     /** Un Pikmin accroche : a qui, depuis quand, et ou sur son corps (un angle autour de lui, une hauteur). */
     private static final class Stuck {
         final UUID owner;
         final Kind kind;
+        Stage stage;
         final LivingEntity victim;
         final double angle, height;
         ItemDisplay shown;
@@ -110,9 +121,10 @@ public final class Pikmin implements Listener {
         /** Ou il est (la ou il retombera), et ou etait sa cible au tick d'avant. */
         Location at, last;
 
-        Stuck(UUID owner, Kind kind, LivingEntity victim) {
+        Stuck(UUID owner, Kind kind, Stage stage, LivingEntity victim) {
             this.owner = owner;
             this.kind = kind;
+            this.stage = stage;
             this.victim = victim;
             ThreadLocalRandom r = ThreadLocalRandom.current();
             this.angle = r.nextDouble(Math.PI * 2);
@@ -124,13 +136,15 @@ public final class Pikmin implements Listener {
     private static final class Idle {
         final UUID owner;
         final Kind kind;
+        Stage stage;
         final Location at;
         ItemDisplay shown;
         Interaction box;
 
-        Idle(UUID owner, Kind kind, Location at) {
+        Idle(UUID owner, Kind kind, Stage stage, Location at) {
             this.owner = owner;
             this.kind = kind;
+            this.stage = stage;
             this.at = at;
         }
     }
@@ -139,28 +153,34 @@ public final class Pikmin implements Listener {
     private static final class Homing {
         final UUID owner;
         final Kind kind;
+        Stage stage;
         final Location at;
         ItemDisplay shown;
         int ticks;
 
-        Homing(UUID owner, Kind kind, Location at) {
+        Homing(UUID owner, Kind kind, Stage stage, Location at) {
             this.owner = owner;
             this.kind = kind;
+            this.stage = stage;
             this.at = at;
         }
     }
 
     private final CrossfightPlugin plugin;
-    /** Sur l'objet (et la boule de neige) : la couleur du Pikmin. Sur la depouille : le mort, et son camp. */
-    private final NamespacedKey kindKey, bodyKey, sideKey;
+    /** Sur l'objet (et la boule de neige) : la couleur du Pikmin, et son stade (rien pour une feuille). Sur la depouille : le mort, et son camp. */
+    private final NamespacedKey kindKey, stageKey, bodyKey, sideKey;
     private final Map<UUID, Flying> flying = new HashMap<>();
     private final List<Stuck> stuck = new ArrayList<>();
     private final List<Idle> idle = new ArrayList<>();
     /** Les Pikmin au sol, par zone de clic. */
     private final Map<UUID, Idle> boxes = new HashMap<>();
     private final List<Homing> homing = new ArrayList<>();
-    /** Les morsures a porter : par victime, puis par maitre, les points de vie dus. */
-    private final Map<UUID, Map<UUID, Double>> due = new HashMap<>();
+    /** Les sortes de Pikmin : une case par couleur et par stade. */
+    private static final int STAGES = Stage.values().length, SORTS = Kind.values().length * STAGES;
+    /** Les morsures a porter : par victime, puis par maitre, les points de vie dus par chaque sorte de Pikmin. */
+    private final Map<UUID, Map<UUID, double[]>> due = new HashMap<>();
+    /** Ce que les Pikmin de chaque maitre ont inflige depuis que l'un d'eux a grandi, par sorte (points de vie). */
+    private final Map<UUID, double[]> grown = new HashMap<>();
     /** Qui vient de cliquer sur un element du jeu (Anna, une borne, un pilier...), et a quel tick : ce clic n'est pas un lancer. */
     private final Map<UUID, Long> clicked = new HashMap<>();
     private long now;
@@ -168,6 +188,7 @@ public final class Pikmin implements Listener {
     public Pikmin(CrossfightPlugin plugin) {
         this.plugin = plugin;
         this.kindKey = new NamespacedKey(plugin, "pikmin");
+        this.stageKey = new NamespacedKey(plugin, "pikmin_stade");
         this.bodyKey = new NamespacedKey(plugin, "depouille");
         this.sideKey = new NamespacedKey(plugin, "depouille_camp");
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 100L, 1L);
@@ -175,16 +196,27 @@ public final class Pikmin implements Listener {
 
     // ------------------------------------------------------------------ les objets
 
-    /** L'objet de ce Pikmin : {@code n} d'un coup (ils s'empilent par couleur). */
+    private static int sort(Kind k, Stage g) {
+        return k.ordinal() * STAGES + g.ordinal();
+    }
+
+    /** L'objet de ce Pikmin, a feuille : {@code n} d'un coup. */
     public ItemStack item(Kind k, int n) {
+        return item(k, Stage.FEUILLE, n);
+    }
+
+    /** L'objet de ce Pikmin a ce stade : {@code n} d'un coup (ils s'empilent par couleur et par stade). */
+    public ItemStack item(Kind k, Stage g, int n) {
         ItemStack it = new ItemStack(BASE, n);
         it.editMeta(m -> {
-            m.displayName(Msg.mm("<!italic><" + k.colour() + ">" + k.label()));
+            m.displayName(Msg.mm("<!italic><" + k.colour() + ">" + PikminRules.label(k, g)));
             List<Component> lore = new ArrayList<>();
-            for (String line : PikminRules.lore(k)) lore.add(Msg.mm("<!italic><gray>" + line));
+            for (String line : PikminRules.lore(k, g)) lore.add(Msg.mm("<!italic><gray>" + line));
             m.lore(lore);
             m.setItemModel(LOOKS.get(k).getKey());
+            if (g == Stage.FLEUR) m.setEnchantmentGlintOverride(true);
             m.getPersistentDataContainer().set(kindKey, PersistentDataType.STRING, k.id());
+            if (g != Stage.FEUILLE) m.getPersistentDataContainer().set(stageKey, PersistentDataType.STRING, g.id());
         });
         return it;
     }
@@ -192,6 +224,18 @@ public final class Pikmin implements Listener {
     /** La couleur du Pikmin que cet objet est, ou null. */
     public Kind kindOf(ItemStack it) {
         return it == null || it.getType() != BASE ? null : Kind.of(Items.tag(it, kindKey));
+    }
+
+    /** Le stade du Pikmin que cet objet est (une feuille s'il n'en porte pas). */
+    public Stage stageOf(ItemStack it) {
+        return Stage.of(Items.tag(it, stageKey));
+    }
+
+    /** Ce que montre un Pikmin lance, accroche ou pose : sa fleur, qui brille au dernier stade. */
+    private static ItemStack look(Kind k, Stage g) {
+        ItemStack it = new ItemStack(LOOKS.get(k));
+        if (g == Stage.FLEUR) it.editMeta(m -> m.setEnchantmentGlintOverride(true));
+        return it;
     }
 
     /** Le camp d'un joueur, pour sa depouille : son equipe, ou lui seul. */
@@ -233,10 +277,10 @@ public final class Pikmin implements Listener {
         return !p.getUniqueId().toString().equals(Items.tag(body, bodyKey)) && !sideOf(p).equals(Items.tag(body, sideKey));
     }
 
-    /** /cf pikmin : de quoi essayer sans tuer personne (cinq Pikmin de chaque couleur, une depouille d'essai). */
-    public void kit(Player p) {
+    /** /cf pikmin : de quoi essayer sans tuer personne (cinq Pikmin de chaque couleur, a ce stade, et une depouille d'essai). */
+    public void kit(Player p, Stage g) {
         List<ItemStack> all = new ArrayList<>();
-        for (Kind k : Kind.values()) all.add(item(k, 5));
+        for (Kind k : Kind.values()) all.add(item(k, g, 5));
         all.add(body("un adversaire d'essai", "essai", "essai", null));
         for (ItemStack left : p.getInventory().addItem(all.toArray(ItemStack[]::new)).values()) p.getWorld().dropItem(p.getLocation(), left);
     }
@@ -335,13 +379,14 @@ public final class Pikmin implements Listener {
     private void toss(Player p, EquipmentSlot hand, ItemStack it, Kind k) {
         if (p.hasCooldown(BASE)) return;
         p.setCooldown(BASE, PACE);
+        Stage g = stageOf(it);
         it.setAmount(it.getAmount() - 1);
         p.getInventory().setItem(hand, it.getAmount() > 0 ? it : null);
         Vector dir = p.getEyeLocation().getDirection();
         Snowball ball = p.launchProjectile(Snowball.class, dir.multiply(PikminRules.speed(k)));
-        ball.setItem(new ItemStack(LOOKS.get(k)));
+        ball.setItem(look(k, g));
         ball.getPersistentDataContainer().set(kindKey, PersistentDataType.STRING, k.id());
-        flying.put(ball.getUniqueId(), new Flying(ball, p.getUniqueId(), k));
+        flying.put(ball.getUniqueId(), new Flying(ball, p.getUniqueId(), k, g));
         p.swingHand(hand);
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_SNOWBALL_THROW, 0.5f, 1.5f);
     }
@@ -360,7 +405,7 @@ public final class Pikmin implements Listener {
             Flying f = i.next();
             if (!f.owner().equals(me) || !f.ball().isValid() || f.ball().getWorld() != w || f.ball().getLocation().distanceSquared(here) > reach) continue;
             i.remove();
-            call(me, f.kind(), f.ball().getLocation());
+            call(me, f.kind(), f.stage(), f.ball().getLocation());
             f.ball().remove();
             called++;
         }
@@ -368,14 +413,14 @@ public final class Pikmin implements Listener {
             if (!s.owner.equals(me) || s.at == null || s.at.getWorld() != w || s.at.distanceSquared(here) > reach) continue;
             stuck.remove(s);
             if (s.shown != null) s.shown.remove();
-            call(me, s.kind, s.at);
+            call(me, s.kind, s.stage, s.at);
             called++;
         }
         for (Idle i : List.copyOf(idle)) {
             if (!i.owner.equals(me) || i.at.getWorld() != w || i.at.distanceSquared(here) > reach) continue;
             idle.remove(i);
             clear(i);
-            call(me, i.kind, i.at.clone().add(0, 0.3, 0));
+            call(me, i.kind, i.stage, i.at.clone().add(0, 0.3, 0));
             called++;
         }
         w.playSound(here, Sound.BLOCK_NOTE_BLOCK_FLUTE, 1.2f, 1.78f);
@@ -384,9 +429,9 @@ public final class Pikmin implements Listener {
         Msg.actionBar(p, called == 0 ? "<gray>Aucun de tes Pikmin n'est à portée de sifflet." : "<green>" + called + " Pikmin " + (called > 1 ? "reviennent" : "revient") + " vers toi.");
     }
 
-    private void call(UUID owner, Kind kind, Location from) {
-        Homing h = new Homing(owner, kind, from.clone());
-        h.shown = show(h.at, kind, 0.5f, Display.Billboard.CENTER);
+    private void call(UUID owner, Kind kind, Stage stage, Location from) {
+        Homing h = new Homing(owner, kind, stage, from.clone());
+        h.shown = show(h.at, kind, stage, 0.5f, Display.Billboard.CENTER);
         homing.add(h);
     }
 
@@ -411,19 +456,19 @@ public final class Pikmin implements Listener {
             if (owner == null || !(hit instanceof LivingEntity le) || !prey(owner, le)) return;
             flying.remove(f.ball().getUniqueId());
             f.ball().remove();
-            latch(f.owner(), f.kind(), le);
+            latch(f.owner(), f.kind(), f.stage(), le);
             return;
         }
         flying.remove(f.ball().getUniqueId());
         Location at = f.ball().getLocation();
         f.ball().remove();
-        rest(f.owner(), f.kind(), at, false);
+        rest(f.owner(), f.kind(), f.stage(), at, false);
     }
 
-    private void latch(UUID owner, Kind kind, LivingEntity victim) {
-        Stuck s = new Stuck(owner, kind, victim);
+    private void latch(UUID owner, Kind kind, Stage stage, LivingEntity victim) {
+        Stuck s = new Stuck(owner, kind, stage, victim);
         s.at = spot(s);
-        s.shown = show(s.at, kind, 0.45f, Display.Billboard.CENTER);
+        s.shown = show(s.at, kind, stage, 0.45f, Display.Billboard.CENTER);
         stuck.add(s);
         victim.getWorld().playSound(victim.getLocation(), Sound.ENTITY_BEE_STING, 0.6f, 1.6f);
         if (victim instanceof Player v) warn(v);
@@ -437,13 +482,15 @@ public final class Pikmin implements Listener {
         return new Location(base.getWorld(), base.getX() - Math.sin(yaw) * r, base.getY() + v.getHeight() * s.height, base.getZ() + Math.cos(yaw) * r);
     }
 
-    private ItemDisplay show(Location at, Kind kind, float size, Display.Billboard billboard) {
+    /** L'image d'un Pikmin : sa fleur, a cette taille pour une feuille, un cinquieme de plus par stade. */
+    private ItemDisplay show(Location at, Kind kind, Stage stage, float base, Display.Billboard billboard) {
         Location flat = at.clone();
         flat.setYaw(0);
         flat.setPitch(0);
+        float size = base * (1 + 0.2f * stage.ordinal());
         return at.getWorld().spawn(flat, ItemDisplay.class, d -> {
             d.setPersistent(false);
-            d.setItemStack(new ItemStack(LOOKS.get(kind)));
+            d.setItemStack(look(kind, stage));
             d.setBillboard(billboard);
             d.setBrightness(new Display.Brightness(15, 15));
             d.setTeleportDuration(2);
@@ -484,7 +531,7 @@ public final class Pikmin implements Listener {
                 if (!(n instanceof LivingEntity le) || !prey(owner, le) || !le.getBoundingBox().expand(reach).contains(at)) continue;
                 i.remove();
                 f.ball().remove();
-                latch(f.owner(), f.kind(), le);
+                latch(f.owner(), f.kind(), f.stage(), le);
                 break;
             }
         }
@@ -511,7 +558,7 @@ public final class Pikmin implements Listener {
                 drop(s);
                 continue;
             }
-            if (PikminRules.bites(s.ticks)) due.computeIfAbsent(v.getUniqueId(), k -> new HashMap<>()).merge(s.owner, PikminRules.bite(s.kind), Double::sum);
+            if (PikminRules.bites(s.ticks)) due.computeIfAbsent(v.getUniqueId(), k -> new HashMap<>()).computeIfAbsent(s.owner, k -> new double[SORTS])[sort(s.kind, s.stage)] += PikminRules.bite(s.kind, s.stage);
             if (PikminRules.lets(s.ticks)) { drop(s); continue; }
             Location to = spot(s), base = v.getLocation();
             // en avance sur sa course (pas sur un saut de plusieurs blocs : une perle, une teleportation)
@@ -521,7 +568,7 @@ public final class Pikmin implements Listener {
             s.at = to;
             if (s.shown == null || !s.shown.isValid() || s.shown.getWorld() != to.getWorld()) {
                 if (s.shown != null) s.shown.remove();
-                s.shown = show(to, s.kind, 0.45f, Display.Billboard.CENTER);
+                s.shown = show(to, s.kind, s.stage, 0.45f, Display.Billboard.CENTER);
             } else s.shown.teleport(to);
         }
     }
@@ -532,18 +579,119 @@ public final class Pikmin implements Listener {
         if (s.shown != null) s.shown.remove();
         Location from = s.at != null ? s.at : s.victim.getLocation();
         from.getWorld().playSound(from, Sound.ENTITY_CHICKEN_EGG, 0.3f, 1.7f);
-        rest(s.owner, s.kind, from, true);
+        rest(s.owner, s.kind, s.stage, from, true);
     }
 
-    /** Les morsures dues, portees deux fois par seconde : une seule blessure par victime et par maitre. */
+    /**
+     * Les morsures dues, portees deux fois par seconde : une seule blessure par victime et par maitre. Ce qu'elle retire
+     * vraiment a un joueur fait grandir les Pikmin qui l'ont portee, chaque sorte pour sa part.
+     */
     private void bite() {
         if (due.isEmpty()) return;
-        Map<UUID, Map<UUID, Double>> all = new HashMap<>(due);
+        Map<UUID, Map<UUID, double[]>> all = new HashMap<>(due);
         due.clear();
-        for (Map.Entry<UUID, Map<UUID, Double>> e : all.entrySet()) {
+        for (Map.Entry<UUID, Map<UUID, double[]>> e : all.entrySet()) {
             if (!(Bukkit.getEntity(e.getKey()) instanceof LivingEntity v) || v.isDead()) continue;
-            for (Map.Entry<UUID, Double> by : e.getValue().entrySet()) Effects.sting(v, by.getValue(), Bukkit.getPlayer(by.getKey()));
+            boolean counts = counts(v);
+            for (Map.Entry<UUID, double[]> by : e.getValue().entrySet()) {
+                double[] owed = by.getValue();
+                double sum = 0;
+                for (double d : owed) sum += d;
+                double dealt = Effects.sting(v, sum, Bukkit.getPlayer(by.getKey()));
+                // La vie est un nombre a simple precision : a un millieme pres, toute la morsure est passee.
+                if (dealt > sum - 1e-3) dealt = sum;
+                if (!counts || dealt <= 0) continue;
+                for (Kind k : Kind.values()) for (Stage g : Stage.values())
+                    if (owed[sort(k, g)] > 0) credit(by.getKey(), k, g, owed[sort(k, g)] * dealt / sum, v);
+            }
         }
+    }
+
+    // ------------------------------------------------------------------ grandir
+
+    /** Vrai si mordre cette victime fait grandir : un joueur ; en mode test et hors partie (pour essayer), tout. */
+    private boolean counts(LivingEntity v) {
+        return !plugin.game().isRunning() || plugin.game().isTest() || MannequinPlayer.real(v) instanceof Player;
+    }
+
+    /**
+     * Les Pikmin de ce maitre, de cette couleur et de ce stade, viennent d'infliger tant : chaque fois que leur reserve
+     * atteint ce qu'il faut (10 coeurs pour des feuilles, 20 pour des bourgeons), l'un d'eux passe au stade suivant.
+     */
+    private void credit(UUID owner, Kind k, Stage g, double dealt, LivingEntity bitten) {
+        double need = PikminRules.grow(g);
+        if (need <= 0) return;
+        double[] pool = grown.computeIfAbsent(owner, o -> new double[SORTS]);
+        int at = sort(k, g);
+        pool[at] += dealt;
+        for (int n = PikminRules.grown(pool[at], g); n > 0; n--) {
+            // Plus aucun Pikmin de cette sorte (le dernier vient d'etre ecrase) : le prochain grandira a sa premiere morsure.
+            if (!promote(owner, k, g, bitten)) { pool[at] = need; return; }
+            pool[at] = Math.max(0, pool[at] - need);
+        }
+    }
+
+    /**
+     * Un Pikmin de ce maitre, de cette couleur et de ce stade, passe au suivant : un de ceux qui mordent cette victime,
+     * sinon un autre accroche, puis le plus proche au sol, un rappele, un lance, enfin un du sac. Faux s'il n'en a aucun.
+     */
+    private boolean promote(UUID owner, Kind k, Stage g, LivingEntity bitten) {
+        Stage up = g.next();
+        Player o = Bukkit.getPlayer(owner);
+        Location where = null;
+        Stuck on = null;
+        for (Stuck s : stuck) if (s.owner.equals(owner) && s.kind == k && s.stage == g && (on == null || s.victim == bitten && on.victim != bitten)) on = s;
+        Idle down = null;
+        if (on == null) for (Idle i : idle) {
+            if (!i.owner.equals(owner) || i.kind != k || i.stage != g) continue;
+            if (down == null || bitten != null && i.at.getWorld() == bitten.getWorld()
+                    && (down.at.getWorld() != bitten.getWorld() || i.at.distanceSquared(bitten.getLocation()) < down.at.distanceSquared(bitten.getLocation()))) down = i;
+        }
+        if (on != null) {
+            on.stage = up;
+            if (on.shown != null) { on.shown.remove(); on.shown = null; }      // refait au tick suivant, a sa nouvelle taille
+            where = on.at;
+        } else if (down != null) {
+            down.stage = up;
+            build(down);
+            where = down.at.clone().add(0, 0.3, 0);
+        } else {
+            Homing back = null;
+            for (Homing h : homing) if (h.owner.equals(owner) && h.kind == k && h.stage == g) { back = h; break; }
+            Flying air = null;
+            if (back == null) for (Flying f : flying.values()) if (f.owner().equals(owner) && f.kind() == k && f.stage() == g && f.ball().isValid()) { air = f; break; }
+            if (back != null) {
+                back.stage = up;
+                if (back.shown != null) { back.shown.remove(); back.shown = null; }
+                where = back.at;
+            } else if (air != null) {
+                flying.put(air.ball().getUniqueId(), new Flying(air.ball(), owner, k, up));
+                air.ball().setItem(look(k, up));
+                where = air.ball().getLocation();
+            } else {
+                if (o == null) return false;
+                var inv = o.getInventory();
+                int slot = -1;
+                for (int i = 0; i <= 40 && slot < 0; i++) {
+                    ItemStack it = inv.getItem(i);
+                    if (kindOf(it) == k && stageOf(it) == g) slot = i;
+                }
+                if (slot < 0) return false;
+                ItemStack it = inv.getItem(slot);
+                it.setAmount(it.getAmount() - 1);
+                inv.setItem(slot, it.getAmount() > 0 ? it : null);
+                for (ItemStack left : inv.addItem(item(k, up, 1)).values()) o.getWorld().dropItem(o.getLocation(), left);
+            }
+        }
+        if (where != null && where.isChunkLoaded()) {
+            where.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, where, 8, 0.2, 0.2, 0.2, 0);
+            where.getWorld().playSound(where, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f, up == Stage.FLEUR ? 1.6f : 1.2f);
+        }
+        if (o != null) {
+            Msg.send(o, PikminRules.grew(k, g));
+            o.playSound(o.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, up == Stage.FLEUR ? 1.5f : 1.1f);
+        }
+        return true;
     }
 
     /** Chaque seconde, a qui en porte : combien, et comment s'en defaire. */
@@ -567,11 +715,11 @@ public final class Pikmin implements Listener {
      * Le Pikmin se pose au sol sous cet endroit (un peu a cote, {@code scatter}, quand plusieurs lachent ensemble) et y
      * attend son maitre. Sans sol dessous (le vide), il est perdu.
      */
-    private void rest(UUID owner, Kind kind, Location from, boolean scatter) {
+    private void rest(UUID owner, Kind kind, Stage stage, Location from, boolean scatter) {
         if (out(owner)) return;
         Location at = ground(from, scatter);
         if (at == null) return;
-        Idle i = new Idle(owner, kind, at);
+        Idle i = new Idle(owner, kind, stage, at);
         idle.add(i);
         build(i);
     }
@@ -607,7 +755,7 @@ public final class Pikmin implements Listener {
     private void build(Idle i) {
         clear(i);
         if (!i.at.isChunkLoaded()) return;
-        i.shown = show(i.at.clone().add(0, 0.28, 0), i.kind, 0.55f, Display.Billboard.VERTICAL);
+        i.shown = show(i.at.clone().add(0, 0.28 + 0.055 * i.stage.ordinal(), 0), i.kind, i.stage, 0.55f, Display.Billboard.VERTICAL);
         i.box = i.at.getWorld().spawn(i.at, Interaction.class, b -> {
             b.setPersistent(false);
             b.setInteractionWidth(0.6f);
@@ -631,7 +779,7 @@ public final class Pikmin implements Listener {
             if (i.shown == null || !i.shown.isValid() || i.box == null || !i.box.isValid()) build(i);
             Player o = Bukkit.getPlayer(i.owner);
             if (o == null || !plays(o) || o.getWorld() != i.at.getWorld() || o.getLocation().distanceSquared(i.at) > PICK * PICK) continue;
-            if (!o.getInventory().addItem(item(i.kind, 1)).isEmpty()) continue;       // plus de place : il attend
+            if (!o.getInventory().addItem(item(i.kind, i.stage, 1)).isEmpty()) continue;       // plus de place : il attend
             idle.remove(i);
             clear(i);
             o.playSound(o.getLocation(), Sound.ENTITY_ITEM_PICKUP, 0.5f, 1.7f);
@@ -678,7 +826,7 @@ public final class Pikmin implements Listener {
                 // son maitre n'est plus la : il se pose ou il est
                 homing.remove(h);
                 if (h.shown != null) h.shown.remove();
-                rest(h.owner, h.kind, h.at, false);
+                rest(h.owner, h.kind, h.stage, h.at, false);
                 continue;
             }
             Location to = o.getLocation().add(0, 0.9, 0);
@@ -687,12 +835,12 @@ public final class Pikmin implements Listener {
             if (far < 1.2 || ++h.ticks > 200) {
                 homing.remove(h);
                 if (h.shown != null) h.shown.remove();
-                for (ItemStack left : o.getInventory().addItem(item(h.kind, 1)).values()) o.getWorld().dropItem(o.getLocation(), left);
+                for (ItemStack left : o.getInventory().addItem(item(h.kind, h.stage, 1)).values()) o.getWorld().dropItem(o.getLocation(), left);
                 o.playSound(o.getLocation(), Sound.ENTITY_ITEM_PICKUP, 0.5f, 1.7f);
                 continue;
             }
             h.at.add(gap.multiply(Math.min(far, HOME) / far));
-            if (h.shown == null || !h.shown.isValid()) { if (h.at.isChunkLoaded()) h.shown = show(h.at, h.kind, 0.5f, Display.Billboard.CENTER); }
+            if (h.shown == null || !h.shown.isValid()) { if (h.at.isChunkLoaded()) h.shown = show(h.at, h.kind, h.stage, 0.5f, Display.Billboard.CENTER); }
             else h.shown.teleport(h.at);
         }
     }
@@ -704,20 +852,20 @@ public final class Pikmin implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         Player p = e.getPlayer();
         UUID me = p.getUniqueId();
-        List<Kind> mine = new ArrayList<>();
+        List<ItemStack> mine = new ArrayList<>();
         clicked.remove(me);
         for (Iterator<Flying> i = flying.values().iterator(); i.hasNext(); ) {
             Flying f = i.next();
             if (!f.owner().equals(me)) continue;
             i.remove();
             f.ball().remove();
-            mine.add(f.kind());
+            mine.add(item(f.kind(), f.stage(), 1));
         }
-        for (Stuck s : List.copyOf(stuck)) if (s.owner.equals(me)) { stuck.remove(s); if (s.shown != null) s.shown.remove(); mine.add(s.kind); }
-        for (Idle i : List.copyOf(idle)) if (i.owner.equals(me)) { idle.remove(i); clear(i); mine.add(i.kind); }
-        for (Homing h : List.copyOf(homing)) if (h.owner.equals(me)) { homing.remove(h); if (h.shown != null) h.shown.remove(); mine.add(h.kind); }
+        for (Stuck s : List.copyOf(stuck)) if (s.owner.equals(me)) { stuck.remove(s); if (s.shown != null) s.shown.remove(); mine.add(item(s.kind, s.stage, 1)); }
+        for (Idle i : List.copyOf(idle)) if (i.owner.equals(me)) { idle.remove(i); clear(i); mine.add(item(i.kind, i.stage, 1)); }
+        for (Homing h : List.copyOf(homing)) if (h.owner.equals(me)) { homing.remove(h); if (h.shown != null) h.shown.remove(); mine.add(item(h.kind, h.stage, 1)); }
         if (out(me)) return;
-        for (Kind k : mine) for (ItemStack left : p.getInventory().addItem(item(k, 1)).values()) p.getWorld().dropItem(p.getLocation(), left);
+        for (ItemStack one : mine) for (ItemStack left : p.getInventory().addItem(one).values()) p.getWorld().dropItem(p.getLocation(), left);
     }
 
     /** Une nouvelle partie, la fin d'une partie, l'arret du plugin : plus aucun Pikmin dehors. */
@@ -732,6 +880,7 @@ public final class Pikmin implements Listener {
         for (Homing h : homing) if (h.shown != null) h.shown.remove();
         homing.clear();
         due.clear();
+        grown.clear();
         clicked.clear();
     }
 }

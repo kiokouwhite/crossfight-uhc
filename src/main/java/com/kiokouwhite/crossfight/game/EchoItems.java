@@ -74,7 +74,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Les objets qu'Anna donne au bout de la quete d'un lieu Echo, a la place d'une recette : l'arc (Mondstadt), le trident
+ * Les objets qu'Anna donne au bout de la quete d'un lieu, a la place d'une recette (des Echos, et un Ancrage, Forest of
+ * Hope, ou chaque membre de l'equipe recoit le sien) : l'arc (Mondstadt), le trident
  * (Chromapolis), les elytres (Laputa), le bouclier (le Village Cocorico), l'arbalete (le Pueblo), la lance (Beacon
  * Academy) et le sifflet (Forest of Hope : il rappelle les Pikmin, game/Pikmin.java). Chacun porte l'identifiant de celui a qui il a ete donne, et ne va qu'a lui, tant qu'il a le privilege du
  * lieu (game/Places.java, privilege) :

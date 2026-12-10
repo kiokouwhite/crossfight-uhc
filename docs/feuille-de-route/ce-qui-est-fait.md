@@ -17,6 +17,6 @@
   | Terrace | montée par cinq drapeaux | jeu de tir d'Anna (expérience) | refait |
   | Quartier général | une offre à payer | carte des joueurs, fiches, traque | refait |
   | Beacon | trois énigmes tirées parmi quatorze | une lance d'Anna, liée au joueur | refait |
-  | Forest of Hope | trois énigmes tirées parmi quatorze | un sifflet d'Anna, lié au joueur (l'Oignon des Pikmin, lui, sert tout le monde) | refait |
+  | Forest of Hope | trois énigmes tirées parmi quatorze, en équipe (un Ancrage) | un sifflet d'Anna pour chaque membre de l'équipe (l'Oignon des Pikmin, lui, sert tout le monde) | refait |
 
 - [x] Interface : menus d'Anna, panneau de quête et sa jauge, épreuves, orbe de l'ultime, avec le pack d'interface

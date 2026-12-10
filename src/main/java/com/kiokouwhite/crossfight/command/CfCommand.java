@@ -272,10 +272,12 @@ public final class CfCommand implements TabExecutor {
                         return true;
                     }
                     case "pikmin" -> {
-                        // Essayer les Pikmin de Forest of Hope sans tuer personne : cinq de chaque couleur, une depouille d'essai
+                        // Essayer les Pikmin de Forest of Hope sans tuer personne : cinq de chaque couleur (a feuille, ou au
+                        // stade demande : /cf pikmin bourgeon, /cf pikmin fleur), une depouille d'essai
                         if (!(sender instanceof Player sp)) { Msg.send(sender, "<red>Commande reservee aux joueurs."); return true; }
-                        plugin.pikmin().kit(sp);
-                        Msg.send(sp, "<green>Cinq Pikmin de chaque couleur et une dépouille d'essai <gray>(clic droit : lancer un Pikmin ; la dépouille se donne à l'Oignon de Forest of Hope).");
+                        var stage = com.kiokouwhite.crossfight.game.PikminRules.Stage.of(args.length > 1 ? args[1].toLowerCase() : null);
+                        plugin.pikmin().kit(sp, stage);
+                        Msg.send(sp, "<green>Cinq Pikmin de chaque couleur" + (stage.suffix().isEmpty() ? "" : " (" + stage.id() + ")") + " et une dépouille d'essai <gray>(clic droit : lancer un Pikmin ; la dépouille se donne à l'Oignon de Forest of Hope ; /cf pikmin bourgeon ou fleur pour les autres stades).");
                         return true;
                     }
                     case "tablette" -> {
@@ -1347,6 +1349,7 @@ public final class CfCommand implements TabExecutor {
                 case "perso" -> { for (Licence l : plugin.characters().licences()) for (Character c : l.characters()) out.add(c.id()); }
                 case "give" -> { for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName()); }
                 case "mannequin" -> out.addAll(List.of("1", "3", "5", "attaque", "allie", "adversaire", "clear"));
+                case "pikmin" -> out.addAll(List.of("feuille", "bourgeon", "fleur"));
                 case "titan" -> { out.addAll(List.of(com.kiokouwhite.crossfight.character.snk.Eren.TITAN_IDS)); out.add("tous"); }
                 case "aura" -> out.addAll(List.of("soin", "immunite", "laser", "chaleur", "glue"));
                 case "delta" -> out.addAll(List.of("regen", "coeurs", "feu", "vitesse", "explosion", "aleatoire"));

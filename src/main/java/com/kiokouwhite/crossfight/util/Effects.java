@@ -371,13 +371,14 @@ public final class Effects {
     /**
      * Une morsure : les degats d'une capacite (ils ignorent l'armure, comme ceux de {@link #damage}), mais sans recul et
      * sans toucher a l'invulnerabilite d'apres-coup : elle passe pendant celle d'un coup d'epee, et n'en donne pas a sa
-     * victime. De quoi mordre chaque seconde sans gener le combat. {@code source} : a qui va la mort, ou null.
+     * victime. De quoi mordre chaque seconde sans gener le combat. {@code source} : a qui va la mort, ou null. Rend ce
+     * qu'elle a vraiment retire a sa victime (vie et absorption), en points de vie : 0 si rien n'est passe.
      */
-    public static void sting(LivingEntity victim, double amount, org.bukkit.entity.Entity source) {
-        if (victim.isDead() || amount <= 0) return;
+    public static double sting(LivingEntity victim, double amount, org.bukkit.entity.Entity source) {
+        if (victim.isDead() || amount <= 0) return 0;
         LivingEntity real = MannequinPlayer.real(victim);
         int before = real.getNoDamageTicks();
-        double last = real.getLastDamage();
+        double last = real.getLastDamage(), had = real.getHealth() + real.getAbsorptionAmount();
         abilityDamage++;
         stinging++;
         try {
@@ -392,10 +393,10 @@ public final class Effects {
             abilityDamage--;
             stinging--;
         }
-        if (!real.isDead()) {
-            real.setNoDamageTicks(before);
-            real.setLastDamage(last);
-        }
+        if (real.isDead()) return had;
+        real.setNoDamageTicks(before);
+        real.setLastDamage(last);
+        return Math.max(0, had - real.getHealth() - real.getAbsorptionAmount());
     }
 
     /** Le tireur d'un projectile, joueur pilote compris (voir MannequinPlayer). */
