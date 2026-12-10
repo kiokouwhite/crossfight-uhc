@@ -776,6 +776,7 @@ font.hud_titre_petit
 font.hud_titre_petit_haut
 font.icones
 font.logo_chromapolis
+font.logo_garreg_mach
 font.logo_shiganshina
 font.lootbox
 font.menu

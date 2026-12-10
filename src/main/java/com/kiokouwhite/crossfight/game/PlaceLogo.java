@@ -21,11 +21,12 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Le logo d'un lieu, a l'entree d'un joueur (game/Places.java, zones) : il apparait en titre sous des tirs d'encre, reste
- * affiche, puis s'efface. Les images sont dans la police crossfight:logo_&lt;lieu&gt; du pack complet, une par tick a partir
- * de U+E000 (tools/build_logo_lieu.py) ; leur calendrier (nombre d'images, tenue, fondu, image de chaque tir) est lu dans
- * logos.txt, ecrit par le meme outil : rien a garder egal a la main. Un lieu sans logo, ou un joueur sans le pack, garde
- * le titre ordinaire.
+ * Le logo d'un lieu, a l'entree d'un joueur (game/Places.java, zones) : il apparait en titre, anime selon le style du
+ * lieu (des tirs d'encre, une fleche, ou un tableau de feutre qui se monte piece par piece), reste affiche, puis
+ * s'efface. Les images sont dans la police crossfight:logo_&lt;lieu&gt; du pack complet, une par tick a partir de U+E000
+ * (tools/build_logo_lieu.py) ; leur calendrier (style, nombre d'images, tenue, fondu, image de chaque son) est lu dans
+ * logos.txt, ecrit par le meme outil : rien a garder egal a la main, sauf l'ordre des sons d'un style (ici et dans
+ * l'outil). Un lieu sans logo, ou un joueur sans le pack, garde le titre ordinaire.
  */
 final class PlaceLogo {
 
@@ -48,6 +49,8 @@ final class PlaceLogo {
     private static final int AWAY_TICKS = 100;
     /** La hauteur du bruit d'encre de chaque tir, a tour de role. */
     private static final float[] PITCHES = {1.0f, 1.3f, 0.85f, 1.15f, 1.45f, 0.95f, 1.25f};
+    /** Le feutre : la note de chacune des dix lettres qui se posent, une gamme a cinq notes qui monte. */
+    private static final float[] NOTES = {0.5f, 0.561f, 0.63f, 0.749f, 0.841f, 1.0f, 1.122f, 1.26f, 1.498f, 1.682f};
 
     private final CrossfightPlugin plugin;
     private final Map<String, Anim> anims = new HashMap<>();
@@ -111,6 +114,8 @@ final class PlaceLogo {
                     if (shot == 0) { p.playSound(p, Sound.ENTITY_ARROW_SHOOT, 0.8f, 0.9f); p.playSound(p, Sound.ITEM_TRIDENT_RIPTIDE_1, 0.25f, 1.6f); }
                     else if (shot == 1) p.playSound(p, Sound.ENTITY_ARROW_HIT, 0.7f, 0.8f);
                     else p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.3f);
+                } else if (shot >= 0 && a.style().equals("feutre")) {
+                    felt(p, shot);
                 } else if (shot >= 0) {
                     // L'encre : un tir frappe, a une hauteur qui change d'un tir a l'autre.
                     float pitch = PITCHES[shot % PITCHES.length];
@@ -134,5 +139,31 @@ final class PlaceLogo {
                 if (end) { playing.remove(id); cancel(); }
             }
         }.runTaskTimer(plugin, 0L, 1L);
+    }
+
+    /**
+     * Le son d'une piece du tableau de feutre, pour ce joueur seul. Le rang est celui de P_SONS dans
+     * tools/build_logo_lieu.py : la plaque, le chateau, les dix lettres, le parchemin, les breloques, la bulle, le mot,
+     * l'envol de l'oiseau, les confettis, l'oiseau pose.
+     */
+    private static void felt(Player p, int shot) {
+        if (shot >= 2 && shot < 2 + NOTES.length) {
+            // Une lettre se pose : une note de xylophone, et le feutre qui touche la plaque.
+            p.playSound(p, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 0.6f, NOTES[shot - 2]);
+            p.playSound(p, Sound.BLOCK_WOOL_PLACE, 0.35f, 1.4f);
+            return;
+        }
+        switch (shot) {
+            case 0 -> p.playSound(p, Sound.BLOCK_WOOL_PLACE, 0.9f, 0.8f);
+            case 1 -> p.playSound(p, Sound.BLOCK_SAND_PLACE, 0.7f, 0.9f);
+            case 12 -> p.playSound(p, Sound.ITEM_BOOK_PAGE_TURN, 0.9f, 0.9f);
+            case 13 -> p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.2f);
+            case 14 -> p.playSound(p, Sound.BLOCK_BUBBLE_COLUMN_BUBBLE_POP, 0.8f, 1.2f);
+            case 15 -> p.playSound(p, Sound.BLOCK_ENCHANTMENT_TABLE_USE, 0.7f, 1.2f);
+            case 16 -> p.playSound(p, Sound.ENTITY_PARROT_FLY, 0.7f, 1.3f);
+            case 17 -> p.playSound(p, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 0.3f, 1.6f);
+            case 18 -> p.playSound(p, Sound.ENTITY_PARROT_AMBIENT, 0.7f, 1.4f);
+            default -> { }
+        }
     }
 }
