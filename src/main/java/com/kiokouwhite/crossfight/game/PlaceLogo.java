@@ -174,11 +174,12 @@ final class PlaceLogo {
     /**
      * Le son d'une piece du logo a l'erable, pour ce joueur seul. Le rang est celui des sons du style dans
      * tools/build_logo_lieu.py (images_erable) : la cible, la plaque, les fleurs, chaque lettre qui se pose, le tir de
-     * la fleche, son arrivee et la bourrasque, trois bruissements de feuilles, l'eclat. Le nombre de lettres se
-     * deduit du nombre de sons : trois pieces avant elles, six sons apres.
+     * la fleche, son arrivee et la bourrasque, deux bruissements de feuilles, le panneau qui se pose sur la fleche, un
+     * troisieme bruissement, l'eclat. Le nombre de lettres se deduit du nombre de sons : trois pieces avant elles,
+     * sept sons apres.
      */
     private static void maple(Player p, int shot, int shots) {
-        int letters = Math.max(0, shots - 9);
+        int letters = Math.max(0, shots - 10);
         if (shot >= 3 && shot < 3 + letters) {
             // Une lettre se pose : une corde pincee, et le bois qu'elle touche.
             int note = MAPLE_NOTES[(shot - 3) % MAPLE_NOTES.length];
@@ -194,8 +195,10 @@ final class PlaceLogo {
             case 4 -> { p.playSound(p, Sound.ENTITY_ARROW_HIT, 0.7f, 0.8f); p.playSound(p, Sound.ITEM_TRIDENT_RIPTIDE_1, 0.25f, 1.6f); }
             case 5 -> p.playSound(p, Sound.BLOCK_CHERRY_LEAVES_PLACE, 0.6f, 1.0f);
             case 6 -> p.playSound(p, Sound.BLOCK_CHERRY_LEAVES_PLACE, 0.6f, 1.15f);
-            case 7 -> p.playSound(p, Sound.BLOCK_CHERRY_LEAVES_PLACE, 0.6f, 1.3f);
-            case 8 -> p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.3f);
+            // Le panneau se pose : le bois d'une enseigne qu'on accroche, et un coup sec sur la pierre.
+            case 7 -> { p.playSound(p, Sound.BLOCK_HANGING_SIGN_PLACE, 0.8f, 1.1f); p.playSound(p, Sound.BLOCK_STONE_HIT, 0.5f, 1.3f); }
+            case 8 -> p.playSound(p, Sound.BLOCK_CHERRY_LEAVES_PLACE, 0.6f, 1.3f);
+            case 9 -> p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.3f);
             default -> { }
         }
     }
