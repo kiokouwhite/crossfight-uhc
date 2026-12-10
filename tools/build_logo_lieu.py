@@ -233,18 +233,25 @@ def etincelle(taille, angle):
 
 def _couches(source: Path):
     """Les pièces d'un logo découpé (couches/, à côté de logo.png) : la place de chacune sur la toile, leurs images, le
-    logo entier, la taille de la toile (tw, th), le haut du logo sur elle (oy), sa hauteur, et l'échelle des calques."""
+    logo entier, la taille de la toile (tw, th), le haut du logo sur elle (oy), sa hauteur, et l'échelle des calques.
+    Le plan (couches.json) peut être plus grand que le logo dessiné : « logo » y dit alors où logo.png se pose, et
+    « sous_logo » nomme les pièces ajoutées qui passent dessous (un panneau sous le titre, par exemple)."""
     dossier = source.parent / "couches"
     plan = json.loads((dossier / "couches.json").read_text(encoding="utf-8"))
     larg, haut = plan["largeur"], plan["hauteur"]
     e = larg / LARGEUR                               # les calques sont dessinés e fois plus grands que le logo en jeu (2)
     tw, th = larg, int(round((HAUT_LOGO + MARGE) * e))
+    assert haut <= th, f"le plan des calques ({haut} px de haut) dépasse la toile ({th} px)"
     oy = (th - haut + 1) // 2                        # le logo est centré en hauteur sur la toile
     place = {n: (x, y + oy, w, h) for n, (x, y, w, h) in plan["calques"].items()}
     pieces = {n: Image.open(dossier / f"{n}.png").convert("RGBA") for n in place}
+    lx, ly, lw, lh = plan.get("logo", [0, 0, larg, haut])
     entier = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
-    entier.alpha_composite(Image.open(source).convert("RGBA").resize((larg, haut), Image.LANCZOS), (0, oy))
-    return SimpleNamespace(place=place, pieces=pieces, entier=entier, tw=tw, th=th, oy=oy, haut=haut, e=e)
+    for n in plan.get("sous_logo", []):
+        entier.alpha_composite(pieces[n], place[n][:2])
+    entier.alpha_composite(Image.open(source).convert("RGBA").resize((lw, lh), Image.LANCZOS), (lx, ly + oy))
+    return SimpleNamespace(place=place, pieces=pieces, entier=entier, tw=tw, th=th, oy=oy, haut=haut, e=e,
+                           logo=(lx, ly + oy, lw, lh))
 
 
 def _chute(t, t0, duree, px, py, e):
@@ -457,15 +464,17 @@ def images_feutre(source: Path):
 # elle-même, la plaque du titre surgit, les fleurs éclosent derrière elle, les lettres tombent une à une et s'écrasent
 # un peu en se posant ; la flèche arrive de la droite, se plante et vibre ; sa bourrasque file devant elle, et les
 # feuilles d'érable arrivent dans ce vent l'une après l'autre, en tournoyant, tout autour du logo (du bas à droite,
-# d'où vient la flèche, vers la gauche, le haut, puis la droite) ; les fleurs frissonnent à son passage, et un éclat
-# passe sur la cible puis sur la flèche.
-# Les calques attendus dans couches/, de bas en haut : bourrasque, fleurs, fleche, cible, feuille_1.., plaque,
-# lettre_0.. (dans l'ordre de lecture).
+# d'où vient la flèche, vers la gauche, le haut, puis la droite) ; le panneau du lieu (ce qu'on y trouve) tombe de
+# derrière la plaque, passe derrière la flèche et se balance un instant sous elle ; les fleurs frissonnent au passage
+# du vent, et un éclat passe sur la cible puis sur la flèche.
+# Les calques attendus dans couches/, de bas en haut : panneau, bourrasque, fleurs, fleche, cible, feuille_1..,
+# plaque, lettre_0.. (dans l'ordre de lecture).
 E_CIBLE, E_PLAQUE, E_FLEURS = 0, 4, 8        # l'image où chaque pièce commence
 E_LETTRES, E_CHUTE = 10, 4                   # une lettre toutes les 2 images ; elle met 4 images à tomber
 E_FLECHE, E_VOL = 36, 4                      # la flèche part ; elle se plante 4 images plus tard
 E_IMPACT = E_FLECHE + E_VOL
 E_FEUILLES, E_PAS, E_ENVOL = 38, .7, 7       # la première feuille, l'écart entre deux, le temps qu'une feuille met
+E_PANNEAU, E_TOMBE = 44, 4                   # le panneau se décroche ; il met 4 images à tomber sous la flèche
 E_FRISSON, E_ECLAT = 47, 54                  # le vent atteint les fleurs ; l'éclat sur la cible
 E_IMAGES = 60                                # la dernière image est le logo seul
 E_TENUE = 40                                 # il reste 2 s : l'animation a déjà duré 3 s
@@ -474,7 +483,7 @@ E_TENUE = 40                                 # il reste 2 s : l'animation a déj
 def images_erable(source: Path):
     c = _couches(source)
     place, tw, th, oy, haut, e = c.place, c.tw, c.th, c.oy, c.haut, c.e
-    cx_logo, cy_logo = tw / 2, oy + haut / 2
+    cx_logo, cy_logo = c.logo[0] + c.logo[2] / 2, c.logo[1] + c.logo[3] / 2
     ident = np.eye(3)
 
     def centre(n, fx=.5, fy=.5):
@@ -497,9 +506,10 @@ def images_erable(source: Path):
             for i, n in enumerate(sorted((n for n in place if n.startswith("feuille_")), key=tour_du_logo))}
     lettres = sorted((n for n in place if n.startswith("lettre_")), key=lambda n: int(n.split("_")[1]))
     # Les sons, dans l'ordre que connaît le plugin (game/PlaceLogo.java) : la cible, la plaque, les fleurs, chaque
-    # lettre qui se pose, le tir de la flèche, son arrivée (et la bourrasque), trois bruissements de feuilles, l'éclat.
+    # lettre qui se pose, le tir de la flèche, son arrivée (et la bourrasque), deux bruissements de feuilles, le
+    # panneau qui arrive au bout de sa chute, un troisième bruissement, l'éclat.
     sons = [E_CIBLE, E_PLAQUE, E_FLEURS] + [E_LETTRES + 2 * k + E_CHUTE for k in range(len(lettres))] \
-        + [E_FLECHE, E_IMPACT, E_FEUILLES + 3, E_FEUILLES + 8, E_FEUILLES + 13, E_ECLAT]
+        + [E_FLECHE, E_IMPACT, E_FEUILLES + 3, E_FEUILLES + 8, E_PANNEAU + E_TOMBE, E_FEUILLES + 13, E_ECLAT]
     assert len(set(sons)) == len(sons), "deux sons sur la même image : le plugin n'en jouerait qu'un"
 
     etincelles = []
@@ -548,6 +558,19 @@ def images_erable(source: Path):
             px, py = x + .03 * w, y + .5 * h
             recul = -8 * e / 2 * math.exp(-.9 * v) * math.cos(1.9 * v)
             return _t(recul, 0) @ _r(2.2 * math.exp(-.45 * v) * math.sin(2.4 * v), px, py), 1.0, None
+        if n == "panneau":                                    # il tombe de derrière la plaque et pend sous la flèche
+            if t < E_PANNEAU:
+                return None
+            cache = -h                                        # sa place de départ : caché, le bas sous le bas de la plaque
+            if "plaque" in place:
+                cache = min(0.0, place["plaque"][1] + place["plaque"][3] - 14 * e / 2 - (y + h))
+            if t < E_PANNEAU + E_TOMBE:
+                u = (t - E_PANNEAU) / E_TOMBE
+                return _t(0, cache * (1 - u * u)), min(1.0, (t - E_PANNEAU + 1) / 2), None
+            v = t - E_PANNEAU - E_TOMBE                       # au bout de sa chute : il plonge un peu, remonte, se balance
+            px, py = centre(n, .5, 0)
+            plonge = 12 * e / 2 * math.exp(-.55 * v) * math.cos(1.5 * v)
+            return _t(0, plonge) @ _r(3 * math.exp(-.3 * v) * math.sin(1.2 * v), px, py), 1.0, None
         if n == "bourrasque":                                 # elle file devant la flèche, de sa pointe vers la gauche
             t0 = E_IMPACT - 1
             if t < t0:
