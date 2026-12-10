@@ -2,4 +2,4 @@
 # derniere, ticks de fondu, puis les images ou un son se joue (game/PlaceLogo.java)
 chromapolis encre 3 2 34 60 10 2 4 6 8 10 12 14 16 18 20 22 24 26 28
 garreg_mach feutre 3 2 60 40 10 0 5 10 12 14 16 18 20 22 24 26 28 25 27 31 37 39 41 52
-shiganshina erable 3 2 60 40 10 0 4 8 14 16 18 20 22 24 26 28 30 32 34 36 40 41 46 51 54
+shiganshina erable 3 2 60 40 10 0 4 8 14 16 18 20 22 24 26 28 30 32 34 36 40 41 46 48 51 54
