@@ -114,14 +114,9 @@ final class PlaceLogo {
                     cancel();
                     return;
                 }
-                // Un son du calendrier, pour lui seul. La fleche (l'ancien logo de Shiganshina, tant que logos.txt
-                // le nomme encore) : le tir, l'arrivee, puis le reflet.
+                // Un son du calendrier, pour lui seul.
                 int shot = a.shot(f);
-                if (shot >= 0 && a.style().equals("fleche")) {
-                    if (shot == 0) { p.playSound(p, Sound.ENTITY_ARROW_SHOOT, 0.8f, 0.9f); p.playSound(p, Sound.ITEM_TRIDENT_RIPTIDE_1, 0.25f, 1.6f); }
-                    else if (shot == 1) p.playSound(p, Sound.ENTITY_ARROW_HIT, 0.7f, 0.8f);
-                    else p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.3f);
-                } else if (shot >= 0 && a.style().equals("feutre")) {
+                if (shot >= 0 && a.style().equals("feutre")) {
                     felt(p, shot);
                 } else if (shot >= 0 && a.style().equals("erable")) {
                     maple(p, shot, a.shots().length);
