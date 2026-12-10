@@ -22,7 +22,7 @@ import java.util.UUID;
 
 /**
  * Le logo d'un lieu, a l'entree d'un joueur (game/Places.java, zones) : il apparait en titre, anime selon le style du
- * lieu (des tirs d'encre, une fleche, ou un tableau de feutre qui se monte piece par piece), reste affiche, puis
+ * lieu (des tirs d'encre, ou un logo qui se monte piece par piece : le feutre, l'erable), reste affiche, puis
  * s'efface. Les images sont dans la police crossfight:logo_&lt;lieu&gt; du pack complet, une par tick a partir de U+E000
  * (tools/build_logo_lieu.py) ; leur calendrier (style, nombre d'images, tenue, fondu, image de chaque son) est lu dans
  * logos.txt, ecrit par le meme outil : rien a garder egal a la main, sauf l'ordre des sons d'un style (ici et dans
@@ -51,6 +51,12 @@ final class PlaceLogo {
     private static final float[] PITCHES = {1.0f, 1.3f, 0.85f, 1.15f, 1.45f, 0.95f, 1.25f};
     /** Le feutre : la note de chacune des dix lettres qui se posent, une gamme a cinq notes qui monte. */
     private static final float[] NOTES = {0.5f, 0.561f, 0.63f, 0.749f, 0.841f, 1.0f, 1.122f, 1.26f, 1.498f, 1.682f};
+    /**
+     * L'erable : la note de chaque lettre qui se pose, en demi-tons au-dessus du fa diese grave d'un bloc musical. Une
+     * gamme japonaise a cinq notes (re, mi, fa, la, si bemol) qui monte sur le premier mot, reprend plus bas sur le
+     * second et finit sur le re.
+     */
+    private static final int[] MAPLE_NOTES = {3, 4, 8, 10, 11, 15, 10, 11, 15, 16, 20};
 
     private final CrossfightPlugin plugin;
     private final Map<String, Anim> anims = new HashMap<>();
@@ -108,7 +114,8 @@ final class PlaceLogo {
                     cancel();
                     return;
                 }
-                // Un son du calendrier, pour lui seul. La fleche : le tir, l'arrivee, puis le reflet.
+                // Un son du calendrier, pour lui seul. La fleche (l'ancien logo de Shiganshina, tant que logos.txt
+                // le nomme encore) : le tir, l'arrivee, puis le reflet.
                 int shot = a.shot(f);
                 if (shot >= 0 && a.style().equals("fleche")) {
                     if (shot == 0) { p.playSound(p, Sound.ENTITY_ARROW_SHOOT, 0.8f, 0.9f); p.playSound(p, Sound.ITEM_TRIDENT_RIPTIDE_1, 0.25f, 1.6f); }
@@ -116,6 +123,8 @@ final class PlaceLogo {
                     else p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.3f);
                 } else if (shot >= 0 && a.style().equals("feutre")) {
                     felt(p, shot);
+                } else if (shot >= 0 && a.style().equals("erable")) {
+                    maple(p, shot, a.shots().length);
                 } else if (shot >= 0) {
                     // L'encre : un tir frappe, a une hauteur qui change d'un tir a l'autre.
                     float pitch = PITCHES[shot % PITCHES.length];
@@ -163,6 +172,35 @@ final class PlaceLogo {
             case 16 -> p.playSound(p, Sound.ENTITY_PARROT_FLY, 0.7f, 1.3f);
             case 17 -> p.playSound(p, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 0.3f, 1.6f);
             case 18 -> p.playSound(p, Sound.ENTITY_PARROT_AMBIENT, 0.7f, 1.4f);
+            default -> { }
+        }
+    }
+
+    /**
+     * Le son d'une piece du logo a l'erable, pour ce joueur seul. Le rang est celui des sons du style dans
+     * tools/build_logo_lieu.py (images_erable) : la cible, la plaque, les fleurs, chaque lettre qui se pose, le tir de
+     * la fleche, son arrivee et la bourrasque, trois bruissements de feuilles, l'eclat. Le nombre de lettres se
+     * deduit du nombre de sons : trois pieces avant elles, six sons apres.
+     */
+    private static void maple(Player p, int shot, int shots) {
+        int letters = Math.max(0, shots - 9);
+        if (shot >= 3 && shot < 3 + letters) {
+            // Une lettre se pose : une corde pincee, et le bois qu'elle touche.
+            int note = MAPLE_NOTES[(shot - 3) % MAPLE_NOTES.length];
+            p.playSound(p, Sound.BLOCK_NOTE_BLOCK_HARP, 0.6f, (float) Math.pow(2, (note - 12) / 12.0));
+            p.playSound(p, Sound.BLOCK_BAMBOO_WOOD_PLACE, 0.3f, 1.4f);
+            return;
+        }
+        switch (shot < 3 ? shot : shot - letters) {
+            case 0 -> { p.playSound(p, Sound.BLOCK_NOTE_BLOCK_BASEDRUM, 0.7f, 0.6f); p.playSound(p, Sound.BLOCK_BAMBOO_WOOD_PLACE, 0.8f, 0.7f); }
+            case 1 -> p.playSound(p, Sound.ITEM_BOOK_PAGE_TURN, 0.9f, 0.9f);
+            case 2 -> p.playSound(p, Sound.BLOCK_FLOWERING_AZALEA_PLACE, 0.8f, 1.2f);
+            case 3 -> p.playSound(p, Sound.ENTITY_ARROW_SHOOT, 0.8f, 0.9f);
+            case 4 -> { p.playSound(p, Sound.ENTITY_ARROW_HIT, 0.7f, 0.8f); p.playSound(p, Sound.ITEM_TRIDENT_RIPTIDE_1, 0.25f, 1.6f); }
+            case 5 -> p.playSound(p, Sound.BLOCK_CHERRY_LEAVES_PLACE, 0.6f, 1.0f);
+            case 6 -> p.playSound(p, Sound.BLOCK_CHERRY_LEAVES_PLACE, 0.6f, 1.15f);
+            case 7 -> p.playSound(p, Sound.BLOCK_CHERRY_LEAVES_PLACE, 0.6f, 1.3f);
+            case 8 -> p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.3f);
             default -> { }
         }
     }

@@ -34,9 +34,10 @@ fait au moins 336 pixels de large (en dessous, les bords gauche et droit sont co
 --apercu : une planche de toutes les images et une animation GIF (tenue et fondu compris), dans ce dossier.
 --sans-ecrire : avec --apercu, ne touche ni au pack ni au calendrier (pour montrer une animation avant de la poser).
 
-Chaque lieu a son style (STYLES) : l'encre pour Chromapolis (décrite ci-dessus), la flèche pour Shiganshina, le
-feutre pour Garreg Mach (le logo se monte pièce par pièce : il lui faut aussi prive/logos/<lieu>/couches/, voir la
-section « style feutre »). Un style choisit ses images, ses sons (le plugin connaît leur ordre) et sa tenue.
+Chaque lieu a son style (STYLES) : l'encre pour Chromapolis (décrite ci-dessus), le feutre pour Garreg Mach et
+l'érable pour Shiganshina. Ces deux-là montent le logo pièce par pièce : il leur faut aussi
+prive/logos/<lieu>/couches/ (voir la section « les logos montés pièce par pièce »). Un style choisit ses images, ses
+sons (le plugin connaît leur ordre) et sa tenue.
 """
 import json
 import math
@@ -44,6 +45,7 @@ import random
 import re
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -153,123 +155,11 @@ def images_encre(source: Path):
     return out, TIRS
 
 
-# ---------------------------------------------------------------------------------------------------- style « fleche »
-# Shiganshina : une flèche traverse l'écran de gauche à droite et le logo apparaît dans son sillage, derrière un fil de
-# lumière penché ; des feuilles d'érable (un dessin fait ici) s'envolent du sillage et retombent en s'effaçant ; puis
-# un reflet passe sur le logo entier.
-F_VOL = 16                       # images que met la flèche à traverser
-F_REFLET = (20, 30)              # le reflet passe entre ces images
-F_IMAGES = 34                    # la dernière image est le logo seul
-F_SONS = [0, F_VOL - 1, F_REFLET[0]]     # le tir, l'arrivée, le reflet
-FEUILLES = [(226, 92, 28), (244, 142, 40), (200, 58, 30), (250, 178, 70)]
-
-
-def feuille(taille, angle, couleur):
-    """Une feuille d'érable stylisée (dessin original) : cinq lobes pointus et une tige, tournée de cet angle."""
-    s = 4
-    n = int(taille * 3 * s)
-    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    c = n / 2
-    pts = []
-    lobes = [(-90, 1.0), (-38, .78), (38, .78), (-140, .6), (140, .6)]
-    ordre = sorted(lobes, key=lambda l: l[0])
-    for i, (a, r) in enumerate(ordre):
-        pts.append((c + taille * s * r * math.cos(math.radians(a)), c + taille * s * r * math.sin(math.radians(a))))
-        b = (a + ordre[(i + 1) % len(ordre)][0] + (360 if i == len(ordre) - 1 else 0)) / 2
-        pts.append((c + taille * s * .32 * math.cos(math.radians(b)), c + taille * s * .32 * math.sin(math.radians(b))))
-    d.polygon(pts, fill=couleur + (255,))
-    d.line([(c, c), (c, c + taille * s * .75)], fill=tuple(int(v * .7) for v in couleur) + (255,), width=max(1, int(s * taille * .09)))
-    return im.rotate(angle, resample=Image.BICUBIC).resize((n // s, n // s), Image.LANCZOS)
-
-
-def images_fleche(source: Path):
-    logo = Image.open(source).convert("RGBA")
-    e = min(LARGEUR / logo.width, HAUT_LOGO / logo.height)
-    w, h = max(1, round(logo.width * e)) * SUR, max(1, round(logo.height * e)) * SUR
-    L = np.asarray(logo.resize((w, h), Image.LANCZOS)).astype(np.float64) / 255
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float64)
-    pente = 0.45                                   # le fil de lumière est penché comme un « / »
-    biais = xx + pente * (yy - h / 2)
-    y_fleche = 0.80 * h                            # la hauteur où vole la flèche (celle de la flèche du logo)
-    g = random.Random(11)
-    feuilles = [dict(t=g.randint(1, F_VOL - 1), y=g.uniform(.05, .95) * h, dx=g.uniform(-3, 5), dy=g.uniform(3, 7),
-                     taille=g.uniform(13, 21), a=g.uniform(0, 360), da=g.uniform(-28, 28), couleur=FEUILLES[i % 4],
-                     vie=g.randint(12, 16)) for i in range(26)]
-    out = []
-    for t in range(F_IMAGES):
-        k = min(1.0, t / (F_VOL - 1))
-        k = 1 - (1 - k) ** 1.5                     # elle part vite et ralentit
-        front = -0.25 * w + k * 1.6 * w
-        d = front - biais
-        vis = np.clip(d / 34 + .5, 0, 1)
-        vis = vis * vis * (3 - 2 * vis)
-        a = L[..., 3] * vis
-        rgb = L[..., :3].copy()
-        ajout = np.zeros((h, w, 3))
-        aa = np.zeros((h, w))
-        if t < F_VOL + 2:
-            force = 1.0 if t < F_VOL else (F_VOL + 2 - t) / 3
-            fil = np.exp(-(d / 7) ** 2) * force                                   # le fil de lumière du sillage
-            ajout += fil[..., None] * np.array([1.0, .93, .72])
-            aa = np.maximum(aa, fil * .9)
-            xt = front - pente * (y_fleche - h / 2)                                # la pointe de la flèche
-            trait = np.exp(-((yy - y_fleche) / 3.2) ** 2) * np.clip((xt - xx) / (.55 * w), 0, 1) ** .0 \
-                * np.where(xx <= xt, np.exp(-(xt - xx) / (.30 * w)), 0) * force
-            halo = np.exp(-(((xx - xt) / 13) ** 2 + ((yy - y_fleche) / 9) ** 2)) * force
-            ajout += trait[..., None] * np.array([1.0, .80, .45]) + halo[..., None] * np.array([1.0, .97, .85])
-            aa = np.maximum(aa, np.maximum(trait * .85, halo))
-        r0, r1 = F_REFLET
-        if r0 <= t <= r1:                                                          # le reflet sur le logo entier
-            pos = -0.2 * w + (t - r0) / (r1 - r0) * 1.5 * w
-            bande = np.exp(-((biais - pos) / 26) ** 2) * .6 * L[..., 3]
-            ajout += bande[..., None]
-        rgb = np.clip(rgb * (1 - np.clip(ajout.max(axis=2), 0, 1)[..., None] * .0) + ajout, 0, 1)
-        a = np.maximum(a, aa)
-        grand = Image.fromarray((np.dstack([rgb, a]) * 255).clip(0, 255).astype(np.uint8), "RGBA")
-        for f in feuilles:
-            age = t - f["t"]
-            if age < 0 or age >= f["vie"]:
-                continue
-            kf = min(1.0, f["t"] / (F_VOL - 1))
-            x0 = -0.25 * w + (1 - (1 - kf) ** 1.5) * 1.6 * w - pente * (f["y"] - h / 2) - 8
-            im = feuille(f["taille"], f["a"] + f["da"] * age, f["couleur"])
-            op = 1 - (age / f["vie"]) ** 2
-            im.putalpha(im.getchannel("A").point(lambda v, q=op: int(v * q)))
-            x = x0 + f["dx"] * age + 6 * math.sin(age * .7 + f["a"])
-            y = f["y"] + f["dy"] * age - 10 * math.exp(-age * .5)
-            grand.alpha_composite(im, (int(x - im.width / 2), int(y - im.height / 2))) if -im.width < x - im.width / 2 < w and -im.height < y - im.height / 2 < h else None
-        petit = grand.resize((w // SUR, h // SUR), Image.LANCZOS)
-        im = Image.new("RGBA", (LARGEUR, HAUT_LOGO + MARGE), (0, 0, 0, 0))
-        im.paste(petit, ((LARGEUR - petit.width) // 2, (HAUT_LOGO - petit.height) // 2))
-        out.append(im)
-    return out, F_SONS
-
-
-# ---------------------------------------------------------------------------------------------------- style « feutre »
-# Garreg Mach : le logo est un tableau de feutre, monté pièce par pièce. La plaque du titre surgit, le château monte
-# derrière elle, les lettres tombent une à une et s'écrasent un peu en se posant, le parchemin se déroule, les
-# breloques (anneau et boussole) tombent au bout de leurs ficelles et se balancent, la bulle éclot et son mot s'écrit
-# lettre par lettre sous des étincelles, les confettis jaillissent, et l'oiseau arrive en battant des ailes avant de
-# se poser au bout de sa ficelle.
-# Ce style anime les pièces du logo : il lui faut, à côté de logo.png, un dossier couches/ (hors dépôt comme le logo)
-# avec un PNG par pièce, rogné, et couches.json = {"largeur", "hauteur", "calques": {nom: [x, y, largeur, hauteur]}},
-# les calques rangés de bas en haut, dessinés deux fois plus grands que le logo en jeu. Les noms attendus :
-# confettis_g_1..4, confettis_d_1..4, chateau, socle, parchemin, breloques, oiseau_ficelle, oiseau_aile_g,
-# oiseau_corps, oiseau_aile_d, plaque, lettre_0..9 (dans l'ordre de lecture), bulle, mot_1..7. Un calque d'un autre
-# nom est posé tel quel dès la première image.
-P_PLAQUE, P_SOCLE, P_CHATEAU = 0, 2, 5       # l'image où chaque pièce commence
-P_LETTRES, P_CHUTE = 6, 4                    # une lettre toutes les 2 images ; elle met 4 images à tomber
-P_PARCHEMIN, P_BRELOQUES, P_BULLE, P_MOT = 25, 27, 31, 37
-P_OISEAU, P_POSE, P_CONFETTIS = 39, 52, 41   # l'oiseau s'envole, se pose ; les confettis jaillissent
-P_IMAGES = 60                                # la dernière image est le logo seul
-P_TENUE = 40                                 # il reste 2 s : l'animation a déjà duré 3 s
-# Les sons, dans l'ordre que connaît le plugin (game/PlaceLogo.java) : la plaque, le château, les dix lettres qui se
-# posent, le parchemin, les breloques, la bulle, le mot, l'envol de l'oiseau, les confettis, l'oiseau posé.
-P_SONS = [P_PLAQUE, P_CHATEAU] + [P_LETTRES + 2 * k + P_CHUTE for k in range(10)] \
-    + [P_PARCHEMIN, P_BRELOQUES, P_BULLE, P_MOT, P_OISEAU, P_CONFETTIS, P_POSE]
-
-
+# ------------------------------------------------------------------------------- les logos montés pièce par pièce
+# Un style peut animer les pièces du logo une à une : il lui faut, à côté de logo.png, un dossier couches/ (hors dépôt
+# comme le logo) avec un PNG par pièce, rogné, et couches.json = {"largeur", "hauteur", "calques": {nom: [x, y,
+# largeur, hauteur]}}, les calques rangés de bas en haut, dessinés deux fois plus grands que le logo en jeu. Chaque
+# style attend ses noms de calques ; un calque d'un autre nom est posé tel quel dès la première image.
 def _t(dx, dy):
     return np.array([[1, 0, dx], [0, 1, dy], [0, 0, 1.0]])
 
@@ -341,7 +231,9 @@ def etincelle(taille, angle):
     return lueur.resize((n // s, n // s), Image.LANCZOS)
 
 
-def images_feutre(source: Path):
+def _couches(source: Path):
+    """Les pièces d'un logo découpé (couches/, à côté de logo.png) : la place de chacune sur la toile, leurs images, le
+    logo entier, la taille de la toile (tw, th), le haut du logo sur elle (oy), sa hauteur, et l'échelle des calques."""
     dossier = source.parent / "couches"
     plan = json.loads((dossier / "couches.json").read_text(encoding="utf-8"))
     larg, haut = plan["largeur"], plan["hauteur"]
@@ -352,6 +244,75 @@ def images_feutre(source: Path):
     pieces = {n: Image.open(dossier / f"{n}.png").convert("RGBA") for n in place}
     entier = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
     entier.alpha_composite(Image.open(source).convert("RGBA").resize((larg, haut), Image.LANCZOS), (0, oy))
+    return SimpleNamespace(place=place, pieces=pieces, entier=entier, tw=tw, th=th, oy=oy, haut=haut, e=e)
+
+
+def _chute(t, t0, duree, px, py, e):
+    """Une lettre qui tombe : elle part à l'image t0, met `duree` images à se poser et s'écrase un peu sur son pied
+    (px, py). Rend (matrice, opacité, masque), ou None tant qu'elle n'est pas partie."""
+    if t < t0:
+        return None
+    if t < t0 + duree:
+        u = (t - t0) / duree
+        return _t(0, -70 * e / 2 * (1 - u * u)) @ _s(*(1.18 - .18 * u,) * 2, px, py), min(1.0, (t - t0 + 1) / 2), None
+    v = (t - t0 - duree) / 5
+    onde = math.exp(-4 * v) * math.cos(2 * math.pi * 1.1 * v) if v < 1.6 else 0
+    return _s(1 + .11 * onde, 1 - .17 * onde, px, py), 1.0, None
+
+
+def _monte(c, n_images, mouvement, etincelles):
+    """Les images d'un logo monté pièce par pièce. À chaque image, chaque pièce est posée là où `mouvement(nom, t)` la
+    met : (matrice, opacité, masque), une liste de telles poses (la pièce et ses traînées), ou None tant qu'elle
+    n'est pas là. Puis les étincelles (où, quand, combien de temps, quelle taille). La dernière image est le logo
+    entier."""
+    out = []
+    for t in range(n_images):
+        if t == n_images - 1:
+            toile = c.entier
+        else:
+            toile = Image.new("RGBA", (c.tw, c.th), (0, 0, 0, 0))
+            for n in c.place:
+                mvt = mouvement(n, t)
+                if mvt is None:
+                    continue
+                for m, opacite, masque in (mvt if isinstance(mvt, list) else [mvt]):
+                    _pose(toile, c.pieces[n], m @ _t(c.place[n][0], c.place[n][1]), opacite, masque)
+            for et in etincelles:
+                age = t - et["t"]
+                if 0 <= age < et["vie"]:
+                    k = math.sin(math.pi * (age + .5) / et["vie"])
+                    im = etincelle(max(2.0, et["taille"] * k), et["a"] + 9 * age)
+                    xx, yy = int(et["x"] - im.width / 2), int(et["y"] - im.height / 2)
+                    if xx >= 0 and yy >= 0:
+                        toile.alpha_composite(im, (xx, yy))
+        out.append(toile.resize((LARGEUR, HAUT_LOGO + MARGE), Image.LANCZOS))
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------- style « feutre »
+# Garreg Mach : le logo est un tableau de feutre, monté pièce par pièce. La plaque du titre surgit, le château monte
+# derrière elle, les lettres tombent une à une et s'écrasent un peu en se posant, le parchemin se déroule, les
+# breloques (anneau et boussole) tombent au bout de leurs ficelles et se balancent, la bulle éclot et son mot s'écrit
+# lettre par lettre sous des étincelles, les confettis jaillissent, et l'oiseau arrive en battant des ailes avant de
+# se poser au bout de sa ficelle.
+# Les calques attendus dans couches/ : confettis_g_1..4, confettis_d_1..4, chateau, socle, parchemin, breloques,
+# oiseau_ficelle, oiseau_aile_g, oiseau_corps, oiseau_aile_d, plaque, lettre_0..9 (dans l'ordre de lecture), bulle,
+# mot_1..7.
+P_PLAQUE, P_SOCLE, P_CHATEAU = 0, 2, 5       # l'image où chaque pièce commence
+P_LETTRES, P_CHUTE = 6, 4                    # une lettre toutes les 2 images ; elle met 4 images à tomber
+P_PARCHEMIN, P_BRELOQUES, P_BULLE, P_MOT = 25, 27, 31, 37
+P_OISEAU, P_POSE, P_CONFETTIS = 39, 52, 41   # l'oiseau s'envole, se pose ; les confettis jaillissent
+P_IMAGES = 60                                # la dernière image est le logo seul
+P_TENUE = 40                                 # il reste 2 s : l'animation a déjà duré 3 s
+# Les sons, dans l'ordre que connaît le plugin (game/PlaceLogo.java) : la plaque, le château, les dix lettres qui se
+# posent, le parchemin, les breloques, la bulle, le mot, l'envol de l'oiseau, les confettis, l'oiseau posé.
+P_SONS = [P_PLAQUE, P_CHATEAU] + [P_LETTRES + 2 * k + P_CHUTE for k in range(10)] \
+    + [P_PARCHEMIN, P_BRELOQUES, P_BULLE, P_MOT, P_OISEAU, P_CONFETTIS, P_POSE]
+
+
+def images_feutre(source: Path):
+    c = _couches(source)
+    place, pieces, tw, th, oy, haut, e = c.place, c.pieces, c.tw, c.th, c.oy, c.haut, c.e
 
     def au_repos(n):
         """La transparence d'une pièce à sa place, sur toute la toile (0 à 1)."""
@@ -418,17 +379,7 @@ def images_feutre(source: Path):
             u = (t - P_CHATEAU) / 10
             return _t(0, (1 - _rebond(u)) * h * .8), 1.0, masque_chateau
         if n.startswith("lettre_"):
-            k = int(n.split("_")[1])
-            t0 = P_LETTRES + 2 * k
-            if t < t0:
-                return None
-            px, py = centre(n, .5, 1.0)                       # elle s'écrase sur son pied
-            if t < t0 + P_CHUTE:
-                u = (t - t0) / P_CHUTE
-                return _t(0, -70 * e / 2 * (1 - u * u)) @ _s(*(1.18 - .18 * u,) * 2, px, py), min(1.0, (t - t0 + 1) / 2), None
-            v = (t - t0 - P_CHUTE) / 5
-            onde = math.exp(-4 * v) * math.cos(2 * math.pi * 1.1 * v) if v < 1.6 else 0
-            return _s(1 + .11 * onde, 1 - .17 * onde, px, py), 1.0, None
+            return _chute(t, P_LETTRES + 2 * int(n.split("_")[1]), P_CHUTE, *centre(n, .5, 1.0), e)
         if n == "parchemin":
             if t < P_PARCHEMIN:
                 return None
@@ -498,32 +449,140 @@ def images_feutre(source: Path):
             return m, min(1.0, (t - P_OISEAU + 1) / 2), None
         return ident, 1.0, None
 
-    out = []
-    for t in range(P_IMAGES):
-        if t == P_IMAGES - 1:
-            toile = entier
-        else:
-            toile = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
-            for n in place:
-                mvt = mouvement(n, t)
-                if mvt is None:
-                    continue
-                m, opacite, masque = mvt
-                _pose(toile, pieces[n], m @ _t(place[n][0], place[n][1]), opacite, masque)
-            for et in etincelles:
-                age = t - et["t"]
-                if 0 <= age < et["vie"]:
-                    k = math.sin(math.pi * (age + .5) / et["vie"])
-                    im = etincelle(max(2.0, et["taille"] * k), et["a"] + 9 * age)
-                    xx, yy = int(et["x"] - im.width / 2), int(et["y"] - im.height / 2)
-                    if xx >= 0 and yy >= 0:
-                        toile.alpha_composite(im, (xx, yy))
-        out.append(toile.resize((LARGEUR, HAUT_LOGO + MARGE), Image.LANCZOS))
-    return out, P_SONS
+    return _monte(c, P_IMAGES, mouvement, etincelles), P_SONS
+
+
+# ---------------------------------------------------------------------------------------------------- style « érable »
+# Shiganshina : le logo se monte pièce par pièce, comme le tableau de feutre. La cible arrive en tournant sur
+# elle-même, la plaque du titre surgit, les fleurs éclosent derrière elle, les lettres tombent une à une et s'écrasent
+# un peu en se posant ; la flèche arrive de la droite, se plante et vibre ; sa bourrasque file devant elle, et les
+# feuilles d'érable arrivent dans ce vent l'une après l'autre, en tournoyant, tout autour du logo (du bas à droite,
+# d'où vient la flèche, vers la gauche, le haut, puis la droite) ; les fleurs frissonnent à son passage, et un éclat
+# passe sur la cible puis sur la flèche.
+# Les calques attendus dans couches/, de bas en haut : bourrasque, fleurs, fleche, cible, feuille_1.., plaque,
+# lettre_0.. (dans l'ordre de lecture).
+E_CIBLE, E_PLAQUE, E_FLEURS = 0, 4, 8        # l'image où chaque pièce commence
+E_LETTRES, E_CHUTE = 10, 4                   # une lettre toutes les 2 images ; elle met 4 images à tomber
+E_FLECHE, E_VOL = 36, 4                      # la flèche part ; elle se plante 4 images plus tard
+E_IMPACT = E_FLECHE + E_VOL
+E_FEUILLES, E_PAS, E_ENVOL = 38, .7, 7       # la première feuille, l'écart entre deux, le temps qu'une feuille met
+E_FRISSON, E_ECLAT = 47, 54                  # le vent atteint les fleurs ; l'éclat sur la cible
+E_IMAGES = 60                                # la dernière image est le logo seul
+E_TENUE = 40                                 # il reste 2 s : l'animation a déjà duré 3 s
+
+
+def images_erable(source: Path):
+    c = _couches(source)
+    place, tw, th, oy, haut, e = c.place, c.tw, c.th, c.oy, c.haut, c.e
+    cx_logo, cy_logo = tw / 2, oy + haut / 2
+    ident = np.eye(3)
+
+    def centre(n, fx=.5, fy=.5):
+        x, y, w, h = place[n]
+        return x + fx * w, y + fy * h
+
+    # Les feuilles, dans le sens du vent : il part de l'empennage de la flèche (en bas à droite) et fait le tour du
+    # logo. Chacune tournoie dans un sens et d'un angle à elle.
+    depart = 0.0
+    if "fleche" in place:
+        fx, fy, fw, fh = place["fleche"]
+        depart = math.degrees(math.atan2(fy + fh / 2 - cy_logo, fx + fw - cx_logo)) - 12
+
+    def tour_du_logo(n):
+        px, py = centre(n)
+        return (math.degrees(math.atan2(py - cy_logo, px - cx_logo)) - depart) % 360
+
+    g = random.Random(31)
+    vols = {n: dict(rang=i, tour=g.choice((-1, 1)) * g.uniform(130, 210))
+            for i, n in enumerate(sorted((n for n in place if n.startswith("feuille_")), key=tour_du_logo))}
+    lettres = sorted((n for n in place if n.startswith("lettre_")), key=lambda n: int(n.split("_")[1]))
+    # Les sons, dans l'ordre que connaît le plugin (game/PlaceLogo.java) : la cible, la plaque, les fleurs, chaque
+    # lettre qui se pose, le tir de la flèche, son arrivée (et la bourrasque), trois bruissements de feuilles, l'éclat.
+    sons = [E_CIBLE, E_PLAQUE, E_FLEURS] + [E_LETTRES + 2 * k + E_CHUTE for k in range(len(lettres))] \
+        + [E_FLECHE, E_IMPACT, E_FEUILLES + 3, E_FEUILLES + 8, E_FEUILLES + 13, E_ECLAT]
+    assert len(set(sons)) == len(sons), "deux sons sur la même image : le plugin n'en jouerait qu'un"
+
+    etincelles = []
+    if "cible" in place:
+        etincelles.append(dict(x=centre("cible", .20, .52)[0], y=centre("cible", .20, .52)[1], t=E_ECLAT, vie=6,
+                               taille=20 * e / 2, a=10))
+    if "fleche" in place:                                     # puis sur le renflement de la flèche, derrière sa pointe
+        etincelles.append(dict(x=centre("fleche", .17, .5)[0], y=centre("fleche", .17, .5)[1], t=E_ECLAT + 2, vie=5,
+                               taille=14 * e / 2, a=30))
+
+    def mouvement(n, t):
+        """(matrice, opacité, masque) d'une pièce à l'image t, ou None tant qu'elle n'est pas là."""
+        x, y, w, h = place[n]
+        if n == "cible":                                      # elle grandit en finissant un quart de tour
+            u = (t - E_CIBLE) / 9
+            px, py = centre(n)
+            return _r(-90 * (1 - _doux(u)), px, py) @ _s(*(.3 + .7 * _rebond(u),) * 2, px, py), min(1.0, (t - E_CIBLE + 1) / 3), None
+        if n == "plaque":
+            if t < E_PLAQUE:
+                return None
+            u = (t - E_PLAQUE) / 8
+            px, py = centre(n)
+            return _s(*(.3 + .7 * _rebond(u),) * 2, px, py), min(1.0, (t - E_PLAQUE + 1) / 3), None
+        if n == "fleurs":                                     # elles éclosent de derrière la plaque, en se redressant
+            if t < E_FLEURS:
+                return None
+            u = (t - E_FLEURS) / 9
+            px, py = x + .30 * w, y + .62 * h                 # leur pied, caché par la plaque
+            angle = -22 * (1 - _doux(u))
+            if t >= E_FRISSON:                                # le vent passe
+                v = t - E_FRISSON
+                angle += 3.5 * math.exp(-.3 * v) * math.sin(1.3 * v)
+            return _r(angle, px, py) @ _s(*(.15 + .85 * _rebond(u),) * 2, px, py), min(1.0, (t - E_FLEURS + 1) / 2), None
+        if n.startswith("lettre_"):
+            return _chute(t, E_LETTRES + 2 * lettres.index(n), E_CHUTE, *centre(n, .5, 1.0), e)
+        if n == "fleche":
+            if t < E_FLECHE:
+                return None
+            if t < E_IMPACT:                                  # elle vole, pointe en avant, floue de vitesse derrière elle
+                u = (t - E_FLECHE) / E_VOL
+                loin = 700 * e / 2
+                entree = min(1.0, (t - E_FLECHE + 1) / 2)
+                return [(_t(loin * (1 - u) + 24 * e / 2 * k, 0), op * entree, None)
+                        for k, op in ((6, .05), (5, .08), (4, .11), (3, .15), (2, .2), (1, .27), (0, 1.0))]
+            v = t - E_IMPACT                                  # plantée : elle recule d'un rien et sa queue vibre
+            px, py = x + .03 * w, y + .5 * h
+            recul = -8 * e / 2 * math.exp(-.9 * v) * math.cos(1.9 * v)
+            return _t(recul, 0) @ _r(2.2 * math.exp(-.45 * v) * math.sin(2.4 * v), px, py), 1.0, None
+        if n == "bourrasque":                                 # elle file devant la flèche, de sa pointe vers la gauche
+            t0 = E_IMPACT - 1
+            if t < t0:
+                return None
+            u = _doux((t - t0) / 8)
+            # Son bord avance en biais, flou : le bas (près de la flèche) d'abord, le haut du ruban en dernier.
+            biais = np.arange(tw)[None, :] + .6 * (np.arange(th)[:, None] - (y + h / 2))
+            flou = 90 * e / 2
+            front = x + w + .3 * h + 10 - (w + .6 * h + flou + 20) * u
+            return ident, 1.0, (None if u >= 1 else np.clip((biais - front) / flou, 0, 1))
+        if n in vols:
+            f = vols[n]
+            t0 = E_FEUILLES + f["rang"] * E_PAS
+            if t < t0:
+                return None
+            u = (t - t0) / E_ENVOL
+            k = 1 - _doux(u)                                  # 1 au départ, 0 à sa place
+            px, py = centre(n)
+            rx, ry = px - cx_logo, py - cy_logo
+            d = math.hypot(rx, ry) or 1
+            # Le vent tourne autour du logo : elle arrive de derrière, d'un peu plus loin que sa place.
+            dx = (ry / d * 120 + rx / d * 30) * e / 2 * k
+            dy = (-rx / d * 120 + ry / d * 30) * e / 2 * k
+            tour = f["tour"] * k
+            if u >= 1:                                        # posée, elle se balance encore un peu
+                v = t - t0 - E_ENVOL
+                tour = math.copysign(7, f["tour"]) * math.exp(-.22 * v) * math.sin(.9 * v)
+            return _t(dx, dy) @ _r(tour, px, py) @ _s(*(.2 + .8 * _rebond(u),) * 2, px, py), min(1.0, (t - t0 + 1) / 2), None
+        return ident, 1.0, None
+
+    return _monte(c, E_IMAGES, mouvement, etincelles), sons
 
 
 # Le style de chaque lieu et les ticks où son logo entier reste à l'écran ; un lieu absent d'ici prend l'encre.
-STYLES = {"shiganshina": ("fleche", images_fleche, TENUE), "garreg_mach": ("feutre", images_feutre, P_TENUE)}
+STYLES = {"shiganshina": ("erable", images_erable, E_TENUE), "garreg_mach": ("feutre", images_feutre, P_TENUE)}
 
 
 def ecrire(lieu, frames):
