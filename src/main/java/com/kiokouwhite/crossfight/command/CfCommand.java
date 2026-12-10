@@ -271,6 +271,13 @@ public final class CfCommand implements TabExecutor {
                         Msg.send(sp, "<aqua>Ton hologramme est devant toi <gray>(clic droit pour le depouiller ; il s'eteint une fois vide).");
                         return true;
                     }
+                    case "pikmin" -> {
+                        // Essayer les Pikmin de Forest of Hope sans tuer personne : cinq de chaque couleur, une depouille d'essai
+                        if (!(sender instanceof Player sp)) { Msg.send(sender, "<red>Commande reservee aux joueurs."); return true; }
+                        plugin.pikmin().kit(sp);
+                        Msg.send(sp, "<green>Cinq Pikmin de chaque couleur et une dépouille d'essai <gray>(clic droit : lancer un Pikmin ; la dépouille se donne à l'Oignon de Forest of Hope).");
+                        return true;
+                    }
                     case "tablette" -> {
                         // Essayer le casse-tete des piliers de Central Town, sans la quete
                         if (sender instanceof Player sp) plugin.quests().tryTablet(sp);
@@ -1331,7 +1338,7 @@ public final class CfCommand implements TabExecutor {
         if (args.length == 1) {
             List<String> subs = new ArrayList<>(List.of("status", "licences", "perso", "team", "map", "choose", "pack", "scenario", "ferox", "passif", "scoreboard", "hud"));
             if (!sender.hasPermission("crossfight.admin") && isHost(sender)) subs.addAll(List.of("start", "stop", "lobby", "regenere", "setsize", "regle", "avantage", "outils", "desactiver", "activer"));
-            if (sender.hasPermission("crossfight.admin")) subs.addAll(List.of("avantage", "maj", "admin", "structure", "quete", "tp", "rythme", "minijeu", "hologramme", "pearl", "omori", "lootbox", "loot", "naga", "sukuna", "ofa", "fleche", "prevoir", "terrassement", "ryuk", "triforce", "arme", "outils", "desactiver", "activer", "regle", "start", "stop", "lobby", "regenere", "setsize", "setborder", "setpvp", "give", "ult", "heal", "mannequin", "test", "annonce", "change", "clear", "ally", "duo", "credits", "titan", "aura", "delta", "kills", "tome", "burst", "sante", "shoja", "son", "musique", "pose", "effet", "dialogue", "demo"));
+            if (sender.hasPermission("crossfight.admin")) subs.addAll(List.of("avantage", "maj", "admin", "structure", "quete", "tp", "rythme", "minijeu", "hologramme", "pikmin", "pearl", "omori", "lootbox", "loot", "naga", "sukuna", "ofa", "fleche", "prevoir", "terrassement", "ryuk", "triforce", "arme", "outils", "desactiver", "activer", "regle", "start", "stop", "lobby", "regenere", "setsize", "setborder", "setpvp", "give", "ult", "heal", "mannequin", "test", "annonce", "change", "clear", "ally", "duo", "credits", "titan", "aura", "delta", "kills", "tome", "burst", "sante", "shoja", "son", "musique", "pose", "effet", "dialogue", "demo"));
             for (String sub : subs) if (sub.startsWith(args[0].toLowerCase())) out.add(sub);
         } else if (args.length == 2) {
             switch (args[0].toLowerCase()) {

@@ -362,6 +362,42 @@ public final class Effects {
         }
     }
 
+    /** Profondeur des appels a {@link #sting} en cours : ces degats-la ne repoussent pas. */
+    private static int stinging;
+
+    /** Vrai pendant une morsure (sting) : le recul qu'elle causerait s'annule (game/Pikmin.java). */
+    public static boolean isSting() { return stinging > 0; }
+
+    /**
+     * Une morsure : les degats d'une capacite (ils ignorent l'armure, comme ceux de {@link #damage}), mais sans recul et
+     * sans toucher a l'invulnerabilite d'apres-coup : elle passe pendant celle d'un coup d'epee, et n'en donne pas a sa
+     * victime. De quoi mordre chaque seconde sans gener le combat. {@code source} : a qui va la mort, ou null.
+     */
+    public static void sting(LivingEntity victim, double amount, org.bukkit.entity.Entity source) {
+        if (victim.isDead() || amount <= 0) return;
+        LivingEntity real = MannequinPlayer.real(victim);
+        int before = real.getNoDamageTicks();
+        double last = real.getLastDamage();
+        abilityDamage++;
+        stinging++;
+        try {
+            real.setNoDamageTicks(0);
+            var cause = org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.MAGIC);
+            if (source != null) {
+                org.bukkit.entity.Entity from = MannequinPlayer.real(source);
+                cause.withCausingEntity(from).withDirectEntity(from);
+            }
+            real.damage(amount, cause.build());
+        } finally {
+            abilityDamage--;
+            stinging--;
+        }
+        if (!real.isDead()) {
+            real.setNoDamageTicks(before);
+            real.setLastDamage(last);
+        }
+    }
+
     /** Le tireur d'un projectile, joueur pilote compris (voir MannequinPlayer). */
     public static void setShooter(org.bukkit.entity.Projectile proj, org.bukkit.projectiles.ProjectileSource shooter) {
         MannequinPlayer.setShooter(proj, shooter);

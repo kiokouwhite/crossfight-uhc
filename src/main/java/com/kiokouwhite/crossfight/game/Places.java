@@ -74,6 +74,9 @@ import java.util.concurrent.ThreadLocalRandom;
  *                 n'en fabrique, Shoja exceptee
  *                 Ces six objets ne vont qu'a celui qui les a gagnes, tant qu'il a le privilege du lieu ; Anna en redonne
  *                 un a qui n'en a plus (game/EchoItems.java)
+ *   pikmin        la borne est l'Oignon (Forest of Hope), ouvert a tous sans quete : la depouille d'un adversaire y
+ *                 rend de 2 a 5 Pikmin, a lancer sur l'ennemi. Anna donne un sifflet, qui les rappelle, a qui a fini
+ *                 la quete du lieu : il ne va qu'a lui, comme les six objets ci-dessus (game/Pikmin.java)
  *
  * Quel lieu rend quel service : structures.utilites dans config.yml (le nom du dossier du lieu, puis le service).
  */
@@ -82,7 +85,7 @@ public final class Places implements Listener {
     /** Par defaut : les lieux connus et leur service. */
     private static final Map<String, String> DEFAULTS = Map.ofEntries(Map.entry("garreg_mach", "enchantement"), Map.entry("shiganshina", "rythme"), Map.entry("pearl", "potions"),
             Map.entry("central_town", "marchand"), Map.entry("arcadia", "nourriture"), Map.entry("terrace", "experience"), Map.entry("beacon", "lance"),
-            Map.entry("forest_of_hope", "chasse"), Map.entry("hyrule", "amelioration"), Map.entry("firelink", "simulation"),
+            Map.entry("forest_of_hope", "pikmin"), Map.entry("hyrule", "amelioration"), Map.entry("firelink", "simulation"),
             Map.entry("mondstadt", "arc"), Map.entry("chromapolis", "trident"), Map.entry("laputa", "elytres"), Map.entry("cocorico", "bouclier"),
             Map.entry("pueblo", "arbalete"));
 
@@ -104,7 +107,8 @@ public final class Places implements Listener {
             Map.entry("elytres", new Use("Vol en élytres", Material.ELYTRA, "Anna donne des élytres à qui a fini la quête du lieu")),
             Map.entry("bouclier", new Use("Bouclier", Material.SHIELD, "Anna donne un bouclier à qui a fini la quête du lieu")),
             Map.entry("arbalete", new Use("Arbalète", Material.CROSSBOW, "Anna donne une arbalète à qui a fini la quête du lieu")),
-            Map.entry("lance", new Use("Lance", Material.IRON_SPEAR, "Anna donne une lance à qui a fini la quête du lieu")));
+            Map.entry("lance", new Use("Lance", Material.IRON_SPEAR, "Anna donne une lance à qui a fini la quête du lieu")),
+            Map.entry("pikmin", new Use("Oignon des Pikmin", Material.BEETROOT, "donne-lui la dépouille d'un adversaire : 2 à 5 Pikmin en sortent")));
 
     /**
      * La recette du trident (le jeu n'en a pas), pour Shoja seule : trois diamants en haut, deux lingots de fer au milieu
@@ -176,26 +180,37 @@ public final class Places implements Listener {
         if ("shiganshina".equals(place) && "forge".equals(use) && !plugin.getConfig().getBoolean("structures.forge-a-shiganshina", false)) use = "rythme";
         // Pareil pour Beacon, qui avait la lootbox garantie avant la lance.
         if ("beacon".equals(place) && "lootbox".equals(use) && !plugin.getConfig().getBoolean("structures.lootbox-a-beacon", false)) use = "lance";
+        // Et pour Forest of Hope, qui avait la chasse aux pieces avant l'Oignon des Pikmin.
+        if ("forest_of_hope".equals(place) && "chasse".equals(use) && !plugin.getConfig().getBoolean("structures.chasse-a-forest-of-hope", false)) use = "pikmin";
         return use != null && USES.containsKey(use) ? use : null;
+    }
+
+    /** Vrai si les services sont ouverts et qu'un lieu de la map de la partie rend celui-ci. */
+    public boolean serves(String use) {
+        return on() && placeWith(use) != null;
     }
 
     /**
      * Le joueur a-t-il fini la quete d'un lieu de la map de la partie qui rend ce service, et en tient-il le privilege ?
      * (La map de la partie, et non le monde ou il se trouve : le privilege le suit au Nether, dans la salle de la forge
      * en musique ou dans les mondes a part de certaines capacites.) Sans quetes, personne. C'est le droit aux objets
-     * qu'Anna donne (game/EchoItems.java).
+     * qu'Anna donne (game/EchoItems.java) ; {@code use} peut etre cet objet ("sifflet", que donne le service "pikmin").
      */
     public boolean privilege(Player p, String use) {
         if (!plugin.quests().on()) return false;
         for (Structures.Placed s : plugin.structures().placed(plugin.game().world())) {
-            if (use.equals(useOf(s.name())) && plugin.quests().finished(p, s.name()) && plugin.quests().unlocked(p, s.name())) return true;
+            String here = useOf(s.name());
+            if ((use.equals(here) || use.equals(EchoWords.giftOf(here))) && plugin.quests().finished(p, s.name()) && plugin.quests().unlocked(p, s.name())) return true;
         }
         return false;
     }
 
     /** Un lieu de la map de la partie qui rend ce service (son dossier), ou null s'il n'y en a pas. */
     public String placeWith(String use) {
-        for (Structures.Placed s : plugin.structures().placed(plugin.game().world())) if (use.equals(useOf(s.name()))) return s.name();
+        for (Structures.Placed s : plugin.structures().placed(plugin.game().world())) {
+            String here = useOf(s.name());
+            if (use.equals(here) || use.equals(EchoWords.giftOf(here))) return s.name();
+        }
         return null;
     }
 
@@ -203,6 +218,11 @@ public final class Places implements Listener {
     public String label(String place) {
         String use = useOf(place);
         return use == null ? null : USES.get(use).title();
+    }
+
+    /** Ce que gagne celui qui finit la quete du lieu : son service, ou le sifflet pour l'Oignon des Pikmin (ouvert a tous). */
+    public String prize(String place) {
+        return "pikmin".equals(useOf(place)) ? "Sifflet" : label(place);
     }
 
     /**
@@ -648,8 +668,10 @@ public final class Places implements Listener {
         Player p = e.getPlayer();
         // Hors partie, seuls les admins s'en servent (pour essayer).
         if (!plugin.game().isRunning() && !p.hasPermission("crossfight.admin")) { Msg.actionBar(p, "<gray>Les lieux ne servent que pendant la partie."); return; }
-        // Le service d'un lieu se merite : la quete du lieu d'abord.
         Structures.Placed here = plugin.structures().at(e.getRightClicked().getLocation());
+        // L'Oignon des Pikmin est ouvert a tous : la quete du lieu ne donne que le sifflet.
+        if (use.equals("pikmin")) { plugin.pikmin().onion(p, here == null ? null : here.name(), e.getRightClicked().getLocation()); return; }
+        // Le service d'un lieu se merite : la quete du lieu d'abord.
         if (here != null && !plugin.quests().unlocked(p, here.name())) {
             Msg.actionBar(p, "<red>Verrouillé : termine d'abord la quête <white>" + Quests.QUESTS.get(here.name()).title() + "<red>.");
             p.playSound(p.getLocation(), Sound.BLOCK_CHEST_LOCKED, 1f, 1f);

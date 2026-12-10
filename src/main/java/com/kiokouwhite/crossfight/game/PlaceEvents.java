@@ -34,6 +34,7 @@ public final class PlaceEvents {
             Map.entry("lootbox", new String[]{"deux lootbox garanties au lieu d'une", "plus de lootbox garantie"}),
             Map.entry("amelioration", new String[]{"le tir d'Hyrule se rejoue au bout de 10 minutes", "le tir d'Hyrule ne se rejoue qu'au bout de 40 minutes"}),
             Map.entry("chasse", new String[]{"4 diamants par pièce trouvée", "1 seul diamant par pièce trouvée"}),
+            Map.entry("pikmin", new String[]{"5 Pikmin par dépouille donnée à l'Oignon", "2 Pikmin seulement par dépouille donnée à l'Oignon"}),
             Map.entry("simulation", new String[]{"100 points d'arme toutes les 10 minutes dans la simulation", "100 points d'arme toutes les 40 minutes seulement dans la simulation"}));
 
     private final CrossfightPlugin plugin;

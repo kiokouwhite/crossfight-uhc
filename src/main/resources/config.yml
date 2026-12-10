@@ -224,7 +224,7 @@ structures:
   marchand:
     prix-par-tier: [2, 4, 6, 8]
   # Quel lieu rend quel service : enchantement, forge, rythme, potions, marchand, nourriture, experience, lootbox, chasse, amelioration,
-  # simulation, arc, trident, elytres, bouclier, arbalete, lance (pour ces six-la, Anna donne l'objet a qui a fini la
+  # simulation, pikmin, arc, trident, elytres, bouclier, arbalete, lance (pour ces six-la, Anna donne l'objet a qui a fini la
   # quete du lieu, et un autre a qui n'en a plus ; il ne va qu'a lui, et disparait s'il perd le privilege ; il suit son
   # niveau d'arme : Puissance de l'arc, Perforation de l'arbalete, degats du trident (Loyaute III), 10 coups pour le
   # bouclier et 10 secondes de vol pour les elytres, deux de plus par niveau, un coup (ou une seconde, hors vol) revenant
@@ -232,6 +232,11 @@ structures:
   # ("rythme" est la forge en musique de Shiganshina ; "forge" y est lu comme "rythme" ; pour y remettre vraiment la forge :
   # structures.forge-a-shiganshina: true. Beacon donnait la lootbox garantie : "lootbox" y est lu comme "lance" ; pour l'y
   # remettre vraiment : structures.lootbox-a-beacon: true)
+  # "pikmin" : l'Oignon du lieu, ouvert a tous sans quete, change la depouille d'un adversaire (la tete que laisse toute
+  # mort qui coute une vie, dans l'hologramme du mort ou la ou il tombe) en 2 a 5 Pikmin rouges, jaunes ou bleus, a
+  # lancer sur l'ennemi ; Anna donne un sifflet, qui les rappelle, a qui a fini la quete du lieu. Sans lieu "pikmin" sur
+  # la map, les morts ne laissent pas de depouille. (Forest of Hope avait la chasse aux pieces : "chasse" y est lu comme
+  # "pikmin" ; pour l'y remettre vraiment : structures.chasse-a-forest-of-hope: true)
   utilites:
     garreg_mach: enchantement
     shiganshina: rythme
@@ -240,7 +245,7 @@ structures:
     arcadia: nourriture
     terrace: experience
     beacon: lance
-    forest_of_hope: chasse
+    forest_of_hope: pikmin
     hyrule: amelioration
     mondstadt: arc
     chromapolis: trident

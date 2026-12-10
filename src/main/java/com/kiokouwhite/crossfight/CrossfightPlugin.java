@@ -114,6 +114,9 @@ public final class CrossfightPlugin extends JavaPlugin {
         // Les objets qu'Anna donne au bout de la quete d'un lieu Echo (arc, trident, elytres, bouclier, arbalete, lance).
         echoItems = new com.kiokouwhite.crossfight.game.EchoItems(this);
         pm.registerEvents(echoItems, this);
+        // Les Pikmin de Forest of Hope : les depouilles, l'Oignon, les lancers et le sifflet.
+        pikmin = new com.kiokouwhite.crossfight.game.Pikmin(this);
+        pm.registerEvents(pikmin, this);
         armorUpgrades = new com.kiokouwhite.crossfight.game.ArmorUpgrades(this);
         nagaWish = new com.kiokouwhite.crossfight.game.NagaWish(this);
         rumbling = new com.kiokouwhite.crossfight.game.Rumbling(this);
@@ -209,6 +212,7 @@ public final class CrossfightPlugin extends JavaPlugin {
         if (arcade != null) arcade.closeAll();
         com.kiokouwhite.crossfight.util.Puppet.removeAll();
         if (holograms != null) holograms.removeAll();
+        if (pikmin != null) pikmin.reset();
         com.kiokouwhite.crossfight.util.AngelWings.removeAll();
         com.kiokouwhite.crossfight.util.ClientSlots.unrelayAll();
         com.kiokouwhite.crossfight.game.DemoAdversaire.removeAll();
@@ -270,6 +274,8 @@ public final class CrossfightPlugin extends JavaPlugin {
     public com.kiokouwhite.crossfight.game.Places places() { return places; }
     private com.kiokouwhite.crossfight.game.EchoItems echoItems;
     public com.kiokouwhite.crossfight.game.EchoItems echoItems() { return echoItems; }
+    private com.kiokouwhite.crossfight.game.Pikmin pikmin;
+    public com.kiokouwhite.crossfight.game.Pikmin pikmin() { return pikmin; }
     public com.kiokouwhite.crossfight.game.Headquarters headquarters() { return headquarters; }
     public com.kiokouwhite.crossfight.game.PlaceEvents placeEvents() { return placeEvents; }
     private com.kiokouwhite.crossfight.game.Rhythm rhythm;

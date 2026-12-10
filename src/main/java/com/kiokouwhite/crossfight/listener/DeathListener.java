@@ -51,6 +51,9 @@ public final class DeathListener implements Listener {
         // Les capacites qui gerent leur propre mort (dimension de Byleth) doivent voir le joueur
         // la ou il est mort : on les previent maintenant, avant la reapparition.
         boolean handled = plugin.abilities().dispatchDeath(p);
+        // Sa depouille, pour l'Oignon de Forest of Hope (game/Pikmin.java) : toute mort qui coute une vie en laisse une,
+        // dans son hologramme s'il lui reste une vie, sinon la ou il tombe.
+        ItemStack body = handled || plugin.game().isTest() ? null : plugin.pikmin().body(p);
         if (!handled && !plugin.game().isTest() && cf.lives() > 1) {
             // Il garde tout, niveaux compris ; son hologramme lui prendra seulement la moitie de ses pommes dorees et
             // ses objets uniques (apres les autres ecouteurs).
@@ -59,7 +62,8 @@ public final class DeathListener implements Listener {
             e.setKeepLevel(true);
             e.setDroppedExp(0);
             plugin.holograms().expect(p);
-        }
+            plugin.holograms().bring(p, body);
+        } else if (body != null) e.getDrops().add(body);
 
         // On laisse la mort se produire (drops), puis on gere les vies au tick suivant.
         Bukkit.getScheduler().runTask(plugin, () -> {

@@ -181,7 +181,7 @@ Chaque équipe fait sa propre quête. Une autre équipe ne peut pas te la voler,
 | Arcadia | La récolte | Rattraper quinze pommes au casse-briques | Roulette : toutes les dix minutes, Anna te fait gagner de 3 à 10 pommes dorées |
 | Terrace | L'ascension | Monter au sommet en passant par tous les drapeaux | De l'expérience tant que tu restes dans le lieu |
 | Beacon | Les trois énigmes | Résoudre les énigmes des trois piliers d'Anna | À chaque événement Lootbox, une caisse tombe ici |
-| Forest of Hope | Les trois énigmes | Résoudre les énigmes des trois piliers d'Anna | La chasse aux pièces cachées du lieu |
+| Forest of Hope | Les trois énigmes | Résoudre les énigmes des trois piliers d'Anna | Le sifflet d'Anna, qui rappelle tes Pikmin (l'Oignon du lieu, lui, sert tout le monde) |
 | Quartier général | (pas de quête) | Payer Anna : 5 diamants, 10 pommes dorées ou 20 niveaux | La carte montre tous les joueurs ; on ouvre leur fiche et on les traque |
 
 ## Le détail des quêtes
@@ -226,6 +226,22 @@ Les récompenses s'additionnent : chaque note que tu atteins te donne la sienne.
 **La montée aux drapeaux (Terrace).** Cinq drapeaux brillent le long de la montée, visibles à travers les murs ; le dernier est tout en haut. Passe par les quatre premiers, dans l'ordre que tu veux, puis atteins celui du sommet : il ne compte que si tu as passé tous les autres. Un seul membre de l'équipe suffit.
 
 **Le quartier général.** Au centre de la map, pas de quête : Anna le loue à ton équipe contre 5 diamants, 10 pommes dorées ou 20 niveaux. Une seule équipe le tient à la fois, et une autre peut vous le reprendre en payant. Tant que tu es dedans, ta carte montre tous les autres joueurs en rouge. Fais un clic droit avec la carte, amène la croix sur un joueur et clique : sa fiche s'ouvre, avec son équipement, son inventaire, ses vies et ses kills. Tu peux y prendre une boussole qui pointe vers lui. Attention : un joueur traqué en est averti.
+
+## Les Pikmin (Forest of Hope)
+
+À Forest of Hope, chaque adversaire abattu peut faire grossir ta troupe. Tout joueur qui perd une vie laisse sa **dépouille**, une tête à son nom : dans son hologramme s'il lui reste une vie, sinon au sol, là où il tombe. Apporte la dépouille d'un adversaire à l'**Oignon**, au milieu du lieu (clic droit ; pas de quête à faire) : il te rend de 2 à 5 Pikmin, chacun rouge, jaune ou bleu au hasard.
+
+Un Pikmin se lance d'un clic droit. Il s'accroche à l'ennemi qu'il touche et le mord une fois par seconde pendant 5 secondes : 0,1 cœur par morsure, que l'armure n'arrête pas. Dix Pikmin accrochés, c'est 1 cœur par seconde.
+
+| Pikmin | Sa particularité |
+|---|---|
+| Rouge | Mord deux fois plus fort (0,2 cœur) |
+| Jaune | Se lance deux fois plus loin, et s'accroche à l'ennemi qu'il frôle |
+| Bleu | Mord deux fois moins fort (0,05 cœur), mais l'eau ne le détache pas |
+
+**S'en débarrasser.** Entre dans l'eau, ou verses-en à tes pieds : les rouges et les jaunes lâchent aussitôt. Sinon, ils lâchent tout seuls au bout de 5 secondes. Une fois au sol, un Pikmin attend son maître, qui le reprend en passant dessus : frappe-le avant, un seul coup l'écrase.
+
+**Le sifflet.** La quête d'Anna réussie, elle te donne son sifflet, rien qu'à toi : un clic droit, et tes Pikmin à 32 blocs à la ronde reviennent vers toi, sans que rien puisse les toucher en chemin.
 
 ## Les potions d'Anna (Pearl)
 

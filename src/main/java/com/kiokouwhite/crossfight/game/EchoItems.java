@@ -75,8 +75,8 @@ import java.util.UUID;
 
 /**
  * Les objets qu'Anna donne au bout de la quete d'un lieu Echo, a la place d'une recette : l'arc (Mondstadt), le trident
- * (Chromapolis), les elytres (Laputa), le bouclier (le Village Cocorico), l'arbalete (le Pueblo) et la lance (Beacon
- * Academy). Chacun porte l'identifiant de celui a qui il a ete donne, et ne va qu'a lui, tant qu'il a le privilege du
+ * (Chromapolis), les elytres (Laputa), le bouclier (le Village Cocorico), l'arbalete (le Pueblo), la lance (Beacon
+ * Academy) et le sifflet (Forest of Hope : il rappelle les Pikmin, game/Pikmin.java). Chacun porte l'identifiant de celui a qui il a ete donne, et ne va qu'a lui, tant qu'il a le privilege du
  * lieu (game/Places.java, privilege) :
  *  - ecarte du lieu (une autre equipe a pris sa place) ou la partie finie, l'objet disparait (les elytres s'envolent, et
  *    il redescend en douceur) ; chez un autre, il disparait aussi ; personne d'autre ne le ramasse ; un seul de chaque :
@@ -103,7 +103,13 @@ public final class EchoItems implements Listener {
 
     /** L'objet de chaque service. */
     private static final Map<String, Material> TYPES = Map.of("arc", Material.BOW, "trident", Material.TRIDENT, "elytres", Material.ELYTRA,
-            "bouclier", Material.SHIELD, "arbalete", Material.CROSSBOW, "lance", Material.IRON_SPEAR);
+            "bouclier", Material.SHIELD, "arbalete", Material.CROSSBOW, "lance", Material.IRON_SPEAR, "sifflet", Material.DISC_FRAGMENT_5);
+    /**
+     * Le sifflet (Forest of Hope, game/Pikmin.java) : un fragment de disque, qui ne fait rien de lui-meme au clic droit
+     * et dont rien d'autre ne se sert ici, sous l'image d'une corne de chevre (une vraie corne sonnerait toute seule,
+     * a 256 blocs).
+     */
+    private static final net.kyori.adventure.key.Key WHISTLE_LOOK = net.kyori.adventure.key.Key.key("minecraft", "goat_horn");
     private static final Map<Material, String> USES = new EnumMap<>(Material.class);
     static { TYPES.forEach((use, type) -> USES.put(type, use)); }
 
@@ -233,6 +239,7 @@ public final class EchoItems implements Listener {
             m.getPersistentDataContainer().set(placeKey, PersistentDataType.STRING, place);
             m.getPersistentDataContainer().set(serialKey, PersistentDataType.LONG, serial);
         });
+        if ("sifflet".equals(use)) it.setData(DataComponentTypes.ITEM_MODEL, WHISTLE_LOOK);
         // Le dernier donne : ceux d'avant ne comptent plus.
         p.getPersistentDataContainer().set(latest.get(use), PersistentDataType.LONG, serial);
         sync(p, it, use);
@@ -243,6 +250,7 @@ public final class EchoItems implements Listener {
             case "bouclier" -> Sound.ITEM_SHIELD_BLOCK;
             case "arbalete" -> Sound.ITEM_CROSSBOW_LOADING_END;
             case "lance" -> Sound.ITEM_SPEAR_USE;
+            case "sifflet" -> Sound.BLOCK_NOTE_BLOCK_FLUTE;
             default -> Sound.ENTITY_ARROW_SHOOT;
         }, 1f, 1f);
         if (giver != null) Msg.send(p, "<yellow>" + giver + " <gray>: <white>" + EchoWords.another(use));

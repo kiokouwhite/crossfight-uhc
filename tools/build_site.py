@@ -236,7 +236,7 @@ Cet événement n'est pas encore conçu : pour l'instant, le jeu se contente de 
 | Central Town | Le marchand vend à moitié prix | Le marchand vend au double |
 | Blossoming Arcadia | La roulette donne de 6 à 10 pommes dorées | La roulette ne donne que 3 à 6 pommes dorées |
 | Sun-Speckled Terrace | Expérience doublée | Expérience divisée par deux |
-| Forest of Hope | 4 diamants par pièce trouvée | 1 seul diamant par pièce trouvée |
+| Forest of Hope | 5 Pikmin par dépouille donnée à l'Oignon | 2 Pikmin seulement par dépouille donnée à l'Oignon |
 | Ville du château d'Hyrule | Le tir d'Hyrule se rejoue au bout de 10 minutes | Le tir d'Hyrule ne se rejoue qu'au bout de 40 minutes |
 | Sanctuaire de Lige-Feu | 100 points d'arme toutes les 10 minutes dans la simulation | 100 points d'arme toutes les 40 minutes seulement |""",
 }
@@ -258,8 +258,8 @@ LIEUX = [
      "Anna ouvre son jeu de tir, dans le goût des jeux MS-DOS : le vaisseau suit le viseur et tire tout seul, chaque vaisseau ennemi abattu donne 1, 2 ou 5 points d'expérience. Enchaîner les vaisseaux fait monter un combo qui multiplie l\'expérience, jusqu\'à x5. Trois vies par partie, et on rejoue autant qu'on veut."),
     ("beacon", "Beacon Academy", "#b84a4a", "Lance", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Beacon : noir, rouge, blanc et or.",
      "Anna te donne une lance en fer, rien qu'à toi : personne d'autre ne peut la ramasser, et elle ne tombe pas à ta mort. Si tu n'en as plus, elle t'en redonne une. Si quelqu'un te prend ta place, elle disparaît. Sans cette quête, la lance ne se fabrique pas (sauf pour Shoja)."),
-    ("forest-of-hope", "Forest of Hope", "#4f9a55", "Chasse aux pièces", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Forest of Hope : crème, vert feuille et fleurs.",
-     "Cinq pièces cachées dans le lieu : 2 diamants et de l'expérience par pièce trouvée, le contenu d'une Lootbox à la troisième."),
+    ("forest-of-hope", "Forest of Hope", "#4f9a55", "Pikmin et sifflet", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Forest of Hope : crème, vert feuille et fleurs.",
+     "L'Oignon du lieu sert tout le monde, sans quête : donne-lui la dépouille d'un adversaire (la tête que laisse un joueur qui perd une vie, dans son hologramme ou au sol), il te rend de 2 à 5 Pikmin rouges, jaunes ou bleus. Lancés d'un clic droit, ils s'accrochent à l'ennemi 5 secondes et le mordent chaque seconde. La quête finie, Anna te donne son sifflet, rien qu'à toi : un clic droit rappelle tes Pikmin à 32 blocs à la ronde, et rien ne les touche en chemin."),
     ("hyrule", "Ville du château d'Hyrule", "#3f9a7a", "Améliorations d'armure", "Les pots du marché : des pots sont posés dans les rues de la ville. On les casse d'un coup : certains sont vides, d'autres cachent un rubis. Il en faut dix. Anna attend sur la place du marché, devant la fontaine.",
      "Le tir d'Anna : une jauge à remplir en touchant des boules (quarante boules à toucher). Chaque tir gagné te donne le droit de fabriquer une Amélioration d'armure de plus (8 diamants autour d'un bloc d'or), en plus de celle que chacun peut fabriquer par partie. Après un tir gagné, tu attends 20 minutes avant de rejouer."),
     ("firelink", "Sanctuaire de Lige-Feu", "#c07a3a", "Simulation d'Anna", "Les éclats de titanite : abattre les cinq carcasses qui rôdent autour d'Anna, chacune porte un éclat, puis allumer le feu de camp.",

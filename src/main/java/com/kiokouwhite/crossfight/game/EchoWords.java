@@ -33,11 +33,20 @@ public final class EchoWords {
             "elytres", new Item("Élytres", "Les élytres", "Tes élytres", "Ces élytres", "elles", "une paire", "une autre paire d'élytres", "d'élytres", "celles-ci", "s'envolent", true),
             "bouclier", new Item("Bouclier", "Le bouclier", "Ton bouclier", "Ce bouclier", "il", "un", "un autre bouclier", "de bouclier", "celui-ci", "disparaît", false),
             "arbalete", new Item("Arbalète", "L'arbalète", "Ton arbalète", "Cette arbalète", "elle", "une", "une autre arbalète", "d'arbalète", "celle-ci", "disparaît", false),
-            "lance", new Item("Lance", "La lance", "Ta lance", "Cette lance", "elle", "une", "une autre lance", "de lance", "celle-ci", "disparaît", false));
+            "lance", new Item("Lance", "La lance", "Ta lance", "Cette lance", "elle", "une", "une autre lance", "de lance", "celle-ci", "disparaît", false),
+            "sifflet", new Item("Sifflet", "Le sifflet", "Ton sifflet", "Ce sifflet", "il", "un", "un autre sifflet", "de sifflet", "celui-ci", "disparaît", false));
 
-    /** Vrai si Anna donne un objet pour ce service (arc, trident, elytres, bouclier, arbalete, lance). */
+    /** Vrai si Anna donne un objet pour ce service (arc, trident, elytres, bouclier, arbalete, lance, sifflet). */
     public static boolean gives(String use) {
         return use != null && ITEMS.containsKey(use);
+    }
+
+    /**
+     * L'objet qu'Anna donne a qui a fini la quete d'un lieu qui rend ce service : le service lui-meme ("arc", "lance"),
+     * ou le sifflet pour l'Oignon des Pikmin (ouvert a tous, lui) ; null si le service ne donne pas d'objet.
+     */
+    public static String giftOf(String use) {
+        return "pikmin".equals(use) ? "sifflet" : gives(use) ? use : null;
     }
 
     private static Item item(String use) {
@@ -87,6 +96,9 @@ public final class EchoWords {
                         "une seconde revient toutes les " + regen + " secondes", "hors vol.")
                         : List.of("Volent " + seconds + " secondes ; une seconde revient", "toutes les " + regen + " secondes hors vol.");
             }
+            // Le sifflet de Forest of Hope (game/Pikmin.java) : il ne suit pas l'arme.
+            case "sifflet" -> List.of("Clic droit : tes Pikmin, à " + PikminRules.WHISTLE_RANGE + " blocs", "à la ronde, reviennent vers toi ;",
+                    "rien ne les touche en chemin.");
             default -> List.of();
         };
     }

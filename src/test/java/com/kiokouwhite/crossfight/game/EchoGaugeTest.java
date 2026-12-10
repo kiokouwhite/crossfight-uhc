@@ -222,7 +222,7 @@ class EchoGaugeTest {
         assertEquals(List.of("Loyauté III. Dégâts : 7 en main,", "8 lancé."), EchoWords.scaling("trident", 5, false, true));
         assertEquals(List.of("Encaisse 10 coups ; un coup revient", "toutes les 5 secondes sans en encaisser."), EchoWords.scaling("bouclier", 4, false, false));
         assertEquals(List.of("Volent 10 secondes ; une seconde revient", "toutes les 5 secondes hors vol."), EchoWords.scaling("elytres", 2, false, false));
-        for (String use : List.of("arc", "trident", "elytres", "bouclier", "arbalete", "lance"))
+        for (String use : List.of("arc", "trident", "elytres", "bouclier", "arbalete", "lance", "sifflet"))
             for (String line : EchoWords.scaling(use, 3, false, true)) assertFalse(line.contains("niveau"), line);
     }
 

@@ -384,6 +384,7 @@ public final class GameManager {
         plugin.oneForAll().reset();
         plugin.weaponLevels().reset();
         plugin.echoItems().reset();
+        plugin.pikmin().reset();
         plugin.triforce().roll();
         int spread = plugin.getConfig().getInt("world.spread-radius", 800);
         for (Team t : plugin.teams().all()) {
@@ -507,6 +508,7 @@ public final class GameManager {
         com.kiokouwhite.crossfight.util.TempBlocks.restoreAll();
         com.kiokouwhite.crossfight.util.Clones.removeAll();
         plugin.holograms().removeAll();
+        plugin.pikmin().reset();
     }
 
     /** Arret force par un administrateur : retour au lobby. */

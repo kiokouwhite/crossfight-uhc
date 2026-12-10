@@ -260,6 +260,8 @@ public final class Holograms implements Listener {
     private final List<Holo> holos = new ArrayList<>();
     /** Les morts dont il faut garder le butin, notes par DeathListener (a qui il reste une vie). */
     private final Set<UUID> expected = new HashSet<>();
+    /** Ce qu'on ajoute au butin de l'hologramme d'un mort attendu (bring). */
+    private final Map<UUID, List<ItemStack>> brought = new HashMap<>();
     private long tick;
 
     public Holograms(CrossfightPlugin plugin) {
@@ -343,7 +345,15 @@ public final class Holograms implements Listener {
     }
 
     /** DeathListener : ce mort n'en est pas a sa derniere vie, son butin ira a son hologramme. */
-    public void expect(Player p) { expected.add(p.getUniqueId()); }
+    public void expect(Player p) { expected.add(p.getUniqueId()); brought.remove(p.getUniqueId()); }
+
+    /**
+     * Un objet de plus pour l'hologramme de ce mort attendu (sa depouille, pour l'Oignon de Forest of Hope :
+     * game/Pikmin.java). Sans hologramme (regle coupee), il tombe la ou le joueur est mort.
+     */
+    public void bring(Player p, ItemStack it) {
+        if (it != null && !it.getType().isAir()) brought.computeIfAbsent(p.getUniqueId(), k -> new ArrayList<>()).add(it);
+    }
 
     /**
      * Les entrees (uuid) que chaque tableau inscrit dans l'equipe de son joueur : les images au skin d'origine, que le
@@ -375,12 +385,16 @@ public final class Holograms implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDeath(PlayerDeathEvent e) {
         Player p = e.getPlayer();
+        List<ItemStack> more = brought.remove(p.getUniqueId());
         if (!expected.remove(p.getUniqueId())) return;
-        if (!plugin.getConfig().getBoolean("lives.hologram", true)) return;
         Location at = p.getLocation();
         // Dans le vide, personne ne pourrait le depouiller : le butin tombe comme avant.
-        if (at.getY() < at.getWorld().getMinHeight()) return;
+        if (!plugin.getConfig().getBoolean("lives.hologram", true) || at.getY() < at.getWorld().getMinHeight()) {
+            if (more != null) for (ItemStack it : more) at.getWorld().dropItemNaturally(at, it);
+            return;
+        }
         Holo h = new Holo(p, spoils(p, true));
+        if (more != null) for (ItemStack it : more) h.loot.addItem(it);
         h.build();
         holos.add(h);
         at.getWorld().playSound(at, Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 1.8f);
@@ -431,6 +445,7 @@ public final class Holograms implements Listener {
         }
         holos.clear();
         expected.clear();
+        brought.clear();
     }
 
     private Holo of(org.bukkit.entity.Entity e) {
