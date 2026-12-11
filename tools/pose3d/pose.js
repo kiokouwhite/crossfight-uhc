@@ -15,6 +15,7 @@
 //   couleur2= axe2=x|y|z signe2=- seuil2=<valeur>   seconde teinte au-dela d'une coordonnee du modele au repos
 //   silhouette=<couleur>             aplat d'une seule couleur
 //   plat=1                           textures sans eclairage
+//   mat=1 opaque=1                   matieres mates (sans brillance ni emission) ; opaque=1 ignore la carte de transparence
 //   os=1                             dessine le squelette et le numero de chaque os
 //   couleur3= iles3=<n,n>            troisieme teinte pour des iles du maillage (numeros donnes par infos=)
 //   infos=<fichier.json>             ecrit la liste des noeuds, maillages et animations
@@ -69,7 +70,14 @@ async function charger(url) {
     const g = await l.loadAsync(url);
     return { racine: g.scene, animations: g.animations || [] };
   }
-  if (ext === 'fbx') { const o = await new FBXLoader().loadAsync(url); return { racine: o, animations: o.animations || [] }; }
+  if (ext === 'fbx') {
+    // FBXLoader rend la main avant que ses textures soient chargees : on attend le gestionnaire de chargement.
+    const gestion = new THREE.LoadingManager();
+    const fini = new Promise(ok => { gestion.onLoad = ok; setTimeout(ok, 15000); });
+    const o = await new FBXLoader(gestion).loadAsync(url);
+    await fini;
+    return { racine: o, animations: o.animations || [] };
+  }
   if (ext === 'obj') { const o = await new OBJLoader().loadAsync(url); return { racine: o, animations: [] }; }
   throw new Error('format non pris en charge : ' + ext);
 }
@@ -97,6 +105,7 @@ function poser(racine, pose, qVue) {
   racine.traverse(n => {
     const p = pose[n.name];
     if (!p) return;
+    if (n.parent && n.parent.name === n.name) return;   // os dedouble a l'export : seul le parent tourne
     restants.delete(n.name);
     n.parent.getWorldQuaternion(qParent);
     n.getWorldQuaternion(qMonde);
@@ -215,6 +224,17 @@ window.rendre = async cfg => {
       o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
     });
   } else {
+    if (cfg.mat) {
+      // matieres mates, sans brillance ni emission : la texture seule, eclairee (opaque=1 retire aussi la carte de transparence)
+      racine.traverse(o => {
+        if (!o.isMesh || cfg.couleur) return;
+        const conv = a => new THREE.MeshStandardMaterial({
+          map: a.map || null, color: a.map ? 0xffffff : (a.color || 0xffffff), roughness: 0.75, metalness: 0, side: THREE.DoubleSide,
+          transparent: cfg.opaque ? false : a.transparent, alphaMap: cfg.opaque ? null : (a.alphaMap || null), alphaTest: a.alphaTest, vertexColors: a.vertexColors,
+        });
+        o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
+      });
+    }
     scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a8a, 2.2));
     const soleil = new THREE.DirectionalLight(0xffffff, 1.6);
     soleil.position.copy(dir).multiplyScalar(3).add(haut.clone().multiplyScalar(2)).sub(droite.clone().multiplyScalar(1.5));
@@ -245,6 +265,14 @@ window.rendre = async cfg => {
       if (o.isSkinnedMesh) d.os = o.skeleton.bones.length;
       if (o.morphTargetInfluences) d.morphes = o.morphTargetInfluences.length;
       d.matieres = (Array.isArray(o.material) ? o.material : [o.material]).map(m => m.name || m.type);
+      d.matieres_detail = (Array.isArray(o.material) ? o.material : [o.material]).map(m => ({
+        nom: m.name, type: m.type, couleur: m.color ? '#' + m.color.getHexString() : null,
+        emissive: m.emissive ? '#' + m.emissive.getHexString() : null, speculaire: m.specular ? '#' + m.specular.getHexString() : null,
+        opacite: m.opacity, transparent: m.transparent, cote: m.side, couleurs_sommets: !!m.vertexColors,
+        image: m.map ? { nom: m.map.name, source: String((m.map.image && (m.map.image.currentSrc || m.map.image.src)) || '').slice(-80), l: m.map.image ? m.map.image.width : 0, h: m.map.image ? m.map.image.height : 0 } : null,
+      }));
+      d.indexe = !!o.geometry.index; d.triangles = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+      d.attributs = Object.keys(o.geometry.attributes);
     }
     noeuds.push(d);
   });
