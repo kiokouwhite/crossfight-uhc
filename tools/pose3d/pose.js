@@ -8,10 +8,15 @@
 //                         x = bascule vers l'avant ou l'arriere, y = pivote sur l'axe vertical
 //   clip=<nom|numero> t=<secondes>   part d'une image d'une animation du modele
 //   lacet=<deg> tangage=<deg>        d'ou la camera regarde (0, 0 = de face)
+//   lacet_pose=<deg>                 la vue pour laquelle la pose est ecrite (par defaut : lacet)
 //   largeur=<px> marge=<0..1>        taille de l'image, marge autour du modele
+//   rx=<deg> ry=<deg> rz=<deg>       redresse le modele avant tout (rx=90 pour un modele dont le haut est -Z)
+//   couleur=<couleur>                teinte unie eclairee, pour un modele sans texture ;
+//   couleur2= axe2=x|y|z signe2=- seuil2=<valeur>   seconde teinte au-dela d'une coordonnee du modele au repos
 //   silhouette=<couleur>             aplat d'une seule couleur
 //   plat=1                           textures sans eclairage
 //   os=1                             dessine le squelette et le numero de chaque os
+//   couleur3= iles3=<n,n>            troisieme teinte pour des iles du maillage (numeros donnes par infos=)
 //   infos=<fichier.json>             ecrit la liste des noeuds, maillages et animations
 //
 // Le modele n'est que lu : il est servi a la page depuis son dossier, et la page n'a
@@ -108,7 +113,10 @@ function poser(racine, pose, qVue) {
 window.rendre = async cfg => {
   const { racine, animations } = await charger(cfg.url);
   const scene = new THREE.Scene();
-  scene.add(racine);
+  const socle = new THREE.Group();            // redresse un modele dont le haut n'est pas +Y
+  socle.rotation.set(rad(cfg.rx || 0), rad(cfg.ry || 0), rad(cfg.rz || 0));
+  socle.add(racine);
+  scene.add(socle);
   racine.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
 
   if (cfg.clip !== undefined && animations.length) {
@@ -118,7 +126,7 @@ window.rendre = async cfg => {
     mix.clipAction(clip).play();
     mix.setTime(+cfg.t || 0);
   }
-  racine.updateMatrixWorld(true);
+  scene.updateMatrixWorld(true);
 
   // La vue : lacet 0 et tangage 0 regardent le modele de face (son avant est +Z en glTF).
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 1000);
@@ -126,7 +134,15 @@ window.rendre = async cfg => {
   cam.position.copy(dir); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
   const qVue = cam.quaternion.clone();
 
-  const manquants = cfg.pose ? poser(racine, cfg.pose, qVue) : [];
+  // La pose est ecrite pour une vue : lacet_pose= la fige pour regarder ensuite la meme pose sous un autre angle.
+  let qPose = qVue;
+  if (cfg.lacet_pose !== undefined) {
+    const d2 = new THREE.Vector3(0, 0, 1).applyEuler(new THREE.Euler(rad(-(cfg.tangage || 0)), rad(cfg.lacet_pose), 0, 'YXZ'));
+    const c2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 1000);
+    c2.position.copy(d2); c2.up.set(0, 1, 0); c2.lookAt(0, 0, 0); c2.updateMatrixWorld(true);
+    qPose = c2.quaternion.clone();
+  }
+  const manquants = cfg.pose ? poser(racine, cfg.pose, qPose) : [];
   racine.updateMatrixWorld(true);
 
   // Cadrage exact sur les sommets poses.
@@ -149,6 +165,46 @@ window.rendre = async cfg => {
   cam.position.copy(droite.clone().multiplyScalar(cx)).add(haut.clone().multiplyScalar(cy)).add(dir.clone().multiplyScalar(z1 + prof));
   cam.quaternion.copy(qVue); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
 
+  const iles = [];
+  if (cfg.couleur) {
+    // une seule teinte eclairee, et une seconde au-dessus d'une hauteur donnee du modele au repos (la feuille)
+    racine.traverse(o => {
+      if (!o.isMesh) return;
+      const pos = o.geometry.attributes.position, c = new Float32Array(pos.count * 3);
+      const bas = new THREE.Color(cfg.couleur), haut = new THREE.Color(cfg.couleur2 || cfg.couleur);
+      const axe = cfg.axe2 || 'y', seuil = cfg.seuil2 === undefined ? Infinity : +cfg.seuil2, signe = cfg.signe2 === '-' ? -1 : 1;
+      for (let i = 0; i < pos.count; i++) {
+        const v = signe * pos['get' + axe.toUpperCase()](i);
+        (v > seuil ? haut : bas).toArray(c, i * 3);
+      }
+      // les iles : morceaux du maillage qui ne se touchent pas (des yeux poses sur la tete, par exemple)
+      const idx = o.geometry.index, nTri = (idx ? idx.count : pos.count) / 3;
+      const cle = new Map(), soude = new Int32Array(pos.count), pere = [];
+      for (let i = 0; i < pos.count; i++) {
+        const k = [pos.getX(i), pos.getY(i), pos.getZ(i)].map(v => Math.round(v * 1e4)).join(',');
+        if (!cle.has(k)) { cle.set(k, pere.length); pere.push(pere.length); }
+        soude[i] = cle.get(k);
+      }
+      const chef = i => { while (pere[i] !== i) { pere[i] = pere[pere[i]]; i = pere[i]; } return i; };
+      const coin = (t, j) => soude[idx ? idx.getX(t * 3 + j) : t * 3 + j];
+      for (let t = 0; t < nTri; t++) { const r = chef(coin(t, 0)); pere[chef(coin(t, 1))] = r; pere[chef(coin(t, 2))] = r; }
+      const groupes = new Map();
+      for (let i = 0; i < pos.count; i++) {
+        const r = chef(soude[i]);
+        if (!groupes.has(r)) groupes.set(r, { sommets: 0, b: new THREE.Box3(), membres: [] });
+        const g = groupes.get(r); g.sommets++; g.membres.push(i); g.b.expandByPoint(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)));
+      }
+      const liste = [...groupes.values()].sort((u, v) => v.sommets - u.sommets);
+      const choisies = String(cfg.iles3 || '').split(',').filter(Boolean).map(Number), c3 = new THREE.Color(cfg.couleur3 || '#ffffff');
+      liste.forEach((g, n) => {
+        const ctr = new THREE.Vector3(), tl = new THREE.Vector3(); g.b.getCenter(ctr); g.b.getSize(tl);
+        iles.push({ maillage: o.name, n, sommets: g.sommets, centre: [arr(ctr.x), arr(ctr.y), arr(ctr.z)], taille: [arr(tl.x), arr(tl.y), arr(tl.z)] });
+        if (choisies.includes(n)) for (const i of g.membres) c3.toArray(c, i * 3);
+      });
+      o.geometry.setAttribute('color', new THREE.BufferAttribute(c, 3));
+      o.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0, side: THREE.DoubleSide });
+    });
+  }
   if (cfg.silhouette) {
     const m = new THREE.MeshBasicMaterial({ color: cfg.silhouette, side: THREE.DoubleSide });
     racine.traverse(o => { if (o.isMesh) o.material = m; });
@@ -214,7 +270,7 @@ window.rendre = async cfg => {
     infos: {
       image: [W, H], taille: [arr(t.x), arr(t.y), arr(t.z)],
       animations: animations.map((a, i) => ({ n: i, nom: a.name, duree: arr(a.duration, 3), pistes: a.tracks.length })),
-      manquants, noeuds,
+      manquants, noeuds, iles,
     },
   };
 };
@@ -244,7 +300,7 @@ window.pret = true;
     await page.goto('http://outil.local/');
     await page.waitForFunction('window.pret === true', null, { timeout: 30000 });
     const cfg = { ...opt, url: '/modele/' + encodeURIComponent(path.basename(MODELE)) };
-    for (const k of ['lacet', 'tangage', 'largeur', 'marge', 't']) if (cfg[k] !== undefined) cfg[k] = +cfg[k];
+    for (const k of ['lacet', 'lacet_pose', 'tangage', 'largeur', 'marge', 't', 'rx', 'ry', 'rz']) if (cfg[k] !== undefined) cfg[k] = +cfg[k];
     if (cfg.clip !== undefined && /^\d+$/.test(cfg.clip)) cfg.clip = +cfg.clip;
     if (opt.pose) cfg.pose = JSON.parse(fs.readFileSync(opt.pose, 'utf8'));
     const res = await page.evaluate(c => window.rendre(c), cfg);

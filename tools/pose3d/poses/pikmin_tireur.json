@@ -1,0 +1,11 @@
+{
+  "sebonjnt": {"z": 6},
+  "headjnt": {"z": 8},
+  "happajnt1": {"z": 6},
+  "happajnt2": {"z": 10},
+  "happajnt3": {"z": 12},
+  "rhandjnt": {"y": 118, "z": 24},
+  "lhandjnt": {"y": -50, "z": 32},
+  "rlegjnt": {"y": -80, "z": -42},
+  "llegjnt": {"y": 30, "z": 36}
+}
