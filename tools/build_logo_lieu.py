@@ -34,10 +34,10 @@ fait au moins 336 pixels de large (en dessous, les bords gauche et droit sont co
 --apercu : une planche de toutes les images et une animation GIF (tenue et fondu compris), dans ce dossier.
 --sans-ecrire : avec --apercu, ne touche ni au pack ni au calendrier (pour montrer une animation avant de la poser).
 
-Chaque lieu a son style (STYLES) : l'encre pour Chromapolis (décrite ci-dessus), le feutre pour Garreg Mach et
-l'érable pour Shiganshina. Ces deux-là montent le logo pièce par pièce : il leur faut aussi
-prive/logos/<lieu>/couches/ (voir la section « les logos montés pièce par pièce »). Un style choisit ses images, ses
-sons (le plugin connaît leur ordre) et sa tenue.
+Chaque lieu a son style (STYLES) : l'encre pour Chromapolis (décrite ci-dessus), le feutre pour Garreg Mach,
+l'érable pour Shiganshina et la pousse pour Forest of Hope. Ces trois-là montent le logo pièce par pièce : il leur
+faut aussi prive/logos/<lieu>/couches/ (voir la section « les logos montés pièce par pièce »). Un style choisit ses
+images, ses sons (le plugin connaît leur ordre) et sa tenue.
 """
 import json
 import math
@@ -211,18 +211,19 @@ def _pose(toile, im, m, opacite=1.0, masque=None):
     toile.alpha_composite(morceau, (x0, y0))
 
 
-def etincelle(taille, angle):
-    """Une étincelle à quatre branches (dessin original) : un cœur blanc, des pointes dorées, une lueur."""
+def etincelle(taille, angle, pointe=(255, 226, 130, 255), coeur=(255, 250, 228, 255), branches=4):
+    """Une étincelle à quatre branches (dessin original) : un cœur blanc, des pointes dorées, une lueur. D'autres
+    couleurs et six branches en font un flocon."""
     s = 4
     n = int(taille * 3.2) * s
     c = n / 2
     im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    for rayon, fin, couleur in ((taille * 1.45, .16, (255, 226, 130, 255)), (taille * .95, .2, (255, 250, 228, 255))):
+    for rayon, fin, couleur in ((taille * 1.45, .16, pointe), (taille * .95, .2, coeur)):
         pts = []
-        for i in range(8):
+        for i in range(2 * branches):
             r = rayon * s if i % 2 == 0 else rayon * s * fin
-            ang = math.radians(angle + i * 45)
+            ang = math.radians(angle + i * 180 / branches)
             pts.append((c + r * math.cos(ang), c + r * math.sin(ang)))
         d.polygon(pts, fill=couleur)
     lueur = im.filter(ImageFilter.GaussianBlur(taille * s * .28))
@@ -287,8 +288,8 @@ def _chute(t, t0, duree, px, py, e):
 def _monte(c, n_images, mouvement, etincelles):
     """Les images d'un logo monté pièce par pièce. À chaque image, chaque pièce est posée là où `mouvement(nom, t)` la
     met : (matrice, opacité, masque), une liste de telles poses (la pièce et ses traînées), ou None tant qu'elle
-    n'est pas là. Puis les étincelles (où, quand, combien de temps, quelle taille). La dernière image est le logo
-    entier."""
+    n'est pas là. Puis les étincelles (où, quand, combien de temps, quelle taille, et leur « style » : les couleurs ou
+    les branches qui changent de celles d'etincelle). La dernière image est le logo entier."""
     out = []
     for t in range(n_images):
         if t == n_images - 1:
@@ -305,7 +306,7 @@ def _monte(c, n_images, mouvement, etincelles):
                 age = t - et["t"]
                 if 0 <= age < et["vie"]:
                     k = math.sin(math.pi * (age + .5) / et["vie"])
-                    im = etincelle(max(2.0, et["taille"] * k), et["a"] + 9 * age)
+                    im = etincelle(max(2.0, et["taille"] * k), et["a"] + 9 * age, **et.get("style", {}))
                     xx, yy = int(et["x"] - im.width / 2), int(et["y"] - im.height / 2)
                     if xx >= 0 and yy >= 0:
                         toile.alpha_composite(im, (xx, yy))
@@ -628,8 +629,144 @@ def images_erable(source: Path):
     return _monte(c, E_IMAGES, mouvement, etincelles), sons
 
 
+# ---------------------------------------------------------------------------------------------------- style « pousse »
+# Forest of Hope : le logo pousse comme un jardin de Pikmin. Le sol s'étend depuis son milieu, la plaque du titre
+# surgit, l'Oignon descend du ciel en tanguant et se pose derrière elle, les arbres poussent de leur pied, les touffes
+# d'herbe sortent de terre, les lettres tombent une à une et s'écrasent un peu en se posant ; chaque Pikmin est
+# cueilli : il jaillit tout petit de là où il se tient, fait un saut périlleux en grandissant, retombe à sa place et
+# se tasse. La bulle éclot ensuite de sa pointe (tournée vers le Pikmin bleu), son mot s'écrit lettre par lettre sous
+# des flocons, et un éclat passe sur la lumière de l'Oignon, puis sur la fleur du Pikmin jaune.
+# Les calques attendus dans couches/, de bas en haut : sol, herbe_1, herbe_2, arbres_g, arbres_d, herbe_3, oignon,
+# bulle, mot_1.. (dans l'ordre de lecture), bleu, rouge, jaune, plaque, lettre_0.. (dans l'ordre de lecture).
+F_SOL, F_ETALE = 0, 7                        # le sol s'étend depuis son milieu, en 7 images
+F_PLAQUE = 2                                 # l'image où la plaque commence
+F_DESCENTE = 10                              # l'Oignon descend dès la première image ; il se pose à la dixième
+F_ARBRES = {"arbres_g": 4, "arbres_d": 6}    # l'image où chaque pièce commence
+F_HERBES = {"herbe_2": 8, "herbe_1": 9, "herbe_3": 10}
+F_LETTRES, F_CHUTE = 11, 4                   # une lettre toutes les 2 images ; elle met 4 images à tomber
+F_CUEILLE, F_SAUT = {"bleu": 20, "jaune": 26, "rouge": 32}, 7   # un Pikmin est cueilli ; il retombe 7 images plus tard
+F_BULLE, F_MOT, F_ECLAT = 39, 43, 51         # la bulle éclot ; son mot s'écrit, une lettre par image ; l'éclat
+F_IMAGES = 60                                # la dernière image est le logo seul
+F_TENUE = 40                                 # il reste 2 s : l'animation a déjà duré 3 s
+GLACE = dict(pointe=(176, 226, 255, 255), coeur=(244, 251, 255, 255), branches=6)   # un flocon qui étincelle
+
+
+def _cueille(t, t0, duree, pied, haut, sens):
+    """Un Pikmin cueilli : il jaillit tout petit de là où il se tient (son pied, sous le milieu de la pièce) à l'image
+    t0, saute (haut : la hauteur du saut) en grandissant et en faisant une pirouette (de face, de dos, de face), penché
+    du côté `sens` (1 : à droite, -1 : à gauche), retombe à sa place `duree` images plus tard et se tasse un peu. Une
+    pirouette plutôt qu'un saut périlleux : il ne sort ni de sa place ni de la toile. Rend (matrice, opacité, masque),
+    ou None tant qu'il n'est pas sorti."""
+    if t < t0:
+        return None
+    px, py = pied
+    if t < t0 + duree:
+        u = (t - t0) / duree
+        s = .3 + .7 * u
+        tour = math.cos(2 * math.pi * (1 - (1 - u) ** 2))
+        tour = tour if abs(tour) > .02 else math.copysign(.02, tour)      # jamais tout à fait de profil
+        return _t(0, -haut * 4 * u * (1 - u)) @ _r(sens * 10 * math.sin(math.pi * u), px, py) @ _s(s * tour, s, px, py), \
+            min(1.0, (t - t0 + 1) / 2), None
+    v = (t - t0 - duree) / 5
+    onde = math.exp(-4 * v) * math.cos(2 * math.pi * 1.1 * v) if v < 1.6 else 0
+    return _s(1 + .11 * onde, 1 - .17 * onde, px, py), 1.0, None
+
+
+def images_pousse(source: Path):
+    c = _couches(source)
+    place, tw, th, e = c.place, c.tw, c.th, c.e
+    ident = np.eye(3)
+
+    def centre(n, fx=.5, fy=.5):
+        x, y, w, h = place[n]
+        return x + fx * w, y + fy * h
+
+    lettres = sorted((n for n in place if n.startswith("lettre_")), key=lambda n: int(n.split("_")[1]))
+    mot = sorted((n for n in place if n.startswith("mot_")), key=lambda n: int(n.split("_")[1]))
+    # Les sons, dans l'ordre que connaît le plugin (game/PlaceLogo.java) : la plaque, l'arbre de gauche, ceux de
+    # droite, l'Oignon qui se pose, chaque lettre qui se pose, les Pikmin cueillis (bleu, jaune, rouge), la bulle, le
+    # mot, l'éclat.
+    sons = [F_PLAQUE, F_ARBRES["arbres_g"], F_ARBRES["arbres_d"], F_DESCENTE] \
+        + [F_LETTRES + 2 * k + F_CHUTE for k in range(len(lettres))] \
+        + [F_CUEILLE["bleu"], F_CUEILLE["jaune"], F_CUEILLE["rouge"], F_BULLE, F_MOT, F_ECLAT]
+    assert len(set(sons)) == len(sons), "deux sons sur la même image : le plugin n'en jouerait qu'un"
+
+    g = random.Random(41)
+    etincelles = []
+    if "bulle" in place:      # des flocons au-dessus de la bulle pendant que son mot s'écrit (loin du bord gauche)
+        bx, by, bw, bh = place["bulle"]
+        for i, (fx, fy) in enumerate([(.30, .05), (.62, -.04), (.86, .10), (.97, .40), (.45, -.08), (.75, .02), (.18, .12)]):
+            etincelles.append(dict(x=bx + fx * bw, y=by + fy * bh, t=F_MOT + 1 + 3 * i // 2, vie=6,
+                                   taille=g.uniform(12, 18) * e / 2, a=g.uniform(0, 30), style=GLACE))
+    if "oignon" in place:     # un éclat sur la lumière de l'Oignon, puis sur la fleur du Pikmin jaune
+        x, y = centre("oignon", .51, .08)
+        etincelles.append(dict(x=x, y=y, t=F_ECLAT, vie=6, taille=20 * e / 2, a=10))
+    if "jaune" in place:
+        x, y = centre("jaune", .73, .19)
+        etincelles.append(dict(x=x, y=y, t=F_ECLAT + 2, vie=5, taille=15 * e / 2, a=30))
+
+    def mouvement(n, t):
+        """(matrice, opacité, masque) d'une pièce à l'image t, ou None tant qu'elle n'est pas là."""
+        x, y, w, h = place[n]
+        if n == "sol":                                        # il s'étend depuis son milieu
+            u = _doux((t - F_SOL + 1) / F_ETALE)
+            demi = (w / 2 + 14) * u
+            masque = np.clip((demi - np.abs(np.arange(tw) - (x + w / 2))) / 12, 0, 1)[None, :] * np.ones((th, 1))
+            return ident, 1.0, (None if u >= 1 else masque)
+        if n == "plaque":
+            if t < F_PLAQUE:
+                return None
+            u = (t - F_PLAQUE) / 8
+            px, py = centre(n)
+            return _s(*(.3 + .7 * _rebond(u),) * 2, px, py), min(1.0, (t - F_PLAQUE + 1) / 3), None
+        if n == "oignon":                                     # il descend du ciel en tanguant, et se tasse en se posant
+            px, py = centre(n, .5, 1.0)
+            if t < F_DESCENTE:
+                k = 1 - _doux(t / F_DESCENTE)                 # 1 au départ (tout au-dessus de la toile), 0 posé
+                angle = 7 * k * math.sin(2 * math.pi * 1.3 * t / F_DESCENTE)
+                return _t(0, -(y + h + 10) * k) @ _r(angle, *centre(n, .5, .35)), 1.0, None
+            v = (t - F_DESCENTE) / 5
+            onde = math.exp(-4 * v) * math.cos(2 * math.pi * 1.1 * v) if v < 1.6 else 0
+            return _s(1 + .05 * onde, 1 - .09 * onde, px, py), 1.0, None
+        if n in F_ARBRES:                                     # ils poussent de leur pied
+            t0 = F_ARBRES[n]
+            if t < t0:
+                return None
+            u = (t - t0) / 8
+            px, py = centre(n, .35 if n == "arbres_g" else .6, 1.0)
+            return _s(.55 + .45 * _rebond(u), _rebond(u), px, py), min(1.0, (t - t0 + 1) / 2), None
+        if n in F_HERBES:                                     # elles sortent de terre
+            t0 = F_HERBES[n]
+            if t < t0:
+                return None
+            u = (t - t0) / 6
+            px, py = centre(n, .5, 1.0)
+            return _s(.6 + .4 * _rebond(u), _rebond(u), px, py), min(1.0, (t - t0 + 1) / 2), None
+        if n.startswith("lettre_"):
+            return _chute(t, F_LETTRES + 2 * lettres.index(n), F_CHUTE, *centre(n, .5, 1.0), e)
+        if n in F_CUEILLE:                                    # penché vers le dehors du logo
+            return _cueille(t, F_CUEILLE[n], F_SAUT, centre(n, .5, 1.0), 110 * e / 2, -1 if n == "bleu" else 1)
+        if n == "bulle":                                      # elle éclot de sa pointe, tournée vers le Pikmin bleu
+            if t < F_BULLE:
+                return None
+            u = (t - F_BULLE) / 6
+            px, py = centre(n, .23, .91)
+            return _r(-10 * (1 - _doux(u)), px, py) @ _s(*(_rebond(u),) * 2, px, py), min(1.0, (t - F_BULLE + 1) / 2), None
+        if n in mot:                                          # une lettre par image, qui grandit puis se pose
+            t0 = F_MOT + mot.index(n)
+            if t < t0:
+                return None
+            u = (t - t0) / 4
+            px, py = centre(n)
+            return _s(*(1.7 - .7 * _rebond(u),) * 2, px, py), min(1.0, (t - t0 + 1) / 2), None
+        return ident, 1.0, None
+
+    return _monte(c, F_IMAGES, mouvement, etincelles), sons
+
+
 # Le style de chaque lieu et les ticks où son logo entier reste à l'écran ; un lieu absent d'ici prend l'encre.
-STYLES = {"shiganshina": ("erable", images_erable, E_TENUE), "garreg_mach": ("feutre", images_feutre, P_TENUE)}
+STYLES = {"shiganshina": ("erable", images_erable, E_TENUE), "garreg_mach": ("feutre", images_feutre, P_TENUE),
+          "forest_of_hope": ("pousse", images_pousse, F_TENUE)}
 
 
 def ecrire(lieu, frames):
