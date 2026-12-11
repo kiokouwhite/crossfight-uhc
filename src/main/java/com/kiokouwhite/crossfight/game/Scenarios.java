@@ -1,21 +1,29 @@
 package com.kiokouwhite.crossfight.game;
 
 import com.kiokouwhite.crossfight.CrossfightPlugin;
+import com.kiokouwhite.crossfight.listener.DamageListener;
+import com.kiokouwhite.crossfight.util.Effects;
+import com.kiokouwhite.crossfight.util.MannequinPlayer;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.type.Leaves;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Tameable;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.block.LeavesDecayEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.inventory.FurnaceStartSmeltEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
@@ -26,6 +34,7 @@ import org.bukkit.potion.PotionEffectType;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -36,8 +45,8 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Les scenarios UHC de confort, a cocher avant la partie (objet "Scenarios" de l'administrateur, ou
- * /cf scenario) : ils raccourcissent la recolte sans changer le combat. Chacun est garde dans config.yml
- * (scenarios.<nom>).
+ * /cf scenario) : ils raccourcissent la recolte, ou la rendent moins risquee, sans changer le combat. Chacun est garde
+ * dans config.yml (scenarios.<nom>).
  */
 public final class Scenarios implements Listener {
 
@@ -48,6 +57,7 @@ public final class Scenarios implements Listener {
         FAST_SMELTING("fastsmelting", "Fast Smelting", Material.FURNACE, "Les fours cuisent 4 fois plus vite"),
         VANILLA_PLUS("vanillaplus", "Vanilla+", Material.FLINT, "Le gravier donne toujours du silex, tous les feuillages donnent des pommes"),
         CAT_EYES("cateyes", "Cat Eyes", Material.ENDER_EYE, "Vision nocturne permanente pendant la partie"),
+        SAFE_MINERS("safeminers", "Safe Miners", Material.IRON_PICKAXE, "Sous la couche 32, les degats qui ne viennent pas d'un joueur sont divises par deux"),
         // En chantier (wip) : il figure dans la liste, mais ne peut pas etre coche et ne fait encore rien. L'idee : a 20
         // minutes de jeu, 10 % de chance qu'un joueur d'une equipe de trois ait le coeur corrompu ; il doit alors gagner
         // seul, et chaque vie qu'il retire a un de ses anciens allies lui donne un avantage (lesquels : a definir).
@@ -104,6 +114,8 @@ public final class Scenarios implements Listener {
     private final Set<UUID> catEyes = new HashSet<>();
     /** Vrai pendant qu'un arbre tombe : ses buches ne relancent pas Timber. */
     private boolean felling;
+    /** Safe Miners : le tick du dernier coup que chacun a recu d'un autre joueur. */
+    private final Map<UUID, Integer> lastPvp = new HashMap<>();
 
     public Scenarios(CrossfightPlugin plugin) { this.plugin = plugin; }
 
@@ -250,6 +262,47 @@ public final class Scenarios implements Listener {
     private void apple(Block b) {
         if (!on(Scenario.VANILLA_PLUS) || !(b.getBlockData() instanceof Leaves leaves) || leaves.isPersistent()) return;
         if (ThreadLocalRandom.current().nextDouble() < APPLE_CHANCE) b.getWorld().dropItemNaturally(b.getLocation().add(0.5, 0.5, 0.5), new ItemStack(Material.APPLE));
+    }
+
+    // ------------------------------------------------------------------ Safe Miners
+
+    /**
+     * Sous la couche 32 de la map, ce qui blesse un joueur sans venir d'un autre joueur (monstres, lave, feu, chute,
+     * noyade...) ne lui retire que la moitie. Pas dans un lieu pose, dont les epreuves gardent leurs degats ; pas pour
+     * les degats d'une capacite ; et pas pour un joueur qu'un autre vient de frapper (une chute ou des flammes dues a
+     * un adversaire comptent en entier) : le combat ne change pas. Les regles sont dans SafeMiners.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onMinerDamage(EntityDamageEvent e) {
+        if (!on(Scenario.SAFE_MINERS) || !plugin.game().isRunning()) return;
+        Player p = e.getEntity() instanceof Player pl ? pl : MannequinPlayer.of(e.getEntity());
+        if (p == null) return;
+        Location l = e.getEntity().getLocation();
+        if (!SafeMiners.below(l.getY())) return;
+        boolean onMap = l.getWorld().equals(plugin.game().world());
+        Structures.Placed place = onMap ? plugin.structures().at(l) : null;
+        boolean inPlace = place != null && l.getBlockY() >= place.y() && l.getBlockY() < place.y() + place.sy();
+        double kept = SafeMiners.kept(l.getY(), onMap, inPlace, e.getCause().name(), fromPlayer(e), Effects.isAbilityDamage(),
+                lastPvp.get(p.getUniqueId()), Bukkit.getCurrentTick());
+        if (kept < 1) e.setDamage(e.getDamage() * kept);
+    }
+
+    /** Vrai si un joueur est derriere ces degats : son coup, son projectile, son explosif, son animal. */
+    private static boolean fromPlayer(EntityDamageEvent e) {
+        if (!(e instanceof EntityDamageByEntityEvent by)) return false;
+        if (DamageListener.attackerOf(by.getDamager()) != null) return true;
+        Entity cause = e.getDamageSource().getCausingEntity();
+        if (cause instanceof Player || MannequinPlayer.of(cause) != null) return true;
+        return by.getDamager() instanceof Tameable pet && pet.getOwner() instanceof Player;
+    }
+
+    /** Le dernier coup recu d'un autre joueur, pour ne rien reduire en plein combat. */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onPvpHit(EntityDamageByEntityEvent e) {
+        if (!on(Scenario.SAFE_MINERS)) return;
+        Player victim = e.getEntity() instanceof Player pl ? pl : MannequinPlayer.of(e.getEntity());
+        Player attacker = DamageListener.attackerOf(e.getDamager());
+        if (victim != null && attacker != null && !attacker.getUniqueId().equals(victim.getUniqueId())) lastPvp.put(victim.getUniqueId(), Bukkit.getCurrentTick());
     }
 
     // ------------------------------------------------------------------ Cat Eyes

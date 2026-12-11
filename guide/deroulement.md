@@ -40,3 +40,4 @@ L'organisateur peut activer des scénarios de confort ; ceux qui le sont sont ra
 | Fast Smelting | Les fours cuisent 4 fois plus vite |
 | Vanilla+ | Le gravier donne toujours du silex, tous les feuillages donnent des pommes |
 | Cat Eyes | Vision nocturne permanente |
+| Safe Miners | Sous la couche 32, les dégâts qui ne viennent pas d'un joueur (monstres, lave, feu, chute…) sont divisés par deux |

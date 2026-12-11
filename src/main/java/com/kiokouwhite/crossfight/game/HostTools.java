@@ -588,14 +588,25 @@ public final class HostTools implements Listener {
         @Override public Inventory getInventory() { return inv; }
     }
 
-    private static final int SCENARIO_FIRST = 10;
+    /** Sept scenarios par rangee, entre les bords du coffre. */
+    private static final int SCENARIO_ROW = 7;
+
+    /** La case du scenario de ce rang : la deuxieme rangee du coffre, puis les suivantes. */
+    private static int scenarioSlot(int i) { return 9 * (1 + i / SCENARIO_ROW) + 1 + i % SCENARIO_ROW; }
+
+    /** Le rang du scenario de cette case, ou -1 (un bord, ou hors du coffre). */
+    private static int scenarioAt(int slot) {
+        int row = slot / 9 - 1, col = slot % 9 - 1;
+        return slot < 9 || col < 0 || col >= SCENARIO_ROW ? -1 : row * SCENARIO_ROW + col;
+    }
 
     private void openScenarios(Player p) {
         ScenarioMenu menu = new ScenarioMenu();
-        menu.inv = Bukkit.createInventory(menu, 27, com.kiokouwhite.crossfight.util.ChoiceMenu.window(p, "Scénarios", 3));
+        int rows = 2 + (Scenarios.Scenario.values().length + SCENARIO_ROW - 1) / SCENARIO_ROW, size = rows * 9;
+        menu.inv = Bukkit.createInventory(menu, size, com.kiokouwhite.crossfight.util.ChoiceMenu.window(p, "Scénarios", rows));
         menu.before = plugin.scenarios().active();
         ItemStack pane = Items.of(Material.GRAY_STAINED_GLASS_PANE, "<gray> ", null);
-        for (int i = 0; i < 27; i++) if (i < 9 || i >= 18 || i % 9 == 0 || i % 9 == 8) menu.inv.setItem(i, pane);
+        for (int i = 0; i < size; i++) if (i < 9 || i >= size - 9 || i % 9 == 0 || i % 9 == 8) menu.inv.setItem(i, pane);
         fill(menu);
         p.openInventory(menu.inv);
         p.playSound(p.getLocation(), Sound.BLOCK_CHEST_OPEN, 0.5f, 1.3f);
@@ -612,7 +623,7 @@ public final class HostTools implements Listener {
                 m.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
                 m.setEnchantmentGlintOverride(on);
             });
-            menu.inv.setItem(SCENARIO_FIRST + i, it);
+            menu.inv.setItem(scenarioSlot(i), it);
         }
     }
 
@@ -622,7 +633,7 @@ public final class HostTools implements Listener {
         e.setCancelled(true);
         if (e.getClickedInventory() != menu.inv) return;
         if (!waiting() || !canHost(p)) { p.closeInventory(); return; }
-        int i = e.getRawSlot() - SCENARIO_FIRST;
+        int i = scenarioAt(e.getRawSlot());
         var all = Scenarios.Scenario.values();
         if (i < 0 || i >= all.length) return;
         if (all[i].wip()) return;

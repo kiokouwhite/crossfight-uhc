@@ -111,6 +111,8 @@ scenarios:
   vanillaplus: false
   # Vision nocturne permanente pendant la partie
   cateyes: false
+  # Sous la couche 32 de la map, les degats qui ne viennent pas d'un joueur sont divises par deux
+  safeminers: false
 
 resource-pack:
   # Le pack de sons et de voix, propose a chaque joueur a la connexion
