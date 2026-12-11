@@ -1,0 +1,15 @@
+{
+  "corps": {"z": -10},
+  "tete": {"z": -8},
+  "tige_1": {"z": -8},
+  "tige_2": {"z": -8},
+  "tige_3": {"z": -6},
+  "feuille_1": {"z": 12},
+  "feuille_2": {"z": 6},
+  "bras_d": {"z": -110},
+  "avant_bras_d": {"z": -8},
+  "bras_g": {"z": 74},
+  "avant_bras_g": {"z": 6},
+  "cuisse_d": {"z": -70},
+  "cuisse_g": {"z": 8}
+}

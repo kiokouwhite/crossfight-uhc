@@ -1,0 +1,8 @@
+{
+  "name": "pose3d",
+  "private": true,
+  "description": "Pose et rendu d'un modele 3D dans Chromium, pour les logos des lieux",
+  "dependencies": {
+    "three": "0.170.0"
+  }
+}
