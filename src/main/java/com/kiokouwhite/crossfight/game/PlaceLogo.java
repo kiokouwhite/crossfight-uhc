@@ -22,7 +22,7 @@ import java.util.UUID;
 
 /**
  * Le logo d'un lieu, a l'entree d'un joueur (game/Places.java, zones) : il apparait en titre, anime selon le style du
- * lieu (des tirs d'encre, ou un logo qui se monte piece par piece : le feutre, l'erable), reste affiche, puis
+ * lieu (des tirs d'encre, ou un logo qui se monte piece par piece : le feutre, l'erable, la pousse), reste affiche, puis
  * s'efface. Les images sont dans la police crossfight:logo_&lt;lieu&gt; du pack complet, une par tick a partir de U+E000
  * (tools/build_logo_lieu.py) ; leur calendrier (style, nombre d'images, tenue, fondu, image de chaque son) est lu dans
  * logos.txt, ecrit par le meme outil : rien a garder egal a la main, sauf l'ordre des sons d'un style (ici et dans
@@ -57,6 +57,11 @@ final class PlaceLogo {
      * second et finit sur le re.
      */
     private static final int[] MAPLE_NOTES = {3, 4, 8, 10, 11, 15, 10, 11, 15, 16, 20};
+    /**
+     * La pousse : la note de chaque lettre qui se pose, en demi-tons au-dessus du fa diese grave d'un bloc musical. Une
+     * gamme a cinq notes (sol, la, si, re, mi) qui monte sur FOREST, rebondit sur OF et finit HOPE sur le sol.
+     */
+    private static final int[] SPROUT_NOTES = {1, 3, 5, 8, 10, 13, 8, 10, 13, 15, 17, 13};
 
     private final CrossfightPlugin plugin;
     private final Map<String, Anim> anims = new HashMap<>();
@@ -120,6 +125,8 @@ final class PlaceLogo {
                     felt(p, shot);
                 } else if (shot >= 0 && a.style().equals("erable")) {
                     maple(p, shot, a.shots().length);
+                } else if (shot >= 0 && a.style().equals("pousse")) {
+                    sprout(p, shot, a.shots().length);
                 } else if (shot >= 0) {
                     // L'encre : un tir frappe, a une hauteur qui change d'un tir a l'autre.
                     float pitch = PITCHES[shot % PITCHES.length];
@@ -201,5 +208,45 @@ final class PlaceLogo {
             case 9 -> p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.3f);
             default -> { }
         }
+    }
+
+    /**
+     * Le son d'une piece du logo qui pousse (Forest of Hope), pour ce joueur seul. Le rang est celui des sons du style
+     * dans tools/build_logo_lieu.py (images_pousse) : la plaque, l'arbre de gauche, ceux de droite, l'Oignon qui se pose,
+     * chaque lettre qui se pose, les Pikmin cueillis (bleu, jaune, rouge), la bulle, le mot, l'eclat. Le nombre de
+     * lettres se deduit du nombre de sons : quatre pieces avant elles, six sons apres.
+     */
+    private static void sprout(Player p, int shot, int shots) {
+        int letters = Math.max(0, shots - 10);
+        if (shot >= 4 && shot < 4 + letters) {
+            // Une lettre se pose : une note de flute, et la mousse qu'elle touche.
+            int note = SPROUT_NOTES[(shot - 4) % SPROUT_NOTES.length];
+            p.playSound(p, Sound.BLOCK_NOTE_BLOCK_FLUTE, 0.6f, (float) Math.pow(2, (note - 12) / 12.0));
+            p.playSound(p, Sound.BLOCK_MOSS_CARPET_PLACE, 0.35f, 1.3f);
+            return;
+        }
+        switch (shot < 4 ? shot : shot - letters) {
+            case 0 -> p.playSound(p, Sound.ITEM_BOOK_PAGE_TURN, 0.9f, 0.9f);
+            // Un arbre pousse : la poudre d'os, et son feuillage.
+            case 1 -> { p.playSound(p, Sound.ITEM_BONE_MEAL_USE, 0.8f, 1.0f); p.playSound(p, Sound.BLOCK_AZALEA_LEAVES_PLACE, 0.6f, 0.9f); }
+            case 2 -> { p.playSound(p, Sound.ITEM_BONE_MEAL_USE, 0.8f, 1.2f); p.playSound(p, Sound.BLOCK_AZALEA_LEAVES_PLACE, 0.6f, 1.05f); }
+            // L'Oignon se pose : un atterrissage sourd.
+            case 3 -> { p.playSound(p, Sound.ENTITY_BREEZE_LAND, 0.8f, 0.7f); p.playSound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f, 0.6f); }
+            // Un Pikmin est cueilli : la terre qui le lache, et sa petite voix (la plus aigue pour le jaune).
+            case 4 -> pluck(p, 1.2f);
+            case 5 -> pluck(p, 1.5f);
+            case 6 -> pluck(p, 1.3f);
+            case 7 -> p.playSound(p, Sound.BLOCK_BUBBLE_COLUMN_BUBBLE_POP, 0.8f, 1.2f);
+            // Le mot « snowballing » s'ecrit : une boule de neige lancee, la neige poudreuse.
+            case 8 -> { p.playSound(p, Sound.ENTITY_SNOWBALL_THROW, 0.6f, 1.2f); p.playSound(p, Sound.BLOCK_POWDER_SNOW_PLACE, 0.6f, 1.3f); }
+            case 9 -> p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.3f);
+            default -> { }
+        }
+    }
+
+    /** Un Pikmin cueilli : la terre qui le lache, puis sa voix, a cette hauteur. */
+    private static void pluck(Player p, float voice) {
+        p.playSound(p, Sound.BLOCK_ROOTED_DIRT_BREAK, 0.8f, 1.2f);
+        p.playSound(p, Sound.ENTITY_ALLAY_ITEM_GIVEN, 0.5f, voice);
     }
 }

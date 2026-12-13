@@ -1,5 +1,6 @@
 # Genere par tools/build_logo_lieu.py : lieu, style, colonnes et rangs de tuiles, images, ticks de tenue de la
 # derniere, ticks de fondu, puis les images ou un son se joue (game/PlaceLogo.java)
 chromapolis encre 3 2 34 60 10 2 4 6 8 10 12 14 16 18 20 22 24 26 28
+forest_of_hope pousse 3 2 60 40 10 2 4 6 10 15 17 19 21 23 25 27 29 31 33 35 37 20 26 32 39 43 51
 garreg_mach feutre 3 2 60 40 10 0 5 10 12 14 16 18 20 22 24 26 28 25 27 31 37 39 41 52
 shiganshina erable 3 2 60 40 10 0 4 8 14 16 18 20 22 24 26 28 30 32 34 36 40 41 46 48 51 54
