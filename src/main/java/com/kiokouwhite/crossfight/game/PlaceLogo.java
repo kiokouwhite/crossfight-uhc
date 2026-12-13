@@ -22,7 +22,7 @@ import java.util.UUID;
 
 /**
  * Le logo d'un lieu, a l'entree d'un joueur (game/Places.java, zones) : il apparait en titre, anime selon le style du
- * lieu (des tirs d'encre, ou un logo qui se monte piece par piece : le feutre, l'erable, la pousse), reste affiche, puis
+ * lieu (des tirs d'encre, ou un logo qui se monte piece par piece : le feutre, l'erable, la pousse, le carillon), reste affiche, puis
  * s'efface. Les images sont dans la police crossfight:logo_&lt;lieu&gt; du pack complet, une par tick a partir de U+E000
  * (tools/build_logo_lieu.py) ; leur calendrier (style, nombre d'images, tenue, fondu, image de chaque son) est lu dans
  * logos.txt, ecrit par le meme outil : rien a garder egal a la main, sauf l'ordre des sons d'un style (ici et dans
@@ -62,6 +62,13 @@ final class PlaceLogo {
      * gamme a cinq notes (sol, la, si, re, mi) qui monte sur FOREST, rebondit sur OF et finit HOPE sur le sol.
      */
     private static final int[] SPROUT_NOTES = {1, 3, 5, 8, 10, 13, 8, 10, 13, 15, 17, 13};
+    /**
+     * Le carillon : la note de chaque lettre d'or qui tombe dans son moule, en demi-tons au-dessus du fa diese grave d'un
+     * bloc musical. Une gamme a cinq notes (fa diese, sol diese, la diese, do diese, re diese) qui monte.
+     */
+    private static final int[] CHIME_LETTERS = {7, 9, 12, 14, 16, 19};
+    /** Le carillon : la cloche de chaque mot de « VILLE DU CHATEAU DE » qui se pose, un accord qui monte. */
+    private static final int[] CHIME_WORDS = {0, 4, 7, 12};
 
     private final CrossfightPlugin plugin;
     private final Map<String, Anim> anims = new HashMap<>();
@@ -127,6 +134,8 @@ final class PlaceLogo {
                     maple(p, shot, a.shots().length);
                 } else if (shot >= 0 && a.style().equals("pousse")) {
                     sprout(p, shot, a.shots().length);
+                } else if (shot >= 0 && a.style().equals("carillon")) {
+                    chime(p, shot, a.shots().length);
                 } else if (shot >= 0) {
                     // L'encre : un tir frappe, a une hauteur qui change d'un tir a l'autre.
                     float pitch = PITCHES[shot % PITCHES.length];
@@ -240,6 +249,45 @@ final class PlaceLogo {
             // Le mot « snowballing » s'ecrit : une boule de neige lancee, la neige poudreuse.
             case 8 -> { p.playSound(p, Sound.ENTITY_SNOWBALL_THROW, 0.6f, 1.2f); p.playSound(p, Sound.BLOCK_POWDER_SNOW_PLACE, 0.6f, 1.3f); }
             case 9 -> p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.3f);
+            default -> { }
+        }
+    }
+
+    /**
+     * Le son d'une piece du logo au carillon (la Ville du chateau d'Hyrule), pour ce joueur seul. Le rang est celui des
+     * sons du style dans tools/build_logo_lieu.py (images_carillon) : le moule du titre, la vague, chaque lettre d'or
+     * qui tombe dans son moule, les deux clochers, le dome, les quatre mots de « VILLE DU CHATEAU DE », le sous-titre,
+     * le drapeau, le reflet sur l'or, l'eclat. Le nombre de lettres se deduit du nombre de sons : deux pieces avant
+     * elles, onze sons apres.
+     */
+    private static void chime(Player p, int shot, int shots) {
+        int letters = Math.max(0, shots - 13);
+        if (shot >= 2 && shot < 2 + letters) {
+            // Une lettre d'or tombe dans son moule : une note de metal, et le cliquetis du metal qui se pose.
+            int note = CHIME_LETTERS[(shot - 2) % CHIME_LETTERS.length];
+            p.playSound(p, Sound.BLOCK_NOTE_BLOCK_IRON_XYLOPHONE, 0.6f, (float) Math.pow(2, (note - 12) / 12.0));
+            p.playSound(p, Sound.BLOCK_CHAIN_PLACE, 0.35f, 1.3f);
+            return;
+        }
+        int k = shot < 2 ? shot : shot - letters;
+        if (k >= 5 && k < 5 + CHIME_WORDS.length) {
+            // Un mot se pose : une cloche du carillon ; la grosse cloche sonne avec le premier.
+            p.playSound(p, Sound.BLOCK_NOTE_BLOCK_BELL, 0.5f, (float) Math.pow(2, (CHIME_WORDS[k - 5] - 12) / 12.0));
+            if (k == 5) p.playSound(p, Sound.BLOCK_BELL_USE, 0.4f, 1.0f);
+            return;
+        }
+        switch (k) {
+            case 0 -> p.playSound(p, Sound.ITEM_BOOK_PAGE_TURN, 0.9f, 0.9f);
+            case 1 -> p.playSound(p, Sound.ITEM_BUCKET_EMPTY, 0.7f, 0.9f);
+            // Les clochers puis le dome montent : la pierre, de plus en plus haut.
+            case 2 -> p.playSound(p, Sound.BLOCK_DEEPSLATE_BRICKS_PLACE, 0.8f, 0.8f);
+            case 3 -> p.playSound(p, Sound.BLOCK_DEEPSLATE_BRICKS_PLACE, 0.8f, 0.95f);
+            case 4 -> p.playSound(p, Sound.BLOCK_DEEPSLATE_BRICKS_PLACE, 0.7f, 1.1f);
+            // Le sous-titre (« exp. d'armes ») se deroule : un coup d'epee balaye.
+            case 9 -> p.playSound(p, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.5f, 1.2f);
+            case 10 -> p.playSound(p, Sound.ITEM_ARMOR_EQUIP_LEATHER, 0.8f, 1.2f);
+            case 11 -> p.playSound(p, Sound.ITEM_ARMOR_EQUIP_GOLD, 0.8f, 1.0f);
+            case 12 -> p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.3f);
             default -> { }
         }
     }

@@ -778,6 +778,7 @@ font.icones
 font.logo_chromapolis
 font.logo_forest_of_hope
 font.logo_garreg_mach
+font.logo_hyrule
 font.logo_shiganshina
 font.lootbox
 font.menu

@@ -35,9 +35,9 @@ fait au moins 336 pixels de large (en dessous, les bords gauche et droit sont co
 --sans-ecrire : avec --apercu, ne touche ni au pack ni au calendrier (pour montrer une animation avant de la poser).
 
 Chaque lieu a son style (STYLES) : l'encre pour Chromapolis (décrite ci-dessus), le feutre pour Garreg Mach,
-l'érable pour Shiganshina et la pousse pour Forest of Hope. Ces trois-là montent le logo pièce par pièce : il leur
-faut aussi prive/logos/<lieu>/couches/ (voir la section « les logos montés pièce par pièce »). Un style choisit ses
-images, ses sons (le plugin connaît leur ordre) et sa tenue.
+l'érable pour Shiganshina, la pousse pour Forest of Hope et le carillon pour la Ville du château d'Hyrule. Ces
+quatre-là montent le logo pièce par pièce : il leur faut aussi prive/logos/<lieu>/couches/ (voir la section « les
+logos montés pièce par pièce »). Un style choisit ses images, ses sons (le plugin connaît leur ordre) et sa tenue.
 """
 import json
 import math
@@ -289,7 +289,8 @@ def _monte(c, n_images, mouvement, etincelles):
     """Les images d'un logo monté pièce par pièce. À chaque image, chaque pièce est posée là où `mouvement(nom, t)` la
     met : (matrice, opacité, masque), une liste de telles poses (la pièce et ses traînées), ou None tant qu'elle
     n'est pas là. Puis les étincelles (où, quand, combien de temps, quelle taille, et leur « style » : les couleurs ou
-    les branches qui changent de celles d'etincelle). La dernière image est le logo entier."""
+    les branches qui changent de celles d'etincelle ; une étincelle peut aussi filer : vx, vy, en pixels par image, et
+    g, la pesanteur). La dernière image est le logo entier."""
     out = []
     for t in range(n_images):
         if t == n_images - 1:
@@ -307,7 +308,9 @@ def _monte(c, n_images, mouvement, etincelles):
                 if 0 <= age < et["vie"]:
                     k = math.sin(math.pi * (age + .5) / et["vie"])
                     im = etincelle(max(2.0, et["taille"] * k), et["a"] + 9 * age, **et.get("style", {}))
-                    xx, yy = int(et["x"] - im.width / 2), int(et["y"] - im.height / 2)
+                    x = et["x"] + et.get("vx", 0) * age
+                    y = et["y"] + et.get("vy", 0) * age + et.get("g", 0) * age * age / 2
+                    xx, yy = int(x - im.width / 2), int(y - im.height / 2)
                     if xx >= 0 and yy >= 0:
                         toile.alpha_composite(im, (xx, yy))
         out.append(toile.resize((LARGEUR, HAUT_LOGO + MARGE), Image.LANCZOS))
@@ -764,9 +767,162 @@ def images_pousse(source: Path):
     return _monte(c, F_IMAGES, mouvement, etincelles), sons
 
 
+# -------------------------------------------------------------------------------------------------- style « carillon »
+# La Ville du château d'Hyrule : le moule blanc du titre surgit, la vague sort de derrière lui, les lettres d'or
+# tombent une à une dans leur moule et s'écrasent un peu en se posant, dans des étincelles de forge ; pendant ce temps
+# les deux clochers montent de derrière le titre l'un après l'autre, puis le dôme entre eux, et le petit bloc
+# apparaît. Les mots « VILLE DU CHÂTEAU DE » se posent ensuite un à un comme des tampons, au son d'un carillon ; le
+# sous-titre se déroule depuis son milieu, le drapeau est hissé et claque au vent, un reflet passe sur l'or, puis un
+# éclat brille sur la croix de chaque clocher.
+# Les calques attendus dans couches/, de bas en haut : vague, dome, drapeau, petit_bloc, tour_g, tour_d, ville_0..
+# (dans l'ordre de lecture), plaque (le moule), trait_0.. puis or_0.. (chaque lettre : son trait, et son or au-dessus
+# de tous les traits ; les deux tombent ensemble), reflet (pas dans logo.png : on ne le voit que pendant son passage),
+# sous_titre.
+C_PLAQUE, C_VAGUE, C_ETALE = 0, 2, 8         # l'image où chaque pièce commence ; la vague met 8 images à sortir
+C_LETTRES, C_CHUTE = 4, 4                    # une lettre toutes les 2 images ; elle met 4 images à tomber
+C_TOURS = {"tour_g": 5, "tour_d": 7}         # chaque clocher met 10 images à monter
+C_DOME, C_BLOC = 11, 15
+C_MOTS = 19                                  # un mot toutes les 2 images
+C_SOUS_TITRE, C_DRAPEAU, C_REFLET, C_ECLAT = 29, 35, 42, 50
+C_IMAGES = 60                                # la dernière image est le logo seul
+C_TENUE = 40                                 # il reste 2 s : l'animation a déjà duré 3 s
+FORGE = dict(pointe=(255, 168, 64, 255), coeur=(255, 244, 210, 255))    # une étincelle de forge, orangée
+
+
+def _vu_jusqua(c, n, sauf=()):
+    """Le masque d'une pièce qui monte de derrière celles qui la couvriront : colonne par colonne, elle ne se montre
+    jamais plus bas que là où on la voit dans le logo fini (les pièces de `sauf` n'y comptent pas)."""
+    def au_repos(m):
+        x, y, w, h = c.place[m]
+        a = np.zeros((c.th, c.tw))
+        a[y:y + h, x:x + w] = np.asarray(c.pieces[m].getchannel("A")).astype(np.float64) / 255
+        return a
+    ordre = list(c.place)
+    dessus = np.zeros((c.th, c.tw))
+    for m in ordre[ordre.index(n) + 1:]:
+        if m not in sauf:
+            dessus = np.maximum(dessus, au_repos(m))
+    vu = au_repos(n) * (1 - dessus) > .5
+    cols = np.nonzero(vu.any(axis=0))[0]
+    bas = np.array([np.nonzero(vu[:, x])[0].max() for x in cols], dtype=np.float64)
+    bas = np.interp(np.arange(c.tw), cols, bas, left=-9, right=-9)
+    bas[:max(0, cols.min() - 2)] = -9
+    bas[cols.max() + 3:] = -9
+    return np.clip((bas[None, :] + 2 - np.arange(c.th)[:, None]) / 2, 0, 1)
+
+
+def images_carillon(source: Path):
+    c = _couches(source)
+    place, tw, th, e = c.place, c.tw, c.th, c.e
+    ident = np.eye(3)
+    X = np.arange(tw, dtype=np.float64)[None, :]
+    Y = np.arange(th, dtype=np.float64)[:, None]
+
+    def centre(n, fx=.5, fy=.5):
+        x, y, w, h = place[n]
+        return x + fx * w, y + fy * h
+
+    mots = sorted((n for n in place if n.startswith("ville_")), key=lambda n: int(n.split("_")[1]))
+    lettres = sorted((n for n in place if n.startswith("trait_")), key=lambda n: int(n.split("_")[1]))
+    # Les sons, dans l'ordre que connaît le plugin (game/PlaceLogo.java) : le moule, la vague, chaque lettre d'or qui
+    # tombe dans son moule, les deux clochers, le dôme, chaque mot qui se pose, le sous-titre, le drapeau, le reflet,
+    # l'éclat.
+    sons = [C_PLAQUE, C_VAGUE] + [C_LETTRES + 2 * k + C_CHUTE for k in range(len(lettres))] \
+        + [C_TOURS["tour_g"], C_TOURS["tour_d"], C_DOME] + [C_MOTS + 2 * k for k in range(len(mots))] \
+        + [C_SOUS_TITRE, C_DRAPEAU, C_REFLET, C_ECLAT]
+    assert len(set(sons)) == len(sons), "deux sons sur la même image : le plugin n'en jouerait qu'un"
+    assert len(mots) == 4, "le plugin attend quatre mots (game/PlaceLogo.java, CHIME_WORDS)"
+    # Les clochers et le dôme sortent de derrière le titre ; le drapeau, hissé plus tard, n'y compte pas.
+    masques = {n: _vu_jusqua(c, n, sauf=("reflet", "drapeau")) for n in ("tour_g", "tour_d", "dome") if n in place}
+
+    g = random.Random(53)
+    etincelles = []
+    for k, n in enumerate(lettres):              # des étincelles de forge jaillissent des pieds de la lettre qui se pose
+        x, y, w, h = place[n]
+        for fx, vx, vy in ((.12, -11, -9), (.5, g.uniform(-3, 3), -13), (.88, 11, -9)):
+            etincelles.append(dict(x=x + fx * w, y=y + .9 * h, t=C_LETTRES + 2 * k + C_CHUTE, vie=6,
+                                   taille=g.uniform(16, 21) * e / 2, a=g.uniform(0, 45), style=FORGE,
+                                   vx=vx * e / 2, vy=vy * e / 2, g=3.2 * e / 2))
+    for i, n in enumerate(("tour_g", "tour_d")):     # un éclat sur la croix de chaque clocher
+        if n in place:
+            x, y = centre(n, .49, 0)
+            etincelles.append(dict(x=x, y=y + 7 * e / 2, t=C_ECLAT + 2 * i, vie=6, taille=18 * e / 2, a=10))
+
+    def mouvement(n, t):
+        """(matrice, opacité, masque) d'une pièce à l'image t, ou None tant qu'elle n'est pas là."""
+        x, y, w, h = place[n]
+        if n == "plaque":                             # il occupe toute la largeur : il ne rebondit qu'en hauteur
+            u = (t - C_PLAQUE) / 8
+            px, py = centre(n)
+            return _s(.3 + .7 * _doux(u), .3 + .7 * _rebond(u), px, py), min(1.0, (t - C_PLAQUE + 1) / 3), None
+        if n == "vague":                              # elle sort de derrière le moule, de droite à gauche, la crête en tête
+            if t < C_VAGUE:
+                return None
+            u = _doux((t - C_VAGUE + 1) / C_ETALE)
+            flou, pente = 60 * e / 2, .35
+            biais = X - pente * (Y - (y + h / 2))
+            front = x + w + flou + pente * h / 2 - (w + 2 * flou + pente * h) * u
+            return ident, 1.0, (None if u >= 1 else np.clip((biais - front) / flou, 0, 1))
+        if n in C_TOURS or n == "dome":               # ils montent de derrière le titre
+            t0 = C_TOURS.get(n, C_DOME)
+            if t < t0:
+                return None
+            u = (t - t0) / 10
+            return _t(0, (1 - _rebond(u)) * h * .8), 1.0, masques[n]
+        if n == "drapeau":                            # hissé le long de la hampe, il se déroule puis claque au vent
+            if t < C_DRAPEAU:
+                return None
+            px, py = x, y + h / 2                     # contre la hampe
+            u = _doux((t - C_DRAPEAU) / 6)
+            sx = .25 + .75 * u
+            if t >= C_DRAPEAU + 6:
+                v = t - C_DRAPEAU - 6
+                sx = 1 + .14 * math.exp(-.22 * v) * math.sin(1.9 * v)
+            return _t(0, 24 * e / 2 * (1 - u)) @ _s(sx, 1, px, py), min(1.0, (t - C_DRAPEAU + 1) / 2), None
+        if n == "petit_bloc":
+            if t < C_BLOC:
+                return None
+            u = (t - C_BLOC) / 6
+            px, py = centre(n)
+            return _s(*(.3 + .7 * _rebond(u),) * 2, px, py), min(1.0, (t - C_BLOC + 1) / 2), None
+        if n in mots:                                 # un tampon : il arrive grand et se pose (sans sortir de la toile)
+            t0 = C_MOTS + 2 * mots.index(n)
+            if t < t0:
+                return None
+            u = (t - t0) / 4
+            px, py = centre(n)
+            k, bord = 1.35, 10 * e / 2                # son plus grand ; ce qu'il garde de marge au bord de la toile
+            px = min(max(px, (k * (x + w) - (tw - bord)) / (k - 1)), (k * x - bord) / (k - 1))
+            return _s(*(k - (k - 1) * _rebond(u),) * 2, px, py), min(1.0, (t - t0 + 1) / 2), None
+        if n.startswith(("trait_", "or_")):           # le trait et l'or d'une lettre tombent ensemble
+            k = int(n.split("_")[1])
+            return _chute(t, C_LETTRES + 2 * k, C_CHUTE, *centre("trait_%d" % k, .5, 1.0), e)
+        if n == "reflet":                             # une bande de lumière passe en biais sur l'or, puis une plus fine
+            if not C_REFLET <= t < C_REFLET + 10:
+                return None
+            u = (t - C_REFLET) / 9
+            demi, pente = 46 * e / 2, .45
+            biais = X - pente * (Y - (y + h / 2))
+            xc = x - 4 * demi - pente * h / 2 + (w + 5 * demi + pente * h) * u
+            bande = np.clip(1 - np.abs(biais - xc) / demi, 0, 1) ** 1.6 * .85
+            fine = np.clip(1 - np.abs(biais - xc + 2.6 * demi) / (.35 * demi), 0, 1) ** 1.6 * .6
+            return ident, 1.0, np.maximum(bande, fine)
+        if n == "sous_titre":                         # il se déroule depuis son milieu
+            if t < C_SOUS_TITRE:
+                return None
+            u = _doux((t - C_SOUS_TITRE) / 8)
+            px, py = centre(n)
+            demi = (w / 2 + 14) * u
+            masque = np.clip((demi - np.abs(X - px)) / 12, 0, 1) * np.ones((th, 1))
+            return _s(.86 + .14 * u, 1, px, py), 1.0, (None if u >= 1 else masque)
+        return ident, 1.0, None
+
+    return _monte(c, C_IMAGES, mouvement, etincelles), sons
+
+
 # Le style de chaque lieu et les ticks où son logo entier reste à l'écran ; un lieu absent d'ici prend l'encre.
 STYLES = {"shiganshina": ("erable", images_erable, E_TENUE), "garreg_mach": ("feutre", images_feutre, P_TENUE),
-          "forest_of_hope": ("pousse", images_pousse, F_TENUE)}
+          "forest_of_hope": ("pousse", images_pousse, F_TENUE), "hyrule": ("carillon", images_carillon, C_TENUE)}
 
 
 def ecrire(lieu, frames):
