@@ -4,10 +4,10 @@
 Usage :  python3 tools/build_site.py [--prive]
 
 L'accueil tient en trois colonnes : les mécaniques (des boutons vers leurs pages), les personnages (une grille de
-portraits rangée par licence) et les informations de version. Chaque personnage a sa fiche (portrait, licence, voie,
-arme, puis ses capacités une à une : icône, type, temps de chargement, description), chaque licence la sienne
-(particularité, personnages, ultimes en duo ou synergies). Les pages de mécaniques viennent du README, comme le
-GitBook (tools/build_docs.py) : le README reste la source.
+portraits rangée par licence) et les lieux (deux par rangée, chacun montré par son logo). Chaque personnage a sa
+fiche (portrait, licence, voie, arme, puis ses capacités une à une : icône, type, temps de chargement, description),
+chaque licence la sienne (particularité, personnages, ultimes en duo ou synergies). Les pages de mécaniques viennent
+du README, comme le GitBook (tools/build_docs.py) : le README reste la source.
 
 Sources : tools/guide_capacites.json (l'export du plugin, plugins/CrossfightUHC/capacites.json, à recopier ici quand
 les capacités changent), tools/descriptions.txt (les descriptions accentuées), resourcepack/selection.txt (noms et
@@ -16,7 +16,8 @@ couleurs), resourcepack/selection_cartes.txt (cadrage des illustrations), README
 site/index.html se versionne et GitHub Pages le publie (.github/workflows/pages.yml). Il inclut les illustrations des
 personnages (recadrées sur le visage, depuis resourcepack-prive/selection/art/ ; un personnage sans illustration est
 une tuile à sa couleur) et les icônes des capacités (resourcepack-prive/, textures/item/icone/ ; une capacité sans
-icône porte l'initiale de son type). --prive écrit la même page dans prive/site/.
+icône porte l'initiale de son type), ainsi que les logos des lieux (ceux du jeu, prive/logos/<lieu>/logo.png, réduits ;
+un lieu sans logo est une tuile à sa couleur, avec son nom). --prive écrit la même page dans prive/site/.
 Le site se navigue par l'ancre de l'adresse (#p-marth, #l-rwby, #m-force) : une seule page à héberger.
 """
 import base64
@@ -33,6 +34,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PRIVATE = ROOT / "resourcepack-prive"
+LOGOS = ROOT / "prive" / "logos"
 
 # Les pages de mécaniques : (groupe, titre du bouton, titre de la partie du README).
 PAGES = [
@@ -667,6 +669,34 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
             f'<h3>Même licence</h3><div class="grid">{mates}</div></div></div></section>')
 
 
+def place_logo(pid):
+    """Le logo d'un lieu, celui du jeu (prive/logos/<lieu>/logo.png, hors dépôt), rogné et réduit pour sa tuile à l'accueil."""
+    src = LOGOS / pid.replace("-", "_") / "logo.png"
+    if not src.exists():
+        return None
+    from PIL import Image
+    logo = Image.open(src).convert("RGBA")
+    logo = logo.crop(logo.getchannel("A").getbbox())
+    logo.thumbnail((480, 300), Image.LANCZOS)
+    return data_uri(logo, "WEBP", quality=88)
+
+
+def place_tile(pid, name, color, label, logo):
+    """Une tuile de lieu à l'accueil : le logo, ou le nom sur la couleur du lieu, et ce qu'on y gagne en dessous."""
+    art = f'<img src="{logo}" alt="">' if logo else ""          # le nom reste dans la tuile, caché sous un logo
+    wip = ' <span class="wip">WIP</span>' if name in WIP else ""  # sous l'image, pour ne pas couvrir le logo
+    return (f'<a class="place-link{" a-logo" if logo else ""}" href="#lieu-{pid}" style="--c:{color}" data-find="{esc(name.lower())}">'
+            f'<span class="art">{art}<span class="tname">{esc(name)}</span></span><small>{esc(label)}{wip}</small></a>')
+
+
+def places_html():
+    """Les lieux de l'accueil, deux par rangée : les Ancrages, puis les Échos."""
+    def tiles(echo):
+        return "".join(place_tile(pid, name, color, label, place_logo(pid)) for pid, name, color, label, _, _ in LIEUX if (pid in ECHOS) == echo)
+    return (f'<p class="sorte"><b>Ancrages</b> : toujours sur la map, quête et privilège par équipe.</p>{tiles(False)}'
+            f'<p class="sorte"><b>Échos</b> : quelques-uns tirés au sort à chaque map, quête et privilège par joueur.</p>{tiles(True)}')
+
+
 def place_page(pid, name, color, label, quest, gain):
     return (f'<section class="view" id="lieu-{pid}" data-title="{esc(name)}" hidden style="--c:{color}">'
             f'<nav class="crumbs"><a href="#accueil">Accueil</a> › Lieux › {"Échos" if pid in ECHOS else "Ancrages"} › {esc(name)}</nav>'
@@ -722,7 +752,7 @@ def licence_page(lic, colors, thumbs, desc):
 
 
 CSS = """
-/* Trois colonnes à l'accueil (mécaniques, personnages, informations), des fiches à deux colonnes ensuite. Un seul habillage, sombre. */
+/* Trois colonnes à l'accueil (mécaniques, personnages, lieux), des fiches à deux colonnes ensuite. Un seul habillage, sombre. */
 :root{--bg:#0e1118;--panel:#161b26;--panel2:#1d2433;--line:#2a3345;--fg:#e8ecf3;--dim:#9aa6ba;--accent:#f0b03c;--link:#6fb1ff;
  --actif:#4f8fe6;--passif:#4fb86a;--ultime:#e0a02c;--display:"Barlow Condensed","Arial Narrow",sans-serif;--body:"Barlow",system-ui,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
@@ -768,11 +798,17 @@ h3{font-size:1.35rem;color:var(--dim);font-weight:600;margin:22px 0 10px;text-tr
 .tile:hover{border-color:var(--accent);transform:translateY(-1px)}
 .info{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 28px;align-items:start}
 .info>div{min-width:0}.info h3{margin-top:0}
-.places{display:grid;gap:8px}
-.place-link{display:flex;flex-direction:column;gap:1px;padding:8px 12px;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:6px;background:var(--panel2);color:var(--fg)}
-.place-link:hover{border-color:var(--accent);border-left-color:var(--c);text-decoration:none}
-.place-link .tname{font:600 1.1rem var(--display);letter-spacing:.04em;text-transform:uppercase}
-.place-link small{color:var(--dim)}
+.places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.places .sorte{grid-column:1/-1;margin:6px 0 0;font-size:.85em;color:var(--dim)}
+.place-link{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel2);color:var(--fg)}
+.place-link:hover{border-color:var(--accent);text-decoration:none;transform:translateY(-1px)}
+.place-link .art{position:relative;display:grid;place-items:center;aspect-ratio:16/10;padding:8px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 55%,#10131a),color-mix(in srgb,var(--c) 25%,#10131a))}
+.place-link.a-logo .art{background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--c) 30%,#1d2433),#12161f 80%)}
+.place-link .art img{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);object-fit:contain;display:block}
+.place-link .tname{font:700 1.15rem/1.05 var(--display);letter-spacing:.04em;text-align:center;text-transform:uppercase;text-wrap:balance;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.place-link.a-logo .tname{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.place-link .wip{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;font:700 .66rem/1.5 var(--display);letter-spacing:.04em;vertical-align:1px;color:#10131a;background:var(--accent)}
+.place-link small{padding:4px 8px 5px;border-top:1px solid var(--line);color:var(--dim);font-size:.82rem;line-height:1.3;text-align:center}
 .place{max-width:820px;border-top:4px solid var(--c)}
 .info dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
 .info dt{color:var(--dim)}.info dd{margin:0;text-align:right;font-weight:600}
@@ -821,9 +857,9 @@ span.aicon.t-arme{background:#6b7280}span.aicon.t-actif{background:var(--actif)}
 .doc th,.doc td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
 .doc th{background:var(--panel2);font:600 1rem var(--display);letter-spacing:.04em;text-transform:uppercase}
 .none{color:var(--dim);padding:20px 0}
-@media (max-width:1050px){.home{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.home>.panel:nth-child(3){grid-column:1/-1}}
-@media (max-width:720px){.home,.char{grid-template-columns:minmax(0,1fr)}.infobox{max-width:340px}#find{width:100%;margin-left:0}}
-@media (prefers-reduced-motion:reduce){.tile:hover{transform:none}}
+@media (max-width:1050px){.home{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.home>.panel:nth-child(3){grid-column:1/-1}.places{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:720px){.home,.char{grid-template-columns:minmax(0,1fr)}.infobox{max-width:340px}#find{width:100%;margin-left:0}.places{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.tile:hover,.place-link:hover{transform:none}}
 """
 
 JS = """
@@ -884,11 +920,7 @@ def build(private):
              f'<div><h3>Liens</h3><div class="btns"><a class="btn" href="https://github.com/kiokouwhite/crossfight-uhc" rel="noopener">Dépôt GitHub</a>'
              f'<a class="btn" href="https://github.com/kiokouwhite/crossfight-uhc/raw/main/dist/CrossfightUHC.jar" rel="noopener">Télécharger le plugin</a></div></div>'
              + (f'<div><h3>Dernières mises à jour</h3><ul class="log">{log}</ul></div>' if log else ""))
-    def links(echo):
-        return "".join(f'<a class="place-link" href="#lieu-{pid}" style="--c:{color}" data-find="{esc(name.lower())}"><span class="tname">{esc(name)}{WIP_TAG if name in WIP else ""}</span>'
-                       f'<small>{esc(label)}</small></a>' for pid, name, color, label, _, _ in LIEUX if (pid in ECHOS) == echo)
-    places = (f'<p style="margin:6px 0 0;font-size:.85em;opacity:.75"><b>Ancrages</b> : toujours sur la map, quête et privilège par équipe.</p>{links(False)}'
-              f'<p style="margin:6px 0 0;font-size:.85em;opacity:.75"><b>Échos</b> : quelques-uns tirés au sort à chaque map, quête et privilège par joueur.</p>{links(True)}')
+    places = places_html()
     home = (f'<section class="view" id="accueil" data-title="">'
             f'<div class="home"><div class="panel">{left}</div><div class="panel"><h3>Personnages</h3>{middle}</div>'
             f'<div class="panel"><h3>Lieux</h3><div class="places">{places}</div></div></div>'
