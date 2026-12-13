@@ -100,6 +100,7 @@ public final class HostTools implements Listener {
         dial("combat", 43, Material.DIAMOND_SWORD, 1);
         dial("pommes-depart", 46, Material.APPLE, 1);
         dial("lieux-proteges", 47, Material.BEDROCK, 1);
+        dial("coming-soon", 48, Material.SCAFFOLDING, 1);
     }
 
     /** Le menu des regles d'un administrateur : ce qu'elles valaient a l'ouverture, pour annoncer les changements. */
@@ -235,6 +236,8 @@ public final class HostTools implements Listener {
             Dial d = DIALS.get(r.name());
             Integer place = PLACES.get(r.name());
             if (d == null || place == null) continue;
+            // Un evenement coming soon (game/ComingSoon.java) n'a pas de cadran : il ne se lance pas dans la 1.0.
+            if (ComingSoon.hiddenEvent(r.name())) { menu.inv.setItem(place, null); continue; }
             List<String> lore = new ArrayList<>();
             lore.add(r.help());
             lore.add("");
@@ -448,7 +451,9 @@ public final class HostTools implements Listener {
     }
 
     private List<com.kiokouwhite.crossfight.character.Licence> shownLicences() {
-        return new ArrayList<>(plugin.characters().licences());
+        List<com.kiokouwhite.crossfight.character.Licence> out = new ArrayList<>(plugin.characters().licences());
+        out.removeIf(ComingSoon::hidden);                   // pas dans la 1.0 : rien a activer ou desactiver
+        return out;
     }
 
     private ItemStack toggle(Material icon, boolean on, String name, List<String> lore, int amount) {
@@ -667,7 +672,7 @@ public final class HostTools implements Listener {
         {
             Rules.Rule rule = null;
             for (var en : PLACES.entrySet()) if (en.getValue() == e.getRawSlot()) rule = Rules.rule(en.getKey());
-            if (rule == null) return;
+            if (rule == null || ComingSoon.hiddenEvent(rule.name())) return;
             String wanted;
             if (rule.toggle()) wanted = rules.value(rule) == 1 ? "non" : "oui";
             else if (rule.choice()) {

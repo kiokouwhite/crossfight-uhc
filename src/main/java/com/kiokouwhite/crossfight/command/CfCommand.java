@@ -399,8 +399,11 @@ public final class CfCommand implements TabExecutor {
                                 if (advice != null) Msg.send(sender, "<yellow>Cette map n'a aucun lieu : <gray>" + advice);
                                 for (var s : sheets) {
                                     String no = st.unusable(s);
-                                    String where = no != null ? "<red>monde inutilisable, " + no : !st.inPlay(plugin.game().world(), s.name()) ? "<dark_gray>pas tire au sort pour cette map" : "<gray>pas encore pose";
-                                    for (var p : st.placed(plugin.game().world())) if (p.name().equals(s.name())) where = "<green>en " + (p.x() + p.sx() / 2) + " " + (p.z() + p.sz() / 2) + " (" + p.sx() + " x " + p.sz() + ")";
+                                    String where = no != null ? "<red>monde inutilisable, " + no
+                                            : com.kiokouwhite.crossfight.game.ComingSoon.hiddenPlace(s.name()) ? "<dark_gray>coming soon, pas dans la 1.0 (/cf regle coming-soon oui)"
+                                            : !st.inPlay(plugin.game().world(), s.name()) ? "<dark_gray>pas tire au sort pour cette map" : "<gray>pas encore pose";
+                                    for (var p : st.placed(plugin.game().world())) if (p.name().equals(s.name())) where = "<green>en " + (p.x() + p.sx() / 2) + " " + (p.z() + p.sz() / 2) + " (" + p.sx() + " x " + p.sz() + ")"
+                                            + (com.kiokouwhite.crossfight.game.ComingSoon.hiddenPlace(s.name()) ? " <dark_gray>(coming soon : il reste sur cette map, les nouvelles ne l'ont pas)" : "");
                                     Msg.send(sender, (st.echo(s.name()) ? "<aqua>[Echo] " : "<gold>[Ancrage] ") + "<white>" + s.name() + " <gray>" + s.sx() + " x " + s.sy() + " x " + s.sz() + (s.author().isEmpty() ? "" : ", par " + s.author()) + " : " + where);
                                 }
                                 Msg.send(sender, "<gray>/cf structure monde <nom>, fiche <nom> <x1> <y1> <z1> <x2> <y2> <z2> <sol> [creuse], placer <nom> [x z] [cote], disperser");
@@ -522,6 +525,7 @@ public final class CfCommand implements TabExecutor {
                     }
                     case "fleche" -> {
                         // /cf fleche [lancer|objet] : la Fleche (test).
+                        if (com.kiokouwhite.crossfight.game.ComingSoon.refuseEvent(sender, "la-fleche", "La Flèche")) return true;
                         String what = args.length > 1 ? args[1].toLowerCase() : "";
                         if (what.equals("lancer")) { if (!plugin.standArrow().drop()) Msg.send(sender, "<red>Aucun lieu sur cette map."); }
                         else if (what.equals("objet") && sender instanceof Player p) p.getInventory().addItem(com.kiokouwhite.crossfight.game.StandArrow.arrow(com.kiokouwhite.crossfight.game.StandArrow.USES));
@@ -529,6 +533,7 @@ public final class CfCommand implements TabExecutor {
                     }
                     case "sukuna" -> {
                         // /cf sukuna [lancer|doigt] : les doigts de Sukuna (test).
+                        if (com.kiokouwhite.crossfight.game.ComingSoon.refuseEvent(sender, "doigts-de-sukuna", "Les doigts de Sukuna")) return true;
                         String what = args.length > 1 ? args[1].toLowerCase() : "";
                         if (what.equals("lancer")) plugin.sukuna().scatter();
                         else if (what.equals("doigt") && sender instanceof Player p) p.getInventory().addItem(com.kiokouwhite.crossfight.game.SukunaFingers.finger());
@@ -536,6 +541,7 @@ public final class CfCommand implements TabExecutor {
                     }
                     case "ofa" -> {
                         // /cf ofa lancer [joueur] : la Transmission du One for All (test).
+                        if (com.kiokouwhite.crossfight.game.ComingSoon.refuseEvent(sender, "one-for-all", "La Transmission du One for All")) return true;
                         if (args.length > 1 && args[1].equalsIgnoreCase("lancer")) {
                             Player to = args.length > 2 ? Bukkit.getPlayerExact(args[2]) : null;
                             if (args.length > 2 && to == null) Msg.send(sender, "<red>Joueur introuvable.");
@@ -602,7 +608,8 @@ public final class CfCommand implements TabExecutor {
                         String wrong = rules.set(r, args[2]);
                         if (wrong != null) { Msg.send(sender, "<red>" + r.name() + " attend " + wrong + "."); return true; }
                         if (r.choice()) Msg.broadcast("<yellow>Regle : <gold>" + r.name() + " <white>" + rules.shown(r) + " <gray>(" + sender.getName() + ")");
-                        else Msg.broadcast("<yellow>Regle : <gold>" + r.help().toLowerCase(java.util.Locale.ROOT) + " <white>" + rules.shown(r) + " <gray>(" + sender.getName() + ")");
+                        // Seule la premiere lettre passe en minuscule : les noms propres (Earth Delta, Match Found...) restent ecrits.
+                        else Msg.broadcast("<yellow>Regle : <gold>" + r.help().substring(0, 1).toLowerCase(java.util.Locale.ROOT) + r.help().substring(1) + " <white>" + rules.shown(r) + " <gray>(" + sender.getName() + ")");
                     }
                     case "avantage", "avantages" -> {
                         // /cf avantage : qui a quoi ; /cf avantage <joueur> : le sien ; /cf avantage <joueur> <pommes|armure|arme> <valeur> ;
@@ -724,6 +731,7 @@ public final class CfCommand implements TabExecutor {
                             // Zone duo : /cf test duo [perso du mannequin duo] ; sans personnage, une seconde fois pour en sortir.
                             Character partner = args.length > 2 ? plugin.characters().character(args[2].toLowerCase()) : null;
                             if (args.length > 2 && partner == null) { Msg.send(sp, "<red>Personnage inconnu : " + args[2]); return true; }
+                            if (com.kiokouwhite.crossfight.game.ComingSoon.refuse(sp, partner)) return true;
                             if (plugin.testMode().isInDuoZone(sp) && partner == null) plugin.testMode().leaveDuo(sp);
                             else plugin.testMode().enterDuo(sp, partner);
                             return true;
@@ -765,6 +773,7 @@ public final class CfCommand implements TabExecutor {
                             if (sel.isPreviewing(sp) && args.length == 2) { sel.close(sp, true); return true; }
                             Licence lic = args.length > 2 ? plugin.characters().licence(args[2].toLowerCase()) : null;
                             if (args.length > 2 && lic == null) { Msg.send(sp, "<red>Licence inconnue : " + args[2]); return true; }
+                            if (com.kiokouwhite.crossfight.game.ComingSoon.hidden(lic)) { Msg.send(sp, com.kiokouwhite.crossfight.game.ComingSoon.refusal(lic.name())); return true; }
                             if (lic == null) {
                                 Character mine = plugin.players().get(sp).character();
                                 if (mine == null) mine = plugin.testMode().thirdPerson().characterOf(sp);
@@ -1007,6 +1016,7 @@ public final class CfCommand implements TabExecutor {
                         if (args.length < 2) { plugin.testMode().openMenu(sp); return true; }
                         Character c = plugin.characters().character(args[1]);
                         if (c == null) { Msg.send(sp, "<red>Personnage inconnu."); return true; }
+                        if (com.kiokouwhite.crossfight.game.ComingSoon.refuse(sp, c)) return true;
                         plugin.testMode().change(sp, c);
                     }
                     case "mannequin", "mannequins" -> {
@@ -1019,6 +1029,7 @@ public final class CfCommand implements TabExecutor {
                         if (args.length > 1 && (args[1].equalsIgnoreCase("adversaire") || args[1].equalsIgnoreCase("adversary"))) {
                             Character c = args.length > 2 ? plugin.characters().character(args[2]) : null;
                             if (c == null) { Msg.send(sp, "<red>Usage : /cf mannequin adversaire <perso>"); return true; }
+                            if (com.kiokouwhite.crossfight.game.ComingSoon.refuse(sp, c)) return true;
                             var loc = groundNear(sp, sp.getLocation().add(sp.getLocation().getDirection().setY(0).normalize().multiply(6)));
                             loc.setYaw(sp.getLocation().getYaw() + 180);
                             com.kiokouwhite.crossfight.util.Mannequins.spawnAdversary(loc, c, sp);
@@ -1228,6 +1239,7 @@ public final class CfCommand implements TabExecutor {
         final org.bukkit.World w = plugin.game().world();
         final java.util.UUID id = sp.getUniqueId();
         final String title = st.title(place);
+        if (com.kiokouwhite.crossfight.game.ComingSoon.hiddenPlace(place)) { Msg.send(sp, com.kiokouwhite.crossfight.game.ComingSoon.refusal(title)); return; }
         int[] going = st.progress(place);
         var r = st.rush(w, place, id, (box, no) -> arrive(id, place, box, no));
         if (r.error() != null) { Msg.send(sp, "<red>" + title + " : " + r.error() + "."); return; }

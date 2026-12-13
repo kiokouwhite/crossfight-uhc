@@ -144,7 +144,7 @@ L'objet « Personnages et licences » de l'administrateur (ou les commandes) rè
 - **Doublons** (règle `doublons`, autorisés par défaut) : autorisés, deux équipes peuvent recevoir la même licence quand il n'y en a plus de libre, et deux solitaires le même personnage. Interdits, il y a une équipe par licence et un solitaire par personnage : le menu des équipes ferme un format quand il est plein, et la partie refuse de se lancer s'il y a trop d'équipes.
 - **Équipes aléatoires** (règle `equipes-aleatoires`) : les joueurs ne choisissent plus, tout le monde est mélangé au lancement dans des équipes du format choisi (« Format du tirage », ou `/cf setsize`) ; ceux qui restent forment une équipe plus petite (un duo, un solitaire) si ce format est permis.
 
-À la sortie du menu, une annonce résume les réglages. Le mode test ignore ces réglages : on y essaie tout.
+À la sortie du menu, une annonce résume les réglages. Le mode test ignore ces réglages : on y essaie tout, sauf les licences coming soon tant que la règle `coming-soon` est sur « non ».
 
 ### Administrateurs de partie et règles
 
@@ -202,8 +202,29 @@ Les outils ne se jettent pas et ne se déplacent pas ; ils disparaissent au lanc
 | `lootbox`, `regna-ferox`, `match-found`, `judgement`, `omori` | 20 à 60 min | Minute de chaque événement |
 | `lootbox-nombre` | 6 | Nombre de Lootbox qui apparaissent |
 | `embleme-de-feu` | 10 % | Chances que Marth trouve l'Emblème de Feu dans une Lootbox qu'il ouvre le premier |
+| `coming-soon` | non | Sur « oui », le contenu prévu après la 1.0 est jouable : Earth Delta, Armed Blue Gunvolt, Forest of Hope, le quartier général, Match Found, Judgement, les doigts de Sukuna, la Transmission du One for All et la Flèche. Sur « non », il est caché (détail plus bas, « Coming soon : ce qui n'est pas dans la 1.0 ») |
 
 La bordure se réduit maintenant d'elle-même : à sa minute, elle passe en `bordure-duree` minutes de son rayon de départ à son rayon final, avec une annonce cinq minutes avant.
+
+### Coming soon : ce qui n'est pas dans la 1.0
+
+La 1.0 sort avec moins de contenu, pour être plus facile à peaufiner. Le reste continue d'avancer, mais il est caché tant que la règle `coming-soon` est sur « non », sa valeur par défaut (`game.coming-soon`, dans `game/ComingSoon.java`). Sur « oui », tout revient : `/cf regle coming-soon oui`, ou l'échafaudage du menu des règles.
+
+- **Licences** : Earth Delta (Kishi, Kura, Taka, Hano) et Armed Blue Gunvolt (Gunvolt, Acura, Kirin, Asimov). Elles ne sont jamais tirées. Elles n'apparaissent ni dans le menu « Personnages et licences », ni dans le mode test, ni dans le résumé des réglages. `/cf change`, `/cf test duo`, `/cf test selection` et `/cf mannequin adversaire` les refusent.
+- **Lieux** : Forest of Hope et le quartier général. Une nouvelle map ne les pose pas, et `/cf test <lieu>` les refuse. Un lieu déjà posé reste sur sa map ; `/cf structure liste` le signale.
+- **Événements** : Match Found, Judgement, les doigts de Sukuna, la Transmission du One for All et la Flèche. Ils ne se déclenchent pas, et leurs réglages disparaissent du menu des règles. `/cf regle` les garde pour plus tard. `/cf sukuna`, `/cf ofa` et `/cf fleche` les refusent.
+- **Pas encore dans le plugin**, seulement annoncés sur le site :
+  - Jujutsu Kaisen (Yuji, Gojo, Sukuna, Toji) ;
+  - RPG Maker (Mary, G., Madotsuki, The Batter) ;
+  - Sieun, un personnage solitaire tiré du webtoon Héros Fragile ;
+  - neuf Échos : Anor Londo, Château de Bowser, Ranch Lon Lon, Hotland, Stardew Craft, Snowdin, Hallownest, Nation du Feu et Kaer Morhen.
+
+Une commande refusée le dit (« coming soon, pas dans la 1.0 ») et rappelle `/cf regle coming-soon oui`. Le site du guide marque tout ce contenu d'un badge violet « Coming soon » (`COMING_SOON`, `COMING_SOON_LICENCES` et `PERSOS_SOON` dans `tools/build_site.py`). Ses licences et ses personnages ne comptent pas dans les chiffres du jeu : la 1.0 a 8 licences et 31 personnages.
+
+Le badge jaune « WIP » reste sur ce qui est dans la 1.0 sans être fini :
+
+- les mécaniques et événements : Niveaux d'armes, le Vœu de Naga, le Grand Terrassement, l'Ennui de Ryuk et la Triforce ;
+- les lieux : Beacon Academy, Mondstadt, Chromapolis, Laputa, Village Cocorico et Pueblo.
 
 ### Événement Lootbox
 
@@ -1200,7 +1221,7 @@ Le site est branché sur ce dépôt par Git Sync (branche `main`, sens GitHub �
 
 ## Site du guide
 
-`python3 tools/build_site.py` fabrique le site du guide : une seule page HTML (`site/index.html`), sombre, à la manière d'un wiki de jeu de combat. L'accueil tient en trois colonnes : les mécaniques (des boutons vers leurs pages), les personnages (une grille de tuiles rangée par licence) et les lieux, deux par rangée (les Ancrages, puis les Échos), chacun montré par son logo, celui du jeu (un lieu sans logo est une tuile à sa couleur, avec son nom). Chaque personnage a sa fiche (portrait, licence, format, voie, arme, puis ses capacités une à une : icône, type, temps de chargement, description), chaque licence la sienne (particularité, personnages, ultimes en duo ou synergies), et une recherche trouve un personnage ou une capacité. Les pages de mécaniques viennent du README, comme le GitBook ; les capacités de `tools/guide_capacites.json` (l'export du plugin, `plugins/CrossfightUHC/capacites.json`, à recopier là quand elles changent) et de `tools/descriptions.txt` pour les descriptions accentuées. Le site se navigue par l'ancre de l'adresse (`#p-marth`, `#l-rwby`, `#m-force`) : il n'y a qu'un fichier à héberger.
+`python3 tools/build_site.py` fabrique le site du guide : une seule page HTML (`site/index.html`), sombre, à la manière d'un wiki de jeu de combat. L'accueil tient en trois colonnes : les mécaniques (des boutons vers leurs pages), les personnages (une grille de tuiles rangée par licence) et les lieux, deux par rangée (les Ancrages, puis les Échos), chacun montré par son logo, celui du jeu (un lieu sans logo est une tuile à sa couleur, avec son nom). Chaque personnage a sa fiche (portrait, licence, format, voie, arme, puis ses capacités une à une : icône, type, temps de chargement, description), chaque licence la sienne (particularité, personnages, ultimes en duo ou synergies), et une recherche trouve un personnage ou une capacité. Les pages de mécaniques viennent du README, comme le GitBook ; les capacités de `tools/guide_capacites.json` (l'export du plugin, `plugins/CrossfightUHC/capacites.json`, à recopier là quand elles changent) et de `tools/descriptions.txt` pour les descriptions accentuées. Le site se navigue par l'ancre de l'adresse (`#p-marth`, `#l-rwby`, `#m-force`) : il n'y a qu'un fichier à héberger. Ce qui n'est pas dans la 1.0 porte un badge violet « Coming soon », ce qui n'est pas fini un badge jaune « WIP » (voir « Coming soon : ce qui n'est pas dans la 1.0 »).
 
 Le site versionné inclut les illustrations des personnages, recadrées sur le visage (un personnage sans illustration est une tuile à sa couleur), et les icônes des capacités du pack complet (une capacité sans icône porte l'initiale de son type), ainsi que les logos des lieux, réduits (`prive/logos/<lieu>/logo.png`). GitHub Pages publie `site/` à chaque envoi sur `main` (`.github/workflows/pages.yml` ; dans les réglages du dépôt, Pages, la source doit être « GitHub Actions »).
 

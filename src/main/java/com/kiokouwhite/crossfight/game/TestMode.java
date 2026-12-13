@@ -772,7 +772,7 @@ public final class TestMode implements Listener {
         Character mine = plugin.players().get(p).character();
         List<com.kiokouwhite.crossfight.util.ChoiceMenu.Option> options = new ArrayList<>();
         for (Licence l : plugin.characters().licences()) {
-            if (!DUO_LICENCES.contains(l.id())) continue;
+            if (!DUO_LICENCES.contains(l.id()) || ComingSoon.hidden(l)) continue;
             // Avec un personnage a ultime en duo, seules les autres personnes de sa licence ; sinon, toutes.
             if (hasDuo(mine) && l != mine.licence()) continue;
             for (Character c : l.characters()) {
@@ -814,7 +814,8 @@ public final class TestMode implements Listener {
 
     public void openMenu(Player p, java.util.function.Predicate<Character> filter, String title) {
         List<Character> all = new ArrayList<>();
-        for (Licence l : plugin.characters().licences()) for (Character c : l.characters()) if (filter.test(c)) all.add(c);
+        // Une licence coming soon (game/ComingSoon.java) ne s'essaie pas non plus : la regle coming-soon la rallume.
+        for (Licence l : plugin.characters().licences()) if (!ComingSoon.hidden(l)) for (Character c : l.characters()) if (filter.test(c)) all.add(c);
         int rows = Math.max(1, Math.min(6, (all.size() + 8) / 9));
         Holder holder = new Holder();
         Inventory inv = Bukkit.createInventory(holder, rows * 9, com.kiokouwhite.crossfight.util.ChoiceMenu.window(p, title, rows));

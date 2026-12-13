@@ -204,7 +204,7 @@ public final class Structures implements Listener {
         String path = "structures.tirage." + w.getName();
         if (plugin.getConfig().isList(path)) return plugin.getConfig().getStringList(path);
         List<String> pool = new ArrayList<>();
-        for (Sheet s : sheets()) if (echo(s.name()) && Quests.QUESTS.containsKey(s.name()) && unusable(s) == null) pool.add(s.name());
+        for (Sheet s : sheets()) if (echo(s.name()) && !ComingSoon.hiddenPlace(s.name()) && Quests.QUESTS.containsKey(s.name()) && unusable(s) == null) pool.add(s.name());
         Collections.shuffle(pool);
         List<String> out = new ArrayList<>(pool.subList(0, Math.min(pool.size(), echoCount())));
         Collections.sort(out);
@@ -216,8 +216,12 @@ public final class Structures implements Listener {
         return out;
     }
 
-    /** Vrai si ce lieu a sa place sur cette map : un Ancrage, un Echo tire au sort, ou un lieu qui y est deja. */
+    /**
+     * Vrai si ce lieu a sa place sur cette map : un Ancrage, un Echo tire au sort, ou un lieu qui y est deja. Un lieu
+     * coming soon (game/ComingSoon.java) n'en a pas : il n'est pas dans la 1.0, il n'est donc pas pose.
+     */
     public boolean inPlay(World w, String name) {
+        if (ComingSoon.hiddenPlace(name)) return false;
         return !echo(name) || find(w, name) != null || drawn(w).contains(name);
     }
 

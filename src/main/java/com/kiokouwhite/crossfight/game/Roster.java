@@ -35,7 +35,8 @@ public final class Roster {
     }
 
     public boolean on(Character c) { return !off("personnages").contains(c.id()); }
-    public boolean on(Licence l) { return !off("licences").contains(l.id()); }
+    /** Une licence coming soon (game/ComingSoon.java) n'est pas dans la 1.0 : ni en partie, ni en mode test. */
+    public boolean on(Licence l) { return !ComingSoon.hidden(l) && !off("licences").contains(l.id()); }
     public boolean on(TeamSize kind) { return !off("formats").contains(kind.name()); }
 
     public void set(Character c, boolean on) { set("personnages", c.id(), on); }
@@ -49,6 +50,7 @@ public final class Roster {
 
     /** Les personnages qu'on peut choisir dans cette licence. */
     public List<Character> characters(Licence l) {
+        if (ComingSoon.hidden(l)) return List.of();
         if (testing()) return l.characters();
         List<Character> out = new ArrayList<>();
         for (Character c : l.characters()) if (on(c)) out.add(c);
@@ -129,6 +131,7 @@ public final class Roster {
         if (!formats.isEmpty()) parts.add("<gray>formats desactives : <white>" + String.join(", ", formats));
         List<String> licences = new ArrayList<>(), characters = new ArrayList<>();
         for (Licence l : plugin.characters().licences()) {
+            if (ComingSoon.hidden(l)) continue;             // pas desactivee par un admin : pas dans la 1.0
             if (!on(l)) { licences.add(l.name()); continue; }
             for (Character c : l.characters()) if (!on(c)) characters.add(c.name());
         }

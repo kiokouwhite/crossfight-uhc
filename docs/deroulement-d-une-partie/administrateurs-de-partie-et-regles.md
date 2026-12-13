@@ -54,5 +54,6 @@ Les outils ne se jettent pas et ne se déplacent pas ; ils disparaissent au lanc
 | `lootbox`, `regna-ferox`, `match-found`, `judgement`, `omori` | 20 à 60 min | Minute de chaque événement |
 | `lootbox-nombre` | 6 | Nombre de Lootbox qui apparaissent |
 | `embleme-de-feu` | 10 % | Chances que Marth trouve l'Emblème de Feu dans une Lootbox qu'il ouvre le premier |
+| `coming-soon` | non | Sur « oui », le contenu prévu après la 1.0 est jouable : Earth Delta, Armed Blue Gunvolt, Forest of Hope, le quartier général, Match Found, Judgement, les doigts de Sukuna, la Transmission du One for All et la Flèche. Sur « non », il est caché (détail plus bas, « Coming soon : ce qui n'est pas dans la 1.0 ») |
 
 La bordure se réduit maintenant d'elle-même : à sa minute, elle passe en `bordure-duree` minutes de son rayon de départ à son rayon final, avec une annonce cinq minutes avant.

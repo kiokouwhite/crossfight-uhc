@@ -72,6 +72,13 @@ PAGES = [
 WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Beacon Academy", "Forest of Hope", "L'Ennui de Ryuk", "La Triforce", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche", "Quartier général", "Mondstadt", "Laputa", "Chromapolis",
        "Village Cocorico", "Pueblo", "Anor Londo", "Château de Bowser", "Ranch Lon Lon", "Hotland", "Stardew Craft", "Snowdin",
        "Hallownest", "Nation du Feu", "Kaer Morhen"}
+# Ce qui n'est pas dans la 1.0 : le plugin le cache (game/ComingSoon.java, règle coming-soon) ou ne l'a pas encore. Son
+# bouton, sa tuile et sa page portent la mention Coming soon, à la place de WIP. Les licences (et tous leurs
+# personnages) sont nommées par leur id ; elles ne comptent pas dans le nombre de licences et de personnages du jeu.
+COMING_SOON = {"Match Found", "Judgement", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche",
+               "Forest of Hope", "Quartier général", "Anor Londo", "Château de Bowser", "Ranch Lon Lon", "Hotland",
+               "Stardew Craft", "Snowdin", "Hallownest", "Nation du Feu", "Kaer Morhen"}
+COMING_SOON_LICENCES = {"earth_delta", "gunvolt", "jujutsu_kaisen", "rpg_maker"}
 # Les pages écrites ici (celles que le README ne décrit pas pour un joueur) : le titre de la partie, puis son texte en Markdown.
 # Les quatre voies : (clé, nom, archétype, ce que fait un personnage de cette voie).
 VOIES = [
@@ -310,6 +317,21 @@ ECHOS = {"pearl", "central-town", "beacon", "mondstadt", "chromapolis", "laputa"
 # Les lieux tires pour le renforcement (ceux du tableau de "Renforcement des lieux") : la note n'est que sur leur page.
 RENFORCES = {"garreg-mach", "shiganshina", "pearl", "central-town", "arcadia", "terrace", "forest-of-hope", "hyrule", "firelink"}
 WIP_TAG = ' <span class="tag wip">WIP</span>'
+SOON_TAG = ' <span class="tag soon">Coming soon</span>'
+
+
+def badge(name):
+    """La mention d'un bouton ou d'une page : Coming soon (pas dans la 1.0), sinon WIP (pas fini), sinon rien."""
+    return SOON_TAG if name in COMING_SOON else WIP_TAG if name in WIP else ""
+
+
+def mark_soon(licences):
+    """Marque les licences coming soon et leurs personnages (« soon »), pour leurs tuiles et leurs pages."""
+    for lic in licences:
+        if lic["id"] in COMING_SOON_LICENCES:
+            lic["soon"] = True
+            for c in lic["characters"]:
+                c["soon"] = True
 # Les lieux dont Anna donne l'objet (game/EchoItems.java) : la même note sur chacun, les règles communes à ces objets.
 OBJETS_ANNA = {"beacon", "mondstadt", "chromapolis", "laputa", "cocorico", "pueblo"}
 NOTE_OBJETS_ANNA = ("Les objets d'Anna ne s'usent pas et n'entrent dans aucune recette (établi, crafter, enclume, meule, table de forgeron, "
@@ -317,7 +339,8 @@ NOTE_OBJETS_ANNA = ("Les objets d'Anna ne s'usent pas et n'entrent dans aucune r
                     "À ta mort, ils ne tombent pas, même sous ta souris, dans la grille de ton inventaire ou dans un sac : reparle à Anna pour en "
                     "avoir un autre. Avec keep_inventory, tu les gardes.")
 TEAM = {"TRIO": "Trio", "DUO": "Duo", "SOLO": "Solitaire"}
-# Les licences en préparation : leurs personnages sont sur le site, marqués WIP, sans capacités pour l'instant.
+# Les licences en préparation : leurs personnages sont sur le site, sans capacités pour l'instant (WIP, ou Coming soon
+# quand elles sont dans COMING_SOON_LICENCES).
 # Elles ne comptent pas dans le nombre de licences et de personnages du jeu.
 LICENCES_WIP = [
     {"team": "DUO", "id": "rpg_maker", "name": "RPG MAKER", "titre": "RPG Maker", "wip": True,
@@ -337,6 +360,11 @@ LICENCES_WIP = [
          {"id": "toji", "name": "Toji Fushiguro", "court": "Toji", "abilities": [], "wip": True},
      ]},
 ]
+# Les personnages en préparation d'une licence déjà en jeu (par id de licence) : sur le site à la suite des autres, sans
+# capacités pour l'instant, marqués Coming soon. Ils ne comptent pas dans le nombre de personnages du jeu.
+PERSOS_SOON = {"solitaire": [
+    {"id": "sieun", "name": "Sieun", "origine": "Héros Fragile (le webtoon)", "abilities": [], "wip": True, "soon": True},
+]}
 
 
 def lic_title(lic):
@@ -585,8 +613,8 @@ def tile(c, colors, thumbs, big=False):
     img = thumbs.get(c["id"])
     face = f'<img src="{img}" alt="" loading="lazy">' if img else f'<span class="initial">{esc((c.get("court") or c["name"].removeprefix("Le "))[0])}</span>'
     short = c.get("court") or c["name"].removeprefix("Le ").split()[0]
-    wip = '<span class="wip">WIP</span>' if c.get("wip") else ""
-    return (f'<a class="tile{" big" if big else ""}" href="#p-{c["id"]}" style="--c:{color}" data-find="{esc(c["name"].lower())}">'
+    wip = '<span class="soon">Coming soon</span>' if c.get("soon") else '<span class="wip">WIP</span>' if c.get("wip") else ""
+    return (f'<a class="tile{" big" if big else ""}{" soon" if c.get("soon") else ""}" href="#p-{c["id"]}" style="--c:{color}" data-find="{esc(c["name"].lower())}">'
             f'{face}{wip}<span class="tname">{esc(short)}</span></a>')
 
 
@@ -662,7 +690,7 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
         for k, label in (("overview", "Overview"), ("strategy", "Strategy"), ("video", "Video"))) + "</div>")
     return (f'<section class="view" id="p-{c["id"]}" data-title="{esc(c["name"])}" hidden style="--c:{color}">'
             f'<nav class="crumbs"><a href="#accueil">Accueil</a> › <a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a> › {esc(c["name"])}</nav>'
-            f'<div class="char"><aside class="infobox"><div class="portrait">{picture}</div><h2>{esc(c["name"])}{WIP_TAG if c.get("wip") else ""}</h2><table>{box}</table></aside>'
+            f'<div class="char"><aside class="infobox"><div class="portrait">{picture}</div><h2>{esc(c["name"])}{SOON_TAG if c.get("soon") else WIP_TAG if c.get("wip") else ""}</h2><table>{box}</table></aside>'
             f'<div class="moves">{tabs}<div class="tabpane" data-pane="overview">{note}{"".join(groups)}</div>'
             f'<div class="tabpane panel strat" data-pane="strategy" hidden>{strategy}</div>'
             f'<div class="tabpane" data-pane="video" hidden>{video}</div>'
@@ -684,7 +712,8 @@ def place_logo(pid):
 def place_tile(pid, name, color, label, logo):
     """Une tuile de lieu à l'accueil : le logo, ou le nom sur la couleur du lieu, et ce qu'on y gagne en dessous."""
     art = f'<img src="{logo}" alt="">' if logo else ""          # le nom reste dans la tuile, caché sous un logo
-    wip = ' <span class="wip">WIP</span>' if name in WIP else ""  # sous l'image, pour ne pas couvrir le logo
+    # sous l'image, pour ne pas couvrir le logo
+    wip = ' <span class="soon">Coming soon</span>' if name in COMING_SOON else ' <span class="wip">WIP</span>' if name in WIP else ""
     return (f'<a class="place-link{" a-logo" if logo else ""}" href="#lieu-{pid}" style="--c:{color}" data-find="{esc(name.lower())}">'
             f'<span class="art">{art}<span class="tname">{esc(name)}</span></span><small>{esc(label)}{wip}</small></a>')
 
@@ -700,7 +729,7 @@ def places_html():
 def place_page(pid, name, color, label, quest, gain):
     return (f'<section class="view" id="lieu-{pid}" data-title="{esc(name)}" hidden style="--c:{color}">'
             f'<nav class="crumbs"><a href="#accueil">Accueil</a> › Lieux › {"Échos" if pid in ECHOS else "Ancrages"} › {esc(name)}</nav>'
-            f'<h2>{esc(name)} <span class="tag">{esc(label)}</span>{WIP_TAG if name in WIP else ""}</h2>'
+            f'<h2>{esc(name)} <span class="tag">{esc(label)}</span>{badge(name)}</h2>'
             f'<div class="panel place"><h3>{"Écho" if pid in ECHOS else "Ancrage"}</h3><p>{esc(SORTES[pid in ECHOS]) if pid != "regna-ferox" else "L'arène est sur toutes les maps."}</p><h3>La quête</h3><p>{esc(quest)}</p><h3>Ce que le lieu rapporte</h3><p>{esc(gain)}</p></div>'
             + (f'<p class="note">{esc(NOTE_OBJETS_ANNA)}</p>' if pid in OBJETS_ANNA else '')
             + (f'<p class="note">{"" if pid in ECHOS else "Deux équipes au plus gardent l&#39;avantage d&#39;un lieu. "}Toutes les 20 minutes, un lieu est renforcé et un autre affaibli : '
@@ -746,14 +775,14 @@ def licence_page(lic, colors, thumbs, desc):
     tiles = "".join(tile(c, colors, thumbs, big=True) for c in lic["characters"])
     return (f'<section class="view" id="l-{lic["id"]}" data-title="{esc(lic_title(lic))}" hidden>'
             f'<nav class="crumbs"><a href="#accueil">Accueil</a> › {esc(lic_title(lic))}</nav>'
-            f'<h2>{esc(lic_title(lic))} <span class="tag">{TEAM.get(lic["team"], lic["team"])}</span>{WIP_TAG if lic.get("wip") else ""}</h2>'
+            f'<h2>{esc(lic_title(lic))} <span class="tag">{TEAM.get(lic["team"], lic["team"])}</span>{SOON_TAG if lic.get("soon") else WIP_TAG if lic.get("wip") else ""}</h2>'
             f'<div class="panel"><h3>Particularité</h3><p>{esc(lic.get("particularite", ""))}</p></div>'
             f'<h3>Personnages</h3><div class="grid">{tiles}</div>{duos}</section>')
 
 
 CSS = """
 /* Trois colonnes à l'accueil (mécaniques, personnages, lieux), des fiches à deux colonnes ensuite. Un seul habillage, sombre. */
-:root{--bg:#0e1118;--panel:#161b26;--panel2:#1d2433;--line:#2a3345;--fg:#e8ecf3;--dim:#9aa6ba;--accent:#f0b03c;--link:#6fb1ff;
+:root{--bg:#0e1118;--panel:#161b26;--panel2:#1d2433;--line:#2a3345;--fg:#e8ecf3;--dim:#9aa6ba;--accent:#f0b03c;--link:#6fb1ff;--soon:#6d5bd0;
  --actif:#4f8fe6;--passif:#4fb86a;--ultime:#e0a02c;--display:"Barlow Condensed","Arial Narrow",sans-serif;--body:"Barlow",system-ui,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--body)}
@@ -794,6 +823,7 @@ h3{font-size:1.35rem;color:var(--dim);font-weight:600;margin:22px 0 10px;text-tr
 .tile img{width:100%;height:100%;object-fit:cover;display:block}
 .tile .initial{position:absolute;inset:0;display:grid;place-items:center;font:700 2.6rem var(--display);color:#fff;opacity:.9}
 .tile .wip{position:absolute;top:5px;right:5px;padding:1px 7px;border-radius:999px;font:700 .66rem/1.35 var(--display);letter-spacing:.04em;color:#10131a;background:var(--accent)}
+.tile .soon{position:absolute;inset:0 0 auto;padding:2px;text-align:center;font:700 .6rem/1.3 var(--display);letter-spacing:.06em;text-transform:uppercase;color:#fff;background:color-mix(in srgb,var(--soon) 92%,transparent)}
 .tile .tname{position:absolute;inset:auto 0 0;padding:14px 4px 3px;font:600 .82rem/1.1 var(--display);letter-spacing:.04em;text-align:center;text-transform:uppercase;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.82))}
 .tile:hover{border-color:var(--accent);transform:translateY(-1px)}
 .info{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 28px;align-items:start}
@@ -808,6 +838,7 @@ h3{font-size:1.35rem;color:var(--dim);font-weight:600;margin:22px 0 10px;text-tr
 .place-link .tname{font:700 1.15rem/1.05 var(--display);letter-spacing:.04em;text-align:center;text-transform:uppercase;text-wrap:balance;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .place-link.a-logo .tname{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .place-link .wip{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;font:700 .66rem/1.5 var(--display);letter-spacing:.04em;vertical-align:1px;color:#10131a;background:var(--accent)}
+.place-link .soon{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;font:700 .66rem/1.5 var(--display);letter-spacing:.04em;vertical-align:1px;color:#fff;background:var(--soon)}
 .place-link small{padding:4px 8px 5px;border-top:1px solid var(--line);color:var(--dim);font-size:.82rem;line-height:1.3;text-align:center}
 .place{max-width:820px;border-top:4px solid var(--c)}
 .info dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
@@ -846,6 +877,7 @@ span.aicon.t-arme{background:#6b7280}span.aicon.t-actif{background:var(--actif)}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .tag{display:inline-block;padding:1px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);font:600 .8rem/1.6 var(--body);color:var(--dim);letter-spacing:.02em;vertical-align:middle}
 .tag.wip{color:#10131a;background:var(--accent);border-color:var(--accent);margin-left:6px}
+.tag.soon{color:#fff;background:var(--soon);border-color:var(--soon);margin-left:6px}
 .tag.t-actif{color:#fff;background:var(--actif);border-color:var(--actif)}.tag.t-passif{color:#fff;background:var(--passif);border-color:var(--passif)}.tag.t-ultime{color:#fff;background:var(--ultime);border-color:var(--ultime)}
 .note{color:var(--dim);margin:0 0 12px}
 .doc{max-width:980px}
@@ -882,6 +914,8 @@ find.addEventListener('input',()=>{const q=find.value.trim().toLowerCase();const
 
 def build(private):
     guide = json.loads((ROOT / "tools" / "guide_capacites.json").read_text(encoding="utf-8"))
+    for lic in guide:
+        lic["characters"] += PERSOS_SOON.get(lic["id"], [])
     desc, colors, frames, sections = descriptions(), roster_colors(), framings(), readme_sections()
     sections.update({title: text.splitlines() for title, text in EXTRA.items()})
     thumbs, talls = {}, {}
@@ -891,8 +925,11 @@ def build(private):
                 t, b = portraits(c["id"], frames)
                 if t:
                     thumbs[c["id"]], talls[c["id"]] = t, b
-    count = sum(len(l["characters"]) for l in guide)
     shown = guide + LICENCES_WIP
+    mark_soon(shown)
+    # le jeu, c'est la 1.0 : les licences et les personnages coming soon n'y comptent pas
+    in_game = [l for l in guide if not l.get("soon")]
+    count = sum(1 for l in in_game for c in l["characters"] if not c.get("soon"))
     # l'accueil
     groups = {}
     for group, label, section in PAGES:
@@ -900,7 +937,7 @@ def build(private):
             groups.setdefault(group, []).append((label, "m-" + slug(label)))
     left = ""
     for group, items in groups.items():
-        left += f"<h3>{esc(group)}</h3><div class=\"btns\">" + "".join(f'<a class="btn" href="#{pid}">{esc(label)}{WIP_TAG if label in WIP else ""}</a>' for label, pid in items) + "</div>"
+        left += f"<h3>{esc(group)}</h3><div class=\"btns\">" + "".join(f'<a class="btn" href="#{pid}">{esc(label)}{badge(label)}</a>' for label, pid in items) + "</div>"
     middle = ""
     # les personnages ranges par format, chaque licence et ses cartes au milieu
     for team, heading in (("TRIO", "Équipes de trois"), ("DUO", "Groupes duo"), ("SOLO", "Personnages solitaires")):
@@ -910,13 +947,13 @@ def build(private):
         middle += f'<div class="fmt">{heading}</div>'
         for lic in lics:
             # (les solitaires n'ont pas de licence : le titre du format suffit)
-            middle += (("" if team == "SOLO" else f'<div class="lic"><a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a>{WIP_TAG if lic.get("wip") else ""}</div>') +
+            middle += (("" if team == "SOLO" else f'<div class="lic"><a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a>{SOON_TAG if lic.get("soon") else WIP_TAG if lic.get("wip") else ""}</div>') +
                        f'<div class="grid mid">' + "".join(tile(c, colors, thumbs) for c in lic["characters"]) + "</div>")
     logo = ROOT / "tools" / "logo" / "crossfight_uhc.svg"
     logo_html = f'<div class="logo">{re.sub(r"<\\?xml[^>]*\\?>", "", logo.read_text(encoding="utf-8"))}</div>' if logo.exists() else ""
     log = "".join(f"<li><time>{esc(d)}</time>{esc(s)}</li>" for d, s in updates())
     right = (f'<div>{logo_html}</div><div><h3>Le jeu</h3><dl><dt>Genre</dt><dd>UHC par équipes</dd><dt>Serveur</dt><dd>Paper 26.3</dd>'
-             f'<dt>Licences</dt><dd>{len(guide)}</dd><dt>Personnages</dt><dd>{count}</dd><dt>Formats</dt><dd>Trio, duo, solitaire</dd></dl></div>'
+             f'<dt>Licences</dt><dd>{len(in_game)}</dd><dt>Personnages</dt><dd>{count}</dd><dt>Formats</dt><dd>Trio, duo, solitaire</dd></dl></div>'
              f'<div><h3>Liens</h3><div class="btns"><a class="btn" href="https://github.com/kiokouwhite/crossfight-uhc" rel="noopener">Dépôt GitHub</a>'
              f'<a class="btn" href="https://github.com/kiokouwhite/crossfight-uhc/raw/main/dist/CrossfightUHC.jar" rel="noopener">Télécharger le plugin</a></div></div>'
              + (f'<div><h3>Dernières mises à jour</h3><ul class="log">{log}</ul></div>' if log else ""))
@@ -929,7 +966,7 @@ def build(private):
     for group, label, section in PAGES:
         if section in sections:
             pages.append(f'<section class="view doc" id="m-{slug(label)}" data-title="{esc(label)}" hidden>'
-                         f'<nav class="crumbs"><a href="#accueil">Accueil</a> › {esc(group)} › {esc(label)}</nav><h2>{esc(section)}{WIP_TAG if label in WIP else ""}</h2>'
+                         f'<nav class="crumbs"><a href="#accueil">Accueil</a> › {esc(group)} › {esc(label)}</nav><h2>{esc(section)}{badge(label)}</h2>'
                          f'{markdown(sections[section])}{voies_html(shown, colors, thumbs) if section == "Les voies des personnages" else ""}</section>')
     pages += voie_pages(shown, colors, thumbs)
     for place in LIEUX:

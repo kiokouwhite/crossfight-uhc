@@ -79,7 +79,10 @@ public final class John extends Character {
     static List<Character> available(Player p) {
         List<Character> out = new ArrayList<>();
         if (test()) {
-            for (Licence l : Unordinary.plugin().characters().licences()) for (Character c : l.characters()) if (!"john".equals(c.id())) out.add(c);
+            for (Licence l : Unordinary.plugin().characters().licences()) {
+                if (com.kiokouwhite.crossfight.game.ComingSoon.hidden(l)) continue;        // pas dans la 1.0
+                for (Character c : l.characters()) if (!"john".equals(c.id())) out.add(c);
+            }
         } else {
             for (String id : pool(p)) { Character c = Unordinary.plugin().characters().character(id); if (c != null) out.add(c); }
         }

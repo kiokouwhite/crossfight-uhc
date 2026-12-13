@@ -99,6 +99,8 @@ public final class Rules {
         add("match-found", "game.events.match-found", 40, 0, 600, "min", "Minute de l'evenement Match Found");
         add("judgement", "game.events.judgement", 50, 0, 600, "min", "Minute de l'evenement Judgement");
         add("omori", "game.events.omori", 60, 0, 600, "min", "Minute de l'evenement Omori");
+        toggle("coming-soon", ComingSoon.PATH, false, "Le contenu coming soon (prévu après la 1.0) est jouable : Earth Delta, Armed Blue Gunvolt, "
+                + "Forest of Hope, le quartier général, Match Found, Judgement, les doigts de Sukuna, le One for All et la Flèche");
     }
 
     private final CrossfightPlugin plugin;

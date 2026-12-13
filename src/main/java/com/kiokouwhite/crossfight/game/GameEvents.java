@@ -22,16 +22,17 @@ public final class GameEvents {
 
     public void onMinute(int minute) {
         plugin.ryuk().onMinute(minute);
-        plugin.sukuna().onMinute(minute);
-        plugin.standArrow().onMinute(minute);
-        plugin.oneForAll().onMinute(minute);
+        // Les evenements coming soon (game/ComingSoon.java) ne se lancent pas dans la 1.0.
+        if (!ComingSoon.hiddenEvent("doigts-de-sukuna")) plugin.sukuna().onMinute(minute);
+        if (!ComingSoon.hiddenEvent("la-fleche")) plugin.standArrow().onMinute(minute);
+        if (!ComingSoon.hiddenEvent("one-for-all")) plugin.oneForAll().onMinute(minute);
         if (minute == minuteOf("lootbox", 20)) {
             plugin.lootbox().wave();
         }
         if (minute == minuteOf("regna-ferox", 30)) {
             plugin.ferox().ask();
         }
-        if (minute == minuteOf("match-found", 40)) {
+        if (minute == minuteOf("match-found", 40) && !ComingSoon.hiddenEvent("match-found")) {
             // L'evenement aura lieu dans l'un des lieux prevus pour lui (game.events.match-found-lieux), s'il est sur la map.
             java.util.List<String> wanted = plugin.getConfig().getStringList("game.events.match-found-lieux");
             if (wanted.isEmpty()) wanted = java.util.List.of("glitch", "lotus");
@@ -44,7 +45,7 @@ public final class GameEvents {
             }
             Msg.broadcast("<gold><bold>Evenement :</bold> Match Found !" + where + " <dark_gray>(a venir)");
         }
-        if (minute == minuteOf("judgement", 50)) {
+        if (minute == minuteOf("judgement", 50) && !ComingSoon.hiddenEvent("judgement")) {
             Msg.broadcast("<dark_red><bold>Evenement :</bold> l'antre de Judgement s'ouvre au centre de la map. <dark_gray>(a venir)");
         }
         if (minute == minuteOf("omori", 60)) {
