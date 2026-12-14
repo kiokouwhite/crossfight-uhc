@@ -5,13 +5,13 @@ La 1.0 sort avec moins de contenu, pour être plus facile à peaufiner. Le reste
 - **Licences** : Earth Delta (Kishi, Kura, Taka, Hano) et Armed Blue Gunvolt (Gunvolt, Acura, Kirin, Asimov). Elles ne sont jamais tirées. Elles n'apparaissent ni dans le menu « Personnages et licences », ni dans le mode test, ni dans le résumé des réglages. `/cf change`, `/cf test duo`, `/cf test selection` et `/cf mannequin adversaire` les refusent.
 - **Lieux** : Forest of Hope et le quartier général. Une nouvelle map ne les pose pas, et `/cf test <lieu>` les refuse. Un lieu déjà posé reste sur sa map ; `/cf structure liste` le signale.
 - **Événements** : Match Found, Judgement, les doigts de Sukuna, la Transmission du One for All et la Flèche. Ils ne se déclenchent pas, et leurs réglages disparaissent du menu des règles. `/cf regle` les garde pour plus tard. `/cf sukuna`, `/cf ofa` et `/cf fleche` les refusent.
-- **Pas encore dans le plugin**, seulement annoncés sur le site :
+- **Pas encore dans le plugin**, seulement annoncés sur le site complet du guide (voir « Site du guide ») :
   - Jujutsu Kaisen (Yuji, Gojo, Sukuna, Toji) ;
   - RPG Maker (Mary, G., Madotsuki, The Batter) ;
   - Sieun, un personnage solitaire tiré du webtoon Héros Fragile ;
   - neuf Échos : Anor Londo, Château de Bowser, Ranch Lon Lon, Hotland, Stardew Craft, Snowdin, Hallownest, Nation du Feu et Kaer Morhen.
 
-Une commande refusée le dit (« coming soon, pas dans la 1.0 ») et rappelle `/cf regle coming-soon oui`. Le site du guide marque tout ce contenu d'un badge violet « Coming soon » (`COMING_SOON`, `COMING_SOON_LICENCES` et `PERSOS_SOON` dans `tools/build_site.py`). Ses licences et ses personnages ne comptent pas dans les chiffres du jeu : la 1.0 a 8 licences et 31 personnages.
+Une commande refusée le dit (« coming soon, pas dans la 1.0 ») et rappelle `/cf regle coming-soon oui`. Le site public du guide ne montre pas ce contenu ; le site complet le marque d'un badge violet « Coming soon » (`COMING_SOON`, `COMING_SOON_LICENCES` et `PERSOS_SOON` dans `tools/build_site.py`). Ses licences et ses personnages ne comptent pas dans les chiffres du jeu : la 1.0 a 8 licences et 31 personnages.
 
 Le badge jaune « WIP » reste sur ce qui est dans la 1.0 sans être fini :
 

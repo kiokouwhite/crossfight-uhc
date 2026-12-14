@@ -18,7 +18,10 @@ site/index.html se versionne et GitHub Pages le publie (.github/workflows/pages.
 personnages (recadrées sur le visage, depuis resourcepack-prive/selection/art/ ; un personnage sans illustration est
 une tuile à sa couleur) et les icônes des capacités (resourcepack-prive/, textures/item/icone/ ; une capacité sans
 icône porte l'initiale de son type), ainsi que les logos des lieux (ceux du jeu, prive/logos/<lieu>/logo.png, réduits ;
-un lieu sans logo est une tuile à sa couleur, avec son nom). --prive écrit la même page dans prive/site/.
+un lieu sans logo est une tuile à sa couleur, avec son nom).
+Deux versions : sans --prive, le site public, la 1.0 seule (tools/site_public.py retire de la page tout ce qui porte la
+mention Coming soon) ; --prive écrit le site complet dans prive/site/, que git ignore : tout, Coming soon compris, et
+les pages en plus de prive/site_complet.json (charger_complet).
 Le site se navigue par l'ancre de l'adresse (#p-marth, #l-rwby, #m-force) : une seule page à héberger.
 """
 import base64
@@ -87,6 +90,10 @@ COMING_SOON = {"Match Found", "Judgement", "La Prison de Justice", "Les doigts d
                "Forest of Hope", "Quartier général", "Anor Londo", "Château de Bowser", "Ranch Lon Lon", "Hotland",
                "Stardew Craft", "Snowdin", "Hallownest", "Nation du Feu", "Kaer Morhen"}
 COMING_SOON_LICENCES = {"earth_delta", "gunvolt", "jujutsu_kaisen", "rpg_maker"}
+# Le site complet (--prive) a des pages en plus, que le site public ne montre pas : prive/site_complet.json, que git
+# ignore. Chacune y a son groupe, son nom, la page après laquelle elle vient (« apres »), son texte en Markdown et, si
+# c'est un événement ponctuel qui tombe à la minute d'un autre, cet autre (« meme_minute »). Elles sont Coming soon.
+COMPLET = ROOT / "prive" / "site_complet.json"
 # Les pages écrites ici (celles que le README ne décrit pas pour un joueur) : le titre de la partie, puis son texte en Markdown.
 # Les quatre voies : (clé, nom, archétype, ce que fait un personnage de cette voie).
 VOIES = [
@@ -358,7 +365,8 @@ def minute_tag(label, minutes):
 
 def buttons(items, minutes):
     """Les boutons d'un groupe de l'accueil. Deux événements à la même minute (MEME_MINUTE) partagent une ligne :
-    la minute à gauche, puis les deux, côte à côte."""
+    la minute à gauche (au-dessus quand la colonne est étroite), puis les deux, côte à côte. Le second a la plus grande
+    part de la ligne, sauf si le premier porte aussi une mention : ils ont alors la même (« egal »)."""
     pids = dict(items)
     pairs = {other: label for label, other in MEME_MINUTE.items() if label in pids and other in pids}
     out = []
@@ -366,11 +374,27 @@ def buttons(items, minutes):
         if label in pairs.values():
             continue
         if label in pairs:
-            out.append(f'<div class="duo{" timed" if label in minutes else ""}">{minute_tag(label, minutes)}'
+            out.append(f'<div class="duo{" timed" if label in minutes else ""}{" egal" if badge(label) else ""}">{minute_tag(label, minutes)}'
                        + "".join(f'<a href="#{pids[l]}">{esc(l)}{badge(l)}</a>' for l in (label, pairs[label])) + "</div>")
         else:
             out.append(f'<a class="btn{" timed" if label in minutes else ""}" href="#{pid}">{minute_tag(label, minutes)}{esc(label)}{badge(label)}</a>')
     return "".join(out)
+
+
+def charger_complet():
+    """Ajoute les pages du site complet (prive/site_complet.json, s'il existe) : chacune dans PAGES après la sienne, avec
+    son texte, Coming soon, et côte à côte avec l'événement de sa minute s'il y en a un. Rend les pages ajoutées."""
+    if not COMPLET.exists():
+        return []
+    ajouts = json.loads(COMPLET.read_text(encoding="utf-8"))["pages"]
+    for p in ajouts:
+        i = next(i for i, (group, label, section) in enumerate(PAGES) if label == p["apres"])
+        PAGES.insert(i + 1, (p["groupe"], p["nom"], p["nom"]))
+        EXTRA[p["nom"]] = p["texte"]
+        COMING_SOON.add(p["nom"])
+        if p.get("meme_minute"):
+            MEME_MINUTE[p["nom"]] = p["meme_minute"]
+    return ajouts
 
 
 def mark_soon(licences):
@@ -855,17 +879,19 @@ h3{font-size:1.35rem;color:var(--dim);font-weight:600;margin:22px 0 10px;text-tr
 .home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0}
 .panel>h3:first-child{margin-top:0}
-.btns{display:grid;gap:8px}
+.btns{display:grid;gap:8px;container-type:inline-size}
 .btn{display:block;text-align:center;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--fg);font-weight:600}
 .btn:hover{border-color:var(--accent);text-decoration:none}
 .btn.timed{position:relative;padding-inline:68px}
 .duo{position:relative;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);border:1px solid var(--line);border-radius:6px;background:var(--panel2)}
+.duo.egal{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .duo.timed{padding-left:66px}
 .duo a{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 6px;min-width:0;padding:9px 10px;color:var(--fg);font-weight:600;text-align:center;border-left:1px solid var(--line)}
 .duo a:last-child{border-radius:0 5px 5px 0}
 .duo a:hover{box-shadow:inset 0 0 0 1px var(--accent);text-decoration:none}
-.duo .tag.soon{margin-left:0;white-space:nowrap}
+.duo .tag{margin-left:0;white-space:nowrap}
 .btn .min,.duo .min{position:absolute;left:8px;top:50%;transform:translateY(-50%);min-width:50px;padding:3px 7px;border-radius:5px;background:var(--bg);border:1px solid var(--line);color:var(--accent);font:700 .9rem/1 var(--display);letter-spacing:.04em;text-transform:uppercase;text-align:center}
+@container (max-width:310px){.duo.timed{padding:38px 0 0}.duo.timed .min{top:8px;left:50%;transform:translateX(-50%)}.duo.timed a{border-top:1px solid var(--line)}.duo.timed a:first-of-type{border-left:0;border-radius:0 0 0 5px}.duo.timed a:last-child{border-radius:0 0 5px 0}}
 .lic{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:16px 0 8px;font:600 1.15rem var(--display);letter-spacing:.05em;text-transform:uppercase}
 .lic:first-of-type{margin-top:0}
 .lic small{font:500 .8rem var(--body);color:var(--dim);text-transform:none;letter-spacing:0}
@@ -1042,15 +1068,25 @@ def build(private):
     return page, count
 
 
-def main():
-    private = "--prive" in sys.argv
-    page, count = build(private)
-    out = ROOT / ("prive" if private else "") / "site"
+def ecrire(out, page):
+    """Écrit la page seule (page.html, pour un hébergeur de pages) et la même dans un document complet (index.html)."""
     out.mkdir(parents=True, exist_ok=True)
-    # La page seule, pour un hébergeur de pages ; index.html, la même dans un document complet.
     (out / "page.html").write_text(page, encoding="utf-8")
     (out / "index.html").write_text('<!doctype html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n'
                                     '<meta name="viewport" content="width=device-width,initial-scale=1">\n</head>\n<body>\n' + page + "</body>\n</html>\n", encoding="utf-8")
+
+
+def main():
+    private = "--prive" in sys.argv
+    if private:
+        charger_complet()
+    page, count = build(private)
+    if not private:
+        # le site public : la 1.0 seule
+        import site_public
+        page = site_public.public(page)
+    out = ROOT / ("prive" if private else "") / "site"
+    ecrire(out, page)
     print(f"{out.relative_to(ROOT)}/index.html : {count} personnages, {len(page) // 1024} Ko" + "")
     return 0
 
