@@ -58,6 +58,7 @@ PAGES = [
     ("Événements ponctuels", "Lootbox", "Événement Lootbox"),
     ("Événements ponctuels", "Regna Ferox", "Événement Regna Ferox"),
     ("Événements ponctuels", "Omori", "Événement Omori"),
+    ("Événements ponctuels", "La Prison de Justice", "La Prison de Justice"),
     ("Événements ponctuels", "Match Found", "Événement Match Found"),
     ("Événements ponctuels", "Judgement", "Événement Judgement"),
     ("Événements aléatoires", "Renforcement des lieux", "Renforcement des lieux"),
@@ -68,9 +69,13 @@ PAGES = [
     ("Événements aléatoires", "Les doigts de Sukuna", "Les doigts de Sukuna"),
     ("Événements aléatoires", "La Transmission du One for All", "La Transmission du One for All"),
     ("Événements aléatoires", "La Flèche", "La Flèche"),
+    ("Événements aléatoires", "Grima", "Grima"),
 ]
 # Les événements ponctuels et leur règle : leur bouton montre leur minute par défaut, lue dans game/Rules.java.
 EVENT_RULES = {"Lootbox": "lootbox", "Regna Ferox": "regna-ferox", "Omori": "omori", "Match Found": "match-found", "Judgement": "judgement"}
+# Les événements ponctuels qui tombent à la minute d'un autre : leur bouton est sur la même ligne que le sien, côte à côte,
+# sous la même minute.
+MEME_MINUTE = {"La Prison de Justice": "Omori"}
 # Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
 WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Beacon Academy", "Forest of Hope", "L'Ennui de Ryuk", "La Triforce", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche", "Quartier général", "Mondstadt", "Laputa", "Chromapolis",
        "Village Cocorico", "Pueblo", "Anor Londo", "Château de Bowser", "Ranch Lon Lon", "Hotland", "Stardew Craft", "Snowdin",
@@ -78,7 +83,7 @@ WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Gra
 # Ce qui n'est pas dans la 1.0 : le plugin le cache (game/ComingSoon.java, règle coming-soon) ou ne l'a pas encore. Son
 # bouton, sa tuile et sa page portent la mention Coming soon, à la place de WIP. Les licences (et tous leurs
 # personnages) sont nommées par leur id ; elles ne comptent pas dans le nombre de licences et de personnages du jeu.
-COMING_SOON = {"Match Found", "Judgement", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche",
+COMING_SOON = {"Match Found", "Judgement", "La Prison de Justice", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche", "Grima",
                "Forest of Hope", "Quartier général", "Anor Londo", "Château de Bowser", "Ranch Lon Lon", "Hotland",
                "Stardew Craft", "Snowdin", "Hallownest", "Nation du Feu", "Kaer Morhen"}
 COMING_SOON_LICENCES = {"earth_delta", "gunvolt", "jujutsu_kaisen", "rpg_maker"}
@@ -238,6 +243,15 @@ Cet événement n'est pas encore conçu : pour l'instant, le jeu se contente de 
     "Événement Judgement": """À la 50e minute de la partie (règle `judgement`), l'antre de Judgement s'ouvre au centre de la map.
 
 Cet événement n'est pas encore conçu : pour l'instant, le jeu se contente de l'annoncer.""",
+    "La Prison de Justice": """À la 30e minute de la partie, en même temps qu'Omori, une porte s'ouvre vers la prison de Justice. Dans le premier Guilty Gear, Justice, à la tête des Gears, est enfermée dans une prison dimensionnelle. En jeu, la prison est un monde à part, comme l'Espace Blanc d'Omori, où Justice attend enchaînée, en boss.
+
+- **Devenir un Gear.** Tout joueur qui entre dans la prison devient un Gear le temps du combat : Force I et régénération.
+- **L'ordre de Justice.** Justice commande les Gears : toutes les 30 secondes, un ordre les retourne contre leurs alliés. Un joueur qui joue Sol y échappe, comme dans l'histoire, où Justice n'a aucun pouvoir sur lui.
+- **Le choix.** Quand Justice tombe, le joueur qui lui a porté le dernier coup, et lui seul, choisit. S'il accepte, il reste un Gear jusqu'à la fin de la partie, avec Force I, Résistance I et Vitesse I ; en échange, tous les 1000 % de dégâts subis (100 cœurs), il perd le contrôle pendant 10 secondes et attaque ses alliés, avec Force II, Vitesse II et Résistance II. S'il refuse, chaque membre de son équipe reçoit 64 pommes d'or.
+- **Avec Omori.** Selon le nombre de joueurs, la Prison de Justice et Omori ont lieu tous les deux, ou un seul des deux, tiré au sort.
+
+Cet événement n'est pas encore dans le jeu : son boss reste à concevoir.""",
+    "Grima": """Cet événement aléatoire n'est pas encore conçu.""",
     "Renforcement des lieux": """Toutes les 20 minutes de partie, deux lieux de la map sont tirés au sort : l'un est **renforcé**, l'autre **affaibli**, jusqu'au tirage suivant. Le premier tirage a lieu à la 20e minute, et un même lieu n'est pas renforcé deux fois de suite quand un autre est possible. Le serveur annonce chaque tirage.
 
 | Lieu | Renforcé | Affaibli |
@@ -332,12 +346,31 @@ def event_minutes():
     """La minute par défaut de chaque événement ponctuel (« Lootbox » : 10), d'après les règles du plugin (game/Rules.java)."""
     src = (ROOT / "src" / "main" / "java" / "com" / "kiokouwhite" / "crossfight" / "game" / "Rules.java").read_text(encoding="utf-8")
     found = dict(re.findall(r'add\("([a-z-]+)", "game\.events\.[a-z-]+", (\d+),', src))
-    return {label: int(found[rule]) for label, rule in EVENT_RULES.items() if rule in found}
+    minutes = {label: int(found[rule]) for label, rule in EVENT_RULES.items() if rule in found}
+    minutes.update({label: minutes[other] for label, other in MEME_MINUTE.items() if other in minutes})
+    return minutes
 
 
 def minute_tag(label, minutes):
     """La minute d'un événement ponctuel, à gauche de son bouton."""
     return f'<span class="min">{minutes[label]} min</span>' if label in minutes else ""
+
+
+def buttons(items, minutes):
+    """Les boutons d'un groupe de l'accueil. Deux événements à la même minute (MEME_MINUTE) partagent une ligne :
+    la minute à gauche, puis les deux, côte à côte."""
+    pids = dict(items)
+    pairs = {other: label for label, other in MEME_MINUTE.items() if label in pids and other in pids}
+    out = []
+    for label, pid in items:
+        if label in pairs.values():
+            continue
+        if label in pairs:
+            out.append(f'<div class="duo{" timed" if label in minutes else ""}">{minute_tag(label, minutes)}'
+                       + "".join(f'<a href="#{pids[l]}">{esc(l)}{badge(l)}</a>' for l in (label, pairs[label])) + "</div>")
+        else:
+            out.append(f'<a class="btn{" timed" if label in minutes else ""}" href="#{pid}">{minute_tag(label, minutes)}{esc(label)}{badge(label)}</a>')
+    return "".join(out)
 
 
 def mark_soon(licences):
@@ -826,7 +859,13 @@ h3{font-size:1.35rem;color:var(--dim);font-weight:600;margin:22px 0 10px;text-tr
 .btn{display:block;text-align:center;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--fg);font-weight:600}
 .btn:hover{border-color:var(--accent);text-decoration:none}
 .btn.timed{position:relative;padding-inline:68px}
-.btn .min{position:absolute;left:8px;top:50%;transform:translateY(-50%);min-width:50px;padding:3px 7px;border-radius:5px;background:var(--bg);border:1px solid var(--line);color:var(--accent);font:700 .9rem/1 var(--display);letter-spacing:.04em;text-transform:uppercase;text-align:center}
+.duo{position:relative;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);border:1px solid var(--line);border-radius:6px;background:var(--panel2)}
+.duo.timed{padding-left:66px}
+.duo a{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 6px;min-width:0;padding:9px 10px;color:var(--fg);font-weight:600;text-align:center;border-left:1px solid var(--line)}
+.duo a:last-child{border-radius:0 5px 5px 0}
+.duo a:hover{box-shadow:inset 0 0 0 1px var(--accent);text-decoration:none}
+.duo .tag.soon{margin-left:0;white-space:nowrap}
+.btn .min,.duo .min{position:absolute;left:8px;top:50%;transform:translateY(-50%);min-width:50px;padding:3px 7px;border-radius:5px;background:var(--bg);border:1px solid var(--line);color:var(--accent);font:700 .9rem/1 var(--display);letter-spacing:.04em;text-transform:uppercase;text-align:center}
 .lic{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:16px 0 8px;font:600 1.15rem var(--display);letter-spacing:.05em;text-transform:uppercase}
 .lic:first-of-type{margin-top:0}
 .lic small{font:500 .8rem var(--body);color:var(--dim);text-transform:none;letter-spacing:0}
@@ -954,7 +993,7 @@ def build(private):
             groups.setdefault(group, []).append((label, "m-" + slug(label)))
     left, minutes = "", event_minutes()
     for group, items in groups.items():
-        left += f"<h3>{esc(group)}</h3><div class=\"btns\">" + "".join(f'<a class="btn{" timed" if label in minutes else ""}" href="#{pid}">{minute_tag(label, minutes)}{esc(label)}{badge(label)}</a>' for label, pid in items) + "</div>"
+        left += f"<h3>{esc(group)}</h3><div class=\"btns\">" + buttons(items, minutes) + "</div>"
     middle = ""
     # les personnages ranges par format, chaque licence et ses cartes au milieu
     for team, heading in (("TRIO", "Équipes de trois"), ("DUO", "Groupes duo"), ("SOLO", "Personnages solitaires")):
