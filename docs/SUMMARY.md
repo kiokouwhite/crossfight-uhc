@@ -62,6 +62,7 @@
   * [3. Événements à concevoir](feuille-de-route/3-evenements-a-concevoir.md)
   * [4. Habillage et contenu](feuille-de-route/4-habillage-et-contenu.md)
   * [5. Avant d'ouvrir à d'autres joueurs](feuille-de-route/5-avant-d-ouvrir-a-d-autres-joueurs.md)
+  * [6. Après la 1.0 : une mise à jour par mois](feuille-de-route/6-apres-la-1-0-une-mise-a-jour-par-mois.md)
   * [À terre](feuille-de-route/a-terre.md)
   * [Combat : test, 1.7, 1.8, moderne ou bedrock](feuille-de-route/combat-test-1-7-1-8-moderne-ou-bedrock.md)
   * [Mannequins adversaires](feuille-de-route/mannequins-adversaires.md)
