@@ -5,8 +5,14 @@
 Le site a deux versions :
 
 - **Le site public** (`site/`) ne montre que la 1.0. Sans `--prive`, `tools/build_site.py` fabrique la page entière, puis `tools/site_public.py` en retire tout ce qui n'est pas dans la 1.0 (voir « Coming soon : ce qui n'est pas dans la 1.0 ») : les pages des événements, des lieux, des licences et des personnages à venir, puis leurs boutons, leurs tuiles et leurs logos. Le script vérifie qu'il n'en reste ni lien ni mention.
-- **Le site complet**, pour soi seul, va dans `prive/site/`, que git ignore : `python3 tools/build_site.py --prive`. Il montre tout ce qui est prévu, avec un badge violet « Coming soon » sur ce qui n'est pas dans la 1.0. Il a aussi les pages de `prive/site_complet.json`, lui aussi ignoré par git : pour chacune, son groupe, son nom, la page après laquelle elle vient et son texte. Un événement ponctuel qui tombe à la minute d'un autre nomme cet autre, et les deux partagent une ligne.
+- **Le site complet** va dans `prive/site/`, que git ignore : `python3 tools/build_site.py --prive`. Il montre tout ce qui est prévu, avec un badge violet « Coming soon » sur ce qui n'est pas dans la 1.0. Il a aussi les pages de `prive/site_complet.json`, lui aussi ignoré par git : pour chacune, son groupe, son nom, la page après laquelle elle vient et son texte. Un événement ponctuel qui tombe à la minute d'un autre nomme cet autre, et les deux partagent une ligne.
 
 `python3 tools/site_public.py [page]` tire aussi le site public d'un site complet déjà fait (par défaut `prive/site/page.html`).
+
+Le site complet est en ligne derrière un lien secret : `https://kiokouwhite.github.io/crossfight-uhc/<code>`, où le code est celui de `prive/site_complet.json` (« code »). Le dépôt étant public, le site complet n'y va que chiffré :
+
+- `python3 tools/site_chiffre.py` (il faut le module `cryptography`) chiffre `prive/site/index.html` dans `site/complet.bin`, avec une clé tirée du code. Sans le code, ce fichier est illisible, même dans le dépôt. Si le site complet n'a pas changé, il reste tel quel : à relancer après chaque `build_site.py --prive`.
+- Le script écrit aussi `site/404.html`, la page que GitHub Pages sert pour toute adresse qu'il ne connaît pas. Si la fin de l'adresse est le code, elle déchiffre le site complet dans le navigateur et l'affiche ; sinon, elle dit que la page n'existe pas.
+- Changer le code coupe l'ancien lien pour la suite, mais les versions déjà envoyées restent dans l'historique du dépôt : qui a l'ancien code peut encore les lire.
 
 Le site versionné inclut les illustrations des personnages, recadrées sur le visage (un personnage sans illustration est une tuile à sa couleur), et les icônes des capacités du pack complet (une capacité sans icône porte l'initiale de son type), ainsi que les logos des lieux, réduits (`prive/logos/<lieu>/logo.png`). GitHub Pages publie `site/` à chaque envoi sur `main` (`.github/workflows/pages.yml` ; dans les réglages du dépôt, Pages, la source doit être « GitHub Actions »).
