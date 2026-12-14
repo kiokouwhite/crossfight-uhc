@@ -51,7 +51,7 @@ Les outils ne se jettent pas et ne se déplacent pas ; ils disparaissent au lanc
 | `combat` | test | Le combat : `test` (Combat Test 8c de Mojang), `1.7` (1.7.10), `1.8` (1.8.9), `moderne` (celui de Minecraft aujourd'hui) ou `bedrock` (celui de Minecraft Bedrock, comme sur The Hive), à changer à tout moment (détail plus bas, « Combat : test, 1.7, 1.8, moderne ou bedrock ») |
 | `clic-maintenu` | non | Sur « oui », avec les combats test, 1.7, 1.8 et bedrock : après un clic sur un ennemi, les coups s'enchaînent seuls tant qu'il reste dans le viseur (en test, dès que l'attaque est chargée ; en 1.7, 1.8 et bedrock, à 6 par seconde) |
 | `blocage-epee` | non | Sur « oui », avec les combats 1.7 et 1.8 : le clic droit maintenu à l'épée pare la moitié des dégâts (sauf l'épée dont le clic droit lance une capacité) |
-| `lootbox`, `regna-ferox`, `match-found`, `judgement`, `omori` | 20 à 60 min | Minute de chaque événement |
+| `lootbox`, `regna-ferox`, `omori`, `match-found`, `judgement` | 10, 20, 30, 40 et 50 min | Minute de chaque événement. Une `config.yml` d'avant (Lootbox 20, Regna Ferox 30, Omori 60) passe une fois aux nouvelles minutes au démarrage ; une minute changée à la main n'est pas touchée |
 | `lootbox-nombre` | 6 | Nombre de Lootbox qui apparaissent |
 | `embleme-de-feu` | 10 % | Chances que Marth trouve l'Emblème de Feu dans une Lootbox qu'il ouvre le premier |
 | `coming-soon` | non | Sur « oui », le contenu prévu après la 1.0 est jouable : Earth Delta, Armed Blue Gunvolt, Forest of Hope, le quartier général, Match Found, Judgement, les doigts de Sukuna, la Transmission du One for All et la Flèche. Sur « non », il est caché (détail plus bas, « Coming soon : ce qui n'est pas dans la 1.0 ») |

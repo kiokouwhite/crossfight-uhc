@@ -71,7 +71,7 @@ public final class Rules {
         toggle("briquet", "game.flint-and-steel", false, "Les briquets (et boules de feu) peuvent allumer un feu");
         toggle("aura-fire-aspect", "game.aura-fire-aspect", false, "Les epees d'Aura peuvent recevoir Aura de feu (Fire Aspect)");
         toggle("roche-en-cobble", "game.rock-to-cobble", true, "Sous terre, toute roche minee qui n'est pas un minerai donne de la pierre taillee, empilable par 99");
-        add("lootbox", "game.events.lootbox", 20, 0, 600, "min", "Minute de l'evenement Lootbox");
+        add("lootbox", "game.events.lootbox", 10, 0, 600, "min", "Minute de l'evenement Lootbox");
         add("lootbox-nombre", "game.lootbox-count", 6, 1, 50, "", "Nombre de Lootbox qui apparaissent");
         add("embleme-de-feu", "game.fire-emblem-chance", 10, 0, 100, "%", "Chances que Marth trouve l'Embleme de Feu (sa Falchion devient la Sainte-Falchion) dans une Lootbox qu'il ouvre le premier");
         add("voeu-de-naga", "game.naga-wish-chance", 10, 0, 100, "%", "Chances que le Voeu de Naga s'eveille quand Marth obtient l'Embleme de Feu (les Lootbox peuvent alors contenir une pierre de l'Embleme)");
@@ -95,10 +95,10 @@ public final class Rules {
         add("one-for-all-palier", "game.ofa-step-minutes", 5, 1, 120, "min", "One for All : minutes entre deux paliers de 5 % de degats");
         add("one-for-all-braises", "game.ofa-ember-minutes", 5, 1, 120, "min", "One for All : minutes pendant lesquelles le donneur garde ses braises");
         add("ennui-de-ryuk-retour", "game.ryuk-heart-minutes", 20, 1, 120, "min", "Death Note : minutes entre deux coeurs rendus a celui dont le nom a ete ecrit");
-        add("regna-ferox", "game.events.regna-ferox", 30, 0, 600, "min", "Minute de l'evenement Regna Ferox");
+        add("regna-ferox", "game.events.regna-ferox", 20, 0, 600, "min", "Minute de l'evenement Regna Ferox");
         add("match-found", "game.events.match-found", 40, 0, 600, "min", "Minute de l'evenement Match Found");
         add("judgement", "game.events.judgement", 50, 0, 600, "min", "Minute de l'evenement Judgement");
-        add("omori", "game.events.omori", 60, 0, 600, "min", "Minute de l'evenement Omori");
+        add("omori", "game.events.omori", 30, 0, 600, "min", "Minute de l'evenement Omori");
         toggle("coming-soon", ComingSoon.PATH, false, "Le contenu coming soon (prévu après la 1.0) est jouable : Earth Delta, Armed Blue Gunvolt, "
                 + "Forest of Hope, le quartier général, Match Found, Judgement, les doigts de Sukuna, le One for All et la Flèche");
     }
@@ -120,7 +120,27 @@ public final class Rules {
             plugin.getLogger().info("structures.protegees (" + was + ") est retiree de config.yml : les lieux poses se cassent maintenant comme le reste de la map."
                     + " Pour les proteger comme avant : /cf regle lieux-proteges oui (structures.proteger-les-lieux: true).");
         }
+        // Les evenements ponctuels ont change de minute : Lootbox 20 -> 10, Regna Ferox 30 -> 20, Omori 60 -> 30. Une
+        // config.yml recopiee par une version d'avant garde les anciennes minutes : elles passent une fois aux nouvelles.
+        // Une minute changee a la main (autre que l'ancienne valeur par defaut) n'est pas touchee.
+        if (!plugin.getConfig().isSet(MINUTES_A_JOUR)) {
+            String[][] moved = {{"lootbox", "20", "10"}, {"regna-ferox", "30", "20"}, {"omori", "60", "30"}};
+            List<String> changed = new ArrayList<>();
+            for (String[] m : moved) {
+                String path = "game.events." + m[0];
+                if (plugin.getConfig().isSet(path) && plugin.getConfig().getInt(path) == Integer.parseInt(m[1])) {
+                    plugin.getConfig().set(path, Integer.parseInt(m[2]));
+                    changed.add(m[0] + " " + m[1] + " -> " + m[2]);
+                }
+            }
+            plugin.getConfig().set(MINUTES_A_JOUR, true);
+            plugin.saveConfig();
+            if (!changed.isEmpty()) plugin.getLogger().info("Minutes des evenements passees aux nouvelles valeurs par defaut : " + String.join(", ", changed) + ".");
+        }
     }
+
+    /** Marque d'une config.yml dont les minutes d'evenements sont passees aux nouvelles valeurs par defaut (une fois). */
+    static final String MINUTES_A_JOUR = "game.events.minutes-a-jour";
 
     public static List<Rule> all() { return new ArrayList<>(RULES.values()); }
 

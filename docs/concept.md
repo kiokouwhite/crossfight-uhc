@@ -20,6 +20,6 @@ Chaque personnage suit aussi une des quatre voies, qui indique son archétype : 
 
 **Une map faite de morceaux d'autres mondes.** La map n'est pas un monde ordinaire : des lieux venus de séries différentes y sont posés, comme arrachés à leur univers (un monastère, une ville fortifiée, une académie…). Dans chaque lieu, Anna, une marchande venue par la Fissure Temporelle, propose une quête : une partie de pêche, un Titan à abattre, des énigmes, un casse-briques. L'équipe qui la termine gagne l'avantage du lieu jusqu'à la fin de la partie : enchantements, forge, potions, marchand, pommes dorées, expérience. Deux équipes au plus tiennent un même lieu, ce qui pousse à se croiser et à se battre pour eux.
 
-**Des événements qui rythment la partie.** À heures fixes, un événement change la donne : des Lootbox tombent sur la map à la 20e minute, deux équipes peuvent s'affronter en duel dans l'arène de Regna Ferox à la 30e, et un boss, Omori, arrive à la 60e.
+**Des événements qui rythment la partie.** À heures fixes, un événement change la donne : des Lootbox tombent sur la map à la 10e minute, deux équipes peuvent s'affronter en duel dans l'arène de Regna Ferox à la 20e, et un boss, Omori, arrive à la 30e.
 
 Une partie se gagne donc autant par le choix de son personnage, l'entente dans l'équipe et les lieux que l'on tient que par l'équipement que l'on a miné.

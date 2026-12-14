@@ -35,7 +35,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * L'evenement Regna Ferox : a sa minute (30 par defaut), chaque joueur se voit proposer un duel d'equipes dans
+ * L'evenement Regna Ferox : a sa minute (20 par defaut), chaque joueur se voit proposer un duel d'equipes dans
  * l'arene de Ferox. Une equipe est inscrite quand tous ses membres en vie ont accepte ; les deux premieres
  * inscrites sont emmenees dans l'arene, qui se dresse sur la map des le debut de la partie. L'equipe qui met l'autre a terre gagne : chacun de ses joueurs recoit le
  * contenu d'une Lootbox de tier IV ; chaque joueur de l'equipe battue perd une vie. Tomber dans l'arene ne coute

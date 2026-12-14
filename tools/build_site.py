@@ -11,7 +11,8 @@ du README, comme le GitBook (tools/build_docs.py) : le README reste la source.
 
 Sources : tools/guide_capacites.json (l'export du plugin, plugins/CrossfightUHC/capacites.json, à recopier ici quand
 les capacités changent), tools/descriptions.txt (les descriptions accentuées), resourcepack/selection.txt (noms et
-couleurs), resourcepack/selection_cartes.txt (cadrage des illustrations), README.md.
+couleurs), resourcepack/selection_cartes.txt (cadrage des illustrations), README.md, et les règles du plugin
+(src/main/java/com/kiokouwhite/crossfight/game/Rules.java) pour la minute de chaque événement ponctuel, montrée sur son bouton.
 
 site/index.html se versionne et GitHub Pages le publie (.github/workflows/pages.yml). Il inclut les illustrations des
 personnages (recadrées sur le visage, depuis resourcepack-prive/selection/art/ ; un personnage sans illustration est
@@ -56,9 +57,9 @@ PAGES = [
     ("La partie", "Commandes", "Commandes"),
     ("Événements ponctuels", "Lootbox", "Événement Lootbox"),
     ("Événements ponctuels", "Regna Ferox", "Événement Regna Ferox"),
+    ("Événements ponctuels", "Omori", "Événement Omori"),
     ("Événements ponctuels", "Match Found", "Événement Match Found"),
     ("Événements ponctuels", "Judgement", "Événement Judgement"),
-    ("Événements ponctuels", "Omori", "Événement Omori"),
     ("Événements aléatoires", "Renforcement des lieux", "Renforcement des lieux"),
     ("Événements aléatoires", "Le Vœu de Naga", "Le Vœu de Naga"),
     ("Événements aléatoires", "Le Grand Terrassement", "Le Grand Terrassement"),
@@ -68,6 +69,8 @@ PAGES = [
     ("Événements aléatoires", "La Transmission du One for All", "La Transmission du One for All"),
     ("Événements aléatoires", "La Flèche", "La Flèche"),
 ]
+# Les événements ponctuels et leur règle : leur bouton montre leur minute par défaut, lue dans game/Rules.java.
+EVENT_RULES = {"Lootbox": "lootbox", "Regna Ferox": "regna-ferox", "Omori": "omori", "Match Found": "match-found", "Judgement": "judgement"}
 # Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
 WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Beacon Academy", "Forest of Hope", "L'Ennui de Ryuk", "La Triforce", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche", "Quartier général", "Mondstadt", "Laputa", "Chromapolis",
        "Village Cocorico", "Pueblo", "Anor Londo", "Château de Bowser", "Ranch Lon Lon", "Hotland", "Stardew Craft", "Snowdin",
@@ -304,7 +307,7 @@ LIEUX = [
      "Anna te donne de quoi appeler tes loups : 1 loup au niveau 1 de ton arme, avec une armure de loup dès le niveau 2, 2 loups au niveau 3 et 3 au niveau 5. Un loup mort revient 2 minutes plus tard, 20 secondes de moins par niveau (40 secondes au niveau 5). Si quelqu'un te prend ta place, tes loups s'en vont. Personne d'autre n'apprivoise de loup."),
     ("quartier-general", "Quartier général", "#6b7280", "Carte et traque", "Pas de quête : Anna le loue à une équipe pour 5 diamants, 10 pommes dorées ou 20 niveaux. Une seule équipe le tient à la fois.",
      "Au centre de la map. Tant qu'un membre de l'équipe y est, sa carte montre tous les ennemis en vie ; on ouvre leur fiche et on les traque à la boussole."),
-    ("regna-ferox", "Arène de Regna Ferox", "#9a4f2c", "Duel d'équipes", "Pas de quête : à la 30e minute, deux équipes volontaires s'y affrontent.",
+    ("regna-ferox", "Arène de Regna Ferox", "#9a4f2c", "Duel d'équipes", "Pas de quête : à la 20e minute, deux équipes volontaires s'y affrontent.",
      "L'équipe gagnante reçoit le contenu d'une Lootbox de tier IV ; chaque joueur de l'équipe battue perd une vie."),
 ]
 # Les Échos : les lieux tirés au sort à chaque map (les autres sont des Ancrages, toujours là).
@@ -323,6 +326,18 @@ SOON_TAG = ' <span class="tag soon">Coming soon</span>'
 def badge(name):
     """La mention d'un bouton ou d'une page : Coming soon (pas dans la 1.0), sinon WIP (pas fini), sinon rien."""
     return SOON_TAG if name in COMING_SOON else WIP_TAG if name in WIP else ""
+
+
+def event_minutes():
+    """La minute par défaut de chaque événement ponctuel (« Lootbox » : 10), d'après les règles du plugin (game/Rules.java)."""
+    src = (ROOT / "src" / "main" / "java" / "com" / "kiokouwhite" / "crossfight" / "game" / "Rules.java").read_text(encoding="utf-8")
+    found = dict(re.findall(r'add\("([a-z-]+)", "game\.events\.[a-z-]+", (\d+),', src))
+    return {label: int(found[rule]) for label, rule in EVENT_RULES.items() if rule in found}
+
+
+def minute_tag(label, minutes):
+    """La minute d'un événement ponctuel, à gauche de son bouton."""
+    return f'<span class="min">{minutes[label]} min</span>' if label in minutes else ""
 
 
 def mark_soon(licences):
@@ -810,6 +825,8 @@ h3{font-size:1.35rem;color:var(--dim);font-weight:600;margin:22px 0 10px;text-tr
 .btns{display:grid;gap:8px}
 .btn{display:block;text-align:center;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--fg);font-weight:600}
 .btn:hover{border-color:var(--accent);text-decoration:none}
+.btn.timed{position:relative;padding-inline:68px}
+.btn .min{position:absolute;left:8px;top:50%;transform:translateY(-50%);min-width:50px;padding:3px 7px;border-radius:5px;background:var(--bg);border:1px solid var(--line);color:var(--accent);font:700 .9rem/1 var(--display);letter-spacing:.04em;text-transform:uppercase;text-align:center}
 .lic{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:16px 0 8px;font:600 1.15rem var(--display);letter-spacing:.05em;text-transform:uppercase}
 .lic:first-of-type{margin-top:0}
 .lic small{font:500 .8rem var(--body);color:var(--dim);text-transform:none;letter-spacing:0}
@@ -935,9 +952,9 @@ def build(private):
     for group, label, section in PAGES:
         if section in sections:
             groups.setdefault(group, []).append((label, "m-" + slug(label)))
-    left = ""
+    left, minutes = "", event_minutes()
     for group, items in groups.items():
-        left += f"<h3>{esc(group)}</h3><div class=\"btns\">" + "".join(f'<a class="btn" href="#{pid}">{esc(label)}{badge(label)}</a>' for label, pid in items) + "</div>"
+        left += f"<h3>{esc(group)}</h3><div class=\"btns\">" + "".join(f'<a class="btn{" timed" if label in minutes else ""}" href="#{pid}">{minute_tag(label, minutes)}{esc(label)}{badge(label)}</a>' for label, pid in items) + "</div>"
     middle = ""
     # les personnages ranges par format, chaque licence et ses cartes au milieu
     for team, heading in (("TRIO", "Équipes de trois"), ("DUO", "Groupes duo"), ("SOLO", "Personnages solitaires")):

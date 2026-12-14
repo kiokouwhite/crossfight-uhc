@@ -68,7 +68,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * L'evenement Lootbox : a sa minute (20 par defaut), des coffres sous un petit parachute apparaissent au hasard
+ * L'evenement Lootbox : a sa minute (10 par defaut), des coffres sous un petit parachute apparaissent au hasard
  * sur la map (le parachute a la couleur du tier, le coffre en bois, en fer ou en or selon le pack). Chacun a un
  * tier tire au sort (45 %, 35 %, 19 %, 1 %) et contient 2 a 8 diamants, 6 a 12 lingots d'or et un objet de son
  * tier : tomes, armes, lances et batons a nombre d'utilisations compte ("durabilite"), certains avec un temps de

@@ -26,10 +26,10 @@ public final class GameEvents {
         if (!ComingSoon.hiddenEvent("doigts-de-sukuna")) plugin.sukuna().onMinute(minute);
         if (!ComingSoon.hiddenEvent("la-fleche")) plugin.standArrow().onMinute(minute);
         if (!ComingSoon.hiddenEvent("one-for-all")) plugin.oneForAll().onMinute(minute);
-        if (minute == minuteOf("lootbox", 20)) {
+        if (minute == minuteOf("lootbox", 10)) {
             plugin.lootbox().wave();
         }
-        if (minute == minuteOf("regna-ferox", 30)) {
+        if (minute == minuteOf("regna-ferox", 20)) {
             plugin.ferox().ask();
         }
         if (minute == minuteOf("match-found", 40) && !ComingSoon.hiddenEvent("match-found")) {
@@ -48,7 +48,7 @@ public final class GameEvents {
         if (minute == minuteOf("judgement", 50) && !ComingSoon.hiddenEvent("judgement")) {
             Msg.broadcast("<dark_red><bold>Evenement :</bold> l'antre de Judgement s'ouvre au centre de la map. <dark_gray>(a venir)");
         }
-        if (minute == minuteOf("omori", 60)) {
+        if (minute == minuteOf("omori", 30)) {
             plugin.omori().open();
         }
     }

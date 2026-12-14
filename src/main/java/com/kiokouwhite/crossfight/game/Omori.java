@@ -54,7 +54,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * L'evenement Omori : a sa minute (60 par defaut), une porte blanche apparait a un endroit au hasard de la fosse
+ * L'evenement Omori : a sa minute (30 par defaut), une porte blanche apparait a un endroit au hasard de la fosse
  * de l'arene, dont les herses se levent. Qui l'ouvre arrive dans l'Espace Blanc, ou attend le boss Omori. Il se
  * bat en cinq phases (30, 35, 40, 45 puis 50 coups a lui porter), chacune avec son roulement d'attaques, une
  * toutes les cinq secondes. Vaincu, il laisse a chaque joueur present un choix : se pardonner (une vie de plus)

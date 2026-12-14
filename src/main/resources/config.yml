@@ -82,13 +82,16 @@ game:
   lootbox-count: 6
   # Minutes des evenements
   events:
-    lootbox: 20
-    regna-ferox: 30
+    lootbox: 10
+    regna-ferox: 20
+    omori: 30
     match-found: 40
     # Les lieux ou Match Found peut se tenir (l'un d'eux, tire au sort parmi ceux qui sont sur la map)
     match-found-lieux: [glitch, lotus]
     judgement: 50
-    omori: 60
+    # Les minutes ci-dessus sont celles d'aujourd'hui. Une config.yml d'avant (Lootbox 20, Regna Ferox 30, Omori 60)
+    # passe une fois aux nouvelles au demarrage ; une minute changee a la main n'est pas touchee.
+    minutes-a-jour: true
 
 # Ce que l'administrateur a desactive pour la partie (objet "Personnages et licences", ou /cf desactiver <nom>)
 desactives:

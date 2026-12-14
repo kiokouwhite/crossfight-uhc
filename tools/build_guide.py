@@ -263,7 +263,7 @@ PAGES["evenements.md"] = """# Les événements
 
 Les minutes sont celles des réglages par défaut.
 
-## Lootbox (20 min)
+## Lootbox (10 min)
 
 Des caisses apparaissent au hasard sur la map, chacune sous un parachute à la couleur de son rang. Leurs coordonnées sont annoncées à tous, et un faisceau de balise de la même couleur part de sous chaque caisse jusqu'au ciel. On ouvre une caisse d'un clic dessus : à la première ouverture, trois roulettes tournent comme une machine à sous (les diamants, l'objet, l'or) et s'arrêtent l'une après l'autre sur ce que la caisse contient. Une seconde plus tard, le butin part tout seul dans l'inventaire de celui qui l'a ouverte (ce qui n'y tient pas tombe à ses pieds), et la caisse disparaît.
 
@@ -275,7 +275,7 @@ Le rang est tiré au sort : rang 1 (45 %), rang 2 (35 %), rang 3 (19 %), rang 4 
 
 Si une équipe a fini la quête de Beacon, une caisse tombe à chaque fois dans ce lieu.
 
-## Regna Ferox (30 min)
+## Regna Ferox (20 min)
 
 Chaque joueur en vie reçoit une proposition de **duel d'équipes** dans le chat, avec deux boutons : Participer ou Refuser. Une équipe est inscrite quand tous ses membres en vie ont accepté. Les deux premières équipes inscrites sont téléportées dans l'arène de Ferox ; s'il n'y en a pas deux au bout d'une minute, l'arène reste fermée.
 
@@ -286,7 +286,7 @@ Dans l'arène, on ne meurt pas : un coup fatal te met à terre et tu regardes la
 
 Tout le monde revient ensuite là où il était. On s'y bat même si le PvP n'est pas encore actif sur la map.
 
-## Omori (60 min)
+## Omori (30 min)
 
 Les herses de l'arène se lèvent et une **porte blanche** apparaît dans la fosse ; ses coordonnées sont annoncées. Un clic droit dessus t'emmène dans l'Espace Blanc, où attend le boss **Omori**.
 
