@@ -5,7 +5,7 @@
 Le site a deux versions :
 
 - **Le site public** (`site/`) ne montre que la 1.0. Sans `--prive`, `tools/build_site.py` fabrique la page entière, puis `tools/site_public.py` en retire tout ce qui n'est pas dans la 1.0 (voir « Coming soon : ce qui n'est pas dans la 1.0 ») : les pages des événements, des lieux, des licences et des personnages à venir, puis leurs boutons, leurs tuiles et leurs logos. Le script vérifie qu'il n'en reste ni lien ni mention.
-- **Le site complet** va dans `prive/site/`, que git ignore : `python3 tools/build_site.py --prive`. Il montre tout ce qui est prévu, avec un badge violet « Coming soon » sur ce qui n'est pas dans la 1.0. Il a aussi les pages de `prive/site_complet.json`, lui aussi ignoré par git : pour chacune, son groupe, son nom, la page après laquelle elle vient et son texte. Un événement ponctuel qui tombe à la minute d'un autre nomme cet autre, et les deux partagent une ligne.
+- **Le site complet** va dans `prive/site/`, que git ignore : `python3 tools/build_site.py --prive`. Il montre tout ce qui est prévu, avec le badge « WIP » et le numéro de sa mise à jour sur ce qui n'est pas dans la 1.0. Il a aussi les pages de `prive/site_complet.json`, lui aussi ignoré par git : pour chacune, son groupe, son nom, la page après laquelle elle vient et son texte. Un événement ponctuel qui tombe à la minute d'un autre nomme cet autre, et les deux partagent une ligne.
 
 `python3 tools/site_public.py [page]` tire aussi le site public d'un site complet déjà fait (par défaut `prive/site/page.html`).
 

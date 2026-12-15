@@ -378,8 +378,10 @@ ECHOS = {"pearl", "central-town", "beacon", "mondstadt", "chromapolis", "laputa"
 # Les lieux tires pour le renforcement (ceux du tableau de "Renforcement des lieux") : la note n'est que sur leur page.
 RENFORCES = {"garreg-mach", "shiganshina", "pearl", "central-town", "arcadia", "terrace", "forest-of-hope", "hyrule", "firelink"}
 WIP_TAG = ' <span class="tag wip">WIP</span>'
-SOON_TAG = ' <span class="tag soon">Coming soon</span>'
+# Ce qui n'est pas dans la 1.0 porte la mention WIP, suivie de sa mise à jour (maj_tag) : la classe « apres » le distingue
+# du WIP de la 1.0, et tools/site_public.py le retire du site public. (Le site a d'abord dit « Coming soon ».)
 APRES_TAG = ' <span class="tag wip apres">WIP</span>'
+SOON_TAG = APRES_TAG
 
 
 def maj_tag(version):
@@ -762,8 +764,8 @@ def tile(c, colors, thumbs, big=False):
     face = f'<img src="{img}" alt="" loading="lazy">' if img else f'<span class="initial">{esc((c.get("court") or c["name"].removeprefix("Le "))[0])}</span>'
     short = c.get("court") or c["name"].removeprefix("Le ").split()[0]
     maj = f' {esc(c["maj"])}' if c.get("maj") else ""
-    wip = f'<span class="soon">Coming soon{maj}</span>' if c.get("soon") else f'<span class="wip">WIP{maj}</span>' if c.get("wip") else ""
-    return (f'<a class="tile{" big" if big else ""}{" soon" if c.get("soon") else " apres" if c.get("apres") else ""}" href="#p-{c["id"]}" style="--c:{color}" data-find="{esc(c["name"].lower())}">'
+    wip = f'<span class="wip">WIP{maj}</span>' if c.get("soon") or c.get("wip") else ""
+    return (f'<a class="tile{" big" if big else ""}{" apres" if c.get("soon") or c.get("apres") else ""}" href="#p-{c["id"]}" style="--c:{color}" data-find="{esc(c["name"].lower())}">'
             f'{face}{wip}<span class="tname">{esc(short)}</span></a>')
 
 
@@ -862,8 +864,7 @@ def place_tile(pid, name, color, label, logo):
     """Une tuile de lieu à l'accueil : le logo, ou le nom sur la couleur du lieu, et ce qu'on y gagne en dessous."""
     art = f'<img src="{logo}" alt="">' if logo else ""          # le nom reste dans la tuile, caché sous un logo
     # sous l'image, pour ne pas couvrir le logo
-    wip = (' <span class="wip apres">WIP</span>' if name in APRES else ' <span class="soon">Coming soon</span>' if name in COMING_SOON
-           else ' <span class="wip">WIP</span>' if name in WIP else "")
+    wip = (' <span class="wip apres">WIP</span>' if name in APRES or name in COMING_SOON else ' <span class="wip">WIP</span>' if name in WIP else "")
     if name in MAJ and (name in APRES or name in COMING_SOON):
         wip += f' <span class="maj">{esc(MAJ[name])}</span>'
     return (f'<a class="place-link{" a-logo" if logo else ""}" href="#lieu-{pid}" style="--c:{color}" data-find="{esc(name.lower())}">'
