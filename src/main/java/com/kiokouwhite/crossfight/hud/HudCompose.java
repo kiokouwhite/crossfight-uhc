@@ -215,11 +215,15 @@ public final class HudCompose {
                 String id = name.substring(5);
                 lines.add(new String[]{tag + "tete_" + id, font, compose(layout, n, new State(id, 15, 20, 0, 16, 12, -1, 0.62, 30, 80, false, false))});
             }
-            // Un message par-dessus le HUD, centre par le plugin : la police du texte hausse pour le HUD 1.
-            String message = "Dash pret - Contre 12 s";
-            int w = widths.width("minecraft:default", message, false), h = w / 2;
-            lines.add(new String[]{tag + "message", font, compose(layout, n, model) + spaces(layout, -h),
-                    n == 1 ? "crossfight:custom_hud_texte" : "minecraft:default", message, font, spaces(layout, h - w)});
+            // Un message par-dessus le HUD, centre par le plugin : la police du texte hausse pour le HUD 1. Le second
+            // porte les signes que la police du jeu ne redessine pas (tools/build_hud.py les dessine pour le texte hausse).
+            String[][] messages = {{"message", "Dash pret - Contre 12 s"},
+                    {"message_signes", "Crescent \u25cf\u25cf\u25cf 2 \u2665 \u221e \u258c\u258c\u258c \ud83d\udde1 \u276f \u25c9 \u276e \u27b6\u27b6"}};
+            for (String[] m : messages) {
+                int w = widths.width("minecraft:default", m[1], false), h = w / 2;
+                lines.add(new String[]{tag + m[0], font, compose(layout, n, model) + spaces(layout, -h),
+                        n == 1 ? "crossfight:custom_hud_texte" : "minecraft:default", m[1], font, spaces(layout, h - w)});
+            }
         }
         StringBuilder sb = new StringBuilder();
         for (String[] line : lines) {

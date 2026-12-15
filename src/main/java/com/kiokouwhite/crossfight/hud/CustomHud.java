@@ -23,9 +23,11 @@ import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HexFormat;
@@ -93,6 +95,9 @@ public final class CustomHud {
     private HudWidths widths = new HudWidths();
     private byte[] packHash;
     private boolean packInJar;
+    /** L'empreinte de hud.txt, et le dernier pack complet compare a elle. */
+    private String layoutHash = "", checkedPack;
+    private boolean tableOk = true;
     private long tick;
     private boolean warned;
 
@@ -100,7 +105,11 @@ public final class CustomHud {
         this.plugin = plugin;
         this.key = new NamespacedKey(plugin, "hud_style");
         try (InputStream in = plugin.getResource("hud.txt")) {
-            if (in != null) layout = HudLayout.read(new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
+            if (in != null) {
+                byte[] table = in.readAllBytes();
+                layout = HudLayout.read(new BufferedReader(new InputStreamReader(new ByteArrayInputStream(table), StandardCharsets.UTF_8)));
+                layoutHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(table));
+            }
         } catch (Exception ex) { plugin.getLogger().warning("hud.txt illisible : " + ex); }
         try (InputStream in = plugin.getResource("hud_largeurs.txt")) {
             if (in != null) widths = HudWidths.read(new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
@@ -139,8 +148,27 @@ public final class CustomHud {
     private final boolean[] available = new boolean[3];
 
     private void refresh() {
+        boolean table = tableMatches();
         for (int n = 1; n <= 2; n++)
-            available[n] = layout != null && layout.hud(n) != null && packHash != null && Sounds.has("font.custom_hud" + n) && Sounds.completePack();
+            available[n] = table && layout != null && layout.hud(n) != null && packHash != null && Sounds.has("font.custom_hud" + n) && Sounds.completePack();
+    }
+
+    /**
+     * Vrai si le pack complet distribue par le plugin porte les images de la table de ce jar : tools/build_hud.py y
+     * depose l'empreinte de hud.txt. Un jar mis a jour avant le pack poserait les images de travers : mieux vaut alors
+     * le HUD de base. Un pack heberge ailleurs (resource-pack.url) ne peut pas etre verifie.
+     */
+    private boolean tableMatches() {
+        if (!PackHost.active()) return true;
+        String pack = PackHost.sha1();
+        if (!pack.equals(checkedPack)) {
+            checkedPack = pack;
+            String stamp = PackHost.entry("assets/crossfight/custom_hud.txt");
+            tableOk = stamp != null && stamp.trim().equals(layoutHash);
+            if (!tableOk && layout != null)
+                plugin.getLogger().warning("Custom HUD desactives : le pack complet du dossier du plugin n'a pas les images de ce jar. Remplace-le par le pack complet de cette version.");
+        }
+        return tableOk;
     }
 
     /** Vrai si ce joueur peut choisir ce style maintenant (le HUD de base, toujours). */
@@ -258,8 +286,10 @@ public final class CustomHud {
 
     private void updateOne(Player p) {
         View v = view(p);
-        // Le pack du HUD sans le pack principal (refuse, ou en echec) : les coeurs seraient caches sans rien a la place.
-        if (tick % 20 == 0 && v.pack == Pack.LOADED && !Sounds.hasPackLoaded(p) && !Sounds.packPending(p)) {
+        // Le pack du HUD sans le pack principal (refuse, ou en echec), ou sans le custom HUD choisi (le pack complet du
+        // serveur vient d'etre change) : les coeurs seraient caches sans rien a la place.
+        if (tick % 20 == 0 && v.pack == Pack.LOADED
+                && (!Sounds.hasPackLoaded(p) && !Sounds.packPending(p) || v.style != Style.BASE && !available(v.style.ordinal()))) {
             v.pack = Pack.NONE;
             p.removeResourcePack(PACK_ID);
         }

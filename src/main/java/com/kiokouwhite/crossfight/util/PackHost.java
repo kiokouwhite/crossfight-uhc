@@ -91,6 +91,17 @@ public final class PackHost {
         return sha1;
     }
 
+    /** Le texte d'un petit fichier du pack complet distribue ; null s'il n'y est pas ou si le pack est illisible. */
+    public static String entry(String name) {
+        File f = file;
+        if (f == null || !f.isFile()) return null;
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(f)) {
+            java.util.zip.ZipEntry e = zip.getEntry(name);
+            if (e == null || e.getSize() > 4096) return null;
+            try (InputStream in = zip.getInputStream(e)) { return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8); }
+        } catch (Exception ex) { return null; }
+    }
+
     /**
      * L'adresse du pack pour ce joueur : celle de la configuration (resource-pack.adresse), sinon le nom par lequel il a
      * joint le serveur, qui est par construction une adresse qu'il sait atteindre.

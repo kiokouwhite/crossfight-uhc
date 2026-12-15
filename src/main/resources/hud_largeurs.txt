@@ -2132,6 +2132,9 @@ minecraft:default 2592 9
 minecraft:default 2593 9
 minecraft:default 25a0 6
 minecraft:default 25a1 6
+minecraft:default 25aa 3
+minecraft:default 25ae 3
+minecraft:default 25af 3
 minecraft:default 25b2 6
 minecraft:default 25b3 6
 minecraft:default 25b6 7
@@ -2142,6 +2145,7 @@ minecraft:default 25c0 7
 minecraft:default 25c1 7
 minecraft:default 25c6 6
 minecraft:default 25c7 6
+minecraft:default 25c9 4
 minecraft:default 25cb 6
 minecraft:default 25ce 8
 minecraft:default 25cf 5
@@ -2221,6 +2225,9 @@ minecraft:default 2744 8
 minecraft:default 274c 7
 minecraft:default 2763 6
 minecraft:default 2764 8
+minecraft:default 276e 4
+minecraft:default 276f 4
+minecraft:default 27b6 6
 minecraft:default 27d8 6
 minecraft:default 295d 6
 minecraft:default 29c8 8

@@ -7,7 +7,14 @@ Minecraft écrit la barre d'action au-dessus de la hotbar, centrée, après avoi
 police d'images y est posé à une hauteur fixe au-dessus du bas de l'écran (son « ascent ») : en écrivant des images et
 des espaces de largeur choisie (même négative), le plugin (hud/CustomHud.java) compose donc un HUD entier, collé à la
 hotbar quelle que soit la taille de la fenêtre. Ce script fabrique ces images, 4 fois plus fines qu'un pixel
-d'interface (la taille réelle sur un écran 1080p), et la table qui dit au plugin où poser chacune :
+d'interface (la taille réelle sur un écran 1080p), et la table qui dit au plugin où poser chacune.
+
+La peinture suit la charte graphique : du pixel art sur la grille des icônes de capacité (un pixel du dessin vaut un
+demi-pixel d'interface), sans bord lissé ni pixel à moitié transparent, un contour sombre (#181628, jamais du noir),
+des aplats à trois tons (un liseré clair du côté de la lumière, la couleur de base, une ombre) et les seules couleurs
+de la palette (maquettes/icones/palette_crossfight.hex) : la vie en vert (en rouge quand elle est basse), la faim en
+feu, l'armure en acier, l'expérience en foudre, l'air en bleu, l'absorption en or, l'ultime en violet. L'ultime prêt
+porte l'étoile blanche à quatre branches des icônes d'ultime.
 
   custom HUD 1   la tête au milieu ; la vie monte à gauche jusqu'en haut de l'anneau qui l'entoure, la faim en miroir à
                  droite, l'armure au-dessus de la vie, l'air au-dessus de la faim, la barre d'XP à sa place de Minecraft.
@@ -26,6 +33,8 @@ personnages et la boule de l'orbe du pack d'interface acheté) :
   assets/crossfight/font/custom_hud_texte.json, custom_hud_icones.json   le texte et les icônes du jeu, 9 pixels plus haut
                                                                    (les messages de la barre d'action, au-dessus du HUD 1)
   assets/crossfight/textures/font/custom_hud/...                   leurs images
+  assets/crossfight/custom_hud.txt                                 l'empreinte de hud.txt : le plugin vérifie que le pack
+                                                                   qu'il distribue a bien les images de sa table
 Écrit, versionné (des nombres et mes propres dessins) :
   src/main/resources/hud.txt            où poser chaque image (lu par hud/CustomHud.java)
   src/main/resources/hud_largeurs.txt   la largeur des caractères du jeu : le plugin centre lui-même les messages
@@ -61,23 +70,32 @@ IMAGES = TEXTURES / "font" / "custom_hud"
 RES = ROOT / "src" / "main" / "resources"
 
 r = 4                 # pixels d'image par pixel d'interface
+G = 2                 # un pixel du dessin : G pixels d'image, soit un demi-pixel d'interface (la finesse des icônes de capacité)
 LIGNE = 65            # un caractère d'« ascent » a a son haut à LIGNE + a pixels d'interface au-dessus du bas de l'écran
 TUILE = 60            # largeur et hauteur maximales d'une image, en pixels d'interface (une image de police : 256 pixels au plus)
 PAS = 16              # longueur d'un tronçon de barre
 ESPACE0, ESPACES = 0xE200, 512          # les espaces : le caractère ESPACE0 + d avance de d pixels (de -512 à 512)
 HAUSSE = 9            # les messages de la barre d'action montent de 9 pixels au-dessus du HUD 1
 
-LISERE = np.array([11, 13, 20]) / 255
-RAIL = np.array([24, 28, 43]) / 255
-GRIS = np.array([52, 60, 85]) / 255
-VIE = [np.array(c) / 255 for c in ((26, 128, 30), (88, 214, 44), (190, 255, 110))]
-VIE_BASSE = [np.array(c) / 255 for c in ((140, 20, 24), (232, 52, 44), (255, 150, 120))]
-FAIM = [np.array(c) / 255 for c in ((168, 78, 22), (240, 150, 44), (255, 214, 130))]
-ARMURE = [np.array(c) / 255 for c in ((84, 104, 144), (160, 182, 214), (236, 244, 255))]
-ULTIME = [np.array(c) / 255 for c in ((226, 120, 0), (255, 200, 40), (255, 246, 170))]
-AIR = [np.array(c) / 255 for c in ((26, 120, 180), (84, 200, 240), (200, 246, 255))]
-OR = [np.array(c) / 255 for c in ((214, 150, 0), (255, 208, 50), (255, 248, 190))]
-XP = [np.array(c) / 255 for c in ((70, 150, 20), (140, 226, 50), (214, 255, 130))]
+
+
+def hexa(h):
+    return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)]) / 255
+
+
+# La charte graphique. Du socle : le contour, le bleu nuit (le fond des jauges), l'encre (les traits des jauges vides)
+# et le blanc éclat. De la palette du pixel art : une matière par jauge, en trois tons (sombre, base, clair).
+LISERE, RAIL, GRIS, ECLAT = hexa("181628"), hexa("14161f"), hexa("3e426e"), hexa("fafaff")
+VIE = [hexa(c) for c in ("2a7030", "58b83c", "b4f078")]             # vert
+VIE_BASSE = [hexa(c) for c in ("961e34", "e23e46", "ff9696")]       # rouge
+FAIM = [hexa(c) for c in ("c04410", "ff8a1e", "ffd070")]            # feu
+ARMURE = [hexa(c) for c in ("5c688a", "92a0bc", "ced8e8")]          # acier
+ULTIME = [hexa(c) for c in ("54288c", "9a50e0", "d8a0ff")]          # violet : la couleur de l'ultime
+AIR = [hexa(c) for c in ("223c8c", "4070dc", "78b0ff")]             # bleu
+OR = [hexa(c) for c in ("d69426", "ffd04a", "fff096")]              # or : l'absorption
+XP = [hexa(c) for c in ("2088b0", "58d8f0", "c8f8ff")]              # foudre
+NIVEAU = (200, 248, 255)                                            # le chiffre du niveau : le clair de la foudre
+SILHOUETTE = (hexa("3c3c50"), hexa("686878"))                       # la tête sans portrait : les deux gris d'ombre
 
 # Sur la carte de chaque personnage (216 x 200) : le milieu du visage et la demi-largeur montrée dans le disque du HUD 2.
 # Le HUD 1, dont le disque est plus grand, montre un peu plus large et plus haut.
@@ -90,8 +108,8 @@ VISAGES = {
 
 
 def couv(d):
-    """Part d'un pixel couverte par une forme dont la distance signée au bord est d (négatif dedans)."""
-    return np.clip(0.5 - d * r, 0, 1)
+    """1 dans une forme dont la distance signée au bord est d (négatif dedans), 0 dehors : pas de bord lissé."""
+    return (np.asarray(d) < 0).astype(np.float64)
 
 
 def capsule(x, y, x0, x1, yc, rayon):
@@ -106,21 +124,30 @@ def boite(x, y, x0, x1, yc, demi, rr):
 
 
 def teinte(t, c):
-    """Dégradé en travers d'une barre (t de -1, côté ombre, à +1, côté lumière) avec un filet brillant."""
+    """Les trois tons à plat en travers d'une barre (t de -1, côté ombre, à +1, côté lumière) : sur une barre de
+    7 pixels d'interface, un pixel de liseré clair, quatre de base, deux d'ombre."""
     t = np.clip(t, -1, 1)[..., None]
-    base = np.where(t < 0, c[0] + (c[1] - c[0]) * (t + 1), c[1] + (c[2] - c[1]) * t * 0.75)
-    return np.clip(base + 0.30 * np.exp(-((t - 0.45) / 0.2) ** 2), 0, 1)
+    return np.where(t > 0.70, c[2], np.where(t < -0.42, c[0], c[1]))
+
+
+def etoile(P, cx, cy, rayon):
+    """L'étoile à quatre branches des icônes d'ultime (maquettes/icones/bible.html) : son cerne, puis sa forme."""
+    dx, dy = np.abs(P.X - cx), np.abs(P.Y - cy)
+    forme = (dx <= rayon) & (dy <= rayon) & (np.sqrt(dx) + np.sqrt(dy) <= math.sqrt(rayon))
+    cerne = np.asarray(Image.fromarray(forme.astype(np.uint8) * 255, "L").filter(ImageFilter.MaxFilter(2 * G + 1))) > 0
+    return cerne.astype(np.float64), forme.astype(np.float64)
 
 
 class Plan:
-    """Une feuille de dessin en pixels d'interface : l'origine au milieu du bas de l'écran, y vers le haut."""
+    """Une feuille de dessin en pixels d'interface : l'origine au milieu du bas de l'écran, y vers le haut. Tout s'y
+    calcule au milieu de chaque pixel du dessin (un carré de G x G pixels d'image) : c'est ce qui fait le pixel art."""
 
     def __init__(self, xmin, xmax, ymin, ymax):
         self.xmin, self.xmax, self.ymin, self.ymax = xmin, xmax, ymin, ymax
         self.W, self.H = int((xmax - xmin) * r), int((ymax - ymin) * r)
         jj, ii = np.mgrid[0:self.H, 0:self.W]
-        self.X = xmin + (ii + 0.5) / r
-        self.Y = ymax - (jj + 0.5) / r
+        self.X = xmin + ((ii // G) * G + G / 2) / r
+        self.Y = ymax - ((jj // G) * G + G / 2) / r
 
     def px(self, x, y):
         return (x - self.xmin) * r, (self.ymax - y) * r
@@ -290,13 +317,13 @@ class Sortie:
                         if f > se.get("jusqua", L):
                             rangee.append(None)
                             continue
-                        a = m * dz * (1.0 if f >= L else np.clip((f - sz) * r + 0.5, 0, 1))
+                        a = m * dz * (1.0 if f >= L else (sz < f))
                     else:
                         f = s0 + j
                         if f == 0 or f >= se.get("jusqua", L):
                             rangee.append(None)
                             continue
-                        a = m * dz * couv(np.abs(sz - f) - 0.38) * 0.92
+                        a = m * dz * couv(np.abs(sz - f) - 0.5)
                     rangee.append(octets(np.dstack([c, a])))
                 grille.append(rangee)
             premiers = self.fournisseur(f"{nom}_{s0:03d}", grille, (y0, y1))
@@ -304,7 +331,7 @@ class Sortie:
                 self.lignes.append(f"z {nom} {se['nom']} {s0} {s1} {x0} {x1 - x0 + 1} {premier:04x}")
 
     def chiffres(self, taille, y_base, couleur):
-        """Les chiffres du niveau d'XP, dans la police du jeu, cernés de sombre. Un chiffre avance d'un nombre de
+        """Les chiffres du niveau d'XP, dans la police du jeu, cernés du contour. Un chiffre avance d'un nombre de
         pixels d'image qui n'est pas toujours un multiple de 4 : chaque chiffre existe donc en 4 versions, décalées
         de 0 à 3 pixels d'image. Dans la table : « n marge avance code a0 ... a9 » : le chiffre c décalé de k quarts de
         pixel est le caractère code + 10 k + c, à poser marge pixels à gauche de sa position ; a0 à a9 sont les
@@ -319,10 +346,15 @@ class Sortie:
         for k in range(4):
             rangee = []
             for c in range(10):
-                im = Image.new("RGBA", (largeur * r, (y1 - y0) * r), (0, 0, 0, 0))
-                ImageDraw.Draw(im).text((marge * r + k, (y1 - y_base) * r), str(c), font=police, fill=couleur, anchor="ls",
-                                        stroke_width=r, stroke_fill=tuple(int(v * 255) for v in LISERE))
-                rangee.append(np.asarray(im).copy())
+                # sans lissage : le cerne puis le chiffre, chacun dessiné en masque et coupé à mi-couverture
+                ou, taille_im = (marge * r + k, (y1 - y_base) * r), (largeur * r, (y1 - y0) * r)
+                cerne, plein = Image.new("L", taille_im, 0), Image.new("L", taille_im, 0)
+                ImageDraw.Draw(cerne).text(ou, str(c), font=police, fill=255, anchor="ls", stroke_width=r, stroke_fill=255)
+                ImageDraw.Draw(plein).text(ou, str(c), font=police, fill=255, anchor="ls")
+                im = np.zeros((taille_im[1], taille_im[0], 4), np.uint8)
+                im[np.asarray(cerne) >= 128] = tuple(int(v * 255 + 0.5) for v in LISERE) + (255,)
+                im[np.asarray(plein) >= 128] = tuple(couleur) + (255,)
+                rangee.append(im)
             grille.append(rangee)
         premiers = self.fournisseur("chiffres", grille, (y0, y1))
         assert all(premiers[k] == premiers[0] + 10 * k for k in range(4))
@@ -350,23 +382,21 @@ def barre_droite(P, x0, x1, yc, demi, n, couleurs, depuis_droite=False, carre=Fa
     s = np.clip((x1 - X) if depuis_droite else (X - x0), 0, long)
     u = s / (long / n)
     k = np.round(u)
-    trait = couv(np.abs(u - k) * (long / n) - 0.35) * ((k >= 1) & (k <= n - 1)) * 0.9
+    trait = couv(np.abs(u - k) * (long / n) - 0.5) * ((k >= 1) & (k <= n - 1))
     dedans = couv(d + 1)
     t = P.toile()
-    t.pose(LISERE, 0.28 * np.clip(1 - d / 1.5, 0, 1) * (d > 0))
     t.pose(LISERE, couv(d))
-    t.pose(RAIL, dedans * 0.92)
+    t.pose(RAIL, dedans)
     t.pose(GRIS, dedans * trait)
-    couleur = teinte((Y - yc) / (demi - 1), couleurs)
-    couleur = couleur * (1 - trait[..., None]) + (couleurs[0] * 0.35) * trait[..., None]
+    couleur = avec_traits(teinte((Y - yc) / (demi - 1), couleurs), trait, LISERE)
     return t.rgba(), s, dedans, couleur, long
 
 
 def traits(s, pas, n):
-    """Les traits de séparation fixes d'une barre à n segments de longueur pas."""
+    """Les traits de séparation fixes d'une barre à n segments de longueur pas : un pixel d'interface de large."""
     u = s / pas
     k = np.round(u)
-    return couv(np.abs(u - k) * pas - 0.38) * ((k >= 1) & (k <= n - 1)) * 0.92
+    return couv(np.abs(u - k) * pas - 0.5) * ((k >= 1) & (k <= n - 1))
 
 
 def avec_traits(couleur, trait, sombre):
@@ -398,10 +428,10 @@ def silhouette(P, cx, cy, rayon):
     X, Y = P.X, P.Y
     rho = np.hypot(X - cx, Y - cy)
     t = P.toile()
-    t.pose(np.array([34, 40, 62]) / 255, couv(rho - rayon))
+    t.pose(SILHOUETTE[0], couv(rho - rayon))
     corps = np.hypot((X - cx) / 0.72, (Y - (cy - rayon * 1.05)) / 0.62) - rayon
     tete = np.hypot(X - cx, Y - (cy + rayon * 0.22)) - rayon * 0.40
-    t.pose(np.array([92, 104, 140]) / 255, couv(np.minimum(corps, tete)) * couv(rho - rayon))
+    t.pose(SILHOUETTE[1], couv(np.minimum(corps, tete)) * couv(rho - rayon))
     return t
 
 
@@ -570,12 +600,11 @@ def hud1():
 
     # le fond : les deux barres, l'anneau, le disque de la tête, les traits de la faim, la barre d'XP à sa place
     t = P.toile()
-    t.pose(LISERE, 0.30 * np.clip(1 - d / 1.6, 0, 1) * (d > 0))
     t.pose(LISERE, couv(d))
-    t.pose(RAIL, dedans * 0.92)
+    t.pose(RAIL, dedans)
     t.pose(GRIS, droite * faim_traits)
     t.pose(LISERE, couv(dxp))
-    t.pose(RAIL, couv(dxp + 1) * 0.92)
+    t.pose(RAIL, couv(dxp + 1))
     S.image("fond", t.rgba())
 
     # la vie à gauche (rouge sous un quart, l'absorption en doré sur sa moitié extérieure) et ses traits entre les cœurs
@@ -583,13 +612,13 @@ def hud1():
     S.barre("vie", LONG, s, [
         dict(nom="vie", genre="plein", masque=gauche, couleur=teinte(travers, VIE)),
         dict(nom="bas", genre="plein", masque=gauche, couleur=teinte(travers, VIE_BASSE), jusqua=bas),
-        dict(nom="or", genre="plein", masque=gauche * np.clip((travers - 0.05) * 3 * r / 4 + 0.5, 0, 1), couleur=teinte((travers - 0.5) * 2, OR)),
-        dict(nom="t_vie", genre="trait", masque=gauche, couleur=np.broadcast_to(VIE[0] * 0.30, X.shape + (3,))),
-        dict(nom="t_bas", genre="trait", masque=gauche, couleur=np.broadcast_to(VIE_BASSE[0] * 0.30, X.shape + (3,)), jusqua=bas),
+        dict(nom="or", genre="plein", masque=gauche * (travers > 0), couleur=teinte((travers - 0.5) * 2, OR)),
+        dict(nom="t_vie", genre="trait", masque=gauche, couleur=np.broadcast_to(LISERE, X.shape + (3,))),
+        dict(nom="t_bas", genre="trait", masque=gauche, couleur=np.broadcast_to(LISERE, X.shape + (3,)), jusqua=bas),
         dict(nom="t_vide", genre="trait", masque=gauche, couleur=np.broadcast_to(GRIS, X.shape + (3,))),
     ])
     # la faim à droite, en miroir : 10 segments, toujours
-    S.barre("faim", LONG, s, [dict(nom="faim", genre="plein", masque=droite, couleur=avec_traits(teinte(travers, FAIM), faim_traits, FAIM[0] * 0.30))])
+    S.barre("faim", LONG, s, [dict(nom="faim", genre="plein", masque=droite, couleur=avec_traits(teinte(travers, FAIM), faim_traits, LISERE))])
     # la séparation en haut de l'anneau, entre la vie et la faim : par-dessus les remplissages
     t = P.toile()
     t.pose(LISERE, barre * couv(np.abs(X) - 0.5) * (Y > CY))
@@ -619,7 +648,7 @@ def hud1():
 
     # la barre d'XP et le niveau
     S.barre("xp", 180.0, X + 90, [dict(nom="xp", genre="plein", masque=couv(dxp + 1), couleur=teinte((Y - 26.5) / 1.5, XP))])
-    S.chiffres(44, 27, (150, 240, 60))
+    S.chiffres(44, 27, NIVEAU)
     return S.ecrit()
 
 
@@ -678,7 +707,6 @@ def hud2():
     s = np.where(sur_droit, S_ARC + np.clip(X - CX, 0, X_VIE - CX), s_a)
     tr = np.where(sur_droit, (Y - YB) / (DEMI - 1), tr_a)
     haut = np.where(sur_droit, (Y - YB) / (DEMI - 1), haut_a)
-    rond = (0.84 + 0.16 * np.sqrt(1 - np.clip(tr, -1, 1) ** 2))[..., None]
     gauche = barre * (X < 0)
     sf = np.clip(X_FAIM1 - X, 0, LONG_F)
     cote_f = barre * couv(d_faim + 1)
@@ -687,37 +715,34 @@ def hud2():
     ult_traits = traits(s_u, S_ULT / 4, 4)
     dxp = np.maximum(np.abs(X) - 91, np.abs(Y - (Y_XP + 2.5)) - 2.5)
 
-    # l'ultime prêt : l'anneau de droite rayonne (sous tout le reste)
+    # l'ultime prêt : un liseré clair d'un pixel d'interface autour de l'anneau de droite (posé sous tout le reste)
     t = P.toile()
-    t.pose(ULTIME[2], 0.60 * np.exp(-np.maximum(d_ult, 0) / 1.6) * (d_ult > -0.5))
+    t.pose(ULTIME[2], couv(d_ult - 1.0) * (d_ult > -0.5))
     S.image("lueur", t.rgba())
     # le fond
     t = P.toile()
-    t.pose(LISERE, 0.30 * np.clip(1 - d / 1.6, 0, 1) * (d > 0))
     t.pose(LISERE, couv(d))
-    t.pose(RAIL, dedans * 0.92)
+    t.pose(RAIL, dedans)
     t.pose(GRIS, cote_f * faim_traits)
     t.pose(GRIS, zone_u * ult_traits)
     t.pose(LISERE, couv(dxp))
-    t.pose(RAIL, couv(dxp + 1) * 0.92)
+    t.pose(RAIL, couv(dxp + 1))
     S.image("fond", t.rgba())
 
     bas = math.ceil(0.25 * LONG) + 1
     S.barre("vie", LONG, s, [
-        dict(nom="vie", genre="plein", masque=gauche, couleur=teinte(haut, VIE) * rond),
-        dict(nom="bas", genre="plein", masque=gauche, couleur=teinte(haut, VIE_BASSE) * rond, jusqua=bas),
-        dict(nom="or", genre="plein", masque=gauche * np.clip((tr - 0.05) * 3 * r / 4 + 0.5, 0, 1), couleur=teinte((tr - 0.5) * 2, OR)),
-        dict(nom="t_vie", genre="trait", masque=gauche, couleur=np.broadcast_to(VIE[0] * 0.30, X.shape + (3,))),
-        dict(nom="t_bas", genre="trait", masque=gauche, couleur=np.broadcast_to(VIE_BASSE[0] * 0.30, X.shape + (3,)), jusqua=bas),
+        dict(nom="vie", genre="plein", masque=gauche, couleur=teinte(haut, VIE)),
+        dict(nom="bas", genre="plein", masque=gauche, couleur=teinte(haut, VIE_BASSE), jusqua=bas),
+        dict(nom="or", genre="plein", masque=gauche * (tr > 0), couleur=teinte((tr - 0.5) * 2, OR)),
+        dict(nom="t_vie", genre="trait", masque=gauche, couleur=np.broadcast_to(LISERE, X.shape + (3,))),
+        dict(nom="t_bas", genre="trait", masque=gauche, couleur=np.broadcast_to(LISERE, X.shape + (3,)), jusqua=bas),
         dict(nom="t_vide", genre="trait", masque=gauche, couleur=np.broadcast_to(GRIS, X.shape + (3,))),
     ])
     # la faim, à la suite : elle se vide par son bout gauche, comme dans Minecraft
     tf = (Y - YB) / (DEMI - 1)
-    couleur = teinte(tf, FAIM) * (0.84 + 0.16 * np.sqrt(1 - np.clip(tf, -1, 1) ** 2))[..., None]
-    S.barre("faim", LONG_F, sf, [dict(nom="faim", genre="plein", masque=cote_f, couleur=avec_traits(couleur, faim_traits, FAIM[0] * 0.30))])
+    S.barre("faim", LONG_F, sf, [dict(nom="faim", genre="plein", masque=cote_f, couleur=avec_traits(teinte(tf, FAIM), faim_traits, LISERE))])
     # l'ultime : l'anneau de droite se remplit depuis sa pointe, en 4 quarts
-    couleur = teinte(haut_u, ULTIME) * (0.84 + 0.16 * np.sqrt(1 - np.clip(tr_u, -1, 1) ** 2))[..., None]
-    S.barre("ult", S_ULT, s_u, [dict(nom="ult", genre="plein", masque=zone_u, couleur=avec_traits(couleur, ult_traits, ULTIME[0] * 0.30))])
+    S.barre("ult", S_ULT, s_u, [dict(nom="ult", genre="plein", masque=zone_u, couleur=avec_traits(teinte(haut_u, ULTIME), ult_traits, LISERE))])
 
     # les têtes : le visage dans le disque, et le haut de la tête détourée qui dépasse de l'anneau (posé en dernier)
     cote = int(round(RI * 2 * r))
@@ -769,17 +794,157 @@ def hud2():
         for k in range(21):
             ic = orbe(plein, 5 * k).resize((40 * r, 40 * r), Image.NEAREST)
             etats.append(P.calque(ic, CXD - 12, CY + 20))      # le centre du disque est en (24, 40) dans son carré de 80
+        # l'ultime prêt (la dernière image) porte l'étoile blanche des icônes d'ultime, en haut à droite de l'anneau
+        t = P.toile()
+        t.colle(etats[20])
+        cerne, forme = etoile(P, CXD + 10.0, CY + 10.0, 5.5)
+        t.pose(LISERE, cerne)
+        t.pose(ECLAT, forme)
+        etats[20] = t.rgba()
         S.image("orbe", etats)
 
     # la barre d'XP, collée sur la hotbar, et le niveau à sa place de Minecraft
     S.barre("xp", 180.0, X + 90, [dict(nom="xp", genre="plein", masque=couv(dxp + 1), couleur=teinte((Y - (Y_XP + 2.5)) / 1.5, XP))])
-    S.chiffres(56, 28, (128, 255, 32))
+    S.chiffres(56, 28, NIVEAU)
     return S.ecrit()
 
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Les messages de la barre d'action : leur largeur, et leur copie 9 pixels plus haut
 # ---------------------------------------------------------------------------------------------------------------------
+
+# Les signes que la police du jeu ne redessine pas et que le plugin écrit dans la barre d'action : les charges « ●●● » des
+# capacités, la jauge de relève, les couteaux, le radar d'une quête… Minecraft les prend dans sa propre police, que rien
+# ne permet de monter. Ils sont donc redessinés ici pour le texte haussé, chacun avec exactement l'avance que lui donne
+# Minecraft (tools/hud_vanille.txt) : sans cela le message, et le HUD avec lui, se décentrerait.
+SIGNES_PLEINS = {      # un caractère par pixel d'interface
+    "\u25cf": """
+        ........
+        ........
+        .##.....
+        ####....
+        ####....
+        .##.....
+        ........
+        ........""",
+    "\u2665": """
+        ........
+        ........
+        .#.#....
+        #####...
+        #####...
+        .###....
+        ..#.....
+        ........""",
+    "\u221e": """
+        ........
+        ........
+        ........
+        .##.##..
+        #..#..#.
+        #..#..#.
+        .##.##..
+        ........""",
+    "\u258c": """
+        ####....
+        ####....
+        ####....
+        ####....
+        ####....
+        ####....
+        ####....
+        ####....""",
+    "\U0001f5e1": """
+        ......##
+        .....##.
+        ....##..
+        .#.##...
+        ..##....
+        .###....
+        ##..#...
+        #.......""",
+}
+SIGNES_FINS = {        # un caractère par demi-pixel d'interface : les signes que Minecraft dessine à cette finesse
+    "\u25c9": """
+        ................
+        ................
+        ................
+        ................
+        ................
+        ................
+        .####...........
+        #....#..........
+        #.##.#..........
+        #.##.#..........
+        #....#..........
+        .####...........
+        ................
+        ................
+        ................
+        ................""",
+    "\u276e": """
+        ................
+        ................
+        ................
+        ...###..........
+        ..###...........
+        ..###...........
+        .###............
+        .###............
+        ###.............
+        ###.............
+        .###............
+        .###............
+        ..###...........
+        ..###...........
+        ...###..........
+        ................""",
+    "\u276f": """
+        ................
+        ................
+        ................
+        ###.............
+        .###............
+        .###............
+        ..###...........
+        ..###...........
+        ...###..........
+        ...###..........
+        ..###...........
+        ..###...........
+        .###............
+        .###............
+        ###.............
+        ................""",
+    "\u27b6": """
+        ................
+        ................
+        ................
+        ....######......
+        ......####......
+        .......###......
+        ......#.##......
+        .....#...#......
+        .####...........
+        #####...........
+        ..###...........
+        ..##............
+        ..#.............
+        ................
+        ................
+        ................""",
+}
+
+
+def vanille():
+    """tools/hud_vanille.txt : l'avance des caractères de la police par défaut de Minecraft."""
+    table = {}
+    for ligne in (ROOT / "tools" / "hud_vanille.txt").read_text(encoding="utf-8").splitlines():
+        if ligne and not ligne.startswith("#"):
+            code, avance = ligne.split()
+            table[int(code, 16)] = int(avance)
+    return table
+
 
 def avances(fournisseurs, racines):
     """L'avance de chaque caractère d'une police, calculée comme le fait Minecraft (BitmapProvider) : la dernière colonne
@@ -815,10 +980,8 @@ def largeurs():
     defaut = json.loads((PRIVE / "assets" / "minecraft" / "font" / "default.json").read_text(encoding="utf-8"))["providers"]
     table = avances(defaut, racines)
     table.setdefault(0x20, 4)
-    for ligne in (ROOT / "tools" / "hud_vanille.txt").read_text(encoding="utf-8").splitlines():
-        if ligne and not ligne.startswith("#"):
-            code, avance = ligne.split()
-            table.setdefault(int(code, 16), int(avance))
+    for code, avance in vanille().items():
+        table.setdefault(code, avance)
     for code in sorted(table):
         lignes.append(f"minecraft:default {code:04x} {table[code]:g}")
     for nom in ("icones", "panneau_omori"):
@@ -834,8 +997,9 @@ def largeurs():
 
 def hausse():
     """Le texte du jeu et les icônes des capacités, HAUSSE pixels plus haut : chaque image reçoit des rangées vides
-    sous elle (l'« ascent » d'une police d'images ne peut pas dépasser sa hauteur). Le reste (les signes que la police
-    du jeu ne redessine pas) vient de la police par défaut, à sa hauteur normale."""
+    sous elle (l'« ascent » d'une police d'images ne peut pas dépasser sa hauteur). Les signes que la police du jeu ne
+    redessine pas et que le plugin écrit dans la barre d'action (SIGNES_PLEINS, SIGNES_FINS) sont dessinés ici, déjà
+    haussés ; tout autre signe viendrait de la police par défaut, à sa hauteur normale."""
     dossier = IMAGES / "texte"
     if dossier.exists():
         shutil.rmtree(dossier)
@@ -857,15 +1021,38 @@ def hausse():
         return {"type": "bitmap", "file": f"{NS}:font/custom_hud/texte/{nom}", "height": prov["height"] + HAUSSE,
                 "ascent": prov["ascent"] + HAUSSE, "chars": prov["chars"]}
 
+    def signes(dessins, fin, k):
+        """Une rangée de signes dessinés ici ; fin : le nombre de pixels d'image par pixel d'interface."""
+        cote = 8 * fin
+        out = np.zeros((cote + HAUSSE * fin, cote * len(dessins), 4), np.uint8)
+        for i, dessin in enumerate(dessins.values()):
+            rangees = dessin.split()
+            assert len(rangees) == cote and all(len(l) == cote for l in rangees), list(dessins)[i]
+            for y, rangee in enumerate(rangees):
+                for x, c in enumerate(rangee):
+                    if c == "#":
+                        out[y, i * cote + x] = 255
+        nom = f"{k:03d}_signes.png"
+        Image.fromarray(out, "RGBA").save(dossier / nom, optimize=True)
+        return {"type": "bitmap", "file": f"{NS}:font/custom_hud/texte/{nom}", "height": 8 + HAUSSE, "ascent": 7 + HAUSSE,
+                "chars": ["".join(dessins)]}
+
     defaut = json.loads((PRIVE / "assets" / "minecraft" / "font" / "default.json").read_text(encoding="utf-8"))["providers"]
     texte = [monte(p, k) for k, p in enumerate(defaut) if p["type"] == "bitmap" and "police" in p["file"]]
+    siens = {ord(c) for p in texte for ligne in p["chars"] for c in ligne}
+    dessines = [signes(SIGNES_PLEINS, 1, 50), signes(SIGNES_FINS, 2, 51)]
+    attendu, obtenu = vanille(), avances(dessines, [PRIVE])
+    for code in obtenu:
+        assert code not in siens, f"U+{code:04X} est déjà dans la police du jeu"
+        assert obtenu[code] == attendu.get(code), f"U+{code:04X} : avance {obtenu[code]}, Minecraft {attendu.get(code)}"
+    texte += dessines
     texte.append({"type": "reference", "id": "minecraft:default"})
     (PRIVE / "assets" / NS / "font" / "custom_hud_texte.json").write_text(json.dumps({"providers": texte}, ensure_ascii=True), encoding="utf-8")
     icones = PRIVE / "assets" / NS / "font" / "icones.json"
     if icones.is_file():
         hautes = [monte(p, 100 + k) if p["type"] == "bitmap" else p for k, p in enumerate(json.loads(icones.read_text(encoding="utf-8"))["providers"])]
         (PRIVE / "assets" / NS / "font" / "custom_hud_icones.json").write_text(json.dumps({"providers": hautes}, ensure_ascii=True), encoding="utf-8")
-    print("texte haussé :", len(list(dossier.glob("*.png"))), "images")
+    print("texte haussé :", len(list(dossier.glob("*.png"))), "images,", len(obtenu), "signes redessinés")
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -907,30 +1094,28 @@ def pack_hud():
         membres[f"assets/minecraft/textures/gui/sprites/hud/{nom}.png"] = vide
     for langue in LANGUES:                                    # le niveau d'XP de Minecraft : le HUD écrit le sien
         membres[f"assets/minecraft/lang/{langue}.json"] = b'{"gui.experience.level":""}'
-    # la hotbar (182 x 22) : un cadre sombre, neuf cases
+    # la hotbar (182 x 22) : un cadre cerné du contour sur le bleu nuit, neuf cases bordées d'encre
     P = Plan(-91, 91, 0, 22)
     X, Y = P.X, P.Y
     t = P.toile()
     coin = np.maximum(np.maximum(np.abs(X) - 91, np.abs(Y - 11) - 11), np.hypot(np.maximum(np.abs(X) - 88.5, 0), np.maximum(np.abs(Y - 11) - 8.5, 0)) - 2.5)
     t.pose(LISERE, couv(coin))
-    t.pose(np.array([16, 19, 30]) / 255, couv(coin + 1) * 0.80)
+    t.pose(RAIL, couv(coin + 1))
     for i in range(9):
         cx = -80.0 + 20 * i
         dc = np.maximum(np.abs(X - cx) - 9, np.abs(Y - 11) - 9)
         dc = np.maximum(dc, np.hypot(np.maximum(np.abs(X - cx) - 7.5, 0), np.maximum(np.abs(Y - 11) - 7.5, 0)) - 1.5)
-        t.pose(np.array([70, 80, 110]) / 255, couv(dc) * 0.95)
-        t.pose(np.array([28, 33, 50]) / 255, couv(dc + 0.75) * 0.96)
-        t.pose(np.array([40, 47, 70]) / 255, couv(dc + 0.75) * np.clip((Y - 11) / 9, 0, 1) * 0.5)
+        t.pose(GRIS, couv(dc))
+        t.pose(LISERE, couv(dc + 1))
     membres["assets/minecraft/textures/gui/sprites/hud/hotbar.png"] = png(t.rgba())
-    # la case choisie (24 x 23, posée un pixel à gauche et au-dessus de sa case) : un cadre blanc cerné de sombre, un halo doré
+    # la case choisie (24 x 23, posée un pixel à gauche et au-dessus de sa case) : un cadre blanc éclat cerné du contour
     P = Plan(-12, 12, 0, 23)
     X, Y = P.X, P.Y
     t = P.toile()
     ds = np.maximum(np.abs(X) - 11.5, np.abs(Y - 11) - 11.5)
     ds = np.maximum(ds, np.hypot(np.maximum(np.abs(X) - 9, 0), np.maximum(np.abs(Y - 11) - 9, 0)) - 2.5)
-    t.pose(np.array([255, 214, 80]) / 255, 0.45 * np.exp(-np.maximum(ds, 0) / 1.2) * (ds > 0))
     t.pose(LISERE, couv(ds) * couv(-(ds + 2.5)))
-    t.pose(np.array([255, 255, 255]) / 255, couv(ds + 0.6) * couv(-(ds + 1.9)))
+    t.pose(ECLAT, couv(ds + 0.5) * couv(-(ds + 2.0)))
     membres["assets/minecraft/textures/gui/sprites/hud/hotbar_selection.png"] = png(t.rgba())
     empreinte = write_zip(ROOT / "dist" / "CrossfightHud.zip", membres)
     shutil.copyfile(ROOT / "dist" / "CrossfightHud.zip", RES / "hud_pack.zip")
@@ -947,6 +1132,9 @@ def main() -> int:
     lignes += hud1()
     lignes += hud2()
     (RES / "hud.txt").write_text("\n".join(lignes) + "\n", encoding="utf-8")
+    # L'empreinte de la table, dans le pack complet : le plugin ne montre un custom HUD que si le pack qu'il distribue
+    # porte celle de son propre hud.txt (un jar mis à jour avant le pack poserait les images de travers).
+    (PRIVE / "assets" / NS / "custom_hud.txt").write_text(hashlib.sha1((RES / "hud.txt").read_bytes()).hexdigest() + "\n", encoding="utf-8")
     hausse()
     largeurs()
     pack_hud()

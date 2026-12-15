@@ -1,4 +1,5 @@
 # Avances des caracteres de la police par defaut de Minecraft 26.3 (des nombres, pas d'image) : point de code en hexa, avance.
+# Les signes 25aa, 25ae, 25af, 25c9, 276e, 276f et 27b6 viennent de sa police unifont (avance : largeur // 2 + 1).
 0020 1
 0021 2
 0022 4
@@ -2132,6 +2133,9 @@
 2593 9
 25a0 6
 25a1 6
+25aa 3
+25ae 3
+25af 3
 25b2 6
 25b3 6
 25b6 7
@@ -2142,6 +2146,7 @@
 25c1 7
 25c6 6
 25c7 6
+25c9 4
 25cb 6
 25ce 8
 25cf 5
@@ -2220,6 +2225,9 @@
 274c 7
 2763 6
 2764 8
+276e 4
+276f 4
+27b6 6
 27d8 6
 295d 6
 29c8 8
