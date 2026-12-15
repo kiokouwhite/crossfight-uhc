@@ -3,7 +3,7 @@
 - [x] Socle UHC : équipes, licences, vies, PvP, restrictions, tableau de bord, administrateurs de partie et règles
 - [x] Moteur de capacités et Ultime ; les 39 personnages des dix licences (Fire Emblem, RWBY, Valorant, Shingeki no Kyojin, unOrdinary, Earth Delta, Armed Blue Gunvolt, Shoja's Memories, Bloody Snow, solitaires)
 - [x] Sons : pack de ressources, bruitages par capacité, système de voix et de musiques de combat
-- [x] Événements : Lootbox, Regna Ferox, Omori, événement des lieux (un lieu renforcé, un affaibli, toutes les 20 minutes)
+- [x] Événements : Lootbox, Regna Ferox, Omori, événement des lieux (un lieu renforcé, un affaibli, dès la minute 0 puis toutes les 20 minutes)
 - [x] Map : génération, minerais multipliés, lieux posés sur la map, monde déchiré autour d'eux, carte de la map
 - [x] Lieux, quêtes et récompenses :
 

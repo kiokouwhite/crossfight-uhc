@@ -289,7 +289,7 @@ Cet événement n'est pas encore conçu : pour l'instant, le jeu se contente de 
 
 Cet événement n'est pas encore dans le jeu : son boss reste à concevoir.""",
     "Grima": """Cet événement aléatoire n'est pas encore conçu.""",
-    "Renforcement des lieux": """Toutes les 20 minutes de partie, deux lieux de la map sont tirés au sort : l'un est **renforcé**, l'autre **affaibli**, jusqu'au tirage suivant. Le premier tirage a lieu à la 20e minute, et un même lieu n'est pas renforcé deux fois de suite quand un autre est possible. Le serveur annonce chaque tirage.
+    "Renforcement des lieux": """Dès le début de la partie, puis toutes les 20 minutes, deux lieux de la map sont tirés au sort : l'un est **renforcé**, l'autre **affaibli**, jusqu'au tirage suivant. Le premier tirage a lieu à la minute 0, et un même lieu n'est pas renforcé deux fois de suite quand un autre est possible. Le serveur annonce chaque tirage.
 
 | Lieu | Renforcé | Affaibli |
 |---|---|---|

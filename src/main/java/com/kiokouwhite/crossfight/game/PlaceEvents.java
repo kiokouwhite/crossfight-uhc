@@ -17,7 +17,8 @@ import java.util.concurrent.ThreadLocalRandom;
  * hasard est renforce et un autre affaibli, jusqu'au tirage suivant. Chaque service a son bonus et son malus (EFFECTS) ;
  * les services eux-memes (Places, Rhythm, Lootbox) demandent ici ou ils en sont, par mood(service).
  *
- * Le premier tirage a lieu a la vingtieme minute. On ne renforce pas deux fois de suite le meme lieu quand un autre
+ * Le premier tirage a lieu des le debut de la partie (minute 0), les suivants toutes les vingt minutes ; si moins de
+ * deux lieux sont poses au debut, il attend qu'ils le soient. On ne renforce pas deux fois de suite le meme lieu quand un autre
  * est possible. /cf evenement (admins) : voir, tirer, choisir, arreter.
  */
 public final class PlaceEvents {
@@ -39,7 +40,7 @@ public final class PlaceEvents {
 
     private final CrossfightPlugin plugin;
     private String boosted, nerfed;
-    private int slot;
+    private int slot = -1;                              // -1 : aucun tirage dans cette partie
 
     public PlaceEvents(CrossfightPlugin plugin) {
         this.plugin = plugin;
@@ -51,10 +52,11 @@ public final class PlaceEvents {
     }
 
     private void tick() {
-        if (!plugin.getConfig().getBoolean("structures.evenements.actifs", true) || !plugin.game().isRunning()) return;
+        if (!plugin.game().isRunning()) { slot = -1; return; }      // la partie suivante tirera des son debut
+        if (!plugin.getConfig().getBoolean("structures.evenements.actifs", true)) return;
         int now = plugin.game().elapsedSeconds() / (interval() * 60);
         if (now < slot) slot = now;                     // le temps est reparti de zero
-        if (now > slot) { slot = now; roll(); }
+        if (now > slot && (roll() || slot >= 0)) slot = now;       // le premier tirage attend que deux lieux soient poses
     }
 
     /** Les lieux poses qui rendent un service connu. */
@@ -98,11 +100,17 @@ public final class PlaceEvents {
         }
     }
 
-    /** Plus aucun lieu renforce ni affaibli (sans annonce). */
+    /** Une partie commence : plus aucun lieu renforce ni affaibli (sans annonce), et le premier tirage est a refaire. */
     public void clear() {
+        stop();
+        slot = -1;
+    }
+
+    /** /cf evenement arreter : plus aucun lieu renforce ni affaibli, jusqu'au tirage suivant. */
+    public void stop() {
         boosted = null;
         nerfed = null;
-        slot = 0;
+        if (plugin.game().isRunning()) slot = plugin.game().elapsedSeconds() / (interval() * 60);
     }
 
     private String name(String place) {

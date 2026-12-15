@@ -317,7 +317,7 @@ public final class CfCommand implements TabExecutor {
                         var ev = plugin.placeEvents();
                         if (args.length < 2) { Msg.send(sender, ev.status()); return true; }
                         if (args[1].equalsIgnoreCase("tirer")) { if (!ev.roll()) Msg.send(sender, "<red>Il faut au moins deux lieux posés."); return true; }
-                        if (args[1].equalsIgnoreCase("arreter")) { ev.clear(); Msg.send(sender, "<gray>Plus aucun lieu renforcé ni affaibli."); return true; }
+                        if (args[1].equalsIgnoreCase("arreter")) { ev.stop(); Msg.send(sender, "<gray>Plus aucun lieu renforcé ni affaibli."); return true; }
                         java.util.List<String> known = ev.places();
                         String up = args[1].equals("-") ? null : args[1], down = args.length > 2 && !args[2].equals("-") ? args[2] : null;
                         if (up != null && !known.contains(up) || down != null && !known.contains(down)) { Msg.send(sender, "<yellow>Lieux posés : <white>" + String.join(", ", known) + " <gray>(- pour aucun)"); return true; }

@@ -220,7 +220,7 @@ structures:
   # (0 : trois joueurs sur dix, deux au moins)
   equipes-par-ancrage: 0
   joueurs-par-echo: 0
-  # L'evenement des lieux : toutes les "intervalle" minutes de partie, un lieu pose au hasard est renforce et un autre
+  # L'evenement des lieux : des le debut de la partie puis toutes les "intervalle" minutes, un lieu pose au hasard est renforce et un autre
   # affaibli, jusqu'au tirage suivant (potions : une de chaque / une toutes les 20 minutes ; forge en musique : materiaux
   # doubles et netherite pour un A en difficile / materiaux divises par deux ; enchantements gratuits / deux fois plus chers...)
   evenements:
