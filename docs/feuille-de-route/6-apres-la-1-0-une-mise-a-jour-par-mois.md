@@ -16,7 +16,7 @@ Une mise à jour par mois pendant un an après la sortie de la 1.0, précédée 
 | 9 | Expansion Pack - JoJo's Bizarre Adventure | JoJo's Bizarre Adventure (nouvelle licence trio, à concevoir) et la Flèche (événement aléatoire, prêt) |
 | 10 | Expansion Pack - Naruto | Naruto (nouvelle licence trio, à concevoir) et la Forêt de la Mort (nouvel événement ponctuel, à concevoir) |
 | 11 | Expansion Pack - Locations | Un nouvel Ancrage, celui du totem d'immortalité (à la Maison d'Hadès), et trois nouveaux Échos, ceux des perles de l'Ender (à Aperture Science), de la TNT (à Megaton) et des charges de vent (à Mercantîle) (à concevoir). Pas d'événement ce mois-là |
-| 12 | Expansion Pack - Kim Dokja | Surprise |
+| 12 | Expansion Pack - Kim Dokja | Kim Dokja (solitaire, tiré d'Omniscient Reader's Viewpoint, à concevoir), et des surprises |
 
 « Prêt » veut dire déjà dans le plugin, caché par la règle `coming-soon`.
 
