@@ -11,7 +11,7 @@ La 1.0 sort avec moins de contenu, pour être plus facile à peaufiner. Le reste
   - Sieun, un personnage solitaire tiré du webtoon Héros Fragile ;
   - Kim Dokja, un personnage solitaire tiré du roman web Omniscient Reader's Viewpoint ;
   - la Forêt de la Mort, un événement ponctuel à la minute 20, en même temps que Regna Ferox, et l'Anthem, un événement aléatoire ;
-  - My Hero Academia, Arc Sys (Ragna, Arakune, Sol, Bridget), JoJo's Bizarre Adventure et Naruto ;
+  - My Hero Academia, Arc Sys (Ragna, Arakune, Sol, Bridget), JoJo's Bizarre Adventure et Naruto (Naruto, Sakura, Sasuke, Gaara) ;
   - les lieux du mois 11 : la Maison d'Hadès (Ancrage), Aperture Science, Megaton et Mercantîle (Échos) ;
   - neuf Échos : Anor Londo, Château de Bowser, Ranch Lon Lon, Hotland, Stardew Craft, Snowdin, Hallownest, Nation du Feu et Kaer Morhen.
 

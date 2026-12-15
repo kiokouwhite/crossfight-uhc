@@ -498,7 +498,13 @@ LICENCES_WIP = [
     {"team": "TRIO", "id": "jojo", "name": "JOJO'S BIZARRE ADVENTURE", "titre": "JoJo's Bizarre Adventure", "wip": True,
      "particularite": "Licence en préparation : ses personnages ne sont pas encore choisis.", "characters": []},
     {"team": "TRIO", "id": "naruto", "name": "NARUTO", "titre": "Naruto", "wip": True,
-     "particularite": "Licence en préparation : ses personnages ne sont pas encore choisis.", "characters": []},
+     "particularite": "Licence en préparation : les capacités de ses quatre personnages ne sont pas encore écrites.",
+     "characters": [
+         {"id": "naruto_uzumaki", "name": "Naruto Uzumaki", "court": "Naruto", "abilities": [], "wip": True},
+         {"id": "sakura", "name": "Sakura Haruno", "court": "Sakura", "abilities": [], "wip": True},
+         {"id": "sasuke", "name": "Sasuke Uchiha", "court": "Sasuke", "abilities": [], "wip": True},
+         {"id": "gaara", "name": "Gaara", "abilities": [], "wip": True},
+     ]},
 ]
 # Les personnages en préparation d'une licence déjà en jeu (par id de licence) : sur le site à la suite des autres, sans
 # capacités pour l'instant, marqués Coming soon, ou WIP pour ceux qui portent "apres" (absents du site public eux aussi).
