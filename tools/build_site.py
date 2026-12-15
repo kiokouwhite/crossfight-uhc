@@ -45,8 +45,7 @@ PAGES = [
     ("Concept", "Le concept du jeu", "Concept"),
     ("Voies", "Les voies des personnages", "Les voies des personnages"),
     ("Mécaniques", "Charge de l'Ultime", "Charge de l'Ultime"),
-    ("Mécaniques", "Force", "Force"),
-    ("Mécaniques", "Bonus fractionnaires", "Bonus fractionnaires"),
+    ("Mécaniques", "Effets de potion", "Effets de potion"),
     ("Mécaniques", "À terre", "À terre"),
     ("Mécaniques", "Combat", "Combat : test, 1.7, 1.8, moderne ou bedrock"),
     ("Mécaniques", "Armures et armes", "Améliorations d'armure et armes en fer"),
@@ -289,6 +288,21 @@ Cet événement n'est pas encore conçu : pour l'instant, le jeu se contente de 
 
 Cet événement n'est pas encore dans le jeu : son boss reste à concevoir.""",
     "Grima": """Cet événement aléatoire n'est pas encore conçu.""",
+    "Effets de potion": """Force, Vitesse et Résistance ne valent pas ce qu'elles valent dans Minecraft, et les capacités des personnages peuvent en donner une fraction de niveau.
+
+| Effet | Par niveau | Dans Minecraft |
+|---|---|---|
+| Force | +1 point d'attaque (un demi-cœur) | +3 points d'attaque |
+| Vitesse | +20 % de vitesse | +20 % de vitesse |
+| Résistance | -20 % de dégâts reçus, 80 % au plus | -20 % de dégâts reçus |
+
+**La Force est réduite.** Force I donne +1 point d'attaque, Force II +2, et ainsi de suite. Cela vaut pour la potion comme pour la Force que donnent les capacités. La règle `force` remet une autre valeur (3 : celle de Minecraft) ; elle s'applique tout de suite, même à ceux qui ont déjà l'effet.
+
+**Les bonus fractionnaires.** Certaines capacités donnent moins d'un niveau : « Force 0.5 » ou « +0.2 Vitesse ». Une potion ne sait pas le faire, donc le bonus est ajouté directement au personnage : Force 0.5 donne +0,5 point d'attaque, +0.2 Vitesse donne un cinquième de niveau, soit +4 % de vitesse. Ces bonus s'ajoutent aux potions que le joueur porte déjà.
+
+**Les potions d'Anna.** À Pearl, la quête finie, un clic droit sur Anna ouvre sa boutique, gratuite : on y choisit une potion parmi cinq (Force et Vitesse à boire ; Poison, Faiblesse et Lenteur à lancer), une toutes les 10 minutes par joueur.
+
+**Ce qu'on voit en jeu.** Au-dessus de chaque joueur, après son nom, une icône montre chaque effet qu'il porte ; les potions et les bonus des capacités y sont additionnés.""",
     "Renforcement des lieux": """Dès le début de la partie, puis toutes les 20 minutes, deux lieux de la map sont tirés au sort : l'un est **renforcé**, l'autre **affaibli**, jusqu'au tirage suivant. Le premier tirage a lieu à la minute 0, et un même lieu n'est pas renforcé deux fois de suite quand un autre est possible. Le serveur annonce chaque tirage.
 
 | Lieu | Renforcé | Affaibli |
