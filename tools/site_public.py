@@ -17,6 +17,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SOON = 'class="tag soon"'
+# pas dans la 1.0 non plus, mais marqué WIP sur le site complet (APRES et "apres" dans tools/build_site.py)
+APRES = 'class="tag wip apres"'
 SECTION = re.compile(r'<section class="view[^"]*" id="([^"]+)"[^>]*>.*?</section>\n?', re.S)
 # le titre d'une licence et la grille de ses personnages, sur l'accueil
 LICENCE = re.compile(r'<div class="lic"><a href="#([^"]+)">(?:(?!</div>).)*</div><div class="grid mid">(?:(?!<div|</div>).)*</div>', re.S)
@@ -33,7 +35,7 @@ def public(page):
     def section(m):
         assert "<section" not in m.group(0)[1:], m.group(1)
         h2 = re.search(r"<h2>.*?</h2>", m.group(0), re.S)
-        if h2 and SOON in h2.group(0):
+        if h2 and (SOON in h2.group(0) or APRES in h2.group(0)):
             retirees.add(m.group(1))
             return ""
         return m.group(0)
@@ -64,7 +66,7 @@ def verifier(page, retirees):
     for i in sorted(retirees):
         k = page.find(f'href="#{i}"')
         assert k < 0, f"un lien vers #{i} reste : {page[max(0, k - 200):k + 100]}"
-    for marque in (SOON, 'class="soon"', 'soon"'):
+    for marque in (SOON, 'class="soon"', 'soon"', 'apres"', 'class="tag maj"', 'class="maj"'):
         k = page.find(marque)
         assert k < 0, f"une mention Coming soon reste : {page[max(0, k - 200):k + 100]}"
     vides = re.findall(r'<div class="(?:grid|btns|places)[^"]*"></div>|<div class="fmt">[^<]*</div>(?=<div class="fmt">|</div>)', page)

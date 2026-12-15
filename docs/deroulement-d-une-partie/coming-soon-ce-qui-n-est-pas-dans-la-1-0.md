@@ -9,9 +9,13 @@ La 1.0 sort avec moins de contenu, pour être plus facile à peaufiner. Le reste
   - Jujutsu Kaisen (Yuji, Gojo, Sukuna, Toji) ;
   - RPG Maker (Mary, G., Madotsuki, The Batter) ;
   - Sieun, un personnage solitaire tiré du webtoon Héros Fragile ;
+  - Kim Dokja, un personnage solitaire tiré du roman web Omniscient Reader's Viewpoint ;
+  - la Forêt de la Mort, un événement ponctuel à la minute 20, en même temps que Regna Ferox, et l'Anthem, un événement aléatoire ;
+  - My Hero Academia, Arc Sys (Ragna, Arakune, Sol, Bridget), JoJo's Bizarre Adventure et Naruto ;
+  - les lieux du mois 11 : la Maison d'Hadès (Ancrage), Aperture Science, Megaton et Mercantîle (Échos) ;
   - neuf Échos : Anor Londo, Château de Bowser, Ranch Lon Lon, Hotland, Stardew Craft, Snowdin, Hallownest, Nation du Feu et Kaer Morhen.
 
-Une commande refusée le dit (« coming soon, pas dans la 1.0 ») et rappelle `/cf regle coming-soon oui`. Le site public du guide ne montre pas ce contenu ; le site complet le marque d'un badge violet « Coming soon » (`COMING_SOON`, `COMING_SOON_LICENCES` et `PERSOS_SOON` dans `tools/build_site.py`). Ses licences et ses personnages ne comptent pas dans les chiffres du jeu : la 1.0 a 8 licences et 31 personnages.
+Une commande refusée le dit (« coming soon, pas dans la 1.0 ») et rappelle `/cf regle coming-soon oui`. Le site public du guide ne montre pas ce contenu ; le site complet le marque d'un badge violet « Coming soon » (`COMING_SOON`, `COMING_SOON_LICENCES` et `PERSOS_SOON` dans `tools/build_site.py`). Le contenu des mises à jour qui n'était pas encore sur le site (l'Anthem, la Forêt de la Mort, My Hero Academia, Arc Sys, JoJo's Bizarre Adventure, Naruto, les quatre lieux du mois 11 et Kim Dokja) y porte le badge jaune « WIP » à la place (`APRES`, `APRES_LICENCES`, et `"apres"` pour un personnage seul, dans le même fichier) ; le site public ne le montre pas non plus. À côté de chaque badge « Coming soon » ou « WIP » de ce contenu, un numéro dit quelle mise à jour l'apporte (`MAJ`) : « Bonus » pour la Bonus Update, puis 1.1 pour le mois 1, jusqu'à 1.12. Ses licences et ses personnages ne comptent pas dans les chiffres du jeu : la 1.0 a 8 licences et 31 personnages.
 
 Le badge jaune « WIP » reste sur ce qui est dans la 1.0 sans être fini :
 

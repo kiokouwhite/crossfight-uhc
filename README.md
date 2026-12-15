@@ -217,9 +217,13 @@ La 1.0 sort avec moins de contenu, pour être plus facile à peaufiner. Le reste
   - Jujutsu Kaisen (Yuji, Gojo, Sukuna, Toji) ;
   - RPG Maker (Mary, G., Madotsuki, The Batter) ;
   - Sieun, un personnage solitaire tiré du webtoon Héros Fragile ;
+  - Kim Dokja, un personnage solitaire tiré du roman web Omniscient Reader's Viewpoint ;
+  - la Forêt de la Mort, un événement ponctuel à la minute 20, en même temps que Regna Ferox, et l'Anthem, un événement aléatoire ;
+  - My Hero Academia, Arc Sys (Ragna, Arakune, Sol, Bridget), JoJo's Bizarre Adventure et Naruto ;
+  - les lieux du mois 11 : la Maison d'Hadès (Ancrage), Aperture Science, Megaton et Mercantîle (Échos) ;
   - neuf Échos : Anor Londo, Château de Bowser, Ranch Lon Lon, Hotland, Stardew Craft, Snowdin, Hallownest, Nation du Feu et Kaer Morhen.
 
-Une commande refusée le dit (« coming soon, pas dans la 1.0 ») et rappelle `/cf regle coming-soon oui`. Le site public du guide ne montre pas ce contenu ; le site complet le marque d'un badge violet « Coming soon » (`COMING_SOON`, `COMING_SOON_LICENCES` et `PERSOS_SOON` dans `tools/build_site.py`). Ses licences et ses personnages ne comptent pas dans les chiffres du jeu : la 1.0 a 8 licences et 31 personnages.
+Une commande refusée le dit (« coming soon, pas dans la 1.0 ») et rappelle `/cf regle coming-soon oui`. Le site public du guide ne montre pas ce contenu ; le site complet le marque d'un badge violet « Coming soon » (`COMING_SOON`, `COMING_SOON_LICENCES` et `PERSOS_SOON` dans `tools/build_site.py`). Le contenu des mises à jour qui n'était pas encore sur le site (l'Anthem, la Forêt de la Mort, My Hero Academia, Arc Sys, JoJo's Bizarre Adventure, Naruto, les quatre lieux du mois 11 et Kim Dokja) y porte le badge jaune « WIP » à la place (`APRES`, `APRES_LICENCES`, et `"apres"` pour un personnage seul, dans le même fichier) ; le site public ne le montre pas non plus. À côté de chaque badge « Coming soon » ou « WIP » de ce contenu, un numéro dit quelle mise à jour l'apporte (`MAJ`) : « Bonus » pour la Bonus Update, puis 1.1 pour le mois 1, jusqu'à 1.12. Ses licences et ses personnages ne comptent pas dans les chiffres du jeu : la 1.0 a 8 licences et 31 personnages.
 
 Le badge jaune « WIP » reste sur ce qui est dans la 1.0 sans être fini :
 
@@ -1086,7 +1090,7 @@ Presque tout a été essayé avec des bots ou seul dans le client, jamais dans u
 - [ ] Judgement
 - [ ] Anthem (mois 4, détail dans « 6. Après la 1.0 ») : le coder, puis donner à chaque personnage son propre Anthem
 - [ ] La Prison de Justice (mois 8, détail dans « 6. Après la 1.0 ») : concevoir le boss Justice, puis la coder
-- [ ] La Forêt de la Mort (mois 10, détail dans « 6. Après la 1.0 ») : choisir sa minute et sa récompense, puis la coder
+- [ ] La Forêt de la Mort (mois 10, détail dans « 6. Après la 1.0 ») : choisir sa récompense, puis la coder
 
 ### 4. Habillage et contenu
 
@@ -1141,7 +1145,7 @@ Le boss lui-même (ses attaques, la durée de son ordre) sera conçu plus tard.
 
 Omori tombe à la même minute : selon le nombre de joueurs, les deux événements ont lieu, ou un seul des deux, tiré au sort. Reste à décider à partir de combien de joueurs les deux ont lieu.
 
-**La Forêt de la Mort** (mois 10) vient de la deuxième épreuve de l'examen chûnin de Naruto : chaque équipe de trois y reçoit un rouleau du Ciel ou un rouleau de la Terre, doit prendre le rouleau opposé à une autre équipe, puis rejoindre au complet la tour au centre de la forêt. En jeu, à sa minute, chaque équipe reçoit un rouleau, Ciel ou Terre. Un rouleau tombe quand son porteur meurt. L'équipe qui réunit les deux et les apporte au quartier général, au centre de la map, avec tous ses membres en vie, gagne une récompense (à choisir).
+**La Forêt de la Mort** (mois 10) vient de la deuxième épreuve de l'examen chûnin de Naruto : chaque équipe de trois y reçoit un rouleau du Ciel ou un rouleau de la Terre, doit prendre le rouleau opposé à une autre équipe, puis rejoindre au complet la tour au centre de la forêt. En jeu, à la minute 20, en même temps que Regna Ferox, chaque équipe reçoit un rouleau, Ciel ou Terre. Un rouleau tombe quand son porteur meurt. L'équipe qui réunit les deux et les apporte au quartier général, au centre de la map, avec tous ses membres en vie, gagne une récompense (à choisir).
 
 ### À terre
 

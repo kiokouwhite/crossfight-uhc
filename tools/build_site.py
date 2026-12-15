@@ -60,6 +60,7 @@ PAGES = [
     ("La partie", "Commandes", "Commandes"),
     ("Événements ponctuels", "Lootbox", "Événement Lootbox"),
     ("Événements ponctuels", "Regna Ferox", "Événement Regna Ferox"),
+    ("Événements ponctuels", "La Forêt de la Mort", "La Forêt de la Mort"),
     ("Événements ponctuels", "Omori", "Événement Omori"),
     ("Événements ponctuels", "La Prison de Justice", "La Prison de Justice"),
     ("Événements ponctuels", "Match Found", "Événement Match Found"),
@@ -73,12 +74,13 @@ PAGES = [
     ("Événements aléatoires", "Les doigts de Sukuna", "Les doigts de Sukuna"),
     ("Événements aléatoires", "La Transmission du One for All", "La Transmission du One for All"),
     ("Événements aléatoires", "La Flèche", "La Flèche"),
+    ("Événements aléatoires", "L'Anthem", "L'Anthem"),
 ]
 # Les événements ponctuels et leur règle : leur bouton montre leur minute par défaut, lue dans game/Rules.java.
 EVENT_RULES = {"Lootbox": "lootbox", "Regna Ferox": "regna-ferox", "Omori": "omori", "Match Found": "match-found", "Judgement": "judgement"}
 # Les événements ponctuels qui tombent à la minute d'un autre : leur bouton est sur la même ligne que le sien, côte à côte,
 # sous la même minute.
-MEME_MINUTE = {"La Prison de Justice": "Omori"}
+MEME_MINUTE = {"La Prison de Justice": "Omori", "La Forêt de la Mort": "Regna Ferox"}
 # Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
 WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Beacon Academy", "Forest of Hope", "L'Ennui de Ryuk", "La Triforce", "Grima", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche", "Quartier général", "Mondstadt", "Laputa", "Chromapolis",
        "Village Cocorico", "Pueblo", "Anor Londo", "Château de Bowser", "Ranch Lon Lon", "Hotland", "Stardew Craft", "Snowdin",
@@ -90,6 +92,19 @@ COMING_SOON = {"Match Found", "Judgement", "La Prison de Justice", "Les doigts d
                "Forest of Hope", "Quartier général", "Anor Londo", "Château de Bowser", "Ranch Lon Lon", "Hotland",
                "Stardew Craft", "Snowdin", "Hallownest", "Nation du Feu", "Kaer Morhen"}
 COMING_SOON_LICENCES = {"earth_delta", "gunvolt", "jujutsu_kaisen", "rpg_maker"}
+# Ce qui n'est pas dans la 1.0 non plus, mais que le site complet montre avec la mention WIP au lieu de Coming soon. Le
+# site public ne le montre pas (tools/site_public.py le reconnaît à la classe « apres »). Pour un personnage : "apres": True.
+APRES = {"La Forêt de la Mort", "L'Anthem", "Maison d'Hadès", "Aperture Science", "Megaton", "Mercantîle"}
+APRES_LICENCES = {"my_hero_academia", "arc_sys", "jojo", "naruto"}
+# La mise à jour qui apporte chaque chose (feuille de route du README, « 6. Après la 1.0 » : le mois 4 est la 1.4), montrée
+# à côté de sa mention Coming soon ou WIP. Par nom de page ou de lieu, et par id de licence (ses personnages la suivent).
+MAJ = {"earth_delta": "Bonus", "Match Found": "1.1", "Judgement": "1.1", "jujutsu_kaisen": "1.2", "Les doigts de Sukuna": "1.2",
+       "Forest of Hope": "1.3", "Quartier général": "1.3", "gunvolt": "1.4", "L'Anthem": "1.4",
+       "Anor Londo": "1.5", "Château de Bowser": "1.5", "Ranch Lon Lon": "1.5", "Hotland": "1.5", "Stardew Craft": "1.5", "Snowdin": "1.5",
+       "Hallownest": "1.5", "Nation du Feu": "1.5", "Kaer Morhen": "1.5", "rpg_maker": "1.6",
+       "my_hero_academia": "1.7", "La Transmission du One for All": "1.7", "arc_sys": "1.8", "La Prison de Justice": "1.8",
+       "jojo": "1.9", "La Flèche": "1.9", "naruto": "1.10", "La Forêt de la Mort": "1.10",
+       "Maison d'Hadès": "1.11", "Aperture Science": "1.11", "Megaton": "1.11", "Mercantîle": "1.11"}
 # Le site complet (--prive) a des pages en plus, que le site public ne montre pas : prive/site_complet.json, que git
 # ignore. Chacune y a son groupe, son nom, la page après laquelle elle vient (« apres »), son texte en Markdown et, si
 # c'est un événement ponctuel qui tombe à la minute d'un autre, cet autre (« meme_minute »). Elles sont Coming soon.
@@ -109,6 +124,19 @@ VOIE_DETAIL = {
     "destruction": "Il va au contact et y reste : il tient la ligne, occupe l'adversaire et encaisse à la place des autres, tout en frappant fort de près.",
 }
 EXTRA = {
+    "L'Anthem": """Dans 10 % des parties, une équipe est tirée au sort, en secret.
+
+- **Le retour.** Quand le dernier joueur en vie de cette équipe perd sa dernière vie, il revient en mode Anthem, avec Force I et Résistance I.
+- **Tant qu'il tient.** Il garde ce mode tant qu'il est en vie ; s'il retombe, il est éliminé.
+- **Plus tard.** Chaque personnage aura son propre Anthem.
+
+Cet événement n'est pas encore dans le jeu. Reste à décider si le serveur annonce l'Anthem quand il se déclenche.""",
+    "La Forêt de la Mort": """À la 20e minute de la partie, en même temps que Regna Ferox, chaque équipe reçoit un rouleau : Ciel ou Terre. L'événement vient de la deuxième épreuve de l'examen chûnin de Naruto, où chaque équipe de trois reçoit un rouleau, doit prendre le rouleau opposé à une autre équipe, puis rejoindre au complet la tour au centre de la forêt.
+
+- **Les rouleaux.** Chaque équipe reçoit un rouleau du Ciel ou un rouleau de la Terre. Un rouleau tombe quand son porteur meurt.
+- **L'objectif.** L'équipe qui réunit les deux rouleaux et les apporte au quartier général, au centre de la map, avec tous ses membres en vie, gagne une récompense.
+
+Cet événement n'est pas encore dans le jeu : sa récompense reste à choisir.""",
     "La Triforce": """Au début de chaque partie, il y a 10 % de chances (règle `triforce`) que le Temple du Temps se dresse à l'est de la ville du château d'Hyrule, avec la Triforce dedans. Les autres parties, le temple n'est pas là : il ne reste que son terre-plein.
 
 - **Personne n'est prévenu.** Rien n'est annoncé au début de la partie. C'est Anna qui le dit, à l'équipe qui termine sa quête dans la ville.
@@ -326,6 +354,15 @@ LIEUX = [
      "Tes épées ont Aura de feu et tes arcs Flamme, mais le feu ne prend qu'au 10e coup porté au niveau 1 de ton arme, deux coups de moins par niveau (au 2e coup au niveau 5). Chaque arme a son compteur, affiché dans la barre d'action, qui repart de zéro quand le feu prend. Si quelqu'un te prend ta place, le feu s'éteint. Personne d'autre ne peut avoir Aura de feu ni Flamme : ni par la table d'enchantement, ni par l'enclume, ni par un livre ou un butin."),
     ("kaermorhen", "Kaer Morhen", "#6f7b5a", "Loups", ECHO_QUETE,
      "Anna te donne de quoi appeler tes loups : 1 loup au niveau 1 de ton arme, avec une armure de loup dès le niveau 2, 2 loups au niveau 3 et 3 au niveau 5. Un loup mort revient 2 minutes plus tard, 20 secondes de moins par niveau (40 secondes au niveau 5). Si quelqu'un te prend ta place, tes loups s'en vont. Personne d'autre n'apprivoise de loup."),
+    # Les lieux du mois 11 : l'objet est décidé, le reste est à concevoir.
+    ("aperture", "Aperture Science", "#4aa3df", "Perles de l'Ender", ECHO_QUETE,
+     "Anna te donne des perles de l'Ender, rien qu'à toi. Leur nombre reste à décider."),
+    ("megaton", "Megaton", "#9a8a5a", "TNT", ECHO_QUETE,
+     "Anna te donne de la TNT, rien qu'à toi. Sa quantité reste à décider."),
+    ("mercantile", "Mercantîle", "#3fa7a0", "Charges de vent", ECHO_QUETE,
+     "Anna te donne des charges de vent, rien qu'à toi. Leur nombre reste à décider."),
+    ("hades", "Maison d'Hadès", "#8c1c2c", "Totem d'immortalité", "La quête se fait en équipe ; elle reste à décider.",
+     "L'équipe reçoit des totems d'immortalité, un objet trop fort pour un Écho. Leur nombre reste à décider."),
     ("quartier-general", "Quartier général", "#6b7280", "Carte et traque", "Pas de quête : Anna le loue à une équipe pour 5 diamants, 10 pommes dorées ou 20 niveaux. Une seule équipe le tient à la fois.",
      "Au centre de la map. Tant qu'un membre de l'équipe y est, sa carte montre tous les ennemis en vie ; on ouvre leur fiche et on les traque à la boussole."),
     ("regna-ferox", "Arène de Regna Ferox", "#9a4f2c", "Duel d'équipes", "Pas de quête : à la 20e minute, deux équipes volontaires s'y affrontent.",
@@ -337,16 +374,23 @@ SORTES = {
     True: "Un Écho n'est pas sur toutes les maps : quelques-uns sont tirés au sort à la création de chaque map (2 pour une bordure de 850 blocs). Sa quête est individuelle, et son privilège n'est qu'au joueur qui l'a faite : trois joueurs sur dix peuvent le tenir en même temps (9 pour 30 joueurs).",
 }
 ECHOS = {"pearl", "central-town", "beacon", "mondstadt", "chromapolis", "laputa", "cocorico", "pueblo",
-         "anor-londo", "bowser", "lonlon", "hotland", "stardew", "snowdin", "hallownest", "nation-feu", "kaermorhen"}
+         "anor-londo", "bowser", "lonlon", "hotland", "stardew", "snowdin", "hallownest", "nation-feu", "kaermorhen", "aperture", "megaton", "mercantile"}
 # Les lieux tires pour le renforcement (ceux du tableau de "Renforcement des lieux") : la note n'est que sur leur page.
 RENFORCES = {"garreg-mach", "shiganshina", "pearl", "central-town", "arcadia", "terrace", "forest-of-hope", "hyrule", "firelink"}
 WIP_TAG = ' <span class="tag wip">WIP</span>'
 SOON_TAG = ' <span class="tag soon">Coming soon</span>'
+APRES_TAG = ' <span class="tag wip apres">WIP</span>'
+
+
+def maj_tag(version):
+    """La mise à jour qui apporte une chose, à côté de sa mention."""
+    return f' <span class="tag maj">{esc(version)}</span>' if version else ""
 
 
 def badge(name):
-    """La mention d'un bouton ou d'une page : Coming soon (pas dans la 1.0), sinon WIP (pas fini), sinon rien."""
-    return SOON_TAG if name in COMING_SOON else WIP_TAG if name in WIP else ""
+    """La mention d'un bouton ou d'une page : WIP « après » ou Coming soon (pas dans la 1.0), sinon WIP (pas fini), sinon rien."""
+    plus_tard = APRES_TAG if name in APRES else SOON_TAG if name in COMING_SOON else ""
+    return plus_tard + maj_tag(MAJ.get(name)) if plus_tard else WIP_TAG if name in WIP else ""
 
 
 def event_minutes():
@@ -392,6 +436,8 @@ def charger_complet():
         PAGES.insert(i + 1, (p["groupe"], p["nom"], p["nom"]))
         EXTRA[p["nom"]] = p["texte"]
         COMING_SOON.add(p["nom"])
+        if p.get("maj"):
+            MAJ[p["nom"]] = p["maj"]
         if p.get("meme_minute"):
             MEME_MINUTE[p["nom"]] = p["meme_minute"]
     return ajouts
@@ -404,6 +450,14 @@ def mark_soon(licences):
             lic["soon"] = True
             for c in lic["characters"]:
                 c["soon"] = True
+        if lic["id"] in APRES_LICENCES:
+            lic["apres"] = True
+            for c in lic["characters"]:
+                c["apres"] = True
+        if lic["id"] in MAJ:
+            lic["maj"] = MAJ[lic["id"]]
+            for c in lic["characters"]:
+                c["maj"] = MAJ[lic["id"]]
 # Les lieux dont Anna donne l'objet (game/EchoItems.java) : la même note sur chacun, les règles communes à ces objets.
 OBJETS_ANNA = {"beacon", "mondstadt", "chromapolis", "laputa", "cocorico", "pueblo"}
 NOTE_OBJETS_ANNA = ("Les objets d'Anna ne s'usent pas et n'entrent dans aucune recette (établi, crafter, enclume, meule, table de forgeron, "
@@ -431,11 +485,27 @@ LICENCES_WIP = [
          {"id": "sukuna", "name": "Ryomen Sukuna", "court": "Sukuna", "abilities": [], "wip": True},
          {"id": "toji", "name": "Toji Fushiguro", "court": "Toji", "abilities": [], "wip": True},
      ]},
+    {"team": "TRIO", "id": "my_hero_academia", "name": "MY HERO ACADEMIA", "titre": "My Hero Academia", "wip": True,
+     "particularite": "Licence en préparation : ses personnages ne sont pas encore choisis.", "characters": []},
+    {"team": "DUO", "id": "arc_sys", "name": "ARC SYS", "titre": "Arc Sys", "wip": True,
+     "particularite": "Groupe en préparation, tiré des jeux de combat d'Arc System Works : les capacités de ses quatre personnages ne sont pas encore écrites.",
+     "characters": [
+         {"id": "ragna", "name": "Ragna", "origine": "BlazBlue", "abilities": [], "wip": True},
+         {"id": "arakune", "name": "Arakune", "origine": "BlazBlue", "abilities": [], "wip": True},
+         {"id": "sol", "name": "Sol", "origine": "Guilty Gear", "abilities": [], "wip": True},
+         {"id": "bridget", "name": "Bridget", "origine": "Guilty Gear", "abilities": [], "wip": True},
+     ]},
+    {"team": "TRIO", "id": "jojo", "name": "JOJO'S BIZARRE ADVENTURE", "titre": "JoJo's Bizarre Adventure", "wip": True,
+     "particularite": "Licence en préparation : ses personnages ne sont pas encore choisis.", "characters": []},
+    {"team": "TRIO", "id": "naruto", "name": "NARUTO", "titre": "Naruto", "wip": True,
+     "particularite": "Licence en préparation : ses personnages ne sont pas encore choisis.", "characters": []},
 ]
 # Les personnages en préparation d'une licence déjà en jeu (par id de licence) : sur le site à la suite des autres, sans
-# capacités pour l'instant, marqués Coming soon. Ils ne comptent pas dans le nombre de personnages du jeu.
+# capacités pour l'instant, marqués Coming soon, ou WIP pour ceux qui portent "apres" (absents du site public eux aussi).
+# Ils ne comptent pas dans le nombre de personnages du jeu.
 PERSOS_SOON = {"solitaire": [
-    {"id": "sieun", "name": "Sieun", "origine": "Héros Fragile (le webtoon)", "abilities": [], "wip": True, "soon": True},
+    {"id": "sieun", "name": "Sieun", "origine": "Héros Fragile (le webtoon)", "abilities": [], "wip": True, "soon": True, "maj": "1.6"},
+    {"id": "kim_dokja", "name": "Kim Dokja", "court": "Dokja", "origine": "Omniscient Reader's Viewpoint (le roman web)", "abilities": [], "wip": True, "apres": True, "maj": "1.12"},
 ]}
 
 
@@ -685,8 +755,9 @@ def tile(c, colors, thumbs, big=False):
     img = thumbs.get(c["id"])
     face = f'<img src="{img}" alt="" loading="lazy">' if img else f'<span class="initial">{esc((c.get("court") or c["name"].removeprefix("Le "))[0])}</span>'
     short = c.get("court") or c["name"].removeprefix("Le ").split()[0]
-    wip = '<span class="soon">Coming soon</span>' if c.get("soon") else '<span class="wip">WIP</span>' if c.get("wip") else ""
-    return (f'<a class="tile{" big" if big else ""}{" soon" if c.get("soon") else ""}" href="#p-{c["id"]}" style="--c:{color}" data-find="{esc(c["name"].lower())}">'
+    maj = f' {esc(c["maj"])}' if c.get("maj") else ""
+    wip = f'<span class="soon">Coming soon{maj}</span>' if c.get("soon") else f'<span class="wip">WIP{maj}</span>' if c.get("wip") else ""
+    return (f'<a class="tile{" big" if big else ""}{" soon" if c.get("soon") else " apres" if c.get("apres") else ""}" href="#p-{c["id"]}" style="--c:{color}" data-find="{esc(c["name"].lower())}">'
             f'{face}{wip}<span class="tname">{esc(short)}</span></a>')
 
 
@@ -762,7 +833,7 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
         for k, label in (("overview", "Overview"), ("strategy", "Strategy"), ("video", "Video"))) + "</div>")
     return (f'<section class="view" id="p-{c["id"]}" data-title="{esc(c["name"])}" hidden style="--c:{color}">'
             f'<nav class="crumbs"><a href="#accueil">Accueil</a> › <a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a> › {esc(c["name"])}</nav>'
-            f'<div class="char"><aside class="infobox"><div class="portrait">{picture}</div><h2>{esc(c["name"])}{SOON_TAG if c.get("soon") else WIP_TAG if c.get("wip") else ""}</h2><table>{box}</table></aside>'
+            f'<div class="char"><aside class="infobox"><div class="portrait">{picture}</div><h2>{esc(c["name"])}{(SOON_TAG if c.get("soon") else APRES_TAG) + maj_tag(c.get("maj")) if c.get("soon") or c.get("apres") else WIP_TAG if c.get("wip") else ""}</h2><table>{box}</table></aside>'
             f'<div class="moves">{tabs}<div class="tabpane" data-pane="overview">{note}{"".join(groups)}</div>'
             f'<div class="tabpane panel strat" data-pane="strategy" hidden>{strategy}</div>'
             f'<div class="tabpane" data-pane="video" hidden>{video}</div>'
@@ -785,7 +856,10 @@ def place_tile(pid, name, color, label, logo):
     """Une tuile de lieu à l'accueil : le logo, ou le nom sur la couleur du lieu, et ce qu'on y gagne en dessous."""
     art = f'<img src="{logo}" alt="">' if logo else ""          # le nom reste dans la tuile, caché sous un logo
     # sous l'image, pour ne pas couvrir le logo
-    wip = ' <span class="soon">Coming soon</span>' if name in COMING_SOON else ' <span class="wip">WIP</span>' if name in WIP else ""
+    wip = (' <span class="wip apres">WIP</span>' if name in APRES else ' <span class="soon">Coming soon</span>' if name in COMING_SOON
+           else ' <span class="wip">WIP</span>' if name in WIP else "")
+    if name in MAJ and (name in APRES or name in COMING_SOON):
+        wip += f' <span class="maj">{esc(MAJ[name])}</span>'
     return (f'<a class="place-link{" a-logo" if logo else ""}" href="#lieu-{pid}" style="--c:{color}" data-find="{esc(name.lower())}">'
             f'<span class="art">{art}<span class="tname">{esc(name)}</span></span><small>{esc(label)}{wip}</small></a>')
 
@@ -847,7 +921,7 @@ def licence_page(lic, colors, thumbs, desc):
     tiles = "".join(tile(c, colors, thumbs, big=True) for c in lic["characters"])
     return (f'<section class="view" id="l-{lic["id"]}" data-title="{esc(lic_title(lic))}" hidden>'
             f'<nav class="crumbs"><a href="#accueil">Accueil</a> › {esc(lic_title(lic))}</nav>'
-            f'<h2>{esc(lic_title(lic))} <span class="tag">{TEAM.get(lic["team"], lic["team"])}</span>{SOON_TAG if lic.get("soon") else WIP_TAG if lic.get("wip") else ""}</h2>'
+            f'<h2>{esc(lic_title(lic))} <span class="tag">{TEAM.get(lic["team"], lic["team"])}</span>{(SOON_TAG if lic.get("soon") else APRES_TAG) + maj_tag(lic.get("maj")) if lic.get("soon") or lic.get("apres") else WIP_TAG if lic.get("wip") else ""}</h2>'
             f'<div class="panel"><h3>Particularité</h3><p>{esc(lic.get("particularite", ""))}</p></div>'
             f'<h3>Personnages</h3><div class="grid">{tiles}</div>{duos}</section>')
 
@@ -921,6 +995,7 @@ h3{font-size:1.35rem;color:var(--dim);font-weight:600;margin:22px 0 10px;text-tr
 .place-link.a-logo .tname{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .place-link .wip{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;font:700 .66rem/1.5 var(--display);letter-spacing:.04em;vertical-align:1px;color:#10131a;background:var(--accent)}
 .place-link .soon{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;font:700 .66rem/1.5 var(--display);letter-spacing:.04em;vertical-align:1px;color:#fff;background:var(--soon)}
+.place-link .maj{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;font:700 .66rem/1.5 var(--display);letter-spacing:.04em;vertical-align:1px;color:var(--dim);border:1px solid var(--line)}
 .place-link small{padding:4px 8px 5px;border-top:1px solid var(--line);color:var(--dim);font-size:.82rem;line-height:1.3;text-align:center}
 .place{max-width:820px;border-top:4px solid var(--c)}
 .info dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
@@ -960,6 +1035,7 @@ span.aicon.t-arme{background:#6b7280}span.aicon.t-actif{background:var(--actif)}
 .tag{display:inline-block;padding:1px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);font:600 .8rem/1.6 var(--body);color:var(--dim);letter-spacing:.02em;vertical-align:middle}
 .tag.wip{color:#10131a;background:var(--accent);border-color:var(--accent);margin-left:6px}
 .tag.soon{color:#fff;background:var(--soon);border-color:var(--soon);margin-left:6px}
+.tag.maj{margin-left:6px;font-weight:700}
 .tag.t-actif{color:#fff;background:var(--actif);border-color:var(--actif)}.tag.t-passif{color:#fff;background:var(--passif);border-color:var(--passif)}.tag.t-ultime{color:#fff;background:var(--ultime);border-color:var(--ultime)}
 .note{color:var(--dim);margin:0 0 12px}
 .doc{max-width:980px}
@@ -1011,7 +1087,7 @@ def build(private):
     mark_soon(shown)
     # le jeu, c'est la 1.0 : les licences et les personnages coming soon n'y comptent pas
     in_game = [l for l in guide if not l.get("soon")]
-    count = sum(1 for l in in_game for c in l["characters"] if not c.get("soon"))
+    count = sum(1 for l in in_game for c in l["characters"] if not c.get("soon") and not c.get("apres"))
     # l'accueil
     groups = {}
     for group, label, section in PAGES:
@@ -1029,7 +1105,7 @@ def build(private):
         middle += f'<div class="fmt">{heading}</div>'
         for lic in lics:
             # (les solitaires n'ont pas de licence : le titre du format suffit)
-            middle += (("" if team == "SOLO" else f'<div class="lic"><a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a>{SOON_TAG if lic.get("soon") else WIP_TAG if lic.get("wip") else ""}</div>') +
+            middle += (("" if team == "SOLO" else f'<div class="lic"><a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a>{(SOON_TAG if lic.get("soon") else APRES_TAG) + maj_tag(lic.get("maj")) if lic.get("soon") or lic.get("apres") else WIP_TAG if lic.get("wip") else ""}</div>') +
                        f'<div class="grid mid">' + "".join(tile(c, colors, thumbs) for c in lic["characters"]) + "</div>")
     logo = ROOT / "tools" / "logo" / "crossfight_uhc.svg"
     logo_html = f'<div class="logo">{re.sub(r"<\\?xml[^>]*\\?>", "", logo.read_text(encoding="utf-8"))}</div>' if logo.exists() else ""
