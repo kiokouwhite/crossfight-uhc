@@ -39,6 +39,14 @@ node sol-tenebres.js     # Vérifie le sol noir de la dimension
 
 Le bot s'appelle `Tester` et doit être opérateur (`op Tester` dans la console).
 
+## Les custom HUD
+
+`node custom_hud.js [fichier]` vérifie les custom HUD (`hud/CustomHud.java`) avec un bot qui accepte les packs : la demande
+du petit pack, son adresse et son empreinte, le texte de la barre d'action selon la vie, le message d'une capacité écrit
+avec le dessin, le choix gardé à la reconnexion, l'orbe du coin, le retrait et le refus du pack. Il faut le pack complet
+déposé dans `plugins/CrossfightUHC/` du serveur de test, lancé sans `-Dcrossfight.pack`. Les textes reçus sont écrits
+dans le fichier : `python3 ../hud_apercu.py <fichier> <dossier> --fond` les dessine comme le client.
+
 ## Vérifier les particules
 
 Dans cette version de Paper, certaines particules exigent un paramètre (`FLASH` une couleur,

@@ -659,7 +659,7 @@ public final class Omori implements Listener {
                 if (typed) quiet = 1;
                 shown = image;
                 for (Player p : fighters()) {
-                    p.sendActionBar(net.kyori.adventure.text.Component.text(text).font(font));
+                    Msg.sendActionBar(p, net.kyori.adventure.text.Component.text(text).font(font));
                     if (typed && sound) p.playSound(p, blip, org.bukkit.SoundCategory.MASTER, 0.8f, 1f);
                 }
             }
@@ -1165,7 +1165,7 @@ public final class Omori implements Listener {
                     int every = t < 12 ? 6 : t < 22 ? 3 : 2;
                     if (t % every == 0) {
                         w.playSound(ground, Sound.BLOCK_NOTE_BLOCK_PLING, 1.4f, 0.8f + t * 0.04f);
-                        if (warned.isOnline() && warned.getLocation().distanceSquared(ground) <= 2.4 * 2.4) warned.sendActionBar(Msg.mm("<red><bold>! DANGER !</bold>"));
+                        if (warned.isOnline() && warned.getLocation().distanceSquared(ground) <= 2.4 * 2.4) Msg.sendActionBar(warned, Msg.mm("<red><bold>! DANGER !</bold>"));
                     }
                     if (t == 24) move(falling, ground.clone().add(0, 0, -1.4));
                     return;

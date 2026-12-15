@@ -22,6 +22,12 @@ public final class ConnectionListener implements Listener {
     @EventHandler
     public void onPackStatus(org.bukkit.event.player.PlayerResourcePackStatusEvent e) {
         Player p = e.getPlayer();
+        // Le petit pack du custom HUD, empile sur le pack principal, a ses propres reponses (hud/CustomHud).
+        if (com.kiokouwhite.crossfight.hud.CustomHud.PACK_ID.equals(e.getID())) {
+            plugin.getLogger().info("Pack du custom HUD de " + p.getName() + " : " + e.getStatus());
+            plugin.customHud().packStatus(p, e.getStatus());
+            return;
+        }
         // Seuls un chargement reussi et un echec changent l'etat : les etapes intermediaires (accepte, telecharge), que
         // certains clients renvoient aussi apres coup, ne doivent pas faire oublier un pack deja charge.
         switch (e.getStatus()) {
@@ -32,7 +38,11 @@ public final class ConnectionListener implements Listener {
         plugin.getLogger().info("Pack de " + p.getName() + " : " + e.getStatus());
         if (e.getStatus() == org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED) plugin.scoreboard().refresh(p);
         switch (e.getStatus()) {
-            case SUCCESSFULLY_LOADED -> { Msg.send(p, "<green>Sons et voix charges."); com.kiokouwhite.crossfight.util.Sounds.packSettled(p); }
+            case SUCCESSFULLY_LOADED -> {
+                Msg.send(p, "<green>Sons et voix charges.");
+                com.kiokouwhite.crossfight.util.Sounds.packSettled(p);
+                plugin.customHud().mainPackLoaded(p);
+            }
             case DECLINED -> { Msg.send(p, "<yellow>Pack de sons refuse : tu joueras sans bruitages ni voix. <gray>/cf pack pour le redemander."); com.kiokouwhite.crossfight.util.Sounds.packSettled(p); }
             case FAILED_DOWNLOAD, INVALID_URL, FAILED_RELOAD, DISCARDED -> {
                 Msg.send(p, "<red>Le pack de sons n'a pas pu etre charge. <gray>/cf pack pour reessayer.");
@@ -122,6 +132,7 @@ public final class ConnectionListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         com.kiokouwhite.crossfight.util.Sounds.forget(e.getPlayer());
+        plugin.customHud().forget(e.getPlayer());
         com.kiokouwhite.crossfight.util.Skins.forget(e.getPlayer());
         e.quitMessage(Msg.prefixed("<gray>" + e.getPlayer().getName() + " est parti."));
         plugin.scoreboard().remove(e.getPlayer());

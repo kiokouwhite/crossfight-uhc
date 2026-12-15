@@ -52,7 +52,16 @@ public final class Msg {
     public static void actionBar(org.bukkit.entity.Player p, String text) {
         LAST_ACTION_BAR.put(p.getUniqueId(), System.currentTimeMillis());
         if (text.startsWith("<red>")) LAST_REFUSAL.put(p.getUniqueId(), System.currentTimeMillis());
-        p.sendActionBar(mm(text));
+        sendActionBar(p, mm(text));
+    }
+
+    /**
+     * Envoie un texte dans la barre d'action. Un custom HUD (hud/CustomHud) y est dessine lui aussi : s'il est a
+     * l'ecran de ce joueur, c'est lui qui montre le texte, avec son dessin ; sinon le texte part tel quel.
+     */
+    public static void sendActionBar(org.bukkit.entity.Player p, Component text) {
+        com.kiokouwhite.crossfight.hud.CustomHud hud = com.kiokouwhite.crossfight.CrossfightPlugin.get().customHud();
+        if (hud == null || !hud.message(p, text)) p.sendActionBar(text);
     }
 
     /** True si un message de capacite occupe encore la barre d'action. */

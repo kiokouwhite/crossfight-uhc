@@ -166,7 +166,8 @@ public final class EffectHud implements Listener {
      * Null sans le pack, ou si le joueur n'a pas de personnage.
      */
     private String ultimate(Player p) {
-        if (!showsUltimate(p)) return null;
+        // Le custom HUD 2 a son anneau d'ultime et son orbe : pas de second orbe dans le coin.
+        if (!showsUltimate(p) || plugin.customHud().mode(p) == 2) return null;
         CfPlayer cf = plugin.players().get(p);
         if (cf == null || cf.character() == null) return null;
         // L'avancement de l'arme (les kills de la Yato) : un petit badge sur la carte de l'arme, porte par l'image de l'orbe.
@@ -178,6 +179,7 @@ public final class EffectHud implements Listener {
 
     /** Vrai si ce joueur a l'orbe de l'ultime a l'ecran (le pack d'interface charge, hud.ultime) : la charge n'a alors plus a etre ecrite ailleurs. */
     public boolean showsUltimate(Player p) {
+        if (plugin.customHud() != null && plugin.customHud().mode(p) == 2) return true;
         return plugin.getConfig().getBoolean("hud.ultime", true) && com.kiokouwhite.crossfight.util.Sounds.has("overlay.ultime") && com.kiokouwhite.crossfight.util.Sounds.hasPackLoaded(p);
     }
 

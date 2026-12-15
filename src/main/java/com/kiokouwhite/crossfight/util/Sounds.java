@@ -309,6 +309,8 @@ public final class Sounds {
             p.closeInventory();
             PACK_PENDING.add(p.getUniqueId());
             p.setResourcePack(url, hash, required, Msg.mm("<gold>Crossfight UHC</gold> <gray>: sons et voix des personnages."));
+            // Cet envoi fait oublier au client les packs empiles : celui du custom HUD repart avec lui (hud/CustomHud).
+            if (plugin.customHud() != null) plugin.customHud().mainPackSent(p);
             // Sans reponse au bout d'une minute, on n'attend plus.
             Bukkit.getScheduler().runTaskLater(plugin, () -> { if (PACK_PENDING.contains(p.getUniqueId())) packSettled(p); }, 20L * 60);
         } catch (Exception ex) { plugin.getLogger().warning("Pack de ressources non envoye : " + ex); packSettled(p); }

@@ -23,8 +23,13 @@ public final class PackHost {
     private static long stamp = -1, size = -1;
     private static String sha1 = "";
     private static int port;
+    /** Le petit pack du custom HUD (hud/CustomHud), garde dans le jar : servi sous /hud-<empreinte>.zip. */
+    private static byte[] hud;
+    private static String hudSha1 = "";
 
     private PackHost() { }
+
+    public static void hud(byte[] zip, String sha1) { hud = zip; hudSha1 = sha1 == null ? "" : sha1; }
 
     public static void start(CrossfightPlugin plugin) {
         stop();
@@ -37,6 +42,14 @@ public final class PackHost {
             server.createContext("/", exchange -> {
                 File f = file;
                 try (exchange) {
+                    String path = exchange.getRequestURI().getPath();
+                    byte[] small = hud;
+                    if (small != null && path.startsWith("/hud") && path.endsWith(".zip")) {
+                        exchange.getResponseHeaders().set("Content-Type", "application/zip");
+                        exchange.sendResponseHeaders(200, small.length);
+                        try (OutputStream out = exchange.getResponseBody()) { out.write(small); }
+                        return;
+                    }
                     if (f == null || !f.isFile() || !exchange.getRequestURI().getPath().endsWith(".zip")) { exchange.sendResponseHeaders(404, -1); return; }
                     exchange.getResponseHeaders().set("Content-Type", "application/zip");
                     exchange.sendResponseHeaders(200, f.length());
@@ -83,12 +96,21 @@ public final class PackHost {
      * joint le serveur, qui est par construction une adresse qu'il sait atteindre.
      */
     public static String url(Player p) {
+        String hash = sha1();
+        return base(p) + "/" + (hash.length() >= 8 ? hash.substring(0, 8) : "pack") + ".zip";
+    }
+
+    /** L'adresse du pack du custom HUD pour ce joueur (meme serveur, meme port). */
+    public static String hudUrl(Player p) {
+        return base(p) + "/hud-" + (hudSha1.length() >= 8 ? hudSha1.substring(0, 8) : "pack") + ".zip";
+    }
+
+    private static String base(Player p) {
         String host = CrossfightPlugin.get().getConfig().getString("resource-pack.adresse", "");
         if (host == null || host.isBlank()) {
             InetSocketAddress joined = p.getVirtualHost();
             host = joined == null ? "127.0.0.1" : joined.getHostString();
         }
-        String hash = sha1();
-        return "http://" + host.trim() + ":" + port + "/" + (hash.length() >= 8 ? hash.substring(0, 8) : "pack") + ".zip";
+        return "http://" + host.trim() + ":" + port;
     }
 }

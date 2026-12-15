@@ -1,0 +1,236 @@
+package com.kiokouwhite.crossfight.hud;
+
+import java.io.BufferedReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
+
+/**
+ * Ecrit un custom HUD : le texte a envoyer dans la barre d'action, dans la police du HUD (crossfight:custom_hud1 ou 2),
+ * pour un etat du joueur. Chaque image est un caractere ; entre deux, une espace (positive ou negative) amene le curseur
+ * au bord gauche de la suivante, et la derniere le ramene a zero : le texte a une largeur nulle, le client le fait donc
+ * partir du milieu de l'ecran, et toutes les positions de la table (hud.txt) se comptent depuis ce milieu.
+ * Du Java pur : {@link #main} ecrit des etats d'essai pour tools/hud_apercu.py, qui les dessine comme le client.
+ */
+public final class HudCompose {
+
+    /**
+     * Ce que le HUD montre. air : -1 hors de l'eau, sinon la part d'air restante (0 a 1). charge : l'ultime, de 0 a 100.
+     * glow : la lueur de l'ultime pret est allumee (elle clignote).
+     */
+    public record State(String character, double health, double maxHealth, double absorption, int food, double armor,
+                        double air, double xp, int level, double charge, boolean ready, boolean glow) { }
+
+    private final HudLayout layout;
+    private final HudLayout.Hud hud;
+    private final StringBuilder out = new StringBuilder(192);
+    private int cursor;
+
+    private HudCompose(HudLayout layout, HudLayout.Hud hud) {
+        this.layout = layout;
+        this.hud = hud;
+    }
+
+    /** Le texte du custom HUD n (1 ou 2) pour cet etat ; vide si la table ne le connait pas. */
+    public static String compose(HudLayout layout, int n, State s) {
+        HudLayout.Hud hud = layout.hud(n);
+        if (hud == null) return "";
+        HudCompose c = new HudCompose(layout, hud);
+        if (n == 1) c.first(s); else c.second(s);
+        c.move(0);
+        return c.out.toString();
+    }
+
+    /** Des espaces de la police du HUD qui avancent de d pixels en tout (d negatif : elles reculent). */
+    public static String spaces(HudLayout layout, int d) {
+        StringBuilder sb = new StringBuilder(2);
+        while (d != 0) {
+            int step = Math.max(-layout.spaceMax, Math.min(layout.spaceMax, d));
+            sb.append((char) (layout.space0 + step));
+            d -= step;
+        }
+        return sb.toString();
+    }
+
+    // ---- le custom HUD 1 : la tete au milieu, la vie a gauche, la faim a droite ----
+
+    private void first(State s) {
+        image("fond", 0);
+        health(s);
+        bar("faim", "faim", s.food() / 20.0);
+        image("dessus", 0);
+        head(s.character());
+        if (s.armor() > 0) { image("armure", 0); bar("armure", "armure", s.armor() / 20.0); }
+        if (s.air() >= 0) { image("air", 0); bar("air", "air", s.air()); }
+        bar("xp", "xp", s.xp());
+        level(s.level());
+    }
+
+    // ---- le custom HUD 2 : la tete a gauche dans l'anneau de vie, l'anneau de l'ultime et son orbe a droite ----
+
+    private void second(State s) {
+        if (s.ready() && s.glow()) image("lueur", 0);
+        image("fond", 0);
+        health(s);
+        bar("faim", "faim", s.food() / 20.0);
+        bar("ult", "ult", s.ready() ? 1 : s.charge() / 100.0);
+        head(s.character());
+        if (s.armor() > 0) { image("armure", 0); bar("armure", "armure", s.armor() / 20.0); }
+        image("orbe", s.ready() ? 20 : Math.max(0, Math.min(19, (int) (s.charge() / 5))));
+        if (s.air() >= 0) {
+            // L'air se range au-dessus de l'armure, ou a sa place quand il n'y en a pas.
+            String air = s.armor() > 0 ? "air4" : "air0";
+            image(air, 0);
+            bar(air, air, s.air());
+        }
+        bar("xp", "xp", s.xp());
+        level(s.level());
+        // Le haut de la tete qui depasse de l'anneau passe par-dessus tout le reste.
+        image("tete_haut." + s.character(), 0);
+    }
+
+    // ---- les pieces ----
+
+    private void move(int x) {
+        out.append(spaces(layout, x - cursor));
+        cursor = x;
+    }
+
+    private void glyph(int x, int advance, int code) {
+        move(x);
+        out.appendCodePoint(code);
+        cursor += advance;
+    }
+
+    private void image(String name, int variant) {
+        List<HudLayout.Tile> tiles = hud.images.get(name);
+        if (tiles == null) return;
+        for (HudLayout.Tile t : tiles) glyph(t.x(), t.advance(), t.code() + Math.max(0, Math.min(t.variants() - 1, variant)));
+    }
+
+    private void head(String character) {
+        String name = "tete." + character;
+        image(hud.images.containsKey(name) ? name : "tete.defaut", 0);
+    }
+
+    /** Le remplissage d'une barre, en pixels de son trace : rien a zero, tout a un, et jamais l'un des deux entre. */
+    private static int fill(HudLayout.Bar bar, double part) {
+        if (!(part > 0)) return 0;
+        if (part >= 1) return bar.length;
+        return Math.max(1, Math.min(bar.length - 1, (int) Math.round(part * bar.real)));
+    }
+
+    private void bar(String name, String series, double part) {
+        HudLayout.Bar bar = hud.bars.get(name);
+        if (bar != null) filled(bar, series, fill(bar, part));
+    }
+
+    /** Les troncons pleins, puis celui ou le remplissage s'arrete. */
+    private void filled(HudLayout.Bar bar, String series, int f) {
+        List<HudLayout.Zone> zones = bar.series.get(series);
+        if (zones == null || f <= 0) return;
+        for (HudLayout.Zone z : zones) {
+            if (f <= z.s0()) continue;
+            glyph(z.x(), z.advance(), z.code() + Math.min(f, z.s1()) - z.s0() - 1);
+        }
+    }
+
+    private void mark(HudLayout.Bar bar, String series, int at) {
+        List<HudLayout.Zone> zones = bar.series.get(series);
+        if (zones == null) return;
+        for (HudLayout.Zone z : zones) {
+            if (at >= z.s0() && at < z.s1()) { glyph(z.x(), z.advance(), z.code() + at - z.s0()); return; }
+        }
+    }
+
+    /**
+     * La vie : rouge sous un quart, l'absorption en dore par-dessus, et un trait entre deux coeurs (tous les deux
+     * points de vie ; moins de traits quand les coeurs sont trop nombreux pour les separer).
+     */
+    private void health(State s) {
+        HudLayout.Bar bar = hud.bars.get("vie");
+        if (bar == null) return;
+        double max = Math.max(1, s.maxHealth());
+        double part = s.health() / max;
+        boolean low = part <= 0.25;
+        int f = fill(bar, part);
+        filled(bar, low ? "bas" : "vie", f);
+        if (s.absorption() > 0) filled(bar, "or", fill(bar, s.absorption() / max));
+        double heart = bar.real * 2 / max;
+        int step = Math.max(1, (int) Math.ceil(3 / heart));
+        for (int k = step; k * 2 < max; k += step) {
+            int at = (int) Math.round(k * heart);
+            if (at <= 0 || at >= bar.length) continue;
+            mark(bar, at <= f ? (low ? "t_bas" : "t_vie") : "t_vide", at);
+        }
+    }
+
+    /** Le niveau d'experience, centre sur le milieu de l'ecran, au quart de pixel pres. */
+    private void level(int level) {
+        HudLayout.Digits d = hud.digits;
+        if (d == null || level <= 0) return;
+        String text = Integer.toString(level);
+        int total = 0;
+        for (int i = 0; i < text.length(); i++) total += d.widths()[text.charAt(i) - '0'];
+        int pen = -(total / 2);
+        for (int i = 0; i < text.length(); i++) {
+            int c = text.charAt(i) - '0';
+            int x = Math.floorDiv(pen, 4), k = pen - 4 * x;
+            glyph(x - d.margin(), d.advance(), d.code() + 10 * k + c);
+            pen += d.widths()[c];
+        }
+    }
+
+    // ---- l'essai a la main ----
+
+    /**
+     * java -cp build/classes/java/main com.kiokouwhite.crossfight.hud.HudCompose src/main/resources/hud.txt
+     * src/main/resources/hud_largeurs.txt : ecrit, pour quelques etats, une ligne « nom, police, points de code » que
+     * tools/hud_apercu.py dessine comme le client.
+     */
+    public static void main(String[] args) throws Exception {
+        HudLayout layout;
+        try (BufferedReader in = Files.newBufferedReader(Path.of(args[0]), StandardCharsets.UTF_8)) { layout = HudLayout.read(in); }
+        HudWidths widths;
+        try (BufferedReader in = Files.newBufferedReader(Path.of(args[1]), StandardCharsets.UTF_8)) { widths = HudWidths.read(in); }
+        List<String[]> lines = new ArrayList<>();
+        for (int n = 1; n <= 2; n++) {
+            String font = "crossfight:custom_hud" + n, tag = "hud" + n + "_";
+            State model = new State("ruby", 15, 20, 0, 16, 12, -1, 0.62, 30, 80, false, false);
+            lines.add(new String[]{tag + "modele", font, compose(layout, n, model)});
+            lines.add(new String[]{tag + "plein", font, compose(layout, n, new State("ruby", 20, 20, 0, 20, 20, -1, 1, 100, 100, true, true))});
+            lines.add(new String[]{tag + "pret_sans_lueur", font, compose(layout, n, new State("ruby", 20, 20, 0, 20, 0, -1, 0, 0, 100, true, false))});
+            lines.add(new String[]{tag + "vide", font, compose(layout, n, new State("ruby", 0, 20, 0, 0, 0, -1, 0, 0, 0, false, false))});
+            lines.add(new String[]{tag + "bas", font, compose(layout, n, new State("ruby", 5, 20, 0, 6, 20, 0.6, 0.1, 7, 35, false, false))});
+            lines.add(new String[]{tag + "absorption", font, compose(layout, n, new State("ruby", 20, 20, 8, 20, 7, -1, 0.33, 1, 55, false, false))});
+            lines.add(new String[]{tag + "eau_sans_armure", font, compose(layout, n, new State("ruby", 13, 20, 0, 17, 0, 0.3, 0.5, 12, 5, false, false))});
+            lines.add(new String[]{tag + "seize_coeurs", font, compose(layout, n, new State("ruby", 23, 32, 0, 11, 3, -1, 0.9, 45, 99, false, false))});
+            lines.add(new String[]{tag + "soixante_coeurs", font, compose(layout, n, new State("ruby", 77, 120, 0, 20, 0, -1, 0, 0, 0, false, false))});
+            lines.add(new String[]{tag + "un_point", font, compose(layout, n, new State("ruby", 0.4, 20, 0, 1, 1, 0.01, 0.004, 3, 1, false, false))});
+            for (String name : new TreeSet<>(layout.hud(n).images.keySet())) {
+                if (!name.startsWith("tete.")) continue;
+                String id = name.substring(5);
+                lines.add(new String[]{tag + "tete_" + id, font, compose(layout, n, new State(id, 15, 20, 0, 16, 12, -1, 0.62, 30, 80, false, false))});
+            }
+            // Un message par-dessus le HUD, centre par le plugin : la police du texte hausse pour le HUD 1.
+            String message = "Dash pret - Contre 12 s";
+            int w = widths.width("minecraft:default", message, false), h = w / 2;
+            lines.add(new String[]{tag + "message", font, compose(layout, n, model) + spaces(layout, -h),
+                    n == 1 ? "crossfight:custom_hud_texte" : "minecraft:default", message, font, spaces(layout, h - w)});
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String[] line : lines) {
+            sb.append(line[0]);
+            for (int i = 1; i < line.length; i += 2) {
+                sb.append('\t').append(line[i]).append('\t');
+                int[] codes = line[i + 1].codePoints().toArray();
+                for (int j = 0; j < codes.length; j++) sb.append(j > 0 ? "," : "").append(Integer.toHexString(codes[j]));
+            }
+            sb.append('\n');
+        }
+        System.out.print(sb);
+    }
+}

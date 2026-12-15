@@ -76,6 +76,8 @@ public final class CrossfightPlugin extends JavaPlugin {
         backpack = new com.kiokouwhite.crossfight.listener.Backpack(this);
         pm.registerEvents(backpack, this);
         pm.registerEvents(new com.kiokouwhite.crossfight.listener.ArmorHider(this), this);
+        customHud = new com.kiokouwhite.crossfight.hud.CustomHud(this);
+        customHud.start();
         effectHud = new com.kiokouwhite.crossfight.hud.EffectHud(this);
         pm.registerEvents(effectHud, this);
         effectHud.start();
@@ -298,6 +300,9 @@ public final class CrossfightPlugin extends JavaPlugin {
 
     /** Les bonus et malus sur les bords de l'ecran. */
     public com.kiokouwhite.crossfight.hud.EffectHud effectHud() { return effectHud; }
+    private com.kiokouwhite.crossfight.hud.CustomHud customHud;
+    /** Les custom HUD (le dessin qui remplace les coeurs et les barres de Minecraft) ; null avant le demarrage. */
+    public com.kiokouwhite.crossfight.hud.CustomHud customHud() { return customHud; }
     /** L'ecran de choix du personnage en 3D. */
     public com.kiokouwhite.crossfight.game.SelectionStage selection() { return selectionStage; }
     public com.kiokouwhite.crossfight.listener.LegacyCombatListener legacyCombat() { return legacyCombat; }

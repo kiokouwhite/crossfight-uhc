@@ -1,0 +1,369 @@
+package com.kiokouwhite.crossfight.hud;
+
+import com.kiokouwhite.crossfight.CrossfightPlugin;
+import com.kiokouwhite.crossfight.character.Character;
+import com.kiokouwhite.crossfight.player.CfPlayer;
+import com.kiokouwhite.crossfight.util.MannequinPlayer;
+import com.kiokouwhite.crossfight.util.Msg;
+import com.kiokouwhite.crossfight.util.PackHost;
+import com.kiokouwhite.crossfight.util.Sounds;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.ShadowColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.NamespacedKey;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerResourcePackStatusEvent;
+import org.bukkit.persistence.PersistentDataType;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Les custom HUD : a la place des coeurs, de la faim, de l'armure, de l'air et de l'experience de Minecraft, un dessin
+ * du plugin au-dessus de la barre d'objets. Le joueur choisit dans /cf hud entre le HUD de base (celui de Minecraft),
+ * le custom HUD 1 (sa tete au milieu) et le custom HUD 2 (sa tete a gauche dans l'anneau de vie, l'anneau de l'ultime
+ * et son orbe a droite).
+ *
+ * Le dessin est un texte envoye dans la barre d'action, dans une police d'images du pack complet (tools/build_hud.py,
+ * hud/HudCompose). Un second petit pack, empile sur le premier pour les seuls joueurs qui ont choisi un custom HUD,
+ * rend transparents les coeurs et les barres de Minecraft et redessine la barre d'objets. La barre d'action etant
+ * prise, les messages qui y passaient (Msg.sendActionBar) sont ecrits a la suite du dessin, centres par le plugin.
+ */
+public final class CustomHud {
+
+    public enum Style {
+        BASE("HUD de base", "Celui de Minecraft, l'orbe de l'ultime en bas à droite"),
+        CUSTOM_1("Custom HUD 1", "Ta tête au milieu, la vie à gauche, la faim à droite"),
+        CUSTOM_2("Custom HUD 2", "Ta tête à gauche dans l'anneau de vie, l'ultime à droite");
+
+        public final String label, detail;
+        Style(String label, String detail) { this.label = label; this.detail = detail; }
+    }
+
+    /** L'identifiant du pack empile : il distingue ses reponses de celles du pack principal. */
+    public static final UUID PACK_ID = UUID.nameUUIDFromBytes("crossfight:custom_hud".getBytes(StandardCharsets.UTF_8));
+    public static final String DEFAULT_PACK_URL = "https://github.com/kiokouwhite/crossfight-uhc/raw/main/dist/CrossfightHud.zip";
+
+    private static final Key DEFAULT = Key.key("minecraft", "default");
+    private static final Key ICONS = Key.key("crossfight", "icones");
+    /** Les memes polices, dessinees 9 pixels plus haut : au-dessus de l'anneau du custom HUD 1. */
+    private static final Key DEFAULT_RAISED = Key.key("crossfight", "custom_hud_texte");
+    private static final Key ICONS_RAISED = Key.key("crossfight", "custom_hud_icones");
+    private static final Key[] FONT = {null, Key.key("crossfight", "custom_hud1"), Key.key("crossfight", "custom_hud2")};
+    /** Renvoi au moins deux fois par seconde : un message du jeu (un lit, un disque) n'efface pas le HUD longtemps. */
+    private static final int RESEND = 10;
+    /** Un message reste un peu plus de deux secondes, comme dans la barre d'action de Minecraft. */
+    private static final int MESSAGE_TICKS = 45;
+    /** Pour les essais (packs installes a la main sur le client) : -Dcrossfight.pack=true fait comme s'ils etaient charges. */
+    private static final boolean FORCED = Boolean.getBoolean("crossfight.pack");
+
+    private enum Pack { NONE, SENT, LOADED, FAILED }
+
+    private static final class View {
+        Style style = Style.BASE;
+        Pack pack = Pack.NONE;
+        boolean shown, dirty;
+        String last = "";
+        int lastMode;
+        long sentAt, until;
+        /** Le message en cours : tel qu'il a ete recu, tel qu'il est montre (et pour quel HUD), et sa largeur a l'ecran. */
+        Component raw, message;
+        int width, messageMode;
+    }
+
+    private final CrossfightPlugin plugin;
+    private final NamespacedKey key;
+    private final Map<UUID, View> views = new HashMap<>();
+    private HudLayout layout;
+    private HudWidths widths = new HudWidths();
+    private byte[] packHash;
+    private boolean packInJar;
+    private long tick;
+    private boolean warned;
+
+    public CustomHud(CrossfightPlugin plugin) {
+        this.plugin = plugin;
+        this.key = new NamespacedKey(plugin, "hud_style");
+        try (InputStream in = plugin.getResource("hud.txt")) {
+            if (in != null) layout = HudLayout.read(new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
+        } catch (Exception ex) { plugin.getLogger().warning("hud.txt illisible : " + ex); }
+        try (InputStream in = plugin.getResource("hud_largeurs.txt")) {
+            if (in != null) widths = HudWidths.read(new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
+        } catch (Exception ex) { plugin.getLogger().warning("hud_largeurs.txt illisible : " + ex); }
+        try (InputStream zip = plugin.getResource("hud_pack.zip"); InputStream sha = plugin.getResource("hud_pack.sha1")) {
+            String hash = sha == null ? "" : new String(sha.readAllBytes(), StandardCharsets.UTF_8).trim();
+            if (hash.matches("[0-9a-f]{40}")) {
+                packHash = HexFormat.of().parseHex(hash);
+                if (zip != null) { PackHost.hud(zip.readAllBytes(), hash); packInJar = true; }
+            }
+        } catch (Exception ex) { plugin.getLogger().warning("Pack du custom HUD illisible : " + ex); }
+    }
+
+    public void start() {
+        refresh();
+        Bukkit.getScheduler().runTaskTimer(plugin, this::update, 20L, 1L);
+    }
+
+    // ---- le choix du joueur ----
+
+    private View view(Player p) {
+        return views.computeIfAbsent(p.getUniqueId(), id -> {
+            View v = new View();
+            Byte stored = p.getPersistentDataContainer().get(key, PersistentDataType.BYTE);
+            if (stored != null && stored >= 0 && stored < Style.values().length) v.style = Style.values()[stored];
+            return v;
+        });
+    }
+
+    public Style style(Player p) { return view(p).style; }
+
+    /** Vrai si le serveur peut montrer ce custom HUD : la table, sa police dans le pack complet, et le pack empile. */
+    private boolean available(int n) { return n >= 1 && n <= 2 && available[n]; }
+
+    /** Revu une fois par seconde, pas a chaque question : savoir quel pack le serveur envoie demande de lire un fichier. */
+    private final boolean[] available = new boolean[3];
+
+    private void refresh() {
+        for (int n = 1; n <= 2; n++)
+            available[n] = layout != null && layout.hud(n) != null && packHash != null && Sounds.has("font.custom_hud" + n) && Sounds.completePack();
+    }
+
+    /** Vrai si ce joueur peut choisir ce style maintenant (le HUD de base, toujours). */
+    public boolean offered(Player p, Style style) {
+        return style == Style.BASE || available(style.ordinal()) && Sounds.hasPackLoaded(p);
+    }
+
+    /**
+     * Le joueur choisit son HUD (menu de /cf hud). Rend vrai si une demande de pack part vers lui : un menu rouvert
+     * par-dessus son ecran de confirmation le refermerait.
+     */
+    public boolean choose(Player p, Style style) {
+        View v = view(p);
+        if (style != Style.BASE && !available(style.ordinal())) {
+            Msg.send(p, "<red>Les custom HUD demandent le pack complet du serveur, qui n'est pas installé ici.");
+            return false;
+        }
+        if (style != Style.BASE && !Sounds.hasPackLoaded(p)) {
+            Msg.send(p, "<red>Les custom HUD demandent le pack du serveur : accepte-le d'abord. <gray>/cf pack pour le redemander.");
+            return false;
+        }
+        v.style = style;
+        v.dirty = true;
+        p.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) style.ordinal());
+        if (style == Style.BASE) {
+            if (v.pack != Pack.NONE) {
+                v.pack = Pack.NONE;
+                try { p.removeResourcePack(PACK_ID); } catch (Exception ignored) { }
+            }
+            return false;
+        }
+        if (FORCED || v.pack == Pack.LOADED || v.pack == Pack.SENT) return false;
+        return offer(p, v);
+    }
+
+    // ---- le pack empile ----
+
+    private String packUrl(Player p) {
+        if (PackHost.active() && packInJar) return PackHost.hudUrl(p);
+        String url = plugin.getConfig().getString("hud.pack-url", DEFAULT_PACK_URL);
+        return url == null ? "" : url.trim();
+    }
+
+    private boolean offer(Player p, View v) {
+        String url = packUrl(p);
+        if (url.isEmpty() || packHash == null) { v.pack = Pack.FAILED; return false; }
+        try {
+            p.addResourcePack(PACK_ID, url, packHash, "Crossfight UHC : le custom HUD (il remplace la vie, la faim et l'armure de Minecraft).", false);
+            v.pack = Pack.SENT;
+            return true;
+        } catch (Exception ex) {
+            plugin.getLogger().warning("Pack du custom HUD non envoye : " + ex);
+            v.pack = Pack.FAILED;
+            return false;
+        }
+    }
+
+    /** Le pack principal vient d'etre (re)envoye : le client oublie les packs empiles, celui du HUD repart avec lui. */
+    public void mainPackSent(Player p) {
+        View v = view(p);
+        v.pack = Pack.NONE;
+        if (!FORCED && v.style != Style.BASE && available(v.style.ordinal())) offer(p, v);
+    }
+
+    /** Le pack principal est charge : le pack du HUD part s'il n'est pas deja la (premiere demande refusee ou perdue). */
+    public void mainPackLoaded(Player p) {
+        View v = view(p);
+        if (!FORCED && v.style != Style.BASE && (v.pack == Pack.NONE || v.pack == Pack.FAILED) && available(v.style.ordinal())) offer(p, v);
+    }
+
+    /** La reponse du client pour le pack du HUD (listener/ConnectionListener). */
+    public void packStatus(Player p, PlayerResourcePackStatusEvent.Status status) {
+        View v = view(p);
+        switch (status) {
+            case SUCCESSFULLY_LOADED -> { v.pack = Pack.LOADED; v.dirty = true; }
+            // Retire par le serveur. Si une nouvelle demande est deja partie (pack principal renvoye), elle seule compte.
+            case DISCARDED -> { if (v.pack == Pack.LOADED) v.pack = Pack.NONE; }
+            case DECLINED, FAILED_DOWNLOAD, INVALID_URL, FAILED_RELOAD -> {
+                boolean asked = v.pack == Pack.SENT;
+                v.pack = Pack.FAILED;
+                if (asked && v.style != Style.BASE)
+                    Msg.send(p, "<yellow>Le pack du custom HUD n'a pas été chargé : tu gardes le HUD de base. <gray>/cf hud pour réessayer.");
+            }
+            default -> { }
+        }
+    }
+
+    public void forget(Player p) { views.remove(p.getUniqueId()); }
+
+    // ---- l'affichage ----
+
+    /** 0 : ce joueur voit le HUD de Minecraft ; 1 ou 2 : le custom HUD qu'il a a l'ecran en ce moment. */
+    public int mode(Player p) {
+        View v = views.get(p.getUniqueId());
+        return v == null ? 0 : mode(p, v);
+    }
+
+    private int mode(Player p, View v) {
+        if (v.style == Style.BASE || v.pack != Pack.LOADED && !FORCED) return 0;
+        int n = v.style.ordinal();
+        if (!available(n) || !Sounds.hasPackLoaded(p)) return 0;
+        // Ni mort ni sur l'ecran de selection ; en creatif et en spectateur, Minecraft ne montre pas de coeurs non plus.
+        if (p.isDead() || plugin.selection().isViewing(p)) return 0;
+        GameMode mode = p.getGameMode();
+        return mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE ? n : 0;
+    }
+
+    private void update() {
+        if (tick++ % 20 == 0) refresh();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            try { updateOne(p); }
+            catch (Exception ex) { if (!warned) { warned = true; plugin.getLogger().warning("Custom HUD de " + p.getName() + " : " + ex); } }
+        }
+    }
+
+    private void updateOne(Player p) {
+        View v = view(p);
+        // Le pack du HUD sans le pack principal (refuse, ou en echec) : les coeurs seraient caches sans rien a la place.
+        if (tick % 20 == 0 && v.pack == Pack.LOADED && !Sounds.hasPackLoaded(p) && !Sounds.packPending(p)) {
+            v.pack = Pack.NONE;
+            p.removeResourcePack(PACK_ID);
+        }
+        int n = mode(p, v);
+        if (n == 0) {
+            if (v.shown) {
+                v.shown = false;
+                v.last = "";
+                v.raw = v.message = null;
+                p.sendActionBar(Component.empty());
+            }
+            return;
+        }
+        show(p, v, n);
+    }
+
+    private void show(Player p, View v, int n) {
+        if (v.raw != null && tick >= v.until) { v.raw = v.message = null; v.dirty = true; }
+        // Le custom HUD 1 a son anneau au milieu : le message passe au-dessus, dans les polices haussees.
+        if (v.raw != null && (v.message == null || v.messageMode != n)) {
+            v.message = n == 1 ? raised(v.raw, DEFAULT) : v.raw;
+            v.messageMode = n;
+        }
+        String hud = HudCompose.compose(layout, n, state(p));
+        if (!v.dirty && v.shown && n == v.lastMode && hud.equals(v.last) && tick - v.sentAt < RESEND) return;
+        v.dirty = false;
+        v.shown = true;
+        v.lastMode = n;
+        v.last = hud;
+        v.sentAt = tick;
+        Component drawn = Component.text(hud).font(FONT[n]).color(NamedTextColor.WHITE).shadowColor(ShadowColor.none());
+        if (v.message != null) {
+            // Le dessin a une largeur nulle : le message part d'une demi-largeur a gauche du milieu, puis le curseur
+            // revient a zero, pour que le client ne decale rien en centrant le tout.
+            int half = v.width / 2;
+            drawn = Component.empty().append(drawn)
+                    .append(Component.text(HudCompose.spaces(layout, -half)).font(FONT[n]))
+                    .append(v.message)
+                    .append(Component.text(HudCompose.spaces(layout, half - v.width)).font(FONT[n]));
+        }
+        p.sendActionBar(drawn);
+    }
+
+    private HudCompose.State state(Player p) {
+        CfPlayer cf = plugin.players().get(p);
+        Character ch = cf == null ? null : cf.character();
+        int maxAir = Math.max(1, p.getMaximumAir());
+        double air = p.getRemainingAir() < maxAir ? Math.max(0, p.getRemainingAir()) / (double) maxAir : -1;
+        return new HudCompose.State(ch == null ? "" : ch.id(), p.getHealth(), value(p, Attribute.MAX_HEALTH, 20), p.getAbsorptionAmount(),
+                p.getFoodLevel(), value(p, Attribute.ARMOR, 0), air, p.getExp(), p.getLevel(),
+                ch == null ? 0 : cf.ultimateCharge(), ch != null && cf.isUltimateReady(), tick / 10 % 2 == 0);
+    }
+
+    private static double value(Player p, Attribute attribute, double fallback) {
+        AttributeInstance instance = p.getAttribute(attribute);
+        return instance == null ? fallback : instance.getValue();
+    }
+
+    // ---- les messages de la barre d'action ----
+
+    /**
+     * Un message pour la barre d'action de ce joueur. Rend vrai si un custom HUD est a son ecran : le message est alors
+     * montre avec le dessin (l'appelant n'envoie rien) ; faux, l'appelant l'envoie lui-meme.
+     */
+    public boolean message(Player p, Component c) {
+        // Le mannequin du mode test en troisieme personne : c'est son joueur qui voit la barre d'action.
+        Player real = p;
+        if (MannequinPlayer.isProxy(p)) {
+            UUID controller = MannequinPlayer.controllerId(p);
+            real = controller == null ? null : Bukkit.getPlayer(controller);
+        }
+        View v = real == null ? null : views.get(real.getUniqueId());
+        if (v == null) return false;
+        int n = mode(real, v);
+        if (n == 0) return false;
+        if (!c.equals(v.raw)) {
+            v.raw = c;
+            v.message = null;
+            v.width = width(c, DEFAULT, false);
+            v.dirty = true;
+        }
+        v.until = tick + MESSAGE_TICKS;
+        show(real, v, n);
+        return true;
+    }
+
+    /** La largeur du message a l'ecran : la police et le gras s'heritent du parent, comme le client les applique. */
+    private int width(Component c, Key font, boolean bold) {
+        Key own = c.style().font();
+        if (own != null) font = own;
+        TextDecoration.State state = c.style().decoration(TextDecoration.BOLD);
+        if (state != TextDecoration.State.NOT_SET) bold = state == TextDecoration.State.TRUE;
+        int w = c instanceof TextComponent text ? widths.width(font.asString(), text.content(), bold) : 0;
+        for (Component child : c.children()) w += width(child, font, bold);
+        return w;
+    }
+
+    /** Le meme message dans les polices haussees : il passe au-dessus de l'anneau du custom HUD 1. */
+    private Component raised(Component c, Key font) {
+        Key own = c.style().font();
+        if (own != null) font = own;
+        List<Component> children = new ArrayList<>(c.children().size());
+        for (Component child : c.children()) children.add(raised(child, font));
+        Key drawn = font.equals(DEFAULT) ? DEFAULT_RAISED : font.equals(ICONS) ? ICONS_RAISED : font;
+        return c.font(drawn).children(children);
+    }
+}

@@ -771,6 +771,10 @@ font.carte_yang
 font.choix
 font.choix_cartes
 font.choix_nu
+font.custom_hud1
+font.custom_hud2
+font.custom_hud_icones
+font.custom_hud_texte
 font.effets
 font.embleme
 font.enigme

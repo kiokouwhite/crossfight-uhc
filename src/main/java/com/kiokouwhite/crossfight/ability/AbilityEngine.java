@@ -291,7 +291,7 @@ public final class AbilityEngine implements Listener {
                 appendBar(bar, a, st, cf);
             }
             // Pas de barre de capacites sur l'ecran de selection (un testeur qui l'essaie a deja un personnage).
-            if (!bar.isEmpty() && !Msg.actionBarBusy(p) && !plugin.selection().isViewing(p)) p.sendActionBar(Msg.mm(bar.toString()));
+            if (!bar.isEmpty() && !Msg.actionBarBusy(p) && !plugin.selection().isViewing(p)) Msg.sendActionBar(p, Msg.mm(bar.toString()));
         }
     }
 

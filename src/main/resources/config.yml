@@ -339,6 +339,11 @@ hud:
   effets: true
   # L'orbe de l'ultime, en bas a droite de l'ecran (avec le pack d'interface) : il se remplit avec la charge.
   ultime: true
+  # Les custom HUD (/cf hud, avec le pack complet) : un petit pack de plus, envoye aux seuls joueurs qui en choisissent
+  # un, cache la vie, la faim, l'armure, l'air et l'experience de Minecraft et redessine la barre d'objets. Quand le
+  # plugin distribue lui-meme le pack complet (voir resource-pack), il distribue aussi celui-ci et cette adresse ne
+  # sert pas.
+  pack-url: "https://github.com/kiokouwhite/crossfight-uhc/raw/main/dist/CrossfightHud.zip"
   # Les icones d'effet de Minecraft en haut a droite de l'ecran : false les cache (les effets restent listes
   # dans l'inventaire, touche E).
   icones-minecraft: false

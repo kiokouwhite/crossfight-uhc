@@ -12,9 +12,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Les reglages d'affichage du HUD, par joueur (gardes dans ses donnees) : montrer ou non les passifs et la carte
- * d'actif a gauche, les effets des autres a droite, et pour chacun le texte a cote de l'icone. /cf hud ouvre le
- * menu : un clic sur une ligne la bascule, le menu reste ouvert.
+ * Les reglages d'affichage du HUD, par joueur (gardes dans ses donnees) : son HUD (celui de Minecraft ou l'un des deux
+ * custom HUD, hud/CustomHud), montrer ou non les passifs et la carte d'actif a gauche, les effets des autres a droite,
+ * et pour chacun le texte a cote de l'icone. /cf hud ouvre le menu : un clic sur une ligne la choisit ou la bascule,
+ * le menu reste ouvert.
  */
 public final class HudPrefs {
 
@@ -51,6 +52,20 @@ public final class HudPrefs {
     /** Le menu de /cf hud : chaque ligne montre son etat et se bascule d'un clic ; le menu se rouvre apres. */
     public static void open(Player p) {
         List<ChoiceMenu.Option> options = new ArrayList<>();
+        // Les trois HUD, un seul choisi : celui de Minecraft et les deux custom HUD (avec le pack complet du serveur).
+        CustomHud hud = CrossfightPlugin.get().customHud();
+        CustomHud.Style current = hud.style(p);
+        for (CustomHud.Style style : CustomHud.Style.values()) {
+            boolean on = style == current, can = hud.offered(p, style);
+            options.add(new ChoiceMenu.Option(on ? Material.LIME_DYE : can ? Material.LIGHT_GRAY_DYE : Material.GRAY_DYE,
+                    (on ? "<green>✔ " : "<gray>• ") + "<white>" + style.label,
+                    List.of("<gray>" + style.detail, "", on ? "<green>Choisi" : can ? "<gray>Clique pour le choisir" : "<red>Demande le pack complet du serveur"),
+                    () -> {
+                        // Une demande de pack part vers le joueur : le menu rouvert refermerait son ecran de confirmation.
+                        if (hud.choose(p, style)) Msg.send(p, "<gray>" + style.label + " : accepte le petit pack qui s'affiche, il cache la vie et les barres de Minecraft.");
+                        else open(p);
+                    }));
+        }
         for (Pref pref : Pref.values()) {
             boolean on = pref.of(p);
             options.add(new ChoiceMenu.Option(on ? pref.icon : Material.GRAY_DYE,

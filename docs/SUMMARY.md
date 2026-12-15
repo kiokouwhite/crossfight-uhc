@@ -41,6 +41,7 @@
   * [Passifs en haut à gauche de l'écran](architecture/passifs-en-haut-a-gauche-de-l-ecran.md)
   * [Ce que les autres font sur toi, en haut à droite](architecture/ce-que-les-autres-font-sur-toi-en-haut-a-droite.md)
   * [Sons d'effets et orbe de l'ultime](architecture/sons-d-effets-et-orbe-de-l-ultime.md)
+  * [Custom HUD : la vie, la faim, l'armure et l'expérience redessinées](architecture/custom-hud-la-vie-la-faim-l-armure-et-l-experience-redessinees.md)
   * [Animations (modèle articulé)](architecture/animations-modele-articule.md)
   * [Écran de sélection en 3D](architecture/ecran-de-selection-en-3d.md)
   * [Items de capacité](architecture/items-de-capacite.md)
