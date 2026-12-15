@@ -681,19 +681,23 @@ def data_uri(img, fmt, **kw):
     return f"data:image/{fmt.lower()};base64," + base64.b64encode(buf.getvalue()).decode()
 
 
+# La fenêtre d'illustration dans la carte du jeu (400 × 752) : c'est elle que montre la vignette d'un personnage.
+VIGNETTE = (24, 28, 376, 535)
+
+
 def portraits(cid, frames):
-    """L'illustration d'un personnage (pack privé), recadrée sur son visage : une vignette carrée et un portrait en pied."""
+    """L'illustration d'un personnage (pack privé), recadrée sur son visage : une vignette en hauteur et la carte du jeu."""
     src = PRIVATE / "selection" / "art" / f"{cid}.webp"
     if not src.exists() or cid not in frames:
         return None, None
     from PIL import Image
     art = Image.open(src).convert("RGBA")
     _, fx, fy, zoom = frames[cid]
-    seen = art.height / zoom                       # la hauteur d'illustration que montre une carte
-    side = seen * 0.42
-    box = (fx * art.width - side / 2, fy * art.height - side * 0.42, fx * art.width + side / 2, fy * art.height + side * 0.58)
-    thumb = art.crop(tuple(round(v) for v in box)).resize((176, 176), Image.LANCZOS)
-    return data_uri(thumb, "WEBP", quality=82), data_uri(game_card(cid, art, frames[cid]), "WEBP", quality=86)
+    # La vignette est la fenêtre d'illustration de la carte du jeu, entière (plus haute que large) : la tête y est
+    # cadrée comme à l'écran de sélection, sans être coupée.
+    card = game_card(cid, art, frames[cid])
+    thumb = card.crop(VIGNETTE).resize((176, 254), Image.LANCZOS)
+    return data_uri(thumb, "WEBP", quality=82), data_uri(card, "WEBP", quality=86)
 
 
 _CARDS = {}
@@ -991,7 +995,7 @@ h3{font-size:1.35rem;color:var(--dim);font-weight:600;margin:22px 0 10px;text-tr
 .fmt{margin:22px 0 4px;padding-bottom:4px;border-bottom:1px solid var(--line,#2a3040);text-align:center;font:700 1.3rem var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 .fmt:first-of-type{margin-top:0}
 .fmt+.grid{margin-top:12px}
-.tile{position:relative;display:block;aspect-ratio:1;border-radius:6px;overflow:hidden;background:color-mix(in srgb,var(--c) 55%,#10131a);border:2px solid color-mix(in srgb,var(--c) 70%,#000)}
+.tile{position:relative;display:block;aspect-ratio:176/254;overflow:hidden;background:color-mix(in srgb,var(--c) 55%,#10131a);border:2px solid color-mix(in srgb,var(--c) 70%,#000)}
 .tile img{width:100%;height:100%;object-fit:cover;display:block}
 .tile .initial{position:absolute;inset:0;display:grid;place-items:center;font:700 2.6rem var(--display);color:#fff;opacity:.9}
 .tile .wip{position:absolute;top:5px;right:5px;padding:1px 7px;border-radius:999px;font:700 .66rem/1.35 var(--display);letter-spacing:.04em;color:#10131a;background:var(--accent)}
