@@ -307,6 +307,8 @@ Devant un coffre, une porte ou un autre bloc qui s'ouvre, le clic droit ouvre le
 
 **Selon le format.** RWBY a un ultime en duo différent pour chaque paire de personnages. Les licences en duo ont des Synergies entre leurs deux personnages. Les solitaires ont un second ultime, le Burst.
 
+**L'ultime en duo.** Dans RWBY, chaque paire de personnages a son propre ultime en duo. Il se charge avec les dégâts que les deux alliés infligent quand ils sont à moins de 10 blocs l'un de l'autre : il en faut 300 %, soit 30 cœurs.
+
 **Le Burst.** C'est le second ultime des solitaires. Il se charge à 1000 % de dégâts infligés, soit 100 cœurs : seuls les dégâts infligés comptent, pas les dégâts reçus. Sa charge est gardée après une mort, et elle repart de zéro quand le Burst est lancé.""",
     "Effets de potion": """Force, Vitesse et Résistance ne valent pas ce qu'elles valent dans Minecraft, et les capacités des personnages peuvent en donner une fraction de niveau.
 
@@ -875,6 +877,17 @@ def ability(a, desc, private):
     return card
 
 
+def duo_ability(d, c, lic, desc):
+    """La carte d'un ultime en duo sur la fiche d'un des deux personnages : son nom, avec qui il se lance, ce qu'il fait."""
+    other = next(o for o in lic["characters"] if o["id"] == (d["b"] if d["a"] == c["id"] else d["a"]))
+    name = desc.get(d["id"] + ".nom", d["name"])
+    ic = icon(d["id"])
+    pic = f'<img class="aicon" src="{ic}" alt="">' if ic else '<span class="aicon t-ultime">2</span>'
+    return (f'<article class="move" data-find="{esc(name.lower())}">{pic}<div class="mbody"><h4>{esc(name)}</h4>'
+            f'<div class="tags"><span class="tag t-actif">Actif</span><span class="tag">Avec {esc(other["name"])}</span></div>'
+            f'<p>{esc(desc.get(d["id"], d["description"]))}</p></div></article>')
+
+
 def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     color = colors.get(c["id"], "#6b7280")
     voie = c.get("voie", "")
@@ -884,8 +897,8 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     rows = [("Licence", f'<a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a>'), ("Format", TEAM.get(lic["team"], lic["team"])),
             ("Voie", f'<a class="voie" href="#v-{vkey}" style="--v:{VOIE_COLOR.get(vkey, "#888")}">{esc(voie)}</a>' if vkey else esc(voie)), ("Arme", esc(c.get("weapon", ""))), ("Jeu d'origine", esc(c.get("origine", "")))]
     box = "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in rows if v)
-    # Quatre catégories : l'arme (ce qui se lance avec elle, ou à défaut son nom), les capacités, l'ultime, puis le
-    # Burst des solitaires (leur second ultime, « solo_burst » dans l'export).
+    # Les catégories : l'arme (ce qui se lance avec elle, ou à défaut son nom), les capacités, l'ultime, puis selon la
+    # licence les ultimes en duo de RWBY ou le Burst des solitaires (leur second ultime, « solo_burst » dans l'export).
     groups = []
     armed = [a for a in c["abilities"] if a.get("weapon")]
     if armed:
@@ -893,13 +906,18 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     elif c.get("weapon"):
         groups.append(f'<h3>Arme</h3><article class="move"><span class="aicon t-arme">⚔</span><div class="mbody"><h4>{esc(c["weapon"])}</h4>'
                       f'<p>{esc(c.get("weaponNote") or "L&#39;arme du personnage, sans capacité propre.")}</p></div></article>'.replace("&amp;#39;", "'"))
-    loose = [a for a in c["abilities"] if not a.get("weapon")]
+    # RWBY : les ultimes en duo du personnage, un par partenaire, à la place de la carte générique « Ultime en Duo »
+    # (leur charge est expliquée une fois pour toutes sur la page « Armes, capacités et ultimes »)
+    duos = [d for d in lic.get("duos", []) if c["id"] in (d["a"], d["b"])] if lic["id"] == "rwby" else []
+    loose = [a for a in c["abilities"] if not a.get("weapon") and not (duos and a["id"] == "rwby_duo")]
     ults = [a for a in loose if a["type"] == "Ultime"]
     bursts = [a for a in loose if a["id"] == "solo_burst"]
     others = sorted((a for a in loose if a not in ults and a not in bursts), key=lambda a: TYPE_ORDER.index(a["type"]) if a["type"] in TYPE_ORDER else 9)
     for title, group in (("Capacités", others), ("Ultime", ults), ("Burst", bursts)):
         if group:
             groups.append(f"<h3>{title}</h3>" + "".join(ability(a, desc, private) for a in group))
+    if duos:
+        groups.append("<h3>Ultime en Duo</h3>" + "".join(duo_ability(d, c, lic, desc) for d in duos))
     note = "".join(f'<p class="note">{esc(t)}</p>' for t in c.get("intro", []))
     note += f'<p class="note">{esc(c["weaponNote"])}</p>' if c.get("weaponNote") and armed else ""
     if c.get("wip") and c["abilities"]:
