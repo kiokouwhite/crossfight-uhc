@@ -69,10 +69,10 @@ PAGES = [
     ("Événements aléatoires", "Le Grand Terrassement", "Le Grand Terrassement"),
     ("Événements aléatoires", "L'Ennui de Ryuk", "L'Ennui de Ryuk"),
     ("Événements aléatoires", "La Triforce", "La Triforce"),
+    ("Événements aléatoires", "Grima", "Grima"),
     ("Événements aléatoires", "Les doigts de Sukuna", "Les doigts de Sukuna"),
     ("Événements aléatoires", "La Transmission du One for All", "La Transmission du One for All"),
     ("Événements aléatoires", "La Flèche", "La Flèche"),
-    ("Événements aléatoires", "Grima", "Grima"),
 ]
 # Les événements ponctuels et leur règle : leur bouton montre leur minute par défaut, lue dans game/Rules.java.
 EVENT_RULES = {"Lootbox": "lootbox", "Regna Ferox": "regna-ferox", "Omori": "omori", "Match Found": "match-found", "Judgement": "judgement"}
@@ -80,13 +80,13 @@ EVENT_RULES = {"Lootbox": "lootbox", "Regna Ferox": "regna-ferox", "Omori": "omo
 # sous la même minute.
 MEME_MINUTE = {"La Prison de Justice": "Omori"}
 # Ce qui n'est pas fini : son bouton et sa page portent la mention WIP.
-WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Beacon Academy", "Forest of Hope", "L'Ennui de Ryuk", "La Triforce", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche", "Quartier général", "Mondstadt", "Laputa", "Chromapolis",
+WIP = {"Niveaux d'armes", "Match Found", "Judgement", "Le Vœu de Naga", "Le Grand Terrassement", "Beacon Academy", "Forest of Hope", "L'Ennui de Ryuk", "La Triforce", "Grima", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche", "Quartier général", "Mondstadt", "Laputa", "Chromapolis",
        "Village Cocorico", "Pueblo", "Anor Londo", "Château de Bowser", "Ranch Lon Lon", "Hotland", "Stardew Craft", "Snowdin",
        "Hallownest", "Nation du Feu", "Kaer Morhen"}
 # Ce qui n'est pas dans la 1.0 : le plugin le cache (game/ComingSoon.java, règle coming-soon) ou ne l'a pas encore. Son
 # bouton, sa tuile et sa page portent la mention Coming soon, à la place de WIP. Les licences (et tous leurs
 # personnages) sont nommées par leur id ; elles ne comptent pas dans le nombre de licences et de personnages du jeu.
-COMING_SOON = {"Match Found", "Judgement", "La Prison de Justice", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche", "Grima",
+COMING_SOON = {"Match Found", "Judgement", "La Prison de Justice", "Les doigts de Sukuna", "La Transmission du One for All", "La Flèche",
                "Forest of Hope", "Quartier général", "Anor Londo", "Château de Bowser", "Ranch Lon Lon", "Hotland",
                "Stardew Craft", "Snowdin", "Hallownest", "Nation du Feu", "Kaer Morhen"}
 COMING_SOON_LICENCES = {"earth_delta", "gunvolt", "jujutsu_kaisen", "rpg_maker"}

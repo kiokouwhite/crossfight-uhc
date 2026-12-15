@@ -15,5 +15,5 @@ Une commande refusée le dit (« coming soon, pas dans la 1.0 ») et rappelle `/
 
 Le badge jaune « WIP » reste sur ce qui est dans la 1.0 sans être fini :
 
-- les mécaniques et événements : Niveaux d'armes, le Vœu de Naga, le Grand Terrassement, l'Ennui de Ryuk et la Triforce ;
+- les mécaniques et événements : Niveaux d'armes, le Vœu de Naga, le Grand Terrassement, l'Ennui de Ryuk, la Triforce et Grima (événement aléatoire à concevoir, absent du plugin) ;
 - les lieux : Beacon Academy, Mondstadt, Chromapolis, Laputa, Village Cocorico et Pueblo.
