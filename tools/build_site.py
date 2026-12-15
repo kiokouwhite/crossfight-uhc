@@ -896,6 +896,13 @@ def place_page(pid, name, color, label, quest, gain):
                f'voir <a href="#m-renforcement-des-lieux">Renforcement des lieux</a>.</p>' if pid in RENFORCES else '') + '</section>')
 
 
+def police_jeu():
+    """La police de texte du jeu (tools/police/crossfight_texte.ttf, un dessin fait ici), incluse dans la page : tout
+    le site s'écrit avec elle."""
+    ttf = (ROOT / "tools" / "police" / "crossfight_texte.ttf").read_bytes()
+    return '@font-face{font-family:"Crossfight Texte";font-display:swap;src:url(data:font/ttf;base64,' + base64.b64encode(ttf).decode() + ') format("truetype")}\n'
+
+
 def logo_entete():
     """Le logo Crossfight UHC (tools/logo/crossfight_uhc.svg), en image incluse dans la page, pour l'en-tête."""
     svg = (ROOT / "tools" / "logo" / "crossfight_uhc.svg").read_bytes()
@@ -949,7 +956,7 @@ def licence_page(lic, colors, thumbs, desc):
 CSS = """
 /* Trois colonnes à l'accueil (mécaniques, personnages, lieux), des fiches à deux colonnes ensuite. Un seul habillage, sombre. */
 :root{--bg:#0e1118;--panel:#161b26;--panel2:#1d2433;--line:#2a3345;--fg:#e8ecf3;--dim:#9aa6ba;--accent:#f0b03c;--link:#6fb1ff;--soon:#6d5bd0;
- --actif:#4f8fe6;--passif:#4fb86a;--ultime:#e0a02c;--display:"Barlow Condensed","Arial Narrow",sans-serif;--body:"Barlow",system-ui,sans-serif;color-scheme:dark}
+ --actif:#4f8fe6;--passif:#4fb86a;--ultime:#e0a02c;--display:"Crossfight Texte","Barlow Condensed","Arial Narrow",sans-serif;--body:"Crossfight Texte","Barlow",system-ui,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--body)}
 a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
@@ -1156,7 +1163,7 @@ def build(private):
     first = (groups.get("Mécaniques") or next(iter(groups.values()), [("", "accueil")]))[0][1]
     page = (f'<title>Crossfight UHC</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n'
             f'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">\n'
-            f'<style>{CSS}</style>\n'
+            f'<style>{police_jeu()}{CSS}</style>\n'
             f'<header class="top"><div class="in"><a class="brand" href="#accueil"><img src="{logo_entete()}" alt="Crossfight UHC"></a>'
             f'<nav><a href="#accueil">Accueil</a><a href="#{first}">Mécaniques</a><a href="#l-{guide[0]["id"]}">Licences</a></nav>'
             f'<input id="find" type="search" placeholder="Chercher un personnage, une capacité" aria-label="Chercher"></div></header>\n'
