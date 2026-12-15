@@ -845,7 +845,8 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     rows = [("Licence", f'<a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a>'), ("Format", TEAM.get(lic["team"], lic["team"])),
             ("Voie", f'<a class="voie" href="#v-{vkey}" style="--v:{VOIE_COLOR.get(vkey, "#888")}">{esc(voie)}</a>' if vkey else esc(voie)), ("Arme", esc(c.get("weapon", ""))), ("Jeu d'origine", esc(c.get("origine", "")))]
     box = "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in rows if v)
-    # Deux catégories : l'arme (ce qui se lance avec elle, ou à défaut son nom), puis toutes les capacités ensemble.
+    # Quatre catégories : l'arme (ce qui se lance avec elle, ou à défaut son nom), les capacités, l'ultime, puis le
+    # Burst des solitaires (leur second ultime, « solo_burst » dans l'export).
     groups = []
     armed = [a for a in c["abilities"] if a.get("weapon")]
     if armed:
@@ -853,9 +854,13 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     elif c.get("weapon"):
         groups.append(f'<h3>Arme</h3><article class="move"><span class="aicon t-arme">⚔</span><div class="mbody"><h4>{esc(c["weapon"])}</h4>'
                       f'<p>{esc(c.get("weaponNote") or "L&#39;arme du personnage, sans capacité propre.")}</p></div></article>'.replace("&amp;#39;", "'"))
-    others = sorted((a for a in c["abilities"] if not a.get("weapon")), key=lambda a: TYPE_ORDER.index(a["type"]) if a["type"] in TYPE_ORDER else 9)
-    if others:
-        groups.append("<h3>Capacités</h3>" + "".join(ability(a, desc, private) for a in others))
+    loose = [a for a in c["abilities"] if not a.get("weapon")]
+    ults = [a for a in loose if a["type"] == "Ultime"]
+    bursts = [a for a in loose if a["id"] == "solo_burst"]
+    others = sorted((a for a in loose if a not in ults and a not in bursts), key=lambda a: TYPE_ORDER.index(a["type"]) if a["type"] in TYPE_ORDER else 9)
+    for title, group in (("Capacités", others), ("Ultime", ults), ("Burst", bursts)):
+        if group:
+            groups.append(f"<h3>{title}</h3>" + "".join(ability(a, desc, private) for a in group))
     note = f'<p class="note">{esc(c["weaponNote"])}</p>' if c.get("weaponNote") and armed else ""
     if c.get("wip"):
         groups.append('<p class="none">Personnage en préparation : ses capacités ne sont pas encore écrites.</p>')
