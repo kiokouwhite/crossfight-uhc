@@ -1119,7 +1119,7 @@ Une mise à jour par mois pendant un an après la sortie de la 1.0, précédée 
 | 8 | Expansion Pack - Arc Sys | Arc Sys (nouvelle licence duo des jeux de combat d'Arc System Works : Ragna et Arakune de BlazBlue, Sol et Bridget de Guilty Gear ; capacités à écrire) et la Prison de Justice (nouvel événement ponctuel, boss à concevoir) |
 | 9 | Expansion Pack - JoJo's Bizarre Adventure | JoJo's Bizarre Adventure (nouvelle licence trio, à concevoir) et la Flèche (événement aléatoire, prêt) |
 | 10 | Expansion Pack - Naruto | Naruto (nouvelle licence trio, à concevoir) et la Forêt de la Mort (nouvel événement ponctuel, à concevoir) |
-| 11 | Expansion Pack - Locations | Un nouvel Ancrage, celui du totem d'immortalité (à la Maison d'Hadès), et trois nouveaux Échos, ceux des perles de l'Ender (à Aperture Science), de la TNT (à Megaton) et des charges de vent (à Mercantîle) (à concevoir), et un événement aléatoire (à choisir) |
+| 11 | Expansion Pack - Locations | Un nouvel Ancrage, celui du totem d'immortalité (à la Maison d'Hadès), et trois nouveaux Échos, ceux des perles de l'Ender (à Aperture Science), de la TNT (à Megaton) et des charges de vent (à Mercantîle) (à concevoir). Pas d'événement ce mois-là |
 | 12 | Expansion Pack - Kim Dokja | Surprise |
 
 « Prêt » veut dire déjà dans le plugin, caché par la règle `coming-soon`.
