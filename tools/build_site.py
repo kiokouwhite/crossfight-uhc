@@ -58,6 +58,7 @@ PAGES = [
     ("La partie", "Règles", "Administrateurs de partie et règles"),
     ("La partie", "Scénarios", "Scénarios"),
     ("La partie", "Commandes", "Commandes"),
+    ("Événements ponctuels", "Renforcement des lieux", "Renforcement des lieux"),
     ("Événements ponctuels", "Lootbox", "Événement Lootbox"),
     ("Événements ponctuels", "Regna Ferox", "Événement Regna Ferox"),
     ("Événements ponctuels", "La Forêt de la Mort", "La Forêt de la Mort"),
@@ -65,7 +66,6 @@ PAGES = [
     ("Événements ponctuels", "La Prison de Justice", "La Prison de Justice"),
     ("Événements ponctuels", "Match Found", "Événement Match Found"),
     ("Événements ponctuels", "Judgement", "Événement Judgement"),
-    ("Événements aléatoires", "Renforcement des lieux", "Renforcement des lieux"),
     ("Événements aléatoires", "Le Vœu de Naga", "Le Vœu de Naga"),
     ("Événements aléatoires", "Le Grand Terrassement", "Le Grand Terrassement"),
     ("Événements aléatoires", "L'Ennui de Ryuk", "L'Ennui de Ryuk"),
@@ -78,6 +78,8 @@ PAGES = [
 ]
 # Les événements ponctuels et leur règle : leur bouton montre leur minute par défaut, lue dans game/Rules.java.
 EVENT_RULES = {"Lootbox": "lootbox", "Regna Ferox": "regna-ferox", "Omori": "omori", "Match Found": "match-found", "Judgement": "judgement"}
+# Les événements ponctuels dont la minute n'est pas une règle du plugin : le renforcement des lieux tourne dès le début.
+MINUTES_FIXES = {"Renforcement des lieux": 0}
 # Les événements ponctuels qui tombent à la minute d'un autre : leur bouton est sur la même ligne que le sien, côte à côte,
 # sous la même minute.
 MEME_MINUTE = {"La Prison de Justice": "Omori", "La Forêt de la Mort": "Regna Ferox"}
@@ -400,6 +402,7 @@ def event_minutes():
     src = (ROOT / "src" / "main" / "java" / "com" / "kiokouwhite" / "crossfight" / "game" / "Rules.java").read_text(encoding="utf-8")
     found = dict(re.findall(r'add\("([a-z-]+)", "game\.events\.[a-z-]+", (\d+),', src))
     minutes = {label: int(found[rule]) for label, rule in EVENT_RULES.items() if rule in found}
+    minutes.update(MINUTES_FIXES)
     minutes.update({label: minutes[other] for label, other in MEME_MINUTE.items() if other in minutes})
     return minutes
 
