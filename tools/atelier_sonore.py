@@ -7841,7 +7841,7 @@ def au_rang(exceptions):
 VOIX_PACK = PACK_PRIVE.parent / "voice"
 # Les repliques dites pendant un ultime sans en porter l'id, et celles des ultimes en duo (RWBY : l'appel et la
 # reponse par le nom ; Synergies) et des Bursts.
-VOIX_ULTIMES_EN_PLUS = ("blake_ult_bond", "byleth_ult_cri", "livai_ult_fonce", "takumi_ult_tir", "weiss_ult_invoque")
+VOIX_ULTIMES_EN_PLUS = ("blake_ult_bond", "byleth_ult_cri", "livai_ult_fonce", "netsu_ult_tp", "takumi_ult_tir", "weiss_ult_invoque")
 VOIX_ULTIMES_MOTIFS = (r"(ruby|weiss|blake|yang)_(duo|nom)_(ruby|weiss|blake|yang)", r"syn_.+", r".+_burst(_.+)?")
 NEF_VOIX = 0.25           # la reverberation des voix d'ultime : la nef de la bible, 12 dB sous la voix (legere)
 
@@ -7859,11 +7859,20 @@ def ids_ultimes():
     return ids
 
 
+def deja_reverberee(f):
+    """Vrai si la replique porte l'etiquette CROSSFIGHT_QUEUE, posee par voix_ultimes."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags:stream_tags", "-of", "default=nw=1", str(f)],
+                       capture_output=True, text=True)
+    return "CROSSFIGHT_QUEUE" in r.stdout.upper()
+
+
 def voix_ultimes():
     """Les repliques des ultimes, avec une reverberation legere : la nef de la bible (2,4 s, reflexions precoces puis
     une queue sombre), 25 ms apres la voix, filtree a 5 kHz, 12 dB sous elle ; la queue est coupee 0,8 s apres la
     voix, et la replique garde son volume (la crete du volume percu, mesuree avant et apres). L'original est garde une
-    fois pour toutes dans prive/sons/originaux/voice : l'effet part toujours de lui."""
+    fois pour toutes dans prive/sons/originaux/voice : l'effet part toujours de lui. Une replique deja reverberee
+    (etiquette CROSSFIGHT_QUEUE) dont l'original manque sur cette machine est laissee telle quelle : la reprendre
+    comme original la reverbererait une seconde fois."""
     import re
     from scipy import signal as sig
     cles = ids_ultimes() | set(VOIX_ULTIMES_EN_PLUS)
@@ -7876,6 +7885,8 @@ def voix_ultimes():
             continue
         origine = origines / f.name
         if not origine.exists():
+            if deja_reverberee(f):
+                continue
             origine.write_bytes(f.read_bytes())
         raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(origine), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
                              capture_output=True, check=True).stdout
