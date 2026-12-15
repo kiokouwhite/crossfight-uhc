@@ -15,12 +15,14 @@ Une mise à jour par mois pendant un an après la sortie de la 1.0, précédée 
 | 8 | Expansion Pack - Arc Sys | Arc Sys (nouvelle licence duo des jeux de combat d'Arc System Works : Ragna et Arakune de BlazBlue, Sol et Bridget de Guilty Gear ; capacités à écrire) et la Prison de Justice (nouvel événement ponctuel, boss à concevoir) |
 | 9 | Expansion Pack - JoJo's Bizarre Adventure | JoJo's Bizarre Adventure (nouvelle licence trio, à concevoir) et la Flèche (événement aléatoire, prêt) |
 | 10 | Expansion Pack - Naruto | Naruto (nouvelle licence trio, à concevoir) et la Forêt de la Mort (nouvel événement ponctuel, à concevoir) |
-| 11 | Expansion Pack - Locations | Un nouvel Ancrage et trois nouveaux Échos (lieux à choisir), et un événement aléatoire (à choisir) |
+| 11 | Expansion Pack - Locations | Un nouvel Ancrage, celui du totem d'immortalité (lieu à choisir, à concevoir), trois nouveaux Échos (lieux à choisir) et un événement aléatoire (à choisir) |
 | 12 | Expansion Pack - Kim Dokja | Surprise |
 
 « Prêt » veut dire déjà dans le plugin, caché par la règle `coming-soon`.
 
 Tout le contenu coming soon a maintenant son mois.
+
+**L'Ancrage du totem d'immortalité** (mois 11) : le totem d'immortalité est un objet trop fort pour un Écho, d'où un Ancrage : la quête se fait en équipe et le privilège se tient par équipes. Restent à décider le lieu, la quête, et combien de totems l'équipe reçoit.
 
 **L'Anthem** : dans 10 % des parties, une équipe est tirée au sort, en secret. Quand le dernier joueur en vie de cette équipe perd sa dernière vie, il revient en mode Anthem, avec Force I et Résistance I. Il garde ce mode tant qu'il est en vie ; s'il retombe, il est éliminé. Plus tard, chaque personnage aura son propre Anthem. Reste à décider si le serveur annonce l'Anthem quand il se déclenche.
 
