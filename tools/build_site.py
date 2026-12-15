@@ -44,7 +44,7 @@ LOGOS = ROOT / "prive" / "logos"
 PAGES = [
     ("Concept", "Le concept du jeu", "Concept"),
     ("Voies", "Les voies des personnages", "Les voies des personnages"),
-    ("Mécaniques", "Charge de l'Ultime", "Charge de l'Ultime"),
+    ("Mécaniques", "Armes, capacités et ultimes", "Armes, capacités et ultimes"),
     ("Mécaniques", "Effets de potion", "Effets de potion"),
     ("Mécaniques", "À terre", "À terre"),
     ("Mécaniques", "Combat", "Combat : test, 1.7, 1.8, moderne ou bedrock"),
@@ -288,6 +288,24 @@ Cet événement n'est pas encore conçu : pour l'instant, le jeu se contente de 
 
 Cet événement n'est pas encore dans le jeu : son boss reste à concevoir.""",
     "Grima": """Cet événement aléatoire n'est pas encore conçu.""",
+    "Armes, capacités et ultimes": """Chaque personnage a une arme, des capacités et un ultime. Ils sont dans sa barre d'objets dès le début de la partie, et on ne peut pas les jeter.
+
+**L'arme.** Elle reste dans la première case de la barre. Personne ne fabrique d'épée : l'arme vient du personnage. Quand une capacité est liée à l'arme (étiquette « Sur l'arme » sur la fiche du personnage), elle se lance par un clic droit, l'arme en main.
+
+**Les capacités.** Chaque capacité est un objet de la barre : un clic droit avec cet objet en main la lance. Ces objets ne ressemblent jamais à une arme ni à un outil, pour que personne ne frappe avec.
+
+| Type | Comment elle marche |
+|---|---|
+| Actif | Elle se lance d'un clic droit, puis elle a un temps de chargement. La relancer trop tôt affiche le temps qu'il reste. |
+| Passif | Il est toujours actif : il n'y a rien à lancer. |
+| À bascule | Un clic l'allume, un autre l'éteint. Elle ne s'allume que si sa barre est assez remplie. |
+| À modes | Chaque clic passe au mode suivant ; accroupi, il revient au précédent. |
+
+Devant un coffre, une porte ou un autre bloc qui s'ouvre, le clic droit ouvre le bloc : il faut s'accroupir pour lancer la capacité. Un joueur à terre, ou dont les capacités sont annulées, ne lance rien ; ses passifs restent.
+
+**L'ultime.** Il se charge avec les dégâts échangés entre joueurs. Une barre de vie pleine (10 cœurs) vaut 100 % de dégâts, et chaque 1 % infligé **ou** reçu charge l'ultime de 0,25 % : il faut donc 400 % de dégâts en tout, soit 40 cœurs infligés ou reçus. À 100 %, le joueur est prévenu ; un clic droit lance l'ultime, les joueurs proches en sont avertis, et la charge repart de zéro.
+
+**Selon le format.** RWBY a un ultime en duo différent pour chaque paire de personnages. Les licences en duo ont des Synergies entre leurs deux personnages. Les solitaires ont un second ultime, le **Burst** : il se charge à 1000 % de dégâts infligés et sa charge est gardée après une mort.""",
     "Effets de potion": """Force, Vitesse et Résistance ne valent pas ce qu'elles valent dans Minecraft, et les capacités des personnages peuvent en donner une fraction de niveau.
 
 | Effet | Par niveau | Dans Minecraft |
