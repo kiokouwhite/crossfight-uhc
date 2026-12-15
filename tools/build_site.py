@@ -892,6 +892,12 @@ def place_page(pid, name, color, label, quest, gain):
                f'voir <a href="#m-renforcement-des-lieux">Renforcement des lieux</a>.</p>' if pid in RENFORCES else '') + '</section>')
 
 
+def logo_entete():
+    """Le logo Crossfight UHC (tools/logo/crossfight_uhc.svg), en image incluse dans la page, pour l'en-tête."""
+    svg = (ROOT / "tools" / "logo" / "crossfight_uhc.svg").read_bytes()
+    return "data:image/svg+xml;base64," + base64.b64encode(svg).decode()
+
+
 def voies_html(guide, colors, thumbs):
     """Les quatre voies, chacune avec son archétype et les personnages qui la suivent."""
     out = ""
@@ -949,7 +955,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .top .in,.wrap{max-width:1500px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .top .in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding-block:10px}
 .brand{font:700 1.5rem/1 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--fg)}
-.brand b{color:var(--accent)}
+.brand img{display:block;height:52px;width:auto}
 .top nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-weight:600}
 #find{margin-left:auto;min-width:0;width:230px;max-width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
 .wrap{padding-block:22px 60px}
@@ -1147,7 +1153,7 @@ def build(private):
     page = (f'<title>Crossfight UHC</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n'
             f'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">\n'
             f'<style>{CSS}</style>\n'
-            f'<header class="top"><div class="in"><a class="brand" href="#accueil">Crossfight <b>UHC</b></a>'
+            f'<header class="top"><div class="in"><a class="brand" href="#accueil"><img src="{logo_entete()}" alt="Crossfight UHC"></a>'
             f'<nav><a href="#accueil">Accueil</a><a href="#{first}">Mécaniques</a><a href="#l-{guide[0]["id"]}">Licences</a></nav>'
             f'<input id="find" type="search" placeholder="Chercher un personnage, une capacité" aria-label="Chercher"></div></header>\n'
             f'<main class="wrap">\n' + "\n".join(pages) + f'\n</main>\n<script>{JS}</script>\n')
