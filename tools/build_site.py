@@ -305,7 +305,9 @@ Devant un coffre, une porte ou un autre bloc qui s'ouvre, le clic droit ouvre le
 
 **L'ultime.** Il se charge avec les dégâts échangés entre joueurs. Une barre de vie pleine (10 cœurs) vaut 100 % de dégâts, et chaque 1 % infligé **ou** reçu charge l'ultime de 0,25 % : il faut donc 400 % de dégâts en tout, soit 40 cœurs infligés ou reçus. À 100 %, le joueur est prévenu ; un clic droit lance l'ultime, les joueurs proches en sont avertis, et la charge repart de zéro.
 
-**Selon le format.** RWBY a un ultime en duo différent pour chaque paire de personnages. Les licences en duo ont des Synergies entre leurs deux personnages. Les solitaires ont un second ultime, le **Burst** : il se charge à 1000 % de dégâts infligés et sa charge est gardée après une mort.""",
+**Selon le format.** RWBY a un ultime en duo différent pour chaque paire de personnages. Les licences en duo ont des Synergies entre leurs deux personnages. Les solitaires ont un second ultime, le Burst.
+
+**Le Burst.** C'est le second ultime des solitaires. Il se charge à 1000 % de dégâts infligés, soit 100 cœurs : seuls les dégâts infligés comptent, pas les dégâts reçus. Sa charge est gardée après une mort, et elle repart de zéro quand le Burst est lancé.""",
     "Effets de potion": """Force, Vitesse et Résistance ne valent pas ce qu'elles valent dans Minecraft, et les capacités des personnages peuvent en donner une fraction de niveau.
 
 | Effet | Par niveau | Dans Minecraft |
@@ -576,8 +578,8 @@ PERSOS_SOON = {"solitaire": [
           "description": "L'adversaire le plus proche, à 30 blocs, ne peut plus rien faire pendant 20 secondes. Si Sieun le frappe, l'effet se brise. Il sert à écarter un adversaire pour en affronter un autre."},
          {"id": "sieun_ult", "name": "Heure de Colle", "type": "Ultime", "cooldown": 0,
           "description": "Une zone de 50 blocs de diamètre pendant 30 secondes : les autres adversaires en sont rejetés, et Sieun s'y bat avec l'adversaire le plus proche, qui ne peut pas en sortir."},
-         {"id": "solo_burst", "name": "Burst : Agonie Calculée", "type": "Actif", "cooldown": 0,
-          "description": "Les quatre effets négatifs de Sieun passent au stade III sur l'adversaire le plus proche. Se charge à 1000 % de dégâts infligés, compteur conservé entre les morts."},
+         {"id": "solo_burst", "name": "Agonie Calculée", "type": "Actif", "cooldown": 0,
+          "description": "Les quatre effets négatifs de Sieun passent au stade III sur l'adversaire le plus proche."},
      ]},
     {"id": "kim_dokja", "name": "Kim Dokja", "court": "Dokja", "origine": "Omniscient Reader's Viewpoint (le roman web)", "abilities": [], "wip": True, "apres": True, "maj": "1.12"},
 ]}
@@ -842,10 +844,16 @@ def tile(c, colors, thumbs, big=False):
 def ability(a, desc, private):
     # (le temps de chargement a son étiquette : la phrase qui le redit en fin de description est retirée)
     text = re.sub(r"\s*Temps de chargement\s*:[^.]*\.?\s*$", "", desc.get(a["id"], a["description"]))
+    burst = a["id"] == "solo_burst"
+    if burst:
+        # (sa charge est expliquée une fois pour toutes sur la page « Armes, capacités et ultimes »)
+        text = re.sub(r"\s*Se charge [aà] 1000 %[^.]*\.\s*$", "", text)
     # Une capacité peut avoir un texte plus détaillé pour le site seul (« <id>.site » dans tools/descriptions.txt,
     # un paragraphe par ligne) : les overlays et les récapitulatifs gardent le texte court.
     paragraphs = desc.get(a["id"] + ".site", text).split("\n")
     name = desc.get(a["id"] + ".nom", a["name"])
+    if burst:
+        name = re.sub(r"^Burst\s*:\s*", "", name)      # la catégorie « Burst » le dit déjà
     ic = icon(a["id"])
     kind = a["type"]
     tags = [f'<span class="tag t-{slug(kind)}">{esc(kind)}</span>']
