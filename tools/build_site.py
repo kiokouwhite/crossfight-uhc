@@ -1081,7 +1081,7 @@ span.aicon.t-arme{background:#6b7280}span.aicon.t-actif{background:var(--actif)}
 .doc th,.doc td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
 .doc th{background:var(--panel2);font:600 1rem var(--display);letter-spacing:.04em;text-transform:uppercase}
 .none{color:var(--dim);padding:20px 0}
-.home h3.centre{text-align:center}
+.home h3.centre{text-align:center}.home h3.droite,.home .places .sorte{text-align:right}
 @media (max-width:1050px){.home{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.home>.panel:nth-child(3){grid-column:1/-1}.places{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:720px){.home,.char{grid-template-columns:minmax(0,1fr)}.infobox{max-width:340px}#find{width:100%;margin-left:0}.places{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.tile:hover,.place-link:hover{transform:none}}
@@ -1153,7 +1153,7 @@ def build(private):
     places = places_html()
     home = (f'<section class="view" id="accueil" data-title="">'
             f'<div class="home"><div class="panel">{left}</div><div class="panel"><h3 class="centre">Personnages</h3>{middle}</div>'
-            f'<div class="panel"><h3>Lieux</h3><div class="places">{places}</div></div></div>'
+            f'<div class="panel"><h3 class="droite">Lieux</h3><div class="places">{places}</div></div></div>'
             f'</section>')
     pages = [home, '<section class="view" id="recherche" data-title="Recherche" hidden><h2>Recherche</h2><div class="btns doc" id="resultats"></div></section>']
     for group, label, section in PAGES:
