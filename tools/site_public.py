@@ -26,6 +26,8 @@ LICENCE = re.compile(r'<div class="lic"><a href="#([^"]+)">(?:(?!</div>).)*</div
 DUO = re.compile(r'<div class="duo([^"]*)">(<span class="min">[^<]*</span>)?<a href="#([^"]+)">(.*?)</a><a href="#([^"]+)">(.*?)</a></div>', re.S)
 # un bouton, une tuile de personnage, un logo de lieu
 LIEN = re.compile(r'<a class="(?:btn|tile|place-link)[^"]*" href="#([^"]+)"[^>]*>.*?</a>', re.S)
+# un titre qui annonce un nombre, et la grille de personnages qu'il compte (« Personnages de cette voie (7) »)
+COMPTE = re.compile(r'(<h3>[^<(]*\()(\d+)(\)</h3><div class="grid[^"]*">)((?:(?!</div>).)*)(?=</div>)', re.S)
 
 
 def public(page):
@@ -54,6 +56,8 @@ def public(page):
     page = LICENCE.sub(lambda m: "" if m.group(1) in retirees else m.group(0), page)
     page = DUO.sub(duo, page)
     page = LIEN.sub(lambda m: "" if m.group(1) in retirees else m.group(0), page)
+    # le nombre annoncé au-dessus d'une grille suit les tuiles qu'il y reste
+    page = COMPTE.sub(lambda m: f'{m.group(1)}{m.group(4).count("<a class=")}{m.group(3)}{m.group(4)}', page)
     # les titres restés sans rien dessous (« Même licence » d'un personnage dont les autres étaient tous à venir)
     page = re.sub(r'<h3>[^<]*</h3><div class="(?:grid|btns)[^"]*"></div>', "", page)
     verifier(page, retirees)
@@ -69,6 +73,8 @@ def verifier(page, retirees):
     for marque in (SOON, 'class="soon"', 'soon"', 'apres"', 'class="tag maj"', 'class="maj"'):
         k = page.find(marque)
         assert k < 0, f"une mention Coming soon reste : {page[max(0, k - 200):k + 100]}"
+    for m in COMPTE.finditer(page):
+        assert int(m.group(2)) == m.group(4).count("<a class="), f"un nombre ne suit pas sa grille : {m.group(0)[:120]}"
     vides = re.findall(r'<div class="(?:grid|btns|places)[^"]*"></div>|<div class="fmt">[^<]*</div>(?=<div class="fmt">|</div>)', page)
     assert not vides, f"des cases vides restent : {vides}"
     complet = ROOT / "prive" / "site_complet.json"

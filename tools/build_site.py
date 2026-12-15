@@ -543,11 +543,42 @@ LICENCES_WIP = [
          {"id": "gaara", "name": "Gaara", "abilities": [], "wip": True},
      ]},
 ]
-# Les personnages en préparation d'une licence déjà en jeu (par id de licence) : sur le site à la suite des autres, sans
-# capacités pour l'instant, marqués Coming soon, ou WIP pour ceux qui portent "apres" (absents du site public eux aussi).
-# Ils ne comptent pas dans le nombre de personnages du jeu.
+# Les personnages en préparation d'une licence déjà en jeu (par id de licence) : sur le site à la suite des autres, marqués
+# Coming soon, ou WIP pour ceux qui portent "apres" (absents du site public eux aussi). Ils ne comptent pas dans le nombre
+# de personnages du jeu. Un rôle déjà écrit se met ici, dans "abilities" (mêmes champs que l'export du plugin), avec
+# "intro" pour les paragraphes en tête de fiche.
 PERSOS_SOON = {"solitaire": [
-    {"id": "sieun", "name": "Sieun", "origine": "Héros Fragile (le webtoon)", "abilities": [], "wip": True, "soon": True, "maj": "1.6"},
+    {"id": "sieun", "name": "Sieun", "origine": "Héros Fragile (le webtoon)", "voie": "Voie de la Nihilité", "weapon": "Objets du quotidien",
+     "wip": True, "soon": True, "maj": "1.6",
+     "intro": [
+         "En entrant dans la Terre de Crossfight UHC, Sieun a été contaminé par le Flux, qui lui donne des capacités particulières. Ses armes sont des objets du quotidien qu'il charge de Flux.",
+         "Ses effets négatifs : Weakness (−1 point d'attaque par stade), Slowness, Blindness (la vision baisse à chaque stade) et Brittleness (+20 % de dégâts reçus par stade). Chacun dure 30 secondes. Reposé alors qu'il est en cours, un effet gagne un stade, sans maximum, et sa durée devient (secondes restantes + 30) ÷ 2.",
+     ],
+     "weaponNote": "Sieun porte une seule arme à la fois, tirée au hasard. Elle change tous les 5 cœurs infligés, si son actif a déjà servi.",
+     "abilities": [
+         {"id": "sieun_stylo", "name": "Stylo", "type": "Actif", "weapon": True, "cooldown": 0,
+          "description": "Sieun plante le stylo dans le torse de l'adversaire : Brittleness."},
+         {"id": "sieun_livre", "name": "Livre", "type": "Actif", "weapon": True, "cooldown": 0,
+          "description": "Sieun fait tomber l'adversaire, puis frappe sa jambe jusqu'à la casser : Slowness."},
+         {"id": "sieun_sac", "name": "Sac d'école", "type": "Actif", "weapon": True, "cooldown": 0,
+          "description": "Sieun attrape le bras de l'adversaire avec le sac, puis le casse : Weakness."},
+         {"id": "sieun_brosse", "name": "Brosse à tableau", "type": "Actif", "weapon": True, "cooldown": 0,
+          "description": "Sieun jette la brosse au sol : Blindness pour l'adversaire."},
+         {"id": "sieun_brique", "name": "Brique", "type": "Passif", "weapon": True, "cooldown": 0,
+          "description": "Pas d'actif : Sieun a Force II tant qu'il tient la brique."},
+         {"id": "sieun_loi", "name": "Loi du Plus Faible", "type": "Passif", "cooldown": 0,
+          "description": "Sieun a Faiblesse II de base (−2 points d'attaque). Face à chaque adversaire, elle change selon les stades d'effets négatifs qu'il lui a posés : 1 stade, Faiblesse I ; 2, plus de Faiblesse ; 3, Force I ; 4, Force II ; 5 et plus, Force III."},
+         {"id": "sieun_morsure", "name": "Morsure de la Vipère Blanche", "type": "Passif", "cooldown": 0,
+          "description": "Tous les 5 coups, l'adversaire reçoit un des quatre effets négatifs de Sieun, au hasard."},
+         {"id": "sieun_equation", "name": "Équation Résolue", "type": "Activable", "cooldown": 20,
+          "description": "Sieun cible un adversaire et esquive ses 20 prochains coups en combat 1.7, 1.8 et bedrock, 29 en combat test, 16 en combat moderne."},
+         {"id": "sieun_yeux", "name": "Yeux Éteints", "type": "Actif", "cooldown": 60,
+          "description": "L'adversaire le plus proche, à 30 blocs, ne peut plus rien faire pendant 20 secondes. Si Sieun le frappe, l'effet se brise. Il sert à écarter un adversaire pour en affronter un autre."},
+         {"id": "sieun_ult", "name": "Heure de Colle", "type": "Ultime", "cooldown": 0,
+          "description": "Une zone de 50 blocs de diamètre pendant 30 secondes : les autres adversaires en sont rejetés, et Sieun s'y bat avec l'adversaire le plus proche, qui ne peut pas en sortir."},
+         {"id": "solo_burst", "name": "Burst : Agonie Calculée", "type": "Actif", "cooldown": 0,
+          "description": "Les quatre effets négatifs de Sieun passent au stade III sur l'adversaire le plus proche. Se charge à 1000 % de dégâts infligés, compteur conservé entre les morts."},
+     ]},
     {"id": "kim_dokja", "name": "Kim Dokja", "court": "Dokja", "origine": "Omniscient Reader's Viewpoint (le roman web)", "abilities": [], "wip": True, "apres": True, "maj": "1.12"},
 ]}
 
@@ -861,8 +892,11 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     for title, group in (("Capacités", others), ("Ultime", ults), ("Burst", bursts)):
         if group:
             groups.append(f"<h3>{title}</h3>" + "".join(ability(a, desc, private) for a in group))
-    note = f'<p class="note">{esc(c["weaponNote"])}</p>' if c.get("weaponNote") and armed else ""
-    if c.get("wip"):
+    note = "".join(f'<p class="note">{esc(t)}</p>' for t in c.get("intro", []))
+    note += f'<p class="note">{esc(c["weaponNote"])}</p>' if c.get("weaponNote") and armed else ""
+    if c.get("wip") and c["abilities"]:
+        note = '<p class="note">Personnage en préparation : son rôle est écrit, il n\'est pas encore en jeu.</p>' + note
+    elif c.get("wip"):
         groups.append('<p class="none">Personnage en préparation : ses capacités ne sont pas encore écrites.</p>')
     mates = "".join(tile(o, colors, thumbs) for o in lic["characters"] if o["id"] != c["id"])
     # Trois onglets : Overview (tous les coups), Strategy (tools/strategies.txt, un paragraphe par « \n »),
