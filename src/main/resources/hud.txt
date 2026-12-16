@@ -6,30 +6,30 @@ i fond -45 47 e501 1
 i fond 1 47 e502 1
 i fond 47 47 e503 1
 b vie 117 116.5210
-z vie vie 0 16 -90 17 e504
-z vie bas 0 16 -90 17 e514
-z vie or 0 16 -90 17 e524
-z vie t_vie 0 16 -90 17 e534
-z vie t_bas 0 16 -90 17 e544
-z vie t_vide 0 16 -90 17 e554
-z vie vie 16 32 -76 19 e564
-z vie bas 16 32 -76 19 e574
-z vie or 16 32 -76 19 e584
-z vie t_vie 16 32 -76 19 e594
-z vie t_bas 16 32 -76 19 e5a4
-z vie t_vide 16 32 -76 19 e5b4
-z vie vie 32 48 -60 19 e5c4
-z vie or 32 48 -60 19 e5d4
-z vie t_vie 32 48 -60 19 e5e4
-z vie t_vide 32 48 -60 19 e5f4
-z vie vie 48 64 -44 19 e604
-z vie or 48 64 -44 19 e614
-z vie t_vie 48 64 -44 19 e624
-z vie t_vide 48 64 -44 19 e634
-z vie vie 64 80 -28 21 e644
-z vie or 64 80 -28 21 e654
-z vie t_vie 64 80 -28 21 e664
-z vie t_vide 64 80 -28 21 e674
+z vie vie 0 16 -90 19 e504
+z vie bas 0 16 -90 19 e514
+z vie or 0 16 -90 19 e524
+z vie t_vie 0 16 -90 19 e534
+z vie t_bas 0 16 -90 19 e544
+z vie t_vide 0 16 -90 19 e554
+z vie vie 16 32 -78 23 e564
+z vie bas 16 32 -78 23 e574
+z vie or 16 32 -78 23 e584
+z vie t_vie 16 32 -78 23 e594
+z vie t_bas 16 32 -78 23 e5a4
+z vie t_vide 16 32 -78 23 e5b4
+z vie vie 32 48 -62 23 e5c4
+z vie or 32 48 -62 23 e5d4
+z vie t_vie 32 48 -62 23 e5e4
+z vie t_vide 32 48 -62 23 e5f4
+z vie vie 48 64 -46 23 e604
+z vie or 48 64 -46 23 e614
+z vie t_vie 48 64 -46 23 e624
+z vie t_vide 48 64 -46 23 e634
+z vie vie 64 80 -30 23 e644
+z vie or 64 80 -30 23 e654
+z vie t_vie 64 80 -30 23 e664
+z vie t_vide 64 80 -30 23 e674
 z vie vie 80 96 -19 12 e684
 z vie or 80 96 -19 12 e694
 z vie t_vie 80 96 -19 12 e6a4
@@ -43,11 +43,11 @@ z vie or 112 117 -7 8 e709
 z vie t_vie 112 117 -7 8 e70e
 z vie t_vide 112 117 -7 8 e713
 b faim 117 116.5210
-z faim faim 0 16 74 17 e718
-z faim faim 16 32 58 19 e728
-z faim faim 32 48 42 19 e738
-z faim faim 48 64 26 19 e748
-z faim faim 64 80 8 21 e758
+z faim faim 0 16 72 19 e718
+z faim faim 16 32 56 23 e728
+z faim faim 32 48 40 23 e738
+z faim faim 48 64 24 23 e748
+z faim faim 64 80 8 23 e758
 z faim faim 80 96 8 12 e768
 z faim faim 96 112 3 17 e778
 z faim faim 112 117 0 8 e788
@@ -71,19 +71,19 @@ i tete.defaut -11 23 e79d 1
 i armure -91 36 e79e 1
 i armure -56 36 e79f 1
 b armure 69 68.5000
-z armure armure 0 16 -90 17 e7a0
-z armure armure 16 32 -76 19 e7b0
-z armure armure 32 48 -60 19 e7c0
-z armure armure 48 64 -44 19 e7d0
-z armure armure 64 69 -28 6 e7e0
+z armure armure 0 16 -90 18 e7a0
+z armure armure 16 32 -77 21 e7b0
+z armure armure 32 48 -61 21 e7c0
+z armure armure 48 64 -45 21 e7d0
+z armure armure 64 69 -29 7 e7e0
 i air 22 36 e7e5 1
 i air 57 36 e7e6 1
 b air 69 68.5000
-z air air 0 16 74 17 e7e7
-z air air 16 32 58 19 e7f7
-z air air 32 48 42 19 e807
-z air air 48 64 26 19 e817
-z air air 64 69 23 6 e827
+z air air 0 16 73 18 e7e7
+z air air 16 32 57 21 e7f7
+z air air 32 48 41 21 e807
+z air air 48 64 25 21 e817
+z air air 64 69 23 7 e827
 b xp 180 180.0000
 z xp xp 0 16 -90 18 e82c
 z xp xp 16 32 -75 19 e83c
@@ -98,124 +98,125 @@ z xp xp 144 160 53 19 e8bc
 z xp xp 160 180 69 22 e8cc
 n 2 11 e8e0 18 18 18 18 18 18 18 18 18 18
 h 2
-i lueur 90 31 e500 1
-i fond -119 61 e501 1
-i fond -59 61 e502 1
-i fond 1 61 e503 1
-i fond 61 61 e504 1
+i lueur 90 38 e500 1
+i fond -124 51 e501 1
+i fond -74 51 e502 1
+i fond -24 51 e503 1
+i fond 26 51 e504 1
+i fond 76 51 e505 1
 b vie 153 152.4115
-z vie vie 0 16 -109 18 e505
-z vie bas 0 16 -109 18 e515
-z vie or 0 16 -109 18 e525
-z vie t_vie 0 16 -109 18 e535
-z vie t_bas 0 16 -109 18 e545
-z vie t_vide 0 16 -109 18 e555
-z vie vie 16 32 -118 14 e565
-z vie bas 16 32 -118 14 e575
-z vie or 16 32 -118 14 e585
-z vie t_vie 16 32 -118 14 e595
-z vie t_bas 16 32 -118 14 e5a5
-z vie t_vide 16 32 -118 14 e5b5
-z vie vie 32 48 -118 16 e5c5
-z vie bas 32 48 -118 16 e5d5
-z vie or 32 48 -118 16 e5e5
-z vie t_vie 32 48 -118 16 e5f5
-z vie t_bas 32 48 -118 16 e605
-z vie t_vide 32 48 -118 16 e615
-z vie vie 48 64 -108 21 e625
-z vie or 48 64 -108 21 e635
-z vie t_vie 48 64 -108 21 e645
-z vie t_vide 48 64 -108 21 e655
-z vie vie 64 80 -90 19 e665
-z vie or 64 80 -90 19 e675
-z vie t_vie 64 80 -90 19 e685
-z vie t_vide 64 80 -90 19 e695
-z vie vie 80 96 -74 19 e6a5
-z vie or 80 96 -74 19 e6b5
-z vie t_vie 80 96 -74 19 e6c5
-z vie t_vide 80 96 -74 19 e6d5
-z vie vie 96 112 -58 19 e6e5
-z vie or 96 112 -58 19 e6f5
-z vie t_vie 96 112 -58 19 e705
-z vie t_vide 96 112 -58 19 e715
-z vie vie 112 128 -42 19 e725
-z vie or 112 128 -42 19 e735
-z vie t_vie 112 128 -42 19 e745
-z vie t_vide 112 128 -42 19 e755
-z vie vie 128 144 -26 19 e765
-z vie or 128 144 -26 19 e775
-z vie t_vie 128 144 -26 19 e785
-z vie t_vide 128 144 -26 19 e795
-z vie vie 144 153 -10 9 e7a5
-z vie or 144 153 -10 9 e7ae
-z vie t_vie 144 153 -10 9 e7b7
-z vie t_vide 144 153 -10 9 e7c0
+z vie vie 0 16 -109 18 e506
+z vie bas 0 16 -109 18 e516
+z vie or 0 16 -109 18 e526
+z vie t_vie 0 16 -109 18 e536
+z vie t_bas 0 16 -109 18 e546
+z vie t_vide 0 16 -109 18 e556
+z vie vie 16 32 -118 14 e566
+z vie bas 16 32 -118 14 e576
+z vie or 16 32 -118 14 e586
+z vie t_vie 16 32 -118 14 e596
+z vie t_bas 16 32 -118 14 e5a6
+z vie t_vide 16 32 -118 14 e5b6
+z vie vie 32 48 -118 16 e5c6
+z vie bas 32 48 -118 16 e5d6
+z vie or 32 48 -118 16 e5e6
+z vie t_vie 32 48 -118 16 e5f6
+z vie t_bas 32 48 -118 16 e606
+z vie t_vide 32 48 -118 16 e616
+z vie vie 48 64 -108 22 e626
+z vie or 48 64 -108 22 e636
+z vie t_vie 48 64 -108 22 e646
+z vie t_vide 48 64 -108 22 e656
+z vie vie 64 80 -92 22 e666
+z vie or 64 80 -92 22 e676
+z vie t_vie 64 80 -92 22 e686
+z vie t_vide 64 80 -92 22 e696
+z vie vie 80 96 -76 22 e6a6
+z vie or 80 96 -76 22 e6b6
+z vie t_vie 80 96 -76 22 e6c6
+z vie t_vide 80 96 -76 22 e6d6
+z vie vie 96 112 -60 22 e6e6
+z vie or 96 112 -60 22 e6f6
+z vie t_vie 96 112 -60 22 e706
+z vie t_vide 96 112 -60 22 e716
+z vie vie 112 128 -44 22 e726
+z vie or 112 128 -44 22 e736
+z vie t_vie 112 128 -44 22 e746
+z vie t_vide 112 128 -44 22 e756
+z vie vie 128 144 -28 22 e766
+z vie or 128 144 -28 22 e776
+z vie t_vie 128 144 -28 22 e786
+z vie t_vide 128 144 -28 22 e796
+z vie vie 144 153 -12 11 e7a6
+z vie or 144 153 -12 11 e7af
+z vie t_vie 144 153 -12 11 e7b8
+z vie t_vide 144 153 -12 11 e7c1
 b faim 99 99.0000
-z faim faim 0 16 83 17 e7c9
-z faim faim 16 32 67 19 e7d9
-z faim faim 32 48 51 19 e7e9
-z faim faim 48 64 35 19 e7f9
-z faim faim 64 80 19 19 e809
-z faim faim 80 99 2 20 e819
+z faim faim 0 16 81 19 e7ca
+z faim faim 16 32 65 23 e7da
+z faim faim 32 48 49 23 e7ea
+z faim faim 48 64 33 23 e7fa
+z faim faim 64 80 17 23 e80a
+z faim faim 80 99 2 22 e81a
 b ult 52 51.4106
-z ult ult 0 16 92 18 e82c
-z ult ult 16 32 105 14 e83c
-z ult ult 32 52 103 16 e84c
-i tete.arlo -110 19 e860 1
-i tete.blake -110 19 e861 1
-i tete.byleth -110 19 e862 1
-i tete.corrin -110 19 e863 1
-i tete.eirika -110 19 e864 1
-i tete.john -110 19 e865 1
-i tete.marth -110 19 e866 1
-i tete.netsu -110 19 e867 1
-i tete.remi -110 19 e868 1
-i tete.ruby -110 19 e869 1
-i tete_haut.ruby -117 33 e86a 1
-i tete.seraphina -110 19 e86b 1
-i tete.takumi -110 19 e86c 1
-i tete.weiss -110 19 e86d 1
-i tete.yang -110 19 e86e 1
-i tete.yuki -110 19 e86f 1
-i tete.defaut -110 19 e870 1
-i armure -50 51 e871 1
-i armure 0 51 e872 1
+z ult ult 0 16 92 18 e82d
+z ult ult 16 32 105 14 e83d
+z ult ult 32 52 103 16 e84d
+i tete.arlo -110 19 e861 1
+i tete.blake -110 19 e862 1
+i tete.byleth -110 19 e863 1
+i tete.corrin -110 19 e864 1
+i tete.eirika -110 19 e865 1
+i tete.john -110 19 e866 1
+i tete.marth -110 19 e867 1
+i tete.netsu -110 19 e868 1
+i tete.remi -110 19 e869 1
+i tete.ruby -110 19 e86a 1
+i tete_haut.ruby -117 33 e86b 1
+i tete.seraphina -110 19 e86c 1
+i tete.takumi -110 19 e86d 1
+i tete.weiss -110 19 e86e 1
+i tete.yang -110 19 e86f 1
+i tete.yuki -110 19 e870 1
+i tete.defaut -110 19 e871 1
+i armure -50 51 e872 1
+i armure 0 51 e873 1
 b armure 100 100.0000
-z armure armure 0 16 -49 17 e873
-z armure armure 16 32 -35 19 e883
-z armure armure 32 48 -19 19 e893
-z armure armure 48 64 -3 19 e8a3
-z armure armure 64 80 13 19 e8b3
-z armure armure 80 100 29 21 e8c3
-i air0 -50 51 e8d7 1
-i air0 0 51 e8d8 1
+z armure armure 0 16 -49 18 e874
+z armure armure 16 32 -36 21 e884
+z armure armure 32 48 -20 21 e894
+z armure armure 48 64 -4 21 e8a4
+z armure armure 64 80 12 21 e8b4
+z armure armure 80 100 28 22 e8c4
+i air0 -50 51 e8d8 1
+i air0 0 51 e8d9 1
 b air0 100 100.0000
-z air0 air0 0 16 33 17 e8d9
-z air0 air0 16 32 17 19 e8e9
-z air0 air0 32 48 1 19 e8f9
-z air0 air0 48 64 -15 19 e909
-z air0 air0 64 80 -31 19 e919
-z air0 air0 80 100 -49 21 e929
-i air4 -50 51 e93d 1
-i air4 0 51 e93e 1
+z air0 air0 0 16 32 18 e8da
+z air0 air0 16 32 16 21 e8ea
+z air0 air0 32 48 0 21 e8fa
+z air0 air0 48 64 -16 21 e90a
+z air0 air0 64 80 -32 21 e91a
+z air0 air0 80 100 -49 22 e92a
+i air4 -50 51 e93e 1
+i air4 0 51 e93f 1
 b air4 100 100.0000
-z air4 air4 0 16 33 17 e93f
-z air4 air4 16 32 17 19 e94f
-z air4 air4 32 48 1 19 e95f
-z air4 air4 48 64 -15 19 e96f
-z air4 air4 64 80 -31 19 e97f
-z air4 air4 80 100 -49 21 e98f
-i orbe 91 25 e9a3 21
+z air4 air4 0 16 32 18 e940
+z air4 air4 16 32 16 21 e950
+z air4 air4 32 48 0 21 e960
+z air4 air4 48 64 -16 21 e970
+z air4 air4 64 80 -32 21 e980
+z air4 air4 80 100 -49 22 e990
+i orbe 91 25 e9a4 21
 b xp 180 180.0000
-z xp xp 0 16 -90 18 e9b8
-z xp xp 16 32 -75 19 e9c8
-z xp xp 32 48 -59 19 e9d8
-z xp xp 48 64 -43 19 e9e8
-z xp xp 64 80 -27 19 e9f8
-z xp xp 80 96 -11 19 ea08
-z xp xp 96 112 5 19 ea18
-z xp xp 112 128 21 19 ea28
-z xp xp 128 144 37 19 ea38
-z xp xp 144 160 53 19 ea48
-z xp xp 160 180 69 22 ea58
-n 2 12 ea6c 23 23 23 23 23 23 23 23 23 23
+z xp xp 0 16 -90 18 e9b9
+z xp xp 16 32 -75 19 e9c9
+z xp xp 32 48 -59 19 e9d9
+z xp xp 48 64 -43 19 e9e9
+z xp xp 64 80 -27 19 e9f9
+z xp xp 80 96 -11 19 ea09
+z xp xp 96 112 5 19 ea19
+z xp xp 112 128 21 19 ea29
+z xp xp 128 144 37 19 ea39
+z xp xp 144 160 53 19 ea49
+z xp xp 160 180 69 22 ea59
+n 2 12 ea6d 23 23 23 23 23 23 23 23 23 23
