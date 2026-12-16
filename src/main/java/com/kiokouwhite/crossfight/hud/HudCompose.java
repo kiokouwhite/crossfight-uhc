@@ -125,7 +125,10 @@ public final class HudCompose {
 
     private void bar(String name, String series, double part) {
         HudLayout.Bar bar = hud.bars.get(name);
-        if (bar != null) filled(bar, series, fill(bar, part));
+        if (bar == null) return;
+        int f = fill(bar, part);
+        filled(bar, series, f);
+        cap(bar, "f_" + series, f);
     }
 
     /** Les troncons pleins, puis celui ou le remplissage s'arrete. */
@@ -138,6 +141,18 @@ public final class HudCompose {
         }
     }
 
+    /**
+     * Le bout clair du remplissage, la ou il s'arrete : une seule image, celle du troncon qui contient f (les series
+     * « f_... » de la table ; une barre qui n'en a pas n'a pas de bout clair).
+     */
+    private void cap(HudLayout.Bar bar, String series, int f) {
+        List<HudLayout.Zone> zones = bar.series.get(series);
+        if (zones == null || f <= 0) return;
+        for (HudLayout.Zone z : zones) {
+            if (f > z.s0() && f <= z.s1()) { glyph(z.x(), z.advance(), z.code() + f - z.s0() - 1); return; }
+        }
+    }
+
     private void mark(HudLayout.Bar bar, String series, int at) {
         List<HudLayout.Zone> zones = bar.series.get(series);
         if (zones == null) return;
@@ -147,8 +162,10 @@ public final class HudCompose {
     }
 
     /**
-     * La vie : rouge sous un quart, l'absorption en dore par-dessus, et un trait entre deux coeurs (tous les deux
-     * points de vie ; moins de traits quand les coeurs sont trop nombreux pour les separer).
+     * La vie : chauffee a blanc sous un quart, son eclat la ou elle s'arrete, et un trait entre deux coeurs (tous les
+     * deux points de vie ; moins de traits quand les coeurs sont trop nombreux pour les separer). Le trait qui ferme un
+     * coeur plein porte lui aussi un eclat. L'absorption se pose en dernier, en dore sur la moitie exterieure, avec
+     * ses propres traits.
      */
     private void health(State s) {
         HudLayout.Bar bar = hud.bars.get("vie");
@@ -158,13 +175,20 @@ public final class HudCompose {
         boolean low = part <= 0.25;
         int f = fill(bar, part);
         filled(bar, low ? "bas" : "vie", f);
-        if (s.absorption() > 0) filled(bar, "or", fill(bar, s.absorption() / max));
+        cap(bar, low ? "f_bas" : "f_vie", f);
         double heart = bar.real * 2 / max;
-        int step = Math.max(1, (int) Math.ceil(3 / heart));
+        int step = Math.max(1, (int) Math.ceil(4 / heart));
         for (int k = step; k * 2 < max; k += step) {
             int at = (int) Math.round(k * heart);
             if (at <= 0 || at >= bar.length) continue;
             mark(bar, at <= f ? (low ? "t_bas" : "t_vie") : "t_vide", at);
+        }
+        if (s.absorption() <= 0) return;
+        int gold = fill(bar, s.absorption() / max);
+        filled(bar, "or", gold);
+        for (int k = step; k * 2 < max; k += step) {
+            int at = (int) Math.round(k * heart);
+            if (at > 0 && at < bar.length && at <= gold) mark(bar, "t_or", at);
         }
     }
 
