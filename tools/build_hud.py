@@ -14,13 +14,18 @@ sans bord lissé ni pixel à moitié transparent, dans la direction gothique et 
 noir, du rouge et du bleu, des couleurs vives). Un contour noir, un noir teinté pour chaque jauge vide : la vie en
 rouge (chauffée à blanc quand elle est basse), la faim en orange, l'armure en bleu, l'air en bleu glacé, l'expérience
 en cyan, l'absorption en or, l'ultime en violet. La vie, la faim et l'ultime coulent dans un cadre de métal doré qui
-fait le tour des barres, des anneaux, de la tête et de la boule ; chacune y est un tube (une ombre sur les bords, la
-couleur de base, un filet vif au milieu) coupé en segments par des traits noirs droits, et chaque segment plein finit
-par un éclat : son filet s'éclaircit, puis une colonne claire, blanche au milieu. Le même éclat marque le front du
-remplissage. L'armure, l'air et l'XP restent hors du cadre, en aplats à quatre tons (un liseré clair du côté de la
+fait le tour des barres, des anneaux, de la tête et de la boule ; chacune y est un tube (un filet vif du côté de la
+lumière, la couleur de base, une ombre du côté opposé) coupé en segments par des traits noirs droits, et chaque segment
+plein finit par un éclat : son filet s'éclaircit, puis une colonne claire, blanche sur le filet. Le même éclat marque
+le front du remplissage. L'armure, l'air et l'XP restent hors du cadre, en aplats à quatre tons (un liseré clair du côté de la
 lumière, un ton vif, la couleur de base, une ombre), l'armure et l'air avec des séparations penchées. Autour de la
 hotbar, des coins coupés et un filet de néon rouge et bleu ; un petit fantôme pour les personnages sans portrait.
 L'ultime prêt porte l'étoile blanche à quatre branches des icônes d'ultime.
+
+Les règles de pixel art suivies : une seule lumière pour tout le HUD (LUM : d'en haut, un peu à gauche ; pas d'ombre qui
+suit tout le contour d'une forme) ; au moins trois tons par couleur, dont la teinte tourne au lieu de seulement
+s'éclaircir (ombre vers le violet ou le bleu, lumière vers l'orange ou le jaune) ; pas de « double » sur un trait d'un
+pixel (voisin4, couches) ; des courbes aux paliers qui ne font que raccourcir (demi_largeurs, cercle_net).
 
   custom HUD 1   la tête au milieu ; la vie monte à gauche jusqu'en haut de l'anneau qui l'entoure, la faim en miroir à
                  droite, l'armure au-dessus de la vie, l'air au-dessus de la faim, la barre d'XP à sa place de Minecraft.
@@ -91,21 +96,25 @@ def hexa(h):
 
 # La charte graphique, gothique et tech, en pixel art : les noirs, le rouge et le bleu, puis une couleur vive par jauge.
 # Chaque jauge a quatre tons à plat (sombre, base, vif, clair) et son noir teinté : le fond de la jauge vide et ses traits.
+# D'un ton à l'autre la teinte tourne, elle ne fait pas que s'éclaircir : l'ombre part vers le violet ou le bleu, la
+# lumière vers l'orange ou le jaune (le rouge : ombre violette, lumière orangée).
 ABIME, NOIR, NUIT, BRUME, CENDRE, ACIER, ECLAT = (hexa(c) for c in ("06060a", "0c0c14", "242036", "3c3654", "8a86a6", "b4b2d0", "fafaff"))
 LISERE, RAIL, GRIS = ABIME, NOIR, BRUME
-VIE = [hexa(c) for c in ("7c1028", "d81e40", "ff4664", "ffa0b0")]           # rouge
-VIE_BASSE = [hexa(c) for c in ("ff4664", "ffa0b0", "ffd2da", "fafaff")]     # la vie basse : le rouge chauffé à blanc
-FAIM = [hexa(c) for c in ("b83c0c", "ff8420", "ffa850", "ffcc80")]          # orange
-ARMURE = [hexa(c) for c in ("142c8c", "2456ff", "4c9cff", "a8d8ff")]        # bleu
-ULTIME = [hexa(c) for c in ("5a1eb4", "a04cff", "ba78ff", "d4a4ff")]        # violet : la couleur de l'ultime
-AIR = [hexa(c) for c in ("4c9cff", "a8d8ff", "d2ecff", "fafaff")]           # glace : le bleu presque blanc
-OR = [hexa(c) for c in ("c07c10", "ffd04a", "ffe27a", "fff4a8")]            # or : l'absorption
-XP = [hexa(c) for c in ("0a8ca0", "30e8ff", "70f2ff", "b0faff")]            # cyan
-F_VIE, F_FAIM = (hexa("2e0812"), hexa("5c0c20")), (hexa("2c1206"), hexa("6a2a0c"))        # noir rougi, noir orangé
-F_ARMURE, F_AIR = (hexa("080e30"), hexa("122474")), (hexa("0a1838"), hexa("24447c"))      # noir bleuté
-F_ULTIME, F_XP = (hexa("1c0a3c"), hexa("48188e")), hexa("04222a")
-ROSE, ROUGE, BLEU, BRUN = hexa("ff48b4"), VIE, ARMURE, hexa("7a4a0c")
-NIVEAU = (176, 250, 255)                                                    # le chiffre du niveau : le clair du cyan
+VIE = [hexa(c) for c in ("6e1250", "d81e40", "ff5c3c", "ffb078")]           # rouge : du violet à l'orangé
+VIE_BASSE = [hexa(c) for c in ("e63a5e", "ff9080", "ffd2b4", "fff8ec")]     # la vie basse : le rouge chauffé à blanc
+FAIM = [hexa(c) for c in ("b42a2a", "ff8420", "ffb43c", "ffe680")]          # orange : du rouge au jaune
+ARMURE = [hexa(c) for c in ("34209c", "2456ff", "3ca8ff", "a4ecff")]        # bleu : de l'indigo au cyan
+ULTIME = [hexa(c) for c in ("3a22ac", "a04cff", "d070ff", "f4b0ff")]        # violet (la couleur de l'ultime) : de l'indigo au rose
+AIR = [hexa(c) for c in ("5c84f4", "a8d8ff", "d0f6ff", "f6fffc")]           # glace : le bleu presque blanc
+OR = [hexa(c) for c in ("c8601c", "ffcc44", "ffec70", "fffdb8")]            # or (l'absorption, le cadre) : de l'orange au citron
+XP = [hexa(c) for c in ("0c64b8", "30e0ff", "68fae6", "bcfff0")]            # cyan : du bleu au vert d'eau
+F_VIE, F_FAIM = (hexa("2a0a1e"), hexa("5a1030")), (hexa("2e0e0c"), hexa("6a2210"))        # noir rougi, noir orangé
+F_ARMURE, F_AIR = (hexa("0e0a30"), hexa("1a2278")), (hexa("0c1438"), hexa("24447c"))      # noir bleuté
+F_ULTIME, F_XP = (hexa("160c3c"), hexa("40189a")), hexa("04202e")
+ROSE, ROUGE, BLEU, BRUN = hexa("ff48b4"), VIE, ARMURE, hexa("7e3420")
+NIVEAU = (188, 255, 240)                                                    # le chiffre du niveau : le clair du cyan
+LUM = (-0.5, 0.866)   # d'où vient la lumière, la même pour tout le HUD : d'en haut, un peu à gauche (comme les objets du jeu)
+FILET = 0.693         # où court le filet vif d'un tube, de son milieu vers la lumière (aux 6 dixièmes sur une barre droite)
 PENTE = 0.5           # les séparations de l'armure et de l'air penchent : un pixel du dessin de travers pour deux de haut
 BORD = 2.0            # le cadre des grandes jauges, en pixels d'interface : un demi de contour, un d'or, un demi de noir
 
@@ -142,6 +151,75 @@ def biseau(x, y, x0, x1, yc, demi, coupe):
     return np.maximum(np.maximum(qx, qy), (qx + qy + coupe) * math.sqrt(0.5))
 
 
+def fin(m):
+    """Un tableau de la feuille, un point par pixel du dessin."""
+    return np.asarray(m)[::G, ::G]
+
+
+def gros(m):
+    """L'inverse : chaque pixel du dessin redevient un carré de G x G pixels d'image."""
+    return np.repeat(np.repeat(m, G, axis=0), G, axis=1)
+
+
+def voisin4(m, bord=False):
+    """Les pixels qui touchent m par un côté (pas par un coin) ; bord : ce que vaut m hors de la feuille. Le bord d'une
+    forme pris ainsi est un trait d'un pixel sans « double » : dans un escalier, deux pixels ne se tiennent que par
+    le coin."""
+    q = np.pad(m, 1, constant_values=bord)
+    return q[:-2, 1:-1] | q[2:, 1:-1] | q[1:-1, :-2] | q[1:-1, 2:]
+
+
+def voisin8(m):
+    q = np.pad(m, 1)
+    return voisin4(m) | q[:-2, :-2] | q[:-2, 2:] | q[2:, :-2] | q[2:, 2:]
+
+
+def couches(forme, n):
+    """Les n premiers rangs de pixels d'une forme, du bord vers le dedans : chacun est un trait sans double."""
+    reste, rangs = forme.copy(), []
+    for _ in range(n):
+        rangs.append(reste & voisin4(~reste, True))
+        reste = reste & ~rangs[-1]
+    return rangs
+
+
+def demi_largeurs(R):
+    """Un disque de rayon R (en pixels du dessin, le centre sur un coin de la grille) dessiné comme à la main : la
+    demi-largeur de chaque rangée, de celle du milieu à celle du haut. Du sommet jusqu'à 45°, les paliers du bord ne
+    font que raccourcir (ceux du cercle calculé hésitent : 2, 1, 2, 1) ; plus bas, le disque est son propre miroir."""
+    h = [int(math.floor(math.sqrt(R * R - (j + 0.5) ** 2) + 0.5)) for j in range(int(math.ceil(R - 0.5)))]
+    jc = max(j for j in range(len(h)) if h[j] >= j + 1)             # la dernière rangée sous la diagonale
+    haut = h[jc:][::-1]
+    paliers = sorted([haut[0]] + [b - a for a, b in zip(haut, haut[1:])], reverse=True)
+    return h[:jc] + [int(v) for v in np.cumsum(paliers)][::-1]
+
+
+def disque_net(X, Y, cx, cy, R):
+    """Vrai dans le disque dessiné à la main de rayon R (en pixels d'interface) autour de (cx, cy), un coin de la grille."""
+    w = np.array(demi_largeurs(R * r / G) + [0])
+    n = len(w) - 1
+    a = np.minimum(np.floor(np.abs(X - cx) * r / G).astype(int), n)
+    b = np.minimum(np.floor(np.abs(Y - cy) * r / G).astype(int), n)
+    return np.where(b >= a, a < w[b], b < w[a])
+
+
+def cercle_net(corps, X, Y, cx, cy, R0, sens, seuils=(0.0, -BORD)):
+    """Retouche la distance signée corps là où son bord est un cercle de centre (cx, cy) : à la place du cercle calculé,
+    le disque dessiné à la main (demi_largeurs). R0 : le rayon de ce bord ; sens : +1 si le corps est dans le cercle
+    (corps = rho - R0), -1 s'il est autour (corps = R0 - rho). seuils : les niveaux de corps retouchés (0 : le contour ;
+    -BORD : le canal de la jauge)."""
+    rho = np.hypot(X - cx, Y - cy)
+    regi = np.abs(corps - sens * (rho - R0)) < 1e-9
+    for T in seuils:
+        Rt = R0 + sens * T
+        dedans = disque_net(X, Y, cx, cy, Rt)
+        if sens < 0:
+            dedans = ~dedans
+        change = regi & (np.abs(rho - Rt) < 1.0) & ((corps < T) != dedans)
+        corps = np.where(change, np.where(dedans, T - 1e-3, T + 1e-3), corps)
+    return corps
+
+
 def normale(d):
     """La direction dans laquelle une distance signée grandit (vers le dehors de la forme), prise sur la grille du
     dessin : (nx, ny), y vers le haut."""
@@ -150,52 +228,70 @@ def normale(d):
     return [np.repeat(np.repeat(a, G, axis=0), G, axis=1) for a in (gx / n, -gy / n)]
 
 
-def cadre(t, corps, eclat):
+def cadre(t, corps, eclat, pente=None):
     """Le cadre de métal doré d'un corps de jauges (corps : sa distance signée), posé sur la toile t : un contour noir
-    d'un pixel du dessin, deux pixels d'or (clairs là où le cadre regarde vers le haut, sombres là où il regarde vers
-    le bas), puis un pixel noir avant le canal où coule la jauge : BORD pixels d'interface en tout. eclat : là où le
-    dessus du cadre porte son reflet blanc."""
-    _, ny = normale(corps)
-    dehors = (corps > -1.0)[..., None]
-    metal = np.where((ny > 0.4)[..., None], np.where(dehors, OR[2], OR[1]),
-                     np.where((ny < -0.4)[..., None], np.where(dehors, OR[0], BRUN), np.where(dehors, OR[1], OR[0])))
-    bande = couv(corps + 0.5) * couv(-1.5 - corps)
-    t.pose(LISERE, couv(corps))
-    t.pose(metal, bande)
-    t.pose(ECLAT, bande * (corps > -1.0) * (ny > 0.9) * eclat)
+    d'un pixel du dessin, l'or (clair là où le cadre regarde la lumière, sombre là où il lui tourne le dos), puis un
+    filet noir d'un pixel autour du canal où coule la jauge : BORD pixels d'interface en tout. Le contour et le filet
+    sont des traits sans double (voisin4). eclat : là où le dessus du cadre porte son reflet blanc. pente : la distance
+    dont on tire la direction du cadre, si corps a été retouché (cercle_net)."""
+    forme, canal = fin(corps) < 0, fin(corps) < -BORD
+    contour = forme & voisin4(~forme, True)
+    filet = ~canal & voisin4(canal)
+    metal = forme & ~contour & ~filet & ~canal
+    dehors = gros(metal & voisin8(contour))                  # le rang d'or du dehors, contre le contour
+    nx, ny = normale(corps if pente is None else pente)
+    e = LUM[0] * nx + LUM[1] * ny
+    d3 = dehors[..., None]
+    tons = np.where((e > 0.4)[..., None], np.where(d3, OR[2], OR[1]),
+                    np.where((e < -0.4)[..., None], np.where(d3, OR[0], BRUN), np.where(d3, OR[1], OR[0])))
+    t.pose(LISERE, gros(forme).astype(np.float64))
+    t.pose(tons, gros(metal).astype(np.float64))
+    t.pose(ECLAT, dehors * (ny > 0.9) * eclat)
 
 
-def tube(t, c):
-    """Les tons en travers d'une jauge encadrée (t de -1 à +1, le côté de la lumière ; 10 pixels du dessin) : un pixel
-    d'ombre, trois de base, le filet vif sur les deux du milieu, deux de base, deux d'ombre."""
-    t = np.clip(t, -1, 1)[..., None]
-    return np.where(t > 0.8, c[0], np.where(t > 0.2, c[1], np.where(t > -0.2, c[2], np.where(t > -0.6, c[1], c[0]))))
+def eclaire(t, haut, large):
+    """Un tube vu en travers (t de -1 à +1) sous la lumière du HUD. haut : ce que la direction « vers t = +1 » a de
+    commun avec celle de la lumière (0,87 pour une barre droite dont t monte ; sur un anneau, cela tourne avec lui).
+    Rend t borné, là où court le filet vif (du côté de la lumière) et là où tombe l'ombre (du côté opposé : jamais
+    sur tout le tour, ce serait un ombrage en coussin)."""
+    u = np.clip(t, -1, 1)
+    h = np.broadcast_to(np.asarray(haut, dtype=np.float64), u.shape)
+    filet = np.abs(u - FILET * h) < large
+    ombre = (u * h + np.sqrt(1 - u * u) < 0.5) & ~filet
+    return u, h, filet, ombre
 
 
-def milieu(t):
-    """Les deux pixels du dessin du milieu d'une jauge encadrée : là où court son filet vif."""
-    return np.abs(t) < 0.2
+def tube(t, c, haut, large=0.2):
+    """Les tons en travers d'une jauge encadrée (10 pixels du dessin). Sur une barre droite : un pixel de base, le filet
+    vif sur deux, quatre de base, trois d'ombre en bas."""
+    _, _, filet, ombre = eclaire(t, haut, large)
+    return np.where(filet[..., None], c[2], np.where(ombre[..., None], c[0], c[1]))
 
 
-def bout(t, c):
-    """L'éclat au bout d'un segment plein, sur son dernier pixel d'interface : une colonne claire, blanche sur le
-    filet du milieu ; l'ombre des deux bords reste."""
-    t = np.clip(t, -1, 1)[..., None]
-    return np.where(t > 0.8, c[0], np.where(t > 0.2, c[3], np.where(t > -0.2, ECLAT, np.where(t > -0.6, c[3], c[0]))))
+def milieu(t, haut, large=0.2):
+    """Là où court le filet vif d'une jauge encadrée."""
+    return eclaire(t, haut, large)[2]
 
 
-def creux(t, f):
-    """Le canal vide d'une jauge encadrée : le même tube, éteint (les bords plus sombres, un filet moins sombre au
-    milieu)."""
-    t = np.clip(t, -1, 1)[..., None]
-    return np.where((t > 0.8) | (t < -0.6), f[0] * 0.6, np.where(np.abs(t) < 0.2, f[1], f[0]))
+def bout(t, c, haut, large=0.2):
+    """L'éclat au bout d'un segment plein, sur son dernier pixel d'interface : une colonne où chaque ton monte d'un
+    cran, blanche sur le filet, claire autour."""
+    u, h, filet, ombre = eclaire(t, haut, large)
+    proche = np.abs(u - FILET * h) < 0.6
+    return np.where(filet[..., None], ECLAT, np.where(proche[..., None], c[3], np.where(ombre[..., None], c[1], c[2])))
 
 
-def segments(t, c, trait, bouts, elans):
+def creux(t, f, haut):
+    """Le canal vide d'une jauge encadrée : le même tube, éteint."""
+    _, _, filet, ombre = eclaire(t, haut, 0.2)
+    return np.where(filet[..., None], f[1], np.where(ombre[..., None], f[0] * 0.6, f[0]))
+
+
+def segments(t, c, trait, bouts, elans, haut):
     """La couleur d'une jauge pleine à segments fixes : le tube, son filet qui s'éclaircit sur l'élan (les deux pixels
     d'interface avant le bout), l'éclat du bout, puis le trait noir qui sépare du segment suivant."""
-    plein = np.where(bouts[..., None] > 0, bout(t, c),
-                     np.where(((elans > 0) & milieu(t))[..., None], c[3], tube(t, c)))
+    plein = np.where(bouts[..., None] > 0, bout(t, c, haut),
+                     np.where(((elans > 0) & milieu(t, haut))[..., None], c[3], tube(t, c, haut)))
     return avec_traits(plein, trait, LISERE)
 
 
@@ -501,22 +597,21 @@ def avec_traits(couleur, trait, sombre):
     return couleur * (1 - trait[..., None]) + sombre * trait[..., None]
 
 
-def jauge_de_vie(t, masque, uni, bas):
-    """Les séries de la jauge de vie (t : sa coordonnée en travers ; bas : jusqu'où va la vie basse). Le plugin pose
-    le remplissage (vie, ou bas sous un quart), son front, les traits des cœurs (t_vie ou t_bas sur les cœurs pleins,
-    avec l'éclat du cœur qu'ils ferment ; t_vide au-delà), puis l'absorption (or, sur la moitié extérieure) et ses
-    traits (t_or)."""
-    t_or = np.clip((t - 0.5) * 2, -1, 1)[..., None]
+def jauge_de_vie(t, masque, uni, bas, haut):
+    """Les séries de la jauge de vie (t : sa coordonnée en travers ; bas : jusqu'où va la vie basse ; haut : voir
+    eclaire). Le plugin pose le remplissage (vie, ou bas sous un quart), son front, les traits des cœurs (t_vie ou
+    t_bas sur les cœurs pleins, avec l'éclat du cœur qu'ils ferment ; t_vide au-delà), puis l'absorption (or, sur la
+    moitié extérieure) et ses traits (t_or)."""
+    w = (t - 0.5) * 2
     dessus = masque * (t > 0)
-    series = [dict(nom="or", genre="plein", masque=dessus, couleur=teinte((t - 0.5) * 2, OR)),
-              dict(nom="t_or", genre="trait", masque=dessus, couleur=uni(LISERE),
-                   bout=np.where(t_or > 0.14, ECLAT, np.where(t_or < -0.42, OR[2], OR[3]))),
+    series = [dict(nom="or", genre="plein", masque=dessus, couleur=tube(w, OR, haut, 0.25)),
+              dict(nom="t_or", genre="trait", masque=dessus, couleur=uni(LISERE), bout=bout(w, OR, haut, 0.25)),
               dict(nom="t_vide", genre="trait", masque=masque, couleur=uni(LISERE))]
     for nom, c, jusqua in (("vie", VIE, {}), ("bas", VIE_BASSE, dict(jusqua=bas))):
-        elan = (uni(c[3]), milieu(t))
-        series += [dict(nom=nom, genre="plein", masque=masque, couleur=tube(t, c), **jusqua),
-                   dict(nom="f_" + nom, genre="front", masque=masque, couleur=bout(t, c), elan=elan, **jusqua),
-                   dict(nom="t_" + nom, genre="trait", masque=masque, couleur=uni(LISERE), bout=bout(t, c), elan=elan, **jusqua)]
+        elan = (uni(c[3]), milieu(t, haut))
+        series += [dict(nom=nom, genre="plein", masque=masque, couleur=tube(t, c, haut), **jusqua),
+                   dict(nom="f_" + nom, genre="front", masque=masque, couleur=bout(t, c, haut), elan=elan, **jusqua),
+                   dict(nom="t_" + nom, genre="trait", masque=masque, couleur=uni(LISERE), bout=bout(t, c, haut), elan=elan, **jusqua)]
     return series
 
 
@@ -540,10 +635,9 @@ def visage(perso, cx, cy, demi, cote):
     return Image.open(TETES / f"{perso}.png").convert("RGBA").resize((cote, cote), Image.LANCZOS)
 
 
-def silhouette(P, cx, cy, rayon):
+def silhouette(P, cx, cy, rayon, disque):
     """La tête des personnages sans portrait : un petit fantôme, rond, deux grands yeux et les joues roses."""
     X, Y = P.X, P.Y
-    disque = couv(np.hypot(X - cx, Y - cy) - rayon)
     u = rayon / 9.0
     t = P.toile()
     t.pose(NUIT, disque)
@@ -714,12 +808,15 @@ def hud1():
     d_coupe = np.where(phi < PHI0, rho * np.sin(PHI0 - phi), -rho * np.sin(np.minimum(phi - PHI0, math.pi / 2)))
     d_anneau = np.maximum(np.abs(rho - RA) - DEMI, d_coupe)
     d = np.minimum(np.minimum(d_pied, d_anneau), rho - (RI + 1))
-    corps = np.maximum(d, RI - rho)                 # les jauges et leur cadre : tout sauf le disque de la tête
+    brut = np.maximum(d, RI - rho)                  # les jauges et leur cadre : tout sauf le disque de la tête
+    corps = cercle_net(cercle_net(brut, X, Y, 0.0, CY, RA + DEMI, 1), X, Y, 0.0, CY, RI, -1)   # l'anneau, dessiné à la main
+    trou = disque_net(X, Y, 0.0, CY, RI).astype(np.float64)
     canal = couv(corps + BORD)
     dans_pied = capsule(xm, Y, X_BOUT + DEMI, X_JONC - 0.5, YB, DEMI_C) <= 0
     sur_anneau = (~dans_pied) & (rho >= RI + 0.5) & (phi >= PHI0) & (rho <= RA + DEMI + 1)   # (pas la frange du bout de la barre)
     s = np.where(sur_anneau, S_PIED + RA * np.maximum(phi - PHI0, 0), np.clip(xm - X_BOUT - BORD, 0, S_PIED))
     travers = np.where(sur_anneau, (rho - RA) / DEMI_C, (Y - YB) / DEMI_C)
+    haut = np.where(sur_anneau, (LUM[0] * X + LUM[1] * (Y - CY)) / np.maximum(rho, 1e-6), LUM[1])
     gauche, droite = canal * (X < 0), canal * (X >= 0)
     faim_traits, faim_bouts, faim_elans = traits(s, LONG / 10, 10), traits(s + 1.0, LONG / 10, 10), traits(s + 2.5, LONG / 10, 10, 2.0)
     dxp = biseau(X, Y, -91, 91, 26.5, 2.5, 1.5)
@@ -729,10 +826,10 @@ def hud1():
 
     # le fond : le cadre doré des deux barres et de l'anneau, leurs canaux vides, les traits de la faim, la barre d'XP
     t = P.toile()
-    t.pose(RAIL, couv(rho - RI))
-    cadre(t, corps, ((xm > -40) & (xm < -31)) | ((xm > -29.5) & (xm < -28)))
-    t.pose(creux(travers, F_VIE), gauche)
-    t.pose(creux(travers, F_FAIM), droite)
+    t.pose(RAIL, trou)
+    cadre(t, corps, ((xm > -40) & (xm < -31)) | ((xm > -29.5) & (xm < -28)), brut)
+    t.pose(creux(travers, F_VIE, haut), gauche)
+    t.pose(creux(travers, F_FAIM, haut), droite)
     t.pose(LISERE, droite * faim_traits)
     t.pose(LISERE, couv(dxp))
     t.pose(F_XP, couv(dxp + 1))
@@ -741,12 +838,12 @@ def hud1():
     # la vie à gauche (chauffée à blanc sous un quart, l'absorption en doré sur sa moitié extérieure). Chaque cœur plein
     # finit par un éclat : celui que porte le trait qui le ferme, et le front du remplissage là où il s'arrête
     bas = math.ceil(0.25 * LONG) + 1
-    S.barre("vie", LONG, s, jauge_de_vie(travers, gauche, uni, bas))
+    S.barre("vie", LONG, s, jauge_de_vie(travers, gauche, uni, bas, haut))
     # la faim à droite, en miroir : 10 segments, toujours, chacun avec son éclat
     S.barre("faim", LONG, s, [
-        dict(nom="faim", genre="plein", masque=droite, couleur=segments(travers, FAIM, faim_traits, faim_bouts, faim_elans)),
-        dict(nom="f_faim", genre="front", masque=droite, couleur=avec_traits(bout(travers, FAIM), faim_traits, LISERE),
-             elan=(avec_traits(uni(FAIM[3]), faim_traits, LISERE), milieu(travers)))])
+        dict(nom="faim", genre="plein", masque=droite, couleur=segments(travers, FAIM, faim_traits, faim_bouts, faim_elans, haut)),
+        dict(nom="f_faim", genre="front", masque=droite, couleur=avec_traits(bout(travers, FAIM, haut), faim_traits, LISERE),
+             elan=(avec_traits(uni(FAIM[3]), faim_traits, LISERE), milieu(travers, haut)))])
     # la séparation en haut de l'anneau, entre la vie et la faim : par-dessus les remplissages
     t = P.toile()
     t.pose(LISERE, canal * couv(np.abs(X) - 0.5) * (Y > CY))
@@ -754,15 +851,15 @@ def hud1():
 
     # les têtes
     cote = int(round(RI * 2 * r))
-    ombre = 0.35 * np.clip((rho - (RI - 2.2)) / 2.2, 0, 1) * (rho < RI)
+    ombre = 0.35 * np.clip((rho - (RI - 2.2)) / 2.2, 0, 1) * trou
     for perso in personnages() + ["defaut"]:
         if perso == "defaut":
-            t = silhouette(P, 0.0, CY, RI)
+            t = silhouette(P, 0.0, CY, RI, trou)
         else:
             fx, fy, demi = VISAGES.get(perso, (0, 0, 0))
             pc = P.calque(visage(perso, fx - 2, fy - 16, demi + 6, cote), -RI, CY + RI)
             t = P.toile()
-            t.pose(pc[..., :3], pc[..., 3] * couv(rho - RI))
+            t.pose(pc[..., :3], pc[..., 3] * trou)
         t.pose(LISERE, ombre)
         S.image(f"tete.{perso}", t.rgba())
 
@@ -812,8 +909,9 @@ def hud2():
     S_ULT = L_QC + RA * (math.pi - math.asin((1.0 + BORD) / RA))
     FX, FY = 106, 100
 
-    def anneau(xm, x_haut):
-        """La barre qui entoure un disque centré en (CX, CY), dans le repère (xm, Y) : xm = X à gauche, -X à droite."""
+    def anneau(xm, x_haut, cote):
+        """La barre qui entoure un disque centré en (CX, CY), dans le repère (xm, Y) : xm = X à gauche (cote = 1),
+        -X à droite (cote = -1)."""
         dx, dy = xm - CX, Y - CY
         rho = np.maximum(np.hypot(dx, dy), 1e-6)
         d_zone = np.minimum(xm - x_haut, np.maximum(Y - CY, xm - (CX + 2.0)))
@@ -822,19 +920,25 @@ def hud2():
         queue = (xm > CX) & (Y < CY)
         s = np.where(queue, np.clip(X_H - BORD - xm, 0, L_QC), L_QC + RA * np.arctan2(np.maximum(-dx, 0), -dy))
         tr = np.where(queue, (Y_Q - Y) / DEMI_C, (rho - RA) / DEMI_C)
-        return np.minimum(d_demi, d_queue), rho, s, tr
+        ht = np.where(queue, -LUM[1], (LUM[0] * cote * dx + LUM[1] * dy) / rho)     # (sous la tête, t = +1 regarde en bas)
+        return np.minimum(d_demi, d_queue), rho, s, tr, ht
 
-    d_anneau, rho, s_a, tr_a = anneau(X, CX)
-    d_ult, rho_u, s_u, tr_u = anneau(-X, CX - 1.0)
+    d_anneau, rho, s_a, tr_a, ht_a = anneau(X, CX, 1)
+    d_ult, rho_u, s_u, tr_u, ht_u = anneau(-X, CX - 1.0, -1)
     d_droit = np.minimum(capsule(X, Y, CX, X_VIE - DEMI, YB, DEMI), boite(X, Y, CX, X_VIE, YB, DEMI, R_BOUT))
     d_faim = boite(X, Y, X_FAIM0, X_FAIM1, YB, DEMI, R_BOUT)
     d = np.minimum(np.minimum(d_anneau, d_droit), np.minimum(rho - (RI + 1), d_faim))
     d = np.minimum(d, np.minimum(d_ult, rho_u - (RI + 1)))
-    corps = np.maximum(d, np.maximum(RI - rho, RI - rho_u))   # les jauges et leur cadre : tout sauf la tête et la boule
+    brut = np.maximum(d, np.maximum(RI - rho, RI - rho_u))    # les jauges et leur cadre : tout sauf la tête et la boule
+    corps = brut
+    for cx in (CX, CXD):                                      # les deux anneaux, dessinés à la main
+        corps = cercle_net(cercle_net(corps, X, Y, cx, CY, RA + DEMI, 1), X, Y, cx, CY, RI, -1)
+    trou, trou_u = (disque_net(X, Y, cx, CY, RI).astype(np.float64) for cx in (CX, CXD))
     canal = couv(corps + BORD)
     sur_droit = (X >= CX) & (Y > YB - DEMI - 0.5) & (X < 0)
     s = np.where(sur_droit, S_ARC + np.clip(X - CX, 0, X_VIE - BORD - CX), s_a)
     tr = np.where(sur_droit, (Y - YB) / DEMI_C, tr_a)
+    ht = np.where(sur_droit, LUM[1], ht_a)
     tf = (Y - YB) / DEMI_C
     gauche = canal * (X < 0)
     sf = np.clip(X_FAIM1 - BORD - X, 0, LONG_F)
@@ -853,13 +957,13 @@ def hud2():
     S.image("lueur", t.rgba())
     # le fond : le cadre doré des jauges et des deux anneaux, leurs canaux vides et leurs traits, la barre d'XP
     t = P.toile()
-    t.pose(RAIL, couv(rho - RI))
-    t.pose(RAIL, couv(rho_u - RI))
-    cadre(t, corps, ((X > -78) & (X < -69)) | ((X > -67.5) & (X < -66)) | ((X > 66) & (X < 75)) | ((X > 76.5) & (X < 78)))
-    t.pose(creux(tr, F_VIE), gauche)
-    t.pose(creux(tf, F_FAIM), cote_f)
+    t.pose(RAIL, trou)
+    t.pose(RAIL, trou_u)
+    cadre(t, corps, ((X > -78) & (X < -69)) | ((X > -67.5) & (X < -66)) | ((X > 66) & (X < 75)) | ((X > 76.5) & (X < 78)), brut)
+    t.pose(creux(tr, F_VIE, ht), gauche)
+    t.pose(creux(tf, F_FAIM, LUM[1]), cote_f)
     t.pose(LISERE, cote_f * faim_traits)
-    t.pose(creux(tr_u, F_ULTIME), zone_u)
+    t.pose(creux(tr_u, F_ULTIME, ht_u), zone_u)
     t.pose(LISERE, zone_u * ult_traits)
     t.pose(LISERE, couv(dxp))
     t.pose(F_XP, couv(dxp + 1))
@@ -868,31 +972,31 @@ def hud2():
     # la vie : chaque cœur plein finit par un éclat (celui que porte le trait qui le ferme, et le front du
     # remplissage là où il s'arrête)
     bas = math.ceil(0.25 * LONG) + 1
-    S.barre("vie", LONG, s, jauge_de_vie(tr, gauche, uni, bas))
+    S.barre("vie", LONG, s, jauge_de_vie(tr, gauche, uni, bas, ht))
     # la faim, à la suite : elle se vide par son bout gauche, comme dans Minecraft
     S.barre("faim", LONG_F, sf, [
-        dict(nom="faim", genre="plein", masque=cote_f, couleur=segments(tf, FAIM, faim_traits, faim_bouts, faim_elans)),
-        dict(nom="f_faim", genre="front", masque=cote_f, couleur=avec_traits(bout(tf, FAIM), faim_traits, LISERE),
-             elan=(avec_traits(uni(FAIM[3]), faim_traits, LISERE), milieu(tf)))])
+        dict(nom="faim", genre="plein", masque=cote_f, couleur=segments(tf, FAIM, faim_traits, faim_bouts, faim_elans, LUM[1])),
+        dict(nom="f_faim", genre="front", masque=cote_f, couleur=avec_traits(bout(tf, FAIM, LUM[1]), faim_traits, LISERE),
+             elan=(avec_traits(uni(FAIM[3]), faim_traits, LISERE), milieu(tf, LUM[1])))])
     # l'ultime : l'anneau de droite se remplit depuis sa pointe, en 4 quarts
     S.barre("ult", S_ULT, s_u, [
-        dict(nom="ult", genre="plein", masque=zone_u, couleur=segments(tr_u, ULTIME, ult_traits, ult_bouts, ult_elans)),
-        dict(nom="f_ult", genre="front", masque=zone_u, couleur=avec_traits(bout(tr_u, ULTIME), ult_traits, LISERE),
-             elan=(avec_traits(uni(ULTIME[3]), ult_traits, LISERE), milieu(tr_u)))])
+        dict(nom="ult", genre="plein", masque=zone_u, couleur=segments(tr_u, ULTIME, ult_traits, ult_bouts, ult_elans, ht_u)),
+        dict(nom="f_ult", genre="front", masque=zone_u, couleur=avec_traits(bout(tr_u, ULTIME, ht_u), ult_traits, LISERE),
+             elan=(avec_traits(uni(ULTIME[3]), ult_traits, LISERE), milieu(tr_u, ht_u)))])
 
     # les têtes : le visage dans le disque, et le haut de la tête détourée qui dépasse de l'anneau (posé en dernier)
     cote = int(round(RI * 2 * r))
     for perso in personnages() + ["defaut"]:
-        ombre = 0.35 * np.clip((rho - (RI - 2.2)) / 2.2, 0, 1) * (rho < RI)
+        ombre = 0.35 * np.clip((rho - (RI - 2.2)) / 2.2, 0, 1) * trou
         if perso == "defaut":
-            t = silhouette(P, CX, CY, RI)
+            t = silhouette(P, CX, CY, RI, trou)
             t.pose(LISERE, ombre)
             S.image(f"tete.{perso}", t.rgba())
             continue
         fx, fy, demi = VISAGES.get(perso, (0, 0, 0))
         pc = P.calque(visage(perso, fx, fy, demi, cote), CX - RI, CY + RI)
         t = P.toile()
-        t.pose(pc[..., :3], pc[..., 3] * couv(rho - RI))
+        t.pose(pc[..., :3], pc[..., 3] * trou)
         det = detoure(perso)
         if det is None:
             t.pose(LISERE, ombre)
@@ -1237,8 +1341,9 @@ def pack_hud():
     t = P.toile()
     socle = biseau(X, Y, -91, 91, 11, 11, 3.0)
     t.pose(LISERE, couv(socle))
-    for ton, d0, d1 in ((2, -1.5, -1.0), (0, -2.0, -1.5)):
-        t.pose(np.where((X < 0)[..., None], ROUGE[ton], BLEU[ton]), couv(socle - d1) * couv(d0 - socle))
+    rangs = couches(fin(socle) < 0, 4)                        # deux rangs de contour, puis le filet : des traits sans double
+    for ton, rang in ((2, rangs[2]), (0, rangs[3])):
+        t.pose(np.where((X < 0)[..., None], ROUGE[ton], BLEU[ton]), gros(rang).astype(np.float64))
     for i in range(9):
         dc = biseau(X, Y, -89.0 + 20 * i, -71.0 + 20 * i, 11, 9, 2.0)
         t.pose(GRIS, couv(dc))
