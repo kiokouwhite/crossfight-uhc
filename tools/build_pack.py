@@ -147,6 +147,8 @@ def icons(base: Path):
     du pack : "fonticone.<identifiant>.<point de code en hexa>"."""
     folder = base / "assets" / NS / "items" / "icone"
     names = {"icone." + f.stem for f in folder.glob("*.json")} if folder.is_dir() else set()
+    # Les icones grisees et le temps de recharge ecrit dessus (tools/build_recharge.py) : "recharge.icones".
+    if (base / "assets" / NS / "models" / "item" / "recharge" / "base.json").is_file(): names.add("recharge.icones")
     font = base / "assets" / NS / "font" / "icones.json"
     if font.is_file():
         for prov in json.loads(font.read_text(encoding="utf-8")).get("providers", []):

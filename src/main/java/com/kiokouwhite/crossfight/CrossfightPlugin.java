@@ -81,6 +81,8 @@ public final class CrossfightPlugin extends JavaPlugin {
         effectHud = new com.kiokouwhite.crossfight.hud.EffectHud(this);
         pm.registerEvents(effectHud, this);
         effectHud.start();
+        cooldownIcons = new com.kiokouwhite.crossfight.hud.CooldownIcons(this);
+        cooldownIcons.start();
         music = new com.kiokouwhite.crossfight.util.Music(this);
         pm.registerEvents(music, this);
         pm.registerEvents(new DamageListener(this), this);
@@ -224,6 +226,7 @@ public final class CrossfightPlugin extends JavaPlugin {
         if (selectionStage != null) selectionStage.closeAll(true);
         if (gameManager != null) gameManager.shutdown();
         if (abilityEngine != null) abilityEngine.stop();
+        if (cooldownIcons != null) cooldownIcons.stop();
         if (scoreboardManager != null) scoreboardManager.stop();
         // Le combat bedrock change des reglages de Paper en memoire : ils reprennent leur valeur.
         if (bedrockCombat != null) bedrockCombat.stop();
@@ -300,6 +303,9 @@ public final class CrossfightPlugin extends JavaPlugin {
 
     /** Les bonus et malus sur les bords de l'ecran. */
     public com.kiokouwhite.crossfight.hud.EffectHud effectHud() { return effectHud; }
+    /** Les capacites en recharge sur leur objet : l'icone grisee, le temps ecrit dessus. */
+    private com.kiokouwhite.crossfight.hud.CooldownIcons cooldownIcons;
+    public com.kiokouwhite.crossfight.hud.CooldownIcons cooldownIcons() { return cooldownIcons; }
     private com.kiokouwhite.crossfight.hud.CustomHud customHud;
     /** Les custom HUD (le dessin qui remplace les coeurs et les barres de Minecraft) ; null avant le demarrage. */
     public com.kiokouwhite.crossfight.hud.CustomHud customHud() { return customHud; }

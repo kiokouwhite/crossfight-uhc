@@ -195,6 +195,7 @@ public final class Sova extends Character implements Listener {
             int b = arrows(st);
             return "<aqua>Electro " + "●".repeat(b) + "<dark_gray>" + "●".repeat(MAX - b);
         }
+        @Override public int itemWait(Player p, CfPlayer cf, AbilityState st) { int b = arrows(st); return chargeWait(b, st.get("reloadAt", 0L) + RELOAD_MS); }
         /** Tir de l'arc : on remplace la fleche vanilla par le dard electrique, a la vitesse de la charge. */
         boolean shoot(Player p, CfPlayer cf, AbilityState st, double force) {
             int b = arrows(st);

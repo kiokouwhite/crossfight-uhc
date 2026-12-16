@@ -196,6 +196,7 @@ public final class Gunvolt extends Character implements Listener {
             if (d <= 0) return "<gray>Telesquive <red>" + Math.max(0, (st.get("backAt", 0L) - System.currentTimeMillis()) / 1000 + 1) + "s";
             return "<aqua>Telesquive <white>" + "●".repeat(d) + "<dark_gray>" + "●".repeat(5 - d);
         }
+        @Override public int itemWait(Player p, CfPlayer cf, AbilityState st) { int d = dodges(st); return chargeWait(d, st.get("backAt", 0L)); }
         @Override public void onDamaged(Player victim, EntityDamageEvent e, AbilityState st) {
             if (!(e instanceof org.bukkit.event.entity.EntityDamageByEntityEvent be)) return;
             LivingEntity attacker = DamageListener.livingAttackerOf(be.getDamager());

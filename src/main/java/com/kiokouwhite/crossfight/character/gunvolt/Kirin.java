@@ -155,6 +155,7 @@ public final class Kirin extends Character implements Listener {
             return b;
         }
         @Override public String barText(Player p, CfPlayer cf, AbilityState st) { int b = count(st); return "<red>Talismans " + "●".repeat(b) + "<dark_gray>" + "●".repeat(MAX - b); }
+        @Override public int itemWait(Player p, CfPlayer cf, AbilityState st) { int b = count(st); return chargeWait(b, st.get("reloadAt", 0L) + RELOAD_MS); }
         @Override public boolean activate(Player p, CfPlayer cf, AbilityState st) { return false; }
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             int b = count(st);

@@ -19,6 +19,10 @@ public abstract class UltimateAbility extends Ability {
     /** Lance l'ultime. Retourne false pour ne pas consommer la jauge. */
     public abstract boolean cast(Player player, CfPlayer cf, AbilityState state);
 
+    /** L'ultime n'a pas de temps de recharge : il se charge (l'orbe de l'ultime le dit), son icone n'est jamais grisee. */
+    @Override
+    public int itemWait(Player player, CfPlayer cf, AbilityState state) { return 0; }
+
     @Override
     protected List<String> extraLore() {
         return List.of("", "<light_purple>Se charge avec les degats infliges et recus");
