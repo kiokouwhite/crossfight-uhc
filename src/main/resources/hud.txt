@@ -5,7 +5,7 @@ i fond -91 47 e500 1
 i fond -45 47 e501 1
 i fond 1 47 e502 1
 i fond 47 47 e503 1
-b vie 115 114.5210
+b vie 107 106.5966
 z vie or 0 16 -89 18 e504
 z vie t_or 0 16 -89 18 e514
 z vie t_vide 0 16 -89 18 e524
@@ -36,85 +36,85 @@ z vie t_vide 48 64 -46 23 e6a4
 z vie vie 48 64 -46 23 e6b4
 z vie f_vie 48 64 -46 23 e6c4
 z vie t_vie 48 64 -46 23 e6d4
-z vie or 64 80 -30 22 e6e4
-z vie t_or 64 80 -30 22 e6f4
-z vie t_vide 64 80 -30 22 e704
-z vie vie 64 80 -30 22 e714
-z vie f_vie 64 80 -30 22 e724
-z vie t_vie 64 80 -30 22 e734
-z vie or 80 96 -19 11 e744
-z vie t_or 80 96 -19 11 e754
-z vie t_vide 80 96 -19 11 e764
-z vie vie 80 96 -19 11 e774
-z vie f_vie 80 96 -19 11 e784
-z vie t_vie 80 96 -19 11 e794
-z vie or 96 115 -18 19 e7a4
-z vie t_or 96 115 -18 19 e7b7
-z vie t_vide 96 115 -18 19 e7ca
-z vie vie 96 115 -18 19 e7dd
-z vie f_vie 96 115 -18 19 e7f0
-z vie t_vie 96 115 -18 19 e803
-b faim 115 114.5210
-z faim faim 0 16 72 18 e816
-z faim f_faim 0 16 72 18 e826
-z faim faim 16 32 56 23 e836
-z faim f_faim 16 32 56 23 e846
-z faim faim 32 48 40 23 e856
-z faim f_faim 32 48 40 23 e866
-z faim faim 48 64 24 23 e876
-z faim f_faim 48 64 24 23 e886
-z faim faim 64 80 9 22 e896
-z faim f_faim 64 80 9 22 e8a6
-z faim faim 80 96 9 11 e8b6
-z faim f_faim 80 96 9 11 e8c6
-z faim faim 96 115 0 19 e8d6
-z faim f_faim 96 115 0 19 e8e9
-i dessus -1 3 e8fc 1
-i tete.arlo -11 23 e8fd 1
-i tete.blake -11 23 e8fe 1
-i tete.byleth -11 23 e8ff 1
-i tete.corrin -11 23 e900 1
-i tete.eirika -11 23 e901 1
-i tete.john -11 23 e902 1
-i tete.marth -11 23 e903 1
-i tete.netsu -11 23 e904 1
-i tete.remi -11 23 e905 1
-i tete.ruby -11 23 e906 1
-i tete.seraphina -11 23 e907 1
-i tete.takumi -11 23 e908 1
-i tete.weiss -11 23 e909 1
-i tete.yang -11 23 e90a 1
-i tete.yuki -11 23 e90b 1
-i tete.defaut -11 23 e90c 1
-i armure -91 36 e90d 1
-i armure -56 36 e90e 1
+z vie or 64 80 -30 19 e6e4
+z vie t_or 64 80 -30 19 e6f4
+z vie t_vide 64 80 -30 19 e704
+z vie vie 64 80 -30 19 e714
+z vie f_vie 64 80 -30 19 e724
+z vie t_vie 64 80 -30 19 e734
+z vie or 80 96 -18 11 e744
+z vie t_or 80 96 -18 11 e754
+z vie t_vide 80 96 -18 11 e764
+z vie vie 80 96 -18 11 e774
+z vie f_vie 80 96 -18 11 e784
+z vie t_vie 80 96 -18 11 e794
+z vie or 96 107 -15 16 e7a4
+z vie t_or 96 107 -15 16 e7af
+z vie t_vide 96 107 -15 16 e7ba
+z vie vie 96 107 -15 16 e7c5
+z vie f_vie 96 107 -15 16 e7d0
+z vie t_vie 96 107 -15 16 e7db
+b faim 107 106.5966
+z faim faim 0 16 72 18 e7e6
+z faim f_faim 0 16 72 18 e7f6
+z faim faim 16 32 56 23 e806
+z faim f_faim 16 32 56 23 e816
+z faim faim 32 48 40 23 e826
+z faim f_faim 32 48 40 23 e836
+z faim faim 48 64 24 23 e846
+z faim f_faim 48 64 24 23 e856
+z faim faim 64 80 12 19 e866
+z faim f_faim 64 80 12 19 e876
+z faim faim 80 96 8 11 e886
+z faim f_faim 80 96 8 11 e896
+z faim faim 96 107 0 16 e8a6
+z faim f_faim 96 107 0 16 e8b1
+i dessus -1 3 e8bc 1
+i tete.arlo -11 23 e8bd 1
+i tete.blake -11 23 e8be 1
+i tete.byleth -11 23 e8bf 1
+i tete.corrin -11 23 e8c0 1
+i tete.eirika -11 23 e8c1 1
+i tete.john -11 23 e8c2 1
+i tete.marth -11 23 e8c3 1
+i tete.netsu -11 23 e8c4 1
+i tete.remi -11 23 e8c5 1
+i tete.ruby -11 23 e8c6 1
+i tete.seraphina -11 23 e8c7 1
+i tete.takumi -11 23 e8c8 1
+i tete.weiss -11 23 e8c9 1
+i tete.yang -11 23 e8ca 1
+i tete.yuki -11 23 e8cb 1
+i tete.defaut -11 23 e8cc 1
+i armure -91 36 e8cd 1
+i armure -56 36 e8ce 1
 b armure 69 68.5000
-z armure armure 0 16 -90 18 e90f
-z armure armure 16 32 -77 21 e91f
-z armure armure 32 48 -61 21 e92f
-z armure armure 48 64 -45 21 e93f
-z armure armure 64 69 -29 7 e94f
-i air 22 36 e954 1
-i air 57 36 e955 1
+z armure armure 0 16 -90 18 e8cf
+z armure armure 16 32 -77 21 e8df
+z armure armure 32 48 -61 21 e8ef
+z armure armure 48 64 -45 21 e8ff
+z armure armure 64 69 -29 7 e90f
+i air 22 36 e914 1
+i air 57 36 e915 1
 b air 69 68.5000
-z air air 0 16 73 18 e956
-z air air 16 32 57 21 e966
-z air air 32 48 41 21 e976
-z air air 48 64 25 21 e986
-z air air 64 69 23 7 e996
+z air air 0 16 73 18 e916
+z air air 16 32 57 21 e926
+z air air 32 48 41 21 e936
+z air air 48 64 25 21 e946
+z air air 64 69 23 7 e956
 b xp 180 180.0000
-z xp xp 0 16 -90 18 e99b
-z xp xp 16 32 -75 19 e9ab
-z xp xp 32 48 -59 19 e9bb
-z xp xp 48 64 -43 19 e9cb
-z xp xp 64 80 -27 19 e9db
-z xp xp 80 96 -11 19 e9eb
-z xp xp 96 112 5 19 e9fb
-z xp xp 112 128 21 19 ea0b
-z xp xp 128 144 37 19 ea1b
-z xp xp 144 160 53 19 ea2b
-z xp xp 160 180 69 22 ea3b
-n 2 11 ea4f 18 18 18 18 18 18 18 18 18 18
+z xp xp 0 16 -90 18 e95b
+z xp xp 16 32 -75 19 e96b
+z xp xp 32 48 -59 19 e97b
+z xp xp 48 64 -43 19 e98b
+z xp xp 64 80 -27 19 e99b
+z xp xp 80 96 -11 19 e9ab
+z xp xp 96 112 5 19 e9bb
+z xp xp 112 128 21 19 e9cb
+z xp xp 128 144 37 19 e9db
+z xp xp 144 160 53 19 e9eb
+z xp xp 160 180 69 22 e9fb
+n 2 11 ea0f 18 18 18 18 18 18 18 18 18 18
 h 2
 i lueur 90 31 e500 1
 i fond -119 61 e501 1

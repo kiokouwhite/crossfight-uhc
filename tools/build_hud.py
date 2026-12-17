@@ -29,7 +29,8 @@ pixel (voisin4, couches) ; des courbes aux paliers qui ne font que raccourcir (d
 épaisseur partout à l'œil : le cadre est pris rang par rang depuis le bord (rangs), et sur un anneau l'ombrage suit le
 bord en arcs de cercle (eclaire) et les séparations gardent leur épaisseur au lieu de s'évaser (ecart_d_arc).
 
-  custom HUD 1   la tête au milieu ; la vie monte à gauche jusqu'en haut de l'anneau qui l'entoure, la faim en miroir à
+  custom HUD 1   la tête au milieu ; la vie monte à gauche jusqu'en haut de l'anneau qui l'entoure (la barre y entre par
+                 un coude arrondi : une ligne droite, un petit arc, puis l'anneau, sans cassure), la faim en miroir à
                  droite, l'armure au-dessus de la vie, l'air au-dessus de la faim, la barre d'XP à sa place de Minecraft.
                  L'ultime reste sur l'orbe au dragon du coin de l'écran (hud/EffectHud.java).
   custom HUD 2   la tête à gauche dans l'anneau de vie (le haut de la tête dépasse), la vie puis la faim le long du
@@ -631,15 +632,22 @@ def traits(ecart, pas, n, tranche=TRAIT):
     return m.astype(np.float64)
 
 
-def ecart_d_arc(s, zone, px, py, s0, phi0, rayon):
-    """ecart(f) pour une barre dont une partie (zone) tourne autour d'un centre : (px, py), chaque pixel vu de ce centre ;
-    sur l'arc, s = s0 + rayon x (phi - phi0), phi compté depuis le bas en montant par px < 0. Près du rayon où tombe f,
-    la distance est celle à ce rayon, comptée le long des rangées ou des colonnes (selon sa pente) : un trait de
-    séparation, le bout clair et le front du remplissage y gardent partout la même épaisseur, comme une ligne tracée
-    à la main, au lieu de s'évaser en coin. Ailleurs : s - f."""
+def ecart_d_arc(s, arcs):
+    """ecart(f) pour une barre dont des parties tournent autour d'un centre. arcs : ces parties dans l'ordre du tracé,
+    chacune (zone, px, py, s0, phi0, rayon) : zone, les pixels qu'elle règle ; (px, py), chaque pixel vu de son centre ;
+    sur l'arc, s = s0 + rayon x (phi - phi0), phi compté depuis le bas en montant par px < 0 (rayon négatif : l'arc
+    tourne dans l'autre sens, phi diminue). La position f est portée par le dernier arc commencé (s0 <= f) ; avant le
+    premier, la barre est droite. Près du rayon où tombe f, la distance est celle à ce rayon, comptée le long des
+    rangées ou des colonnes (selon sa pente) : un trait de séparation, le bout clair et le front du remplissage y
+    gardent partout la même épaisseur, comme une ligne tracée à la main, au lieu de s'évaser en coin. Ailleurs : s - f."""
     def ecart(f):
+        portes = [a for a in arcs if a[3] <= f]
+        if not portes:
+            return s - f
+        zone, px, py, s0, phi0, rayon = portes[-1]
         phi = phi0 + (f - s0) / rayon
-        ux, uy, nx, ny = -math.sin(phi), -math.cos(phi), -math.cos(phi), math.sin(phi)
+        sens = 1.0 if rayon > 0 else -1.0
+        ux, uy, nx, ny = -math.sin(phi), -math.cos(phi), -sens * math.cos(phi), sens * math.sin(phi)
         pres = zone & (px * ux + py * uy > 0) & (np.abs(s - f) < 6)
         return np.where(pres, (px * nx + py * ny) / max(abs(nx), abs(ny)), s - f)
     return ecart
@@ -845,10 +853,18 @@ def hud1():
     X, Y = P.X, P.Y
     S = Sortie(1, P)
     YB, CY, RA, DEMI = 37.0, 48.0, 15.5, 4.5        # axe des barres droites, centre et rayon de l'anneau, demi-épaisseur
-    PHI0 = math.radians(45)                         # l'anneau s'ouvre en bas : le niveau d'XP s'y loge
-    X_BOUT, X_JONC = -91.0, -11.0
-    S_PIED = X_JONC - (X_BOUT + BORD)               # la jauge commence après le cadre
-    LONG = S_PIED + RA * (math.pi - PHI0)           # la barre droite, puis l'arc jusqu'en haut : 114,5 pixels
+    X_BOUT = -91.0
+    # Chaque barre monte dans l'anneau par un congé : un petit arc, de rayon RC autour de F, qui la relève jusqu'à
+    # la pente de l'anneau (ligne droite, petit arc, grand arc, sans cassure : le dessus et le dessous de la barre
+    # s'arrondissent ensemble). F est posé sur la grille du dessin, là où les deux arcs se touchent à moins d'un
+    # dixième de pixel près : à RC + RA du centre de l'anneau
+    RC = 6.5
+    FX, FY = -21.5, YB + RC
+    BETA = math.atan2(CY - FY, -FX)                 # la pente de la droite qui va de F au centre de l'anneau
+    ALPHA = math.pi / 2 + BETA                      # ce dont tourne le congé ; puis l'anneau, d'autant, jusqu'en haut
+    S_DROIT = FX - (X_BOUT + BORD)                  # la jauge commence après le cadre
+    S_CONGE = S_DROIT + RC * ALPHA
+    LONG = S_CONGE + RA * ALPHA                     # la barre droite, le congé, puis l'anneau jusqu'en haut : 106,6 pixels
     YA, X_FIN = 45.5, -22.5                         # l'armure (et l'air en face) au-dessus des barres, avant l'anneau
     RI = RA - DEMI
     DEMI_C = DEMI - BORD                            # la demi-épaisseur du canal où coule la jauge, dans son cadre
@@ -856,21 +872,33 @@ def hud1():
     rho = np.hypot(X, Y - CY)
     phi = np.arctan2(np.abs(X), CY - Y)             # 0 en bas de l'anneau, pi en haut
     xm = -np.abs(X)                                 # les deux côtés se dessinent en miroir
-    d_pied = np.minimum(capsule(xm, Y, X_BOUT + DEMI, X_JONC - 0.5, YB, DEMI), boite(xm, Y, X_BOUT, X_JONC - 0.5, YB, DEMI, 2.0))
-    d_coupe = np.where(phi < PHI0, rho * np.sin(PHI0 - phi), -rho * np.sin(np.minimum(phi - PHI0, math.pi / 2)))
-    d_anneau = np.maximum(np.abs(rho - RA) - DEMI, d_coupe)
-    d = np.minimum(np.minimum(d_pied, d_anneau), rho - (RI + 1))
+    fx, fy = xm - FX, Y - FY                        # chaque pixel vu de F
+    rf = np.maximum(np.hypot(fx, fy), 1e-6)
+    passe = fy * math.cos(BETA) - fx * math.sin(BETA)        # positif passé la droite de F au centre : sur l'anneau
+    # la distance au bord du tracé, prise sur chacun de ses trois morceaux (elle se suit de l'un à l'autre : pas de
+    # couture, la pente du cadre reste juste au raccord)
+    d_barre = boite(xm, Y, X_BOUT, FX + 4.0, YB, DEMI, 2.0)
+    d_anneau = np.abs(rho - RA) - DEMI
+    d_conge = np.abs(rf - RC) - DEMI
+    d = np.where(fx < 0, np.where(fy < 0, d_barre, np.minimum(d_barre, d_anneau)), np.where(passe > 0, d_anneau, d_conge))
+    d = np.minimum(d, rho - (RI + 1))
     brut = np.maximum(d, RI - rho)                  # les jauges et leur cadre : tout sauf le disque de la tête
     corps = cercle_net(cercle_net(brut, X, Y, 0.0, CY, RA + DEMI, 1), X, Y, 0.0, CY, RI, -1)   # l'anneau, dessiné à la main
+    corps = cercle_net(corps, xm, Y, FX, FY, RC + DEMI, 1)                                     # et le dessous du congé
     trou = disque_net(X, Y, 0.0, CY, RI).astype(np.float64)
     canal = gros(rangs(corps)[5]).astype(np.float64)
-    dans_pied = capsule(xm, Y, X_BOUT + DEMI, X_JONC - 0.5, YB, DEMI_C) <= 0
-    sur_anneau = (~dans_pied) & (rho >= RI + 0.5) & (phi >= PHI0) & (rho <= RA + DEMI + 1)   # (pas la frange du bout de la barre)
-    s = np.where(sur_anneau, S_PIED + RA * np.maximum(phi - PHI0, 0), np.clip(xm - X_BOUT - BORD, 0, S_PIED))
-    travers = np.where(sur_anneau, (rho - RA) / DEMI_C, (Y - YB) / DEMI_C)
-    haut = np.where(sur_anneau, (LUM[0] * X + LUM[1] * (Y - CY)) / np.maximum(rho, 1e-6), LUM[1])
+    en_anneau = (passe > 0) & (rho <= RA + DEMI + 1)
+    en_conge = (~en_anneau) & (fx >= 0)
+    theta = np.clip(np.arctan2(fx, -fy), 0, ALPHA)  # sur le congé : 0 sous F, ALPHA là où il devient l'anneau
+    s = np.where(en_anneau, S_CONGE + RA * np.maximum(phi - (math.pi - ALPHA), 0),
+                 np.where(en_conge, S_DROIT + RC * theta, np.clip(xm - X_BOUT - BORD, 0, S_DROIT)))
+    # en travers, t = +1 est en haut de la barre, vers F sur le congé, vers le dehors de l'anneau : le même bord tout du long
+    travers = np.where(en_anneau, (rho - RA) / DEMI_C, np.where(en_conge, (RC - rf) / DEMI_C, (Y - YB) / DEMI_C))
+    haut = np.where(en_anneau, (LUM[0] * X + LUM[1] * (Y - CY)) / np.maximum(rho, 1e-6),
+                    np.where(en_conge, -(LUM[0] * np.where(X < 0, fx, -fx) + LUM[1] * fy) / rf, LUM[1]))
     gauche, droite = canal * (X < 0), canal * (X >= 0)
-    ecart = ecart_d_arc(s, sur_anneau, xm, Y - CY, S_PIED, PHI0, RA)
+    partout = np.ones(X.shape, bool)
+    ecart = ecart_d_arc(s, [(partout, fx, fy, S_DROIT, 0.0, -RC), (partout, xm, Y - CY, S_CONGE, math.pi - ALPHA, RA)])
     faim_traits, faim_bouts, faim_elans = (traits(ecart, LONG / 10, 10, tranche) for tranche in (TRAIT, BOUT, ELAN))
     dxp = biseau(X, Y, -91, 91, 26.5, 2.5, 1.5)
 
@@ -997,8 +1025,8 @@ def hud2():
     sf = np.clip(X_FAIM1 - BORD - X, 0, LONG_F)
     cote_f = canal * couv(d_faim)
     zone_u = canal * couv(d_ult)
-    ecart = ecart_d_arc(s, arc_a & ~sur_droit, X - CX, Y - CY, L_QC, 0.0, RA)
-    ecart_u = ecart_d_arc(s_u, arc_u, -X - CX, Y - CY, L_QC, 0.0, RA)
+    ecart = ecart_d_arc(s, [(arc_a & ~sur_droit, X - CX, Y - CY, L_QC, 0.0, RA)])
+    ecart_u = ecart_d_arc(s_u, [(arc_u, -X - CX, Y - CY, L_QC, 0.0, RA)])
     faim_traits, faim_bouts, faim_elans = (traits(lambda f: sf - f, LONG_F / 10, 10, tranche) for tranche in (TRAIT, BOUT, ELAN))
     ult_traits, ult_bouts, ult_elans = (traits(ecart_u, S_ULT / 4, 4, tranche) for tranche in (TRAIT, BOUT, ELAN))
     dxp = biseau(X, Y, -91, 91, Y_XP + 2.5, 2.5, 1.5)
