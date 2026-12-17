@@ -292,6 +292,8 @@ public final class AbilityEngine implements Listener {
             }
             // Pas de barre de capacites sur l'ecran de selection (un testeur qui l'essaie a deja un personnage).
             if (!bar.isEmpty() && !Msg.actionBarBusy(p) && !plugin.selection().isViewing(p)) Msg.sendActionBar(p, Msg.mm(bar.toString()));
+            // Le temps de recharge ecrit sur les icones (hud/CooldownIcons) : relu ici, il dit le meme nombre que la barre.
+            if (!pilot && plugin.cooldownIcons() != null) plugin.cooldownIcons().refresh(p);
         }
     }
 

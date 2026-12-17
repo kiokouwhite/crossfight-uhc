@@ -68,6 +68,18 @@ public abstract class Ability {
 
     /** Texte a afficher dans la barre d'action a la place du statut standard (null = standard). */
     public String barText(Player player, CfPlayer cf, AbilityState state) { return null; }
+
+    /**
+     * Secondes avant que cette capacite resserve (0 : prete). Tant que ce n'est pas 0, son objet est grise et ce temps
+     * est ecrit dessus (hud/CooldownIcons, pack complet). Une capacite a charges ne compte que quand il n'en reste aucune.
+     */
+    public int itemWait(Player player, CfPlayer cf, AbilityState state) { return state.cooldownLeftSeconds(); }
+
+    /** Pour une capacite a charges : 0 tant qu'il en reste, sinon les secondes avant la prochaine (rendue a {@code backAtMillis}). */
+    protected static int chargeWait(int charges, long backAtMillis) {
+        if (charges > 0) return 0;
+        return (int) Math.max(1, Math.ceil((backAtMillis - System.currentTimeMillis()) / 1000.0));
+    }
     public boolean isWeaponBound() { return weaponBound; }
 
     /** Toutes les capacites ont un item d'information, sauf celles portees par l'arme. */

@@ -10,6 +10,7 @@ contient 32 dessins, declines dans plusieurs couleurs (fichiers Original/32/<n>.
 Les icones vont dans resourcepack-prive/ (images achetees, jamais versionnees) : une image, un modele et une
 definition d'objet "icone/<identifiant>" par capacite. tools/build_pack.py les declare ("icone.<identifiant>") et le
 plugin donne ce modele a l'objet de la capacite quand le pack complet le contient.
+tools/build_recharge.py (appele a la fin) y ajoute l'icone grisee et le temps de recharge ecrit dessus.
 """
 import sys
 from pathlib import Path
@@ -569,6 +570,9 @@ def build():
     font.mkdir(parents=True, exist_ok=True)
     (font / "icones.json").write_text(json.dumps({"providers": providers}, ensure_ascii=False), encoding="utf-8")
     print(f"{count} icones de capacites dans resourcepack-prive/ (et leur police, {len(providers)} glyphes)")
+    # Les memes icones en recharge (grisees, le temps ecrit dessus) : leurs definitions d'objet sont recrites.
+    import build_recharge
+    build_recharge.build()
 
 
 if __name__ == "__main__":

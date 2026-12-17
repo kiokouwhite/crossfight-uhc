@@ -1631,6 +1631,7 @@ passif.takumi
 passif.weiss
 passif.yang
 passif.yuki
+recharge.icones
 select.card.arlo
 select.card.blake
 select.card.byleth

@@ -26,19 +26,27 @@ public final class HudCompose {
 
     private final HudLayout layout;
     private final HudLayout.Hud hud;
+    /** Les braises de la vie de ce joueur (null : la vie sans animation). */
+    private final HudEmbers embers;
     private final StringBuilder out = new StringBuilder(192);
     private int cursor;
 
-    private HudCompose(HudLayout layout, HudLayout.Hud hud) {
+    private HudCompose(HudLayout layout, HudLayout.Hud hud, HudEmbers embers) {
         this.layout = layout;
         this.hud = hud;
+        this.embers = embers != null && embers.drawing(hud) ? embers : null;
     }
 
     /** Le texte du custom HUD n (1 ou 2) pour cet etat ; vide si la table ne le connait pas. */
     public static String compose(HudLayout layout, int n, State s) {
+        return compose(layout, n, s, null);
+    }
+
+    /** Le meme, avec les braises de la vie (avancees d'un tick par {@link HudEmbers#step} avant). */
+    public static String compose(HudLayout layout, int n, State s, HudEmbers embers) {
         HudLayout.Hud hud = layout.hud(n);
         if (hud == null) return "";
-        HudCompose c = new HudCompose(layout, hud);
+        HudCompose c = new HudCompose(layout, hud, embers);
         if (n == 1) c.first(s); else c.second(s);
         c.move(0);
         return c.out.toString();
@@ -67,6 +75,7 @@ public final class HudCompose {
         if (s.air() >= 0) { image("air", 0); bar("air", "air", s.air()); }
         bar("xp", "xp", s.xp());
         level(s.level());
+        sparks();
     }
 
     // ---- le custom HUD 2 : la tete a gauche dans l'anneau de vie, l'anneau de l'ultime et son orbe a droite ----
@@ -88,6 +97,7 @@ public final class HudCompose {
         }
         bar("xp", "xp", s.xp());
         level(s.level());
+        sparks();
         // Le haut de la tete qui depasse de l'anneau passe par-dessus tout le reste.
         image("tete_haut." + s.character(), 0);
     }
@@ -117,7 +127,7 @@ public final class HudCompose {
     }
 
     /** Le remplissage d'une barre, en pixels de son trace : rien a zero, tout a un, et jamais l'un des deux entre. */
-    private static int fill(HudLayout.Bar bar, double part) {
+    static int fill(HudLayout.Bar bar, double part) {
         if (!(part > 0)) return 0;
         if (part >= 1) return bar.length;
         return Math.max(1, Math.min(bar.length - 1, (int) Math.round(part * bar.real)));
@@ -125,7 +135,10 @@ public final class HudCompose {
 
     private void bar(String name, String series, double part) {
         HudLayout.Bar bar = hud.bars.get(name);
-        if (bar != null) filled(bar, series, fill(bar, part));
+        if (bar == null) return;
+        int f = fill(bar, part);
+        filled(bar, series, f);
+        cap(bar, "f_" + series, f);
     }
 
     /** Les troncons pleins, puis celui ou le remplissage s'arrete. */
@@ -138,6 +151,18 @@ public final class HudCompose {
         }
     }
 
+    /**
+     * Le bout clair du remplissage, la ou il s'arrete : une seule image, celle du troncon qui contient f (les series
+     * « f_... » de la table ; une barre qui n'en a pas n'a pas de bout clair).
+     */
+    private void cap(HudLayout.Bar bar, String series, int f) {
+        List<HudLayout.Zone> zones = bar.series.get(series);
+        if (zones == null || f <= 0) return;
+        for (HudLayout.Zone z : zones) {
+            if (f > z.s0() && f <= z.s1()) { glyph(z.x(), z.advance(), z.code() + f - z.s0() - 1); return; }
+        }
+    }
+
     private void mark(HudLayout.Bar bar, String series, int at) {
         List<HudLayout.Zone> zones = bar.series.get(series);
         if (zones == null) return;
@@ -147,25 +172,52 @@ public final class HudCompose {
     }
 
     /**
-     * La vie : rouge sous un quart, l'absorption en dore par-dessus, et un trait entre deux coeurs (tous les deux
-     * points de vie ; moins de traits quand les coeurs sont trop nombreux pour les separer).
+     * La vie : chauffee a blanc sous un quart, son eclat la ou elle s'arrete, et un trait entre deux coeurs (tous les
+     * deux points de vie ; moins de traits quand les coeurs sont trop nombreux pour les separer). Le trait qui ferme un
+     * coeur plein porte lui aussi un eclat. L'absorption se pose en dernier, en dore sur la moitie exterieure, avec
+     * ses propres traits. Avec les braises, le remplissage s'arrete a la vie pleine d'un seul tenant ; chaque tranche
+     * au-dela qui brule, se rallume ou reste pleine a son image, sous les traits.
      */
     private void health(State s) {
         HudLayout.Bar bar = hud.bars.get("vie");
         if (bar == null) return;
         double max = Math.max(1, s.maxHealth());
         double part = s.health() / max;
-        boolean low = part <= 0.25;
-        int f = fill(bar, part);
+        int f = embers == null ? fill(bar, part) : embers.prefix();
+        // La vie basse se voit sur la vie montree : tant que la perte n'a pas fini de bruler sous le quart, elle reste rouge.
+        boolean low = part <= 0.25 && f <= fill(bar, 0.25);
         filled(bar, low ? "bas" : "vie", f);
-        if (s.absorption() > 0) filled(bar, "or", fill(bar, s.absorption() / max));
+        cap(bar, low ? "f_bas" : "f_vie", f);
+        if (embers != null) {
+            for (int k = f; k < bar.length; k++) {
+                int look = embers.look(k);
+                if (look == HudEmbers.EMPTY) continue;
+                if (look == HudEmbers.FULL) look = low ? HudEmbers.PLAIN_LOW : HudEmbers.PLAIN;
+                else if (look == HudEmbers.BACK && low) look = HudEmbers.BACK_LOW;
+                int code = embers.code(k, look);
+                if (code >= 0) glyph(bar.slices[k].x(), bar.slices[k].advance(), code);
+            }
+        }
         double heart = bar.real * 2 / max;
-        int step = Math.max(1, (int) Math.ceil(3 / heart));
+        int step = Math.max(1, (int) Math.ceil(4 / heart));
         for (int k = step; k * 2 < max; k += step) {
             int at = (int) Math.round(k * heart);
             if (at <= 0 || at >= bar.length) continue;
             mark(bar, at <= f ? (low ? "t_bas" : "t_vie") : "t_vide", at);
         }
+        if (s.absorption() <= 0) return;
+        int gold = fill(bar, s.absorption() / max);
+        filled(bar, "or", gold);
+        for (int k = step; k * 2 < max; k += step) {
+            int at = (int) Math.round(k * heart);
+            if (at > 0 && at < bar.length && at <= gold) mark(bar, "t_or", at);
+        }
+    }
+
+    /** Les etincelles des braises. */
+    private void sparks() {
+        if (embers == null) return;
+        for (int i = 0; i < embers.sparkCount(); i++) glyph(embers.sparkGlyph(i, 0), embers.sparkGlyph(i, 1), embers.sparkGlyph(i, 2));
     }
 
     /** Le niveau d'experience, centre sur le milieu de l'ecran, au quart de pixel pres. */
@@ -189,7 +241,8 @@ public final class HudCompose {
     /**
      * java -cp build/classes/java/main com.kiokouwhite.crossfight.hud.HudCompose src/main/resources/hud.txt
      * src/main/resources/hud_largeurs.txt : ecrit, pour quelques etats, une ligne « nom, police, points de code » que
-     * tools/hud_apercu.py dessine comme le client.
+     * tools/hud_apercu.py dessine comme le client. Avec « braises » en troisieme argument : les images des braises,
+     * une par tick (tools/hud_braises.py en fait un GIF).
      */
     public static void main(String[] args) throws Exception {
         HudLayout layout;
@@ -197,6 +250,11 @@ public final class HudCompose {
         HudWidths widths;
         try (BufferedReader in = Files.newBufferedReader(Path.of(args[1]), StandardCharsets.UTF_8)) { widths = HudWidths.read(in); }
         List<String[]> lines = new ArrayList<>();
+        if (args.length > 2 && args[2].equals("braises")) {
+            embers(layout, lines);
+            print(lines);
+            return;
+        }
         for (int n = 1; n <= 2; n++) {
             String font = "crossfight:custom_hud" + n, tag = "hud" + n + "_";
             State model = new State("ruby", 15, 20, 0, 16, 12, -1, 0.62, 30, 80, false, false);
@@ -225,6 +283,36 @@ public final class HudCompose {
                         n == 1 ? "crossfight:custom_hud_texte" : "minecraft:default", m[1], font, spaces(layout, h - w)});
             }
         }
+        print(lines);
+    }
+
+    /**
+     * Les braises, image par image (un tick chacune) : des coups, une regeneration par demi-coeurs, une potion de soin
+     * (« braise »), puis des changements qui se chevauchent et la vie basse (« melange »).
+     */
+    private static void embers(HudLayout layout, List<String[]> lines) {
+        double[][][] scenes = {
+                {{10, 15}, {50, 9}, {92, 10}, {117, 11}, {142, 12}, {170, 20}, {215, -1}},
+                {{5, 12}, {11, 17}, {30, 20}, {34, 6}, {40, 4}, {60, 3}, {66, 9}, {70, 5}, {110, 20}, {150, -1}}};
+        String[] names = {"braise", "melange"};
+        for (int n = 1; n <= 2; n++) {
+            String font = "crossfight:custom_hud" + n;
+            for (int i = 0; i < scenes.length; i++) {
+                HudEmbers e = new HudEmbers(4);
+                double h = 20;
+                int next = 0;
+                for (int t = 0; ; t++) {
+                    while (next < scenes[i].length && scenes[i][next][0] == t) h = scenes[i][next++][1];
+                    if (h < 0) break;
+                    State st = new State("ruby", h, 20, 0, 16, 12, -1, 0.62, 30, 80, false, false);
+                    e.step(layout.hud(n), h, 20, t);
+                    lines.add(new String[]{String.format("hud%d_%s_%03d", n, names[i], t), font, compose(layout, n, st, e)});
+                }
+            }
+        }
+    }
+
+    private static void print(List<String[]> lines) {
         StringBuilder sb = new StringBuilder();
         for (String[] line : lines) {
             sb.append(line[0]);

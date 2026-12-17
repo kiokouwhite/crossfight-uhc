@@ -14,8 +14,8 @@ import java.util.List;
 /**
  * Les reglages d'affichage du HUD, par joueur (gardes dans ses donnees) : son HUD (celui de Minecraft ou l'un des deux
  * custom HUD, hud/CustomHud), montrer ou non les passifs et la carte d'actif a gauche, les effets des autres a droite,
- * et pour chacun le texte a cote de l'icone. /cf hud ouvre le menu : un clic sur une ligne la choisit ou la bascule,
- * le menu reste ouvert.
+ * et pour chacun le texte a cote de l'icone, et la place du temps ecrit sur une capacite en recharge (hud/CooldownIcons).
+ * /cf hud ouvre le menu : un clic sur une ligne la choisit ou la bascule, le menu reste ouvert.
  */
 public final class HudPrefs {
 
@@ -49,6 +49,21 @@ public final class HudPrefs {
         }
     }
 
+    /**
+     * La place du temps ecrit sur l'icone d'une capacite en recharge : en bas a droite, comme une quantite (le reglage
+     * de base), ou au milieu de l'icone.
+     */
+    public static boolean cooldownCentred(Player p) {
+        Byte b = p.getPersistentDataContainer().get(cooldownKey(), PersistentDataType.BYTE);
+        return b != null && b == 1;
+    }
+
+    public static void setCooldownCentred(Player p, boolean centred) {
+        p.getPersistentDataContainer().set(cooldownKey(), PersistentDataType.BYTE, (byte) (centred ? 1 : 0));
+    }
+
+    private static NamespacedKey cooldownKey() { return new NamespacedKey(CrossfightPlugin.get(), "hud_recharge_milieu"); }
+
     /** Le menu de /cf hud : chaque ligne montre son etat et se bascule d'un clic ; le menu se rouvre apres. */
     public static void open(Player p) {
         List<ChoiceMenu.Option> options = new ArrayList<>();
@@ -72,6 +87,15 @@ public final class HudPrefs {
                     (on ? "<green>✔ " : "<red>✘ ") + "<white>" + pref.label,
                     List.of(on ? "<green>Activé" : "<red>Désactivé", "", "<gray>Clique pour " + (on ? "désactiver" : "activer")),
                     () -> { pref.set(p, !on); open(p); }));
+        }
+        // Le temps de recharge sur l'icone d'une capacite (avec le pack complet) : deux places, un clic passe de l'une a l'autre.
+        if (CooldownIcons.available()) {
+            boolean centred = cooldownCentred(p);
+            options.add(new ChoiceMenu.Option(Material.COMPASS,
+                    "<white>Temps de recharge : <yellow>" + (centred ? "au milieu de l'icône" : "en bas à droite de l'icône"),
+                    List.of("<gray>Une capacité en recharge est grisée,", "<gray>le temps restant écrit dessus.", "",
+                            "<gray>Clique pour l'écrire " + (centred ? "en bas à droite" : "au milieu")),
+                    () -> { setCooldownCentred(p, !centred); open(p); }));
         }
         options.add(new ChoiceMenu.Option(Material.LIME_DYE, "<white>Tout afficher", List.of("<gray>Icônes et textes partout"), () -> { for (Pref x : Pref.values()) if (x != Pref.TEXTE_COURT) x.set(p, true); open(p); }));
         options.add(new ChoiceMenu.Option(Material.BARRIER, "<white>Icônes seules", List.of("<gray>Les icônes, sans aucun texte"), () -> { for (Pref x : Pref.values()) x.set(p, !x.name().endsWith("_TEXTE")); open(p); }));

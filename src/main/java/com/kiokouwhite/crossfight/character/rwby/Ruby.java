@@ -126,6 +126,12 @@ public final class Ruby extends Character {
         }
 
         @Override
+        public int itemWait(Player p, CfPlayer cf, AbilityState st) {
+            int b = bullets(st);
+            return chargeWait(b, st.get("reloadAt", 0L) + RELOAD_MS);
+        }
+
+        @Override
         public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             int b = bullets(st);
             if (b <= 0) {
