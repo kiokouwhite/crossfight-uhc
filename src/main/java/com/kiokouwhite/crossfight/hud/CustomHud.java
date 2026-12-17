@@ -86,6 +86,8 @@ public final class CustomHud {
         /** Le message en cours : tel qu'il a ete recu, tel qu'il est montre (et pour quel HUD), et sa largeur a l'ecran. */
         Component raw, message;
         int width, messageMode;
+        /** Les braises de la vie : la vie perdue brule, la vie regagnee se rallume (avancees a chaque tick). */
+        final HudEmbers embers = new HudEmbers();
     }
 
     private final CrossfightPlugin plugin;
@@ -303,6 +305,7 @@ public final class CustomHud {
             }
             return;
         }
+        v.embers.step(layout.hud(n), p.getHealth(), value(p, Attribute.MAX_HEALTH, 20), tick);
         show(p, v, n);
     }
 
@@ -313,7 +316,7 @@ public final class CustomHud {
             v.message = n == 1 ? raised(v.raw, DEFAULT) : v.raw;
             v.messageMode = n;
         }
-        String hud = HudCompose.compose(layout, n, state(p));
+        String hud = HudCompose.compose(layout, n, state(p), v.embers);
         if (!v.dirty && v.shown && n == v.lastMode && hud.equals(v.last) && tick - v.sentAt < RESEND) return;
         v.dirty = false;
         v.shown = true;

@@ -20,12 +20,29 @@ public final class HudLayout {
     /** Un troncon de barre, de s0 a s1 le long de son trace : un caractere par pixel de remplissage, ou par trait. */
     public record Zone(int s0, int s1, int x, int advance, int code) { }
 
+    /**
+     * Une tranche de barre pour les braises (hud/HudEmbers) : les pixels qui se remplissent entre k et k + 1, a poser en
+     * x ; dans l'etat i de {@link Bar#states}, le caractere code + i. (ax, ay) et (bx, by) : ses deux bouts, en travers
+     * de la jauge ; les etincelles partent d'entre les deux.
+     */
+    public record Slice(int x, int advance, int code, double ax, double ay, double bx, double by) { }
+
     public static final class Bar {
         public final int length;
         public final double real;
         public final Map<String, List<Zone>> series = new HashMap<>();
+        /** Les etats des tranches, dans l'ordre de leurs caracteres ; slices[k] : la tranche k (null : elle n'a aucun pixel). */
+        public List<String> states = List.of();
+        public Slice[] slices;
         Bar(int length, double real) { this.length = length; this.real = real; }
     }
+
+    /**
+     * Une bande d'etincelles, de y0 a y0 + 8 : le carre d'un pixel dont le coin bas gauche est en (x + o / 2, y0 + q / 2)
+     * (q de 0 a 15, o de 0 a 1), de couleur c (0 doree, 1 jaune, 2 orange), vive (a = 0) ou qui s'eteint (a = 1, un ton
+     * plus bas), est le caractere code + 32 (2 c + a) + 2 q + o, pose en x.
+     */
+    public record Sparks(int y0, int advance, int code) { }
 
     /** Les chiffres du niveau : chaque chiffre en 4 versions decalees d'un quart de pixel ; widths en quarts de pixel. */
     public record Digits(int margin, int advance, int code, int[] widths) { }
@@ -33,6 +50,7 @@ public final class HudLayout {
     public static final class Hud {
         public final Map<String, List<Tile>> images = new HashMap<>();
         public final Map<String, Bar> bars = new HashMap<>();
+        public final List<Sparks> sparks = new ArrayList<>();
         public Digits digits;
     }
 
@@ -61,6 +79,21 @@ public final class HudLayout {
                     bar.series.computeIfAbsent(t[2], k -> new ArrayList<>())
                             .add(new Zone(Integer.parseInt(t[3]), Integer.parseInt(t[4]), Integer.parseInt(t[5]), Integer.parseInt(t[6]), Integer.parseInt(t[7], 16)));
                 }
+                case "T" -> {
+                    Bar bar = need(hud).bars.get(t[1]);
+                    if (bar == null) throw new IOException("barre inconnue : " + line);
+                    bar.states = List.of(t).subList(2, t.length);
+                    bar.slices = new Slice[bar.length];
+                }
+                case "t" -> {
+                    Bar bar = need(hud).bars.get(t[1]);
+                    if (bar == null || bar.slices == null) throw new IOException("tranche avant son « T » : " + line);
+                    int k = Integer.parseInt(t[2]);
+                    if (k >= 0 && k < bar.length)
+                        bar.slices[k] = new Slice(Integer.parseInt(t[3]), Integer.parseInt(t[4]), Integer.parseInt(t[5], 16),
+                                Double.parseDouble(t[6]), Double.parseDouble(t[7]), Double.parseDouble(t[8]), Double.parseDouble(t[9]));
+                }
+                case "p" -> need(hud).sparks.add(new Sparks(Integer.parseInt(t[1]), Integer.parseInt(t[2]), Integer.parseInt(t[3], 16)));
                 case "n" -> {
                     int[] widths = new int[10];
                     for (int c = 0; c < 10; c++) widths[c] = Integer.parseInt(t[4 + c]);

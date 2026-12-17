@@ -123,6 +123,18 @@ TRAIT, BOUT, ELAN = (-0.5, 0.5), (-1.5, -0.5), (-3.5, -1.5)    # autour d'une s�
 PENTE = 0.5           # les séparations de l'armure et de l'air penchent : un pixel du dessin de travers pour deux de haut
 BORD = 2.0            # le cadre des grandes jauges, en pixels d'interface : un demi de contour, un d'or, un demi de noir
 
+# Les braises de la vie (hud/HudEmbers.java) : la vie perdue brûle depuis son bout, la vie regagnée se rallume. Chaque
+# tranche d'un pixel d'interface de la jauge passe par ces états, d'une seule couleur (sauf la cendre qui s'éteint,
+# au tiers puis aux deux tiers du chemin vers le canal vide ; « retour », à mi-chemin du tube ; et « plein », le tube
+# lui-même, pour une tranche pleine posée après une tranche qui ne l'est pas).
+BRAISES = [("blanc", (255, 246, 205)), ("jaune", (255, 205, 85)), ("orange", (250, 106, 10)), ("braise", (150, 40, 20)),
+           ("sombre", (80, 22, 22)), ("flamme", (200, 70, 20)), ("cendre", (48, 30, 32)), ("cendre1", (48, 30, 32)),
+           ("cendre2", (48, 30, 32)), ("lueur", (70, 18, 20)), ("vive", (110, 28, 22)), ("retour", None),
+           ("retour_bas", None), ("plein", None), ("plein_bas", None)]
+RETOUR = np.array((250, 130, 30)) / 255
+ETINCELLES = [(255, 246, 205), (255, 213, 65), (250, 106, 10)]     # dorée, jaune, orange
+ETEINTES = [(255, 205, 85), (250, 106, 10), (150, 40, 20)]          # la même qui s'éteint : un ton plus bas
+
 # Sur la carte de chaque personnage (216 x 200) : le milieu du visage et la demi-largeur montrée dans le disque du HUD 2.
 # Le HUD 1, dont le disque est plus grand, montre un peu plus large et plus haut.
 VISAGES = {
@@ -562,6 +574,76 @@ class Sortie:
             for se, premier in zip(actives, premiers):
                 self.lignes.append(f"z {nom} {se['nom']} {s0} {s1} {x0} {x1 - x0 + 1} {premier:04x}")
 
+    def braises(self, nom, longueur, s, ecart, masque, tubes):
+        """Les braises d'une barre : la tranche k est faite des pixels qui se remplissent entre k et k + 1 (le premier
+        f où ecart(f) < 0 vaut k + 1). Pour chaque tranche, une image par état de BRAISES ; tubes : les couleurs du
+        tube plein (vie, vie basse). Les tranches de même taille et à la même hauteur partagent une image de police.
+        Dans la table : « T barre état… », puis « t barre k x avance code ax ay bx by » : la tranche k dans l'état i
+        est le caractère code + i ; (ax, ay) et (bx, by) les deux bouts de la tranche, en travers de la jauge (les
+        étincelles partent d'entre les deux). tubes : le tube plein, le même en vie basse, et le canal vide."""
+        P = self.plan
+        L = int(math.ceil(longueur - 1e-6))
+        m = masque > 1 / 510
+        rang = np.full(s.shape, L - 1)
+        for f in range(L - 1, 0, -1):                                    # à rebours : le plus petit f l'emporte
+            rang[m & (((s - f) if ecart is None else ecart(f)) < 0)] = f - 1
+        groupes = {}
+        for k in range(L):
+            mk = m & (rang == k)
+            if not mk.any():
+                continue
+            x0, x1, y0, y1 = self.boite(mk)
+            cellules = []
+            for etat, couleur in BRAISES:
+                a = mk
+                if etat in ("plein", "plein_bas"):
+                    c = tubes[etat == "plein_bas"]
+                elif etat in ("cendre1", "cendre2"):
+                    eteinte = 1 / 3 if etat == "cendre1" else 2 / 3
+                    c = np.array(couleur) / 255 * (1 - eteinte) + tubes[2] * eteinte
+                elif etat in ("retour", "retour_bas"):
+                    c = (tubes[etat == "retour_bas"] + RETOUR) / 2
+                else:
+                    c = np.broadcast_to(np.array(couleur) / 255, s.shape + (3,))
+                cellules.append(octets(np.dstack([self.coupe(c, x0, x1, y0, y1), self.coupe(a.astype(np.float64), x0, x1, y0, y1)])))
+            pts = np.stack([P.X[mk], P.Y[mk]], axis=1)
+            c = pts.mean(axis=0)
+            v = np.linalg.eigh(np.cov((pts - c).T) + 1e-9 * np.eye(2))[1][:, -1]      # l'axe le plus long de la tranche
+            u = (pts - c) @ v
+            groupes.setdefault((x1 - x0, y0, y1), []).append((k, x0, cellules, c + v * u.min(), c + v * u.max()))
+        self.lignes.append(f"T {nom} " + " ".join(e for e, _ in BRAISES))
+        for i, ((w, y0, y1), tranches) in enumerate(sorted(groupes.items(), key=lambda g: g[1][0][0])):
+            premiers = self.fournisseur(f"{nom}_braises_{i:02d}", [t[2] for t in tranches], (y0, y1))
+            for (k, x0, _, a, b), premier in zip(tranches, premiers):
+                self.lignes.append(f"t {nom} {k} {x0} {w + 1} {premier:04x} {a[0]:.2f} {a[1]:.2f} {b[0]:.2f} {b[1]:.2f}")
+        return L
+
+    def etincelles(self, ymin, ymax):
+        """Les étincelles des braises : un carré d'un pixel d'interface, posé au demi-pixel près. Par bande de 8 pixels
+        de haut (depuis ymin), une image : 3 couleurs x 2 éclats (vive, puis qui s'éteint), chacune en 16 hauteurs (q,
+        par demi-pixel depuis le bas de la bande) et 2 décalages (o, d'un demi-pixel vers la droite). Dans la table :
+        « p y0 avance code » : le carré dont le coin bas gauche est en (x + o / 2, y0 + q / 2) est le caractère
+        code + 32 (2 couleur + éclat) + 2 q + o, posé en x."""
+        y0 = max(0, math.floor(ymin))
+        while y0 < ymax:
+            y1 = y0 + 9
+            yb = min(y0, LIGNE)                                          # l'ascent ne peut pas dépasser la hauteur
+            grille = []
+            for vive, eteinte in zip(ETINCELLES, ETEINTES):
+                for couleur in (vive, eteinte):
+                    rangee = []
+                    for q in range(16):
+                        for o in range(2):
+                            c = np.zeros(((y1 - yb) * r, 2 * r, 4), np.uint8)
+                            haut = (y1 - y0) * r - 2 * q - r
+                            c[haut:haut + r, o * 2:o * 2 + r] = couleur + (255,)
+                            rangee.append(c)
+                    grille.append(rangee)
+            premiers = self.fournisseur(f"etincelles_{y0:03d}", grille, (yb, y1))
+            assert all(premiers[k] == premiers[0] + 32 * k for k in range(6))
+            self.lignes.append(f"p {y0} 3 {premiers[0]:04x}")
+            y0 += 8
+
     def chiffres(self, taille, y_base, couleur):
         """Les chiffres du niveau d'XP, dans la police du jeu, cernés du contour. Un chiffre avance d'un nombre de
         pixels d'image qui n'est pas toujours un multiple de 4 : chaque chiffre existe donc en 4 versions, décalées
@@ -927,6 +1009,8 @@ def hud1():
     # finit par un éclat : celui que porte le trait qui le ferme, et le front du remplissage là où il s'arrête
     bas = math.ceil(0.25 * LONG) + 1
     S.barre("vie", LONG, s, jauge_de_vie(travers, gauche, uni, bas, haut), ecart)
+    S.braises("vie", LONG, s, ecart, gauche, (tube(travers, VIE, haut), tube(travers, VIE_BASSE, haut), creux(travers, F_VIE, haut)))
+    S.etincelles(Y[gauche > 0].min() - 1, Y[gauche > 0].max() + 16)
     # la faim à droite, en miroir : 10 segments, toujours, chacun avec son éclat
     S.barre("faim", LONG, s, [
         dict(nom="faim", genre="plein", masque=droite, couleur=segments(travers, FAIM, faim_traits, faim_bouts, faim_elans, haut)),
@@ -1063,6 +1147,8 @@ def hud2():
     # remplissage là où il s'arrête)
     bas = math.ceil(0.25 * LONG) + 1
     S.barre("vie", LONG, s, jauge_de_vie(tr, gauche, uni, bas, ht), ecart)
+    S.braises("vie", LONG, s, ecart, gauche, (tube(tr, VIE, ht), tube(tr, VIE_BASSE, ht), creux(tr, F_VIE, ht)))
+    S.etincelles(Y[gauche > 0].min() - 1, Y[gauche > 0].max() + 16)
     # la faim, à la suite : elle se vide par son bout gauche, comme dans Minecraft
     S.barre("faim", LONG_F, sf, [
         dict(nom="faim", genre="plein", masque=cote_f, couleur=segments(tf, FAIM, faim_traits, faim_bouts, faim_elans, LUM[1])),
