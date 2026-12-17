@@ -232,6 +232,23 @@ def etincelle(taille, angle, pointe=(255, 226, 130, 255), coeur=(255, 250, 228, 
     return lueur.resize((n // s, n // s), Image.LANCZOS)
 
 
+def braise(taille, angle=0, coeur=(255, 244, 196, 255), milieu=(255, 150, 44, 255), lueur=(214, 36, 22, 255)):
+    """Une braise (dessin original) : un point blanc chaud, un orangé autour, une lueur rouge. L'angle ne compte pas
+    (elle est ronde) ; il est là pour qu'une braise se tire comme une étincelle."""
+    s = 4
+    n = max(4, int(taille * 3.2)) * s
+    c = n / 2
+    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse([c - taille * .95 * s, c - taille * .95 * s, c + taille * .95 * s, c + taille * .95 * s], fill=lueur)
+    im = im.filter(ImageFilter.GaussianBlur(taille * s * .4))
+    im.putalpha(im.getchannel("A").point(lambda v: int(v * .7)))
+    d = ImageDraw.Draw(im)
+    for r, couleur in ((.55, milieu), (.28, coeur)):
+        d.ellipse([c - taille * r * s, c - taille * r * s, c + taille * r * s, c + taille * r * s], fill=couleur)
+    return im.resize((n // s, n // s), Image.LANCZOS)
+
+
 def _couches(source: Path):
     """Les pièces d'un logo découpé (couches/, à côté de logo.png) : la place de chacune sur la toile, leurs images, le
     logo entier, la taille de la toile (tw, th), le haut du logo sur elle (oy), sa hauteur, et l'échelle des calques.
@@ -307,7 +324,9 @@ def _monte(c, n_images, mouvement, etincelles):
                 age = t - et["t"]
                 if 0 <= age < et["vie"]:
                     k = math.sin(math.pi * (age + .5) / et["vie"])
-                    im = etincelle(max(2.0, et["taille"] * k), et["a"] + 9 * age, **et.get("style", {}))
+                    style = dict(et.get("style", {}))
+                    dessin = braise if style.pop("forme", None) == "braise" else etincelle
+                    im = dessin(max(2.0, et["taille"] * k), et["a"] + 9 * age, **style)
                     x = et["x"] + et.get("vx", 0) * age
                     y = et["y"] + et.get("vy", 0) * age + et.get("g", 0) * age * age / 2
                     xx, yy = int(x - im.width / 2), int(y - im.height / 2)
@@ -920,9 +939,228 @@ def images_carillon(source: Path):
     return _monte(c, C_IMAGES, mouvement, etincelles), sons
 
 
+# ----------------------------------------------------------------------------------------------------- style « braise »
+# Le Sanctuaire de Lige-Feu : un sanctuaire gothique qu'on rallume. Le titre surgit éteint, couleur de cendre, le
+# château monte de derrière lui, les ailes se déplient, puis chaque ligne du titre se rallume de gauche à droite : un
+# front de flammes passe sur la cendre, laisse les lettres brûlantes (orangé blanc) puis à leurs couleurs en
+# refroidissant, et jette des braises qui montent ; le halo rouge s'allume derrière lui. Les chaînes de devant tombent et rebondissent, les
+# guirlandes de dessous tombent et se balancent, les roses éclosent en tournant, les chauves-souris sortent de derrière
+# le château et vont se poser en battant des ailes, la toile se déroule sous l'aile, le cercle de runes se trace des
+# deux côtés jusqu'à ses runes, et un éclat rouge brille au bout de la plus haute flèche du château.
+# Les calques attendus dans couches/ : cercle, cs_0..3 (les chauves-souris), toile, aile_g, aile_d, guirlande_0..2,
+# chateau, halo_1, halo_2 et halo_rose_0..4 (le halo, partagé entre les lignes du titre et les roses), contour_1,
+# contour_2 et contour_rose_0..4 (le contour blanc, partagé de même), rose_0..4, chaine_0, chaine_1, fond_1, fond_2,
+# blanc_1, blanc_2, degrade_1, degrade_2, rouge_1, rouge_2 (chaque ligne : 1 « SANCTUAIRE DE », 2 « LIGE-FEU »), et,
+# absents du logo, cendre_1, cendre_2 (chaque ligne éteinte, en gris charbon) et feu_1, feu_2 (chaque ligne d'un
+# orangé brûlant : le feu qui passe).
+B_PLAQUE, B_CHATEAU, B_AILES = 0, 3, 7       # l'image où chaque pièce commence
+B_LIGNES, B_BRULE = {1: 12, 2: 19}, 10       # chaque ligne s'embrase en 10 images
+B_CHAINES, B_TIRE = {"chaine_1": 25, "chaine_0": 27}, 6  # chaque chaîne est tirée en 6 images
+B_CHUTE = 4                                  # une guirlande met 4 images à tomber
+B_GUIRLANDES = 30                            # une guirlande toutes les 2 images
+B_ROSES, B_ECLOT = 34, 6                     # une rose toutes les 2 images ; elle met 6 images à éclore
+B_ORDRE_ROSES = (0, 1, 4, 2, 3)              # en bas à gauche, en bas à droite, puis en haut à droite
+B_CHAUVES, B_VOL = 40, 9                     # une chauve-souris toutes les 2 images ; 9 images de vol
+B_TOILE, B_CERCLE, B_ECLAT = 47, 48, 54
+B_IMAGES = 60                                # la dernière image est le logo seul
+B_TENUE = 40                                 # il reste 2 s : l'animation a déjà duré 3 s
+BRAISE = dict(forme="braise")
+SANG = dict(pointe=(255, 92, 84, 255), coeur=(255, 238, 232, 255))     # un éclat rouge
+
+
+def images_braise(source: Path):
+    c = _couches(source)
+    place, tw, th, e = c.place, c.tw, c.th, c.e
+    ident = np.eye(3)
+    X = np.arange(tw, dtype=np.float64)[None, :]
+    Y = np.arange(th, dtype=np.float64)[:, None]
+    k2 = e / 2                                     # les distances sont pensées pour des calques deux fois plus grands
+
+    def centre(n, fx=.5, fy=.5):
+        x, y, w, h = place[n]
+        return x + fx * w, y + fy * h
+
+    def boite(*noms):
+        x0 = min(place[n][0] for n in noms)
+        y0 = min(place[n][1] for n in noms)
+        x1 = max(place[n][0] + place[n][2] for n in noms)
+        y1 = max(place[n][1] + place[n][3] for n in noms)
+        return x0, y0, x1, y1
+
+    # Le front des flammes de chaque ligne : il part avant le bord gauche et finit après le bord droit ; il ondule.
+    lignes = {i: boite("degrade_%d" % i, "rouge_%d" % i) for i in (1, 2)}
+    FLOU, CHALEUR, LANGUE = 10 * k2, 130 * k2, 14 * k2
+
+    def front(i, t):
+        x0, y0, x1, y1 = lignes[i]
+        u = (t - B_LIGNES[i] + 1) / B_BRULE
+        xf = x0 - 2 * LANGUE + (x1 - x0 + 4 * LANGUE) * u
+        return xf + LANGUE * (np.sin(Y * .09 / k2 + t * 1.7) + .6 * np.sin(Y * .23 / k2 - t * 2.3)) / 1.6
+
+    def allume(i, t, flou=FLOU, avance=0.0):
+        if t < B_LIGNES[i]:
+            return None
+        if t >= B_LIGNES[i] + B_BRULE + 2:
+            return 1.0
+        return np.clip((front(i, t) + avance - X) / flou, 0, 1)
+
+    sons = [B_PLAQUE, B_CHATEAU, B_AILES, B_LIGNES[1], B_LIGNES[2]] \
+        + [B_CHAINES[n] + B_TIRE for n in ("chaine_1", "chaine_0")] + [B_GUIRLANDES + B_CHUTE] \
+        + [B_ROSES + 2 * k + 2 for k in range(5)] + [B_CHAUVES + 1, B_TOILE, B_CERCLE, B_ECLAT]
+    assert len(set(sons)) == len(sons), "deux sons sur la même image : le plugin n'en jouerait qu'un"
+    # Le château sort de derrière le titre ; ce qui arrive après lui (roses, chaînes, halo, feu) n'y compte pas.
+    masque_chateau = _vu_jusqua(c, "chateau", sauf=tuple(n for n in place if n.startswith(("halo_", "feu_", "rose_",
+                                                                                           "contour_rose_", "chaine_"))))
+
+    # L'axe de chaque chaîne de devant (sa plus grande longueur), orienté vers la droite, et son bout de départ.
+    axes = {}
+    for n in B_CHAINES:
+        x, y, w, h = place[n]
+        ys, xs = np.nonzero(np.asarray(c.pieces[n].getchannel("A")) > 128)
+        pts = np.stack([xs + x, ys + y]).astype(np.float64)
+        moy = pts.mean(axis=1, keepdims=True)
+        vp = np.linalg.eigh(np.cov(pts - moy))[1][:, -1]
+        d = vp if vp[0] > 0 else -vp
+        proj = ((pts - moy) * d[:, None]).sum(axis=0)
+        axes[n] = (d, moy[:, 0] + proj.min() * d, proj.max() - proj.min())
+
+    g = random.Random(117)
+    etincelles = []
+    for i in (1, 2):                               # des braises jaillissent du front et montent
+        x0, y0, x1, y1 = lignes[i]
+        for t in range(B_LIGNES[i], B_LIGNES[i] + B_BRULE):
+            u = (t - B_LIGNES[i] + 1) / B_BRULE
+            xf = x0 - 2 * LANGUE + (x1 - x0 + 4 * LANGUE) * u
+            for _ in range(3):
+                etincelles.append(dict(x=xf + g.uniform(-20, 10) * k2, y=g.uniform(y0 + .15 * (y1 - y0), y1 - .1 * (y1 - y0)),
+                                       t=t, vie=g.randint(6, 9), taille=g.uniform(6, 10) * k2, a=0, style=BRAISE,
+                                       vx=g.uniform(-2, 3) * k2, vy=g.uniform(-13, -7) * k2, g=.6 * k2))
+    for t in range(B_ECLAT - 4, B_IMAGES - 9):     # à la fin, quelques braises montent encore du titre
+        x0, y0, x1, y1 = boite("degrade_1", "degrade_2")
+        etincelles.append(dict(x=g.uniform(x0, x1), y=g.uniform(y0, y0 + .5 * (y1 - y0)), t=t, vie=g.randint(5, 7),
+                               taille=g.uniform(4.5, 7) * k2, a=0, style=BRAISE, vx=g.uniform(-1.5, 1.5) * k2,
+                               vy=g.uniform(-9, -5) * k2))
+    # L'éclat : au bout de la plus haute flèche du château.
+    xc, yc, wc, hc = place["chateau"]
+    al = np.asarray(c.pieces["chateau"].getchannel("A"))
+    haut = np.nonzero((al > 128).any(axis=1))[0][0]
+    pointe = xc + np.nonzero(al[haut] > 128)[0].mean(), yc + haut
+    etincelles.append(dict(x=pointe[0], y=pointe[1] + 4 * k2, t=B_ECLAT, vie=7, taille=20 * k2, a=10, style=SANG))
+    # Le cercle de runes se trace depuis le haut (caché derrière le titre), des deux côtés, jusqu'aux runes en bas.
+    x, y, w, h = place["cercle"]
+    ccx, ccy, rx, ry = x + w / 2, y + .415 * h, w / 2 - 3 * k2, .40 * h
+    angle_cercle = np.abs(np.arctan2(X - ccx, -(Y - ccy) * rx / ry))      # 0 en haut, pi en bas
+    for t in range(B_CERCLE, B_CERCLE + 8):
+        a = math.pi * min(1.0, (t - B_CERCLE + 1) / 7)
+        for sens in (-1, 1):
+            etincelles.append(dict(x=ccx + sens * rx * math.sin(a), y=ccy - ry * math.cos(a), t=t, vie=4,
+                                   taille=6.5 * k2, a=0, style=BRAISE))
+
+    def mouvement(n, t):
+        """(matrice, opacité, masque) d'une pièce à l'image t, ou None tant qu'elle n'est pas là."""
+        x, y, w, h = place[n]
+        if n in ("cendre_1", "cendre_2"):          # le titre éteint surgit (il ne rebondit qu'en hauteur), puis brûle
+            x0, y0, x1, y1 = boite("cendre_1", "cendre_2")
+            u = (t - B_PLAQUE) / 8
+            a = allume(int(n[-1]), t)
+            if isinstance(a, float):
+                return None
+            return _s(.3 + .7 * _doux(u), .3 + .7 * _rebond(u), (x0 + x1) / 2, (y0 + y1) / 2), \
+                min(1.0, (t - B_PLAQUE + 1) / 3), (None if a is None else 1 - a)
+        if n == "chateau":                          # il monte de derrière le titre
+            if t < B_CHATEAU:
+                return None
+            u = (t - B_CHATEAU) / 10
+            return _t(0, (1 - _rebond(u)) * h * .7), 1.0, masque_chateau
+        if n in ("aile_g", "aile_d"):              # repliées vers le haut derrière le titre, elles se déplient
+            t0 = B_AILES + (n == "aile_d")
+            if t < t0:
+                return None
+            u = (t - t0) / 9
+            sens = 1 if n == "aile_g" else -1
+            px, py = centre(n, .93 if sens > 0 else .07, .45)
+            k = .5 + .5 * _doux(u)
+            return _r(sens * 68 * (1 - _rebond(u)), px, py) @ _s(k, k, px, py), min(1.0, (t - t0 + 1) / 2), None
+        for i in (1, 2):                           # chaque ligne s'embrase
+            if n in ("contour_%d" % i, "fond_%d" % i, "blanc_%d" % i, "degrade_%d" % i, "rouge_%d" % i):
+                m = allume(i, t)
+                return None if m is None else (ident, 1.0, None if isinstance(m, float) else m)
+            if n == "halo_%d" % i:
+                m = allume(i, t - 1, flou=60 * k2, avance=-20 * k2)
+                return None if m is None else (ident, 1.0, None if isinstance(m, float) else m)
+            if n == "feu_%d" % i:
+                if not B_LIGNES[i] <= t < B_LIGNES[i] + B_BRULE + 8:
+                    return None
+                f = front(i, t)
+                chaud = np.clip((f - X) / FLOU, 0, 1) * np.clip(1 - (f - X) / CHALEUR, 0, 1) ** 1.3
+                return ident, .95, chaud
+        if n in B_CHAINES:                         # tirée à travers le titre le long de son axe, puis un à-coup
+            t0 = B_CHAINES[n]
+            if t < t0:
+                return None
+            (dx, dy), (sx, sy), longueur = axes[n]
+            if t < t0 + B_TIRE:
+                recul = (1 - _doux((t - t0 + 1) / B_TIRE)) * longueur
+                cache = np.clip(((X - sx) * dx + (Y - sy) * dy) / (6 * k2), 0, 1)
+                return _t(-recul * dx, -recul * dy), 1.0, cache
+            v = t - t0 - B_TIRE
+            a_coup = 5 * k2 * math.exp(-.5 * v) * math.sin(2.1 * v + 2.2)
+            return _t(a_coup * dx, a_coup * dy), 1.0, None
+        if n.startswith("guirlande_"):              # elles tombent de derrière le titre et se balancent
+            t0 = B_GUIRLANDES + 2 * int(n[-1])
+            if t < t0:
+                return None
+            px, py = centre(n, .5, 0)
+            if t < t0 + B_CHUTE:
+                u = (t - t0) / B_CHUTE
+                return _t(0, -60 * k2 * (1 - u * u)), min(1.0, (t - t0 + 1) / 2), None
+            v = t - t0 - B_CHUTE
+            return _r(7 * math.exp(-.3 * v) * math.sin(1.5 * v + 1.0), px, py), 1.0, None
+        for k in range(5):                         # chaque rose éclot en tournant, avec son contour et son halo
+            if n in ("rose_%d" % k, "contour_rose_%d" % k, "halo_rose_%d" % k):
+                t0 = B_ROSES + 2 * B_ORDRE_ROSES.index(k)
+                if t < t0:
+                    return None
+                u = (t - t0) / B_ECLOT
+                px, py = centre("rose_%d" % k)
+                s = .15 + .85 * _rebond(u)
+                return _r(-80 * (1 - _doux(u)), px, py) @ _s(s, s, px, py), min(1.0, (t - t0 + 1) / 2), None
+        if n.startswith("cs_"):                    # chacune sort de derrière le château et va se poser
+            k = int(n[-1])
+            t0 = B_CHAUVES + 2 * k
+            if t < t0:
+                return None
+            u = min(1.0, (t - t0) / B_VOL)
+            ex, ey = centre(n)
+            sx, sy = xc + .5 * wc, yc + .45 * hc
+            cx_, cy_ = (sx + ex) / 2, min(sy, ey) - 120 * k2
+            d = _doux(u)
+            bx = (1 - d) ** 2 * sx + 2 * (1 - d) * d * cx_ + d * d * ex
+            by = (1 - d) ** 2 * sy + 2 * (1 - d) * d * cy_ + d * d * ey
+            ampl = .55 if u < 1 else .55 * math.exp(-.6 * (t - t0 - B_VOL))
+            battement = 1 - ampl * abs(math.sin(math.pi * (t - t0) / 2.5))
+            taille = .2 + .8 * d
+            return _t(bx - ex, by - ey) @ _s(taille, taille * battement, ex, ey), min(1.0, (t - t0 + 1) / 2), None
+        if n == "toile":                            # elle se déroule sous l'aile, depuis son haut
+            if t < B_TOILE:
+                return None
+            u = (t - B_TOILE) / 6
+            px, py = centre(n, .5, 0)
+            return _s(.6 + .4 * _doux(u), .05 + .95 * _rebond(u), px, py), min(1.0, (t - B_TOILE + 1) / 2), None
+        if n == "cercle":
+            if t < B_CERCLE:
+                return None
+            a = math.pi * min(1.0, (t - B_CERCLE + 1) / 7) * 1.04
+            return ident, 1.0, (None if t >= B_CERCLE + 8 else np.clip((a - angle_cercle) / .08, 0, 1))
+        return ident, 1.0, None
+
+    return _monte(c, B_IMAGES, mouvement, etincelles), sons
+
+
 # Le style de chaque lieu et les ticks où son logo entier reste à l'écran ; un lieu absent d'ici prend l'encre.
 STYLES = {"shiganshina": ("erable", images_erable, E_TENUE), "garreg_mach": ("feutre", images_feutre, P_TENUE),
-          "forest_of_hope": ("pousse", images_pousse, F_TENUE), "hyrule": ("carillon", images_carillon, C_TENUE)}
+          "forest_of_hope": ("pousse", images_pousse, F_TENUE), "hyrule": ("carillon", images_carillon, C_TENUE),
+          "firelink": ("braise", images_braise, B_TENUE)}
 
 
 def ecrire(lieu, frames):
