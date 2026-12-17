@@ -5,7 +5,7 @@ i fond -91 47 e500 1
 i fond -45 47 e501 1
 i fond 1 47 e502 1
 i fond 47 47 e503 1
-b vie 107 106.5966
+b vie 107 106.5268
 z vie or 0 16 -89 18 e504
 z vie t_or 0 16 -89 18 e514
 z vie t_vide 0 16 -89 18 e524
@@ -36,25 +36,25 @@ z vie t_vide 48 64 -46 23 e6a4
 z vie vie 48 64 -46 23 e6b4
 z vie f_vie 48 64 -46 23 e6c4
 z vie t_vie 48 64 -46 23 e6d4
-z vie or 64 80 -30 19 e6e4
-z vie t_or 64 80 -30 19 e6f4
-z vie t_vide 64 80 -30 19 e704
-z vie vie 64 80 -30 19 e714
-z vie f_vie 64 80 -30 19 e724
-z vie t_vie 64 80 -30 19 e734
-z vie or 80 96 -18 11 e744
-z vie t_or 80 96 -18 11 e754
-z vie t_vide 80 96 -18 11 e764
-z vie vie 80 96 -18 11 e774
-z vie f_vie 80 96 -18 11 e784
-z vie t_vie 80 96 -18 11 e794
+z vie or 64 80 -30 22 e6e4
+z vie t_or 64 80 -30 22 e6f4
+z vie t_vide 64 80 -30 22 e704
+z vie vie 64 80 -30 22 e714
+z vie f_vie 64 80 -30 22 e724
+z vie t_vie 64 80 -30 22 e734
+z vie or 80 96 -19 12 e744
+z vie t_or 80 96 -19 12 e754
+z vie t_vide 80 96 -19 12 e764
+z vie vie 80 96 -19 12 e774
+z vie f_vie 80 96 -19 12 e784
+z vie t_vie 80 96 -19 12 e794
 z vie or 96 107 -15 16 e7a4
 z vie t_or 96 107 -15 16 e7af
 z vie t_vide 96 107 -15 16 e7ba
 z vie vie 96 107 -15 16 e7c5
 z vie f_vie 96 107 -15 16 e7d0
 z vie t_vie 96 107 -15 16 e7db
-b faim 107 106.5966
+b faim 107 106.5268
 z faim faim 0 16 72 18 e7e6
 z faim f_faim 0 16 72 18 e7f6
 z faim faim 16 32 56 23 e806
@@ -63,10 +63,10 @@ z faim faim 32 48 40 23 e826
 z faim f_faim 32 48 40 23 e836
 z faim faim 48 64 24 23 e846
 z faim f_faim 48 64 24 23 e856
-z faim faim 64 80 12 19 e866
-z faim f_faim 64 80 12 19 e876
-z faim faim 80 96 8 11 e886
-z faim f_faim 80 96 8 11 e896
+z faim faim 64 80 9 22 e866
+z faim f_faim 64 80 9 22 e876
+z faim faim 80 96 8 12 e886
+z faim f_faim 80 96 8 12 e896
 z faim faim 96 107 0 16 e8a6
 z faim f_faim 96 107 0 16 e8b1
 i dessus -1 3 e8bc 1
