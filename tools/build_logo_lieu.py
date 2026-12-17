@@ -35,8 +35,8 @@ fait au moins 336 pixels de large (en dessous, les bords gauche et droit sont co
 --sans-ecrire : avec --apercu, ne touche ni au pack ni au calendrier (pour montrer une animation avant de la poser).
 
 Chaque lieu a son style (STYLES) : l'encre pour Chromapolis (décrite ci-dessus), le feutre pour Garreg Mach,
-l'érable pour Shiganshina, la pousse pour Forest of Hope et le carillon pour la Ville du château d'Hyrule. Ces
-quatre-là montent le logo pièce par pièce : il leur faut aussi prive/logos/<lieu>/couches/ (voir la section « les
+l'érable pour Shiganshina, la pousse pour Forest of Hope, le carillon pour la Ville du château d'Hyrule et la
+braise pour le Sanctuaire de Lige-Feu. Ces cinq-là montent le logo pièce par pièce : il leur faut aussi prive/logos/<lieu>/couches/ (voir la section « les
 logos montés pièce par pièce »). Un style choisit ses images, ses sons (le plugin connaît leur ordre) et sa tenue.
 """
 import json
@@ -943,7 +943,7 @@ def images_carillon(source: Path):
 # Le Sanctuaire de Lige-Feu : un sanctuaire gothique qu'on rallume. Le titre surgit éteint, couleur de cendre, le
 # château monte de derrière lui, les ailes se déplient, puis chaque ligne du titre se rallume de gauche à droite : un
 # front de flammes passe sur la cendre, laisse les lettres brûlantes (orangé blanc) puis à leurs couleurs en
-# refroidissant, et jette des braises qui montent ; le halo rouge s'allume derrière lui. Les chaînes de devant tombent et rebondissent, les
+# refroidissant, et jette des braises qui montent ; le halo rouge s'allume derrière lui. Les chaînes de devant sont tirées en place, les
 # guirlandes de dessous tombent et se balancent, les roses éclosent en tournant, les chauves-souris sortent de derrière
 # le château et vont se poser en battant des ailes, la toile se déroule sous l'aile, le cercle de runes se trace des
 # deux côtés jusqu'à ses runes, et un éclat rouge brille au bout de la plus haute flèche du château.
@@ -1004,6 +1004,9 @@ def images_braise(source: Path):
             return 1.0
         return np.clip((front(i, t) + avance - X) / flou, 0, 1)
 
+    # Les sons, dans l'ordre que connaît le plugin (game/PlaceLogo.java) : le titre en cendre, le château, les ailes,
+    # chaque ligne qui se rallume, les deux chaînes tirées, les guirlandes, les cinq roses, les chauves-souris, la toile,
+    # le cercle de runes, l'éclat.
     sons = [B_PLAQUE, B_CHATEAU, B_AILES, B_LIGNES[1], B_LIGNES[2]] \
         + [B_CHAINES[n] + B_TIRE for n in ("chaine_1", "chaine_0")] + [B_GUIRLANDES + B_CHUTE] \
         + [B_ROSES + 2 * k + 2 for k in range(5)] + [B_CHAUVES + 1, B_TOILE, B_CERCLE, B_ECLAT]

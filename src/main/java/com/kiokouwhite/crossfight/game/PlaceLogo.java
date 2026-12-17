@@ -22,7 +22,7 @@ import java.util.UUID;
 
 /**
  * Le logo d'un lieu, a l'entree d'un joueur (game/Places.java, zones) : il apparait en titre, anime selon le style du
- * lieu (des tirs d'encre, ou un logo qui se monte piece par piece : le feutre, l'erable, la pousse, le carillon), reste affiche, puis
+ * lieu (des tirs d'encre, ou un logo qui se monte piece par piece : le feutre, l'erable, la pousse, le carillon, la braise), reste affiche, puis
  * s'efface. Les images sont dans la police crossfight:logo_&lt;lieu&gt; du pack complet, une par tick a partir de U+E000
  * (tools/build_logo_lieu.py) ; leur calendrier (style, nombre d'images, tenue, fondu, image de chaque son) est lu dans
  * logos.txt, ecrit par le meme outil : rien a garder egal a la main, sauf l'ordre des sons d'un style (ici et dans
@@ -69,6 +69,11 @@ final class PlaceLogo {
     private static final int[] CHIME_LETTERS = {7, 9, 12, 14, 16, 19};
     /** Le carillon : la cloche de chaque mot de « VILLE DU CHATEAU DE » qui se pose, un accord qui monte. */
     private static final int[] CHIME_WORDS = {0, 4, 7, 12};
+    /**
+     * La braise : la note de chaque rose qui eclot, en demi-tons au-dessus de la premiere. Une gamme mineure a cinq
+     * notes (la, do, re, mi, sol) qui monte.
+     */
+    private static final int[] EMBER_ROSES = {0, 3, 5, 7, 10};
 
     private final CrossfightPlugin plugin;
     private final Map<String, Anim> anims = new HashMap<>();
@@ -136,6 +141,8 @@ final class PlaceLogo {
                     sprout(p, shot, a.shots().length);
                 } else if (shot >= 0 && a.style().equals("carillon")) {
                     chime(p, shot, a.shots().length);
+                } else if (shot >= 0 && a.style().equals("braise")) {
+                    ember(p, shot);
                 } else if (shot >= 0) {
                     // L'encre : un tir frappe, a une hauteur qui change d'un tir a l'autre.
                     float pitch = PITCHES[shot % PITCHES.length];
@@ -288,6 +295,41 @@ final class PlaceLogo {
             case 10 -> p.playSound(p, Sound.ITEM_ARMOR_EQUIP_LEATHER, 0.8f, 1.2f);
             case 11 -> p.playSound(p, Sound.ITEM_ARMOR_EQUIP_GOLD, 0.8f, 1.0f);
             case 12 -> p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.3f);
+            default -> { }
+        }
+    }
+
+    /**
+     * Le son d'une piece du logo a la braise (le Sanctuaire de Lige-Feu), pour ce joueur seul. Le rang est celui des
+     * sons du style dans tools/build_logo_lieu.py (images_braise) : le titre qui surgit en cendre, le chateau qui monte,
+     * les ailes, les deux lignes qui se rallument, les deux chaines tirees, les guirlandes, les cinq roses, les
+     * chauves-souris, la toile, le cercle de runes, l'eclat rouge sur la fleche.
+     */
+    private static void ember(Player p, int shot) {
+        if (shot >= 8 && shot < 8 + EMBER_ROSES.length) {
+            // Une rose eclot : la fleur qui s'ouvre, une note plus haut que la precedente.
+            p.playSound(p, Sound.BLOCK_FLOWERING_AZALEA_PLACE, 0.8f, (float) (0.8 * Math.pow(2, EMBER_ROSES[shot - 8] / 12.0)));
+            return;
+        }
+        switch (shot) {
+            // Le titre surgit eteint : de la cendre, un feu qui vient de mourir.
+            case 0 -> { p.playSound(p, Sound.BLOCK_SOUL_SAND_PLACE, 0.8f, 0.8f); p.playSound(p, Sound.BLOCK_FIRE_EXTINGUISH, 0.25f, 0.7f); }
+            // Le chateau monte : la pierre, et un tonnerre lointain.
+            case 1 -> { p.playSound(p, Sound.BLOCK_DEEPSLATE_BRICKS_PLACE, 0.8f, 0.7f); p.playSound(p, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.25f, 0.6f); }
+            case 2 -> p.playSound(p, Sound.ENTITY_ENDER_DRAGON_FLAP, 0.5f, 1.1f);
+            // Chaque ligne du titre se rallume : le briquet, la flamme qui part, le feu qui crepite.
+            case 3, 4 -> {
+                p.playSound(p, Sound.ITEM_FLINTANDSTEEL_USE, 0.8f, 1.0f);
+                p.playSound(p, Sound.ITEM_FIRECHARGE_USE, 0.5f, shot == 3 ? 0.9f : 1.05f);
+                p.playSound(p, Sound.BLOCK_CAMPFIRE_CRACKLE, 0.8f, 1.0f);
+            }
+            case 5 -> p.playSound(p, Sound.BLOCK_CHAIN_PLACE, 0.8f, 0.9f);
+            case 6 -> p.playSound(p, Sound.BLOCK_CHAIN_PLACE, 0.8f, 1.05f);
+            case 7 -> p.playSound(p, Sound.ITEM_ARMOR_EQUIP_CHAIN, 0.7f, 1.1f);
+            case 13 -> p.playSound(p, Sound.ENTITY_BAT_TAKEOFF, 0.7f, 1.0f);
+            case 14 -> p.playSound(p, Sound.BLOCK_COBWEB_PLACE, 0.8f, 1.0f);
+            case 15 -> p.playSound(p, Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 0.7f, 1.0f);
+            case 16 -> p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.1f);
             default -> { }
         }
     }
