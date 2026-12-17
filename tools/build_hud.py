@@ -28,7 +28,8 @@ s'éclaircir (ombre vers le violet ou le bleu, lumière vers l'orange ou le jaun
 pixel (voisin4, couches) ; des courbes aux paliers qui ne font que raccourcir (demi_largeurs, cercle_net) ; la même
 épaisseur partout à l'œil : le cadre est pris rang par rang depuis le bord (rangs), et sur un anneau l'ombrage suit le
 bord en arcs de cercle (eclaire) et les séparations gardent leur épaisseur au lieu de s'évaser (ecart_d_arc) ; au
-pied de l'anneau du custom HUD 1, elles tournent en éventail autour du coin du canal, d'un bord du cadre à l'autre.
+pied de l'anneau du custom HUD 1, elles tournent en éventail autour du coin du canal, d'un bord du cadre à l'autre
+(posées tout droit quand elles tombent presque à l'horizontale).
 
   custom HUD 1   la tête au milieu ; la vie monte à gauche jusqu'en haut de l'anneau qui l'entoure, la faim en miroir à
                  droite, l'armure au-dessus de la vie, l'air au-dessus de la faim, la barre d'XP à sa place de Minecraft.
@@ -866,6 +867,7 @@ def hud1():
     canal = gros(vide).astype(np.float64)
     dans_pied = capsule(xm, Y, X_BOUT + DEMI, X_JONC - 0.5, YB, DEMI_C) <= 0
     sur_anneau = (~dans_pied) & (rho >= RI + 0.5) & (phi >= PHI0) & (rho <= RA + DEMI + 1)   # (pas la frange du bout de la barre)
+    sur_anneau &= Y >= YB + DEMI_C                  # sous le pied, la barre file tout droit jusqu'au portrait
     travers = np.where(sur_anneau, (rho - RA) / DEMI_C, (Y - YB) / DEMI_C)
     haut = np.where(sur_anneau, (LUM[0] * X + LUM[1] * (Y - CY)) / np.maximum(rho, 1e-6), LUM[1])
     # Le tracé de la jauge, en trois morceaux. Le pied de l'anneau se pose sur la barre, et leurs canaux se rejoignent :
@@ -878,6 +880,8 @@ def hud1():
     QX = fin(X)[(np.abs(fin(Y) - (QY + G / r / 2)) < 1e-6) & vide & (fin(X) < 0)].min() - G / r / 2
     PHI_Q = math.atan2(-QX, CY - QY)                # le rayon de l'anneau qui passe par Q
     TH_Q = math.pi - PHI_Q                          # l'éventail : de la verticale (0) jusqu'à ce rayon
+    A_PLAT = math.radians(14)                       # un trait de l'éventail à moins de 14° de l'horizontale est posé à plat
+                                                    # (la vie pose ses traits au pixel entier : le sien tombe vers 103°)
     S_Q = QX - (X_BOUT + BORD)                      # la jauge commence après le cadre
     S_A = S_Q + DEMI_C * TH_Q                       # (l'éventail compté sur le milieu du canal)
     LONG = S_A + RA * (math.pi - PHI_Q)             # la barre, la jonction, puis l'anneau jusqu'en haut
@@ -897,6 +901,8 @@ def hud1():
         if f >= S_A:
             return sur_arc(f)
         th = (f - S_Q) / DEMI_C
+        if abs(th - math.pi / 2) < A_PLAT:          # presque à plat : posé tout droit, sans marche d'escalier
+            th = math.pi / 2
         ux, uy, nx, ny = math.sin(th), -math.cos(th), math.cos(th), math.sin(th)
         pres = (qx * ux + qy * uy > 0) & (np.abs(s - f) < 6)
         return np.where(pres, (qx * nx + qy * ny) / max(abs(nx), abs(ny)), s - f)
