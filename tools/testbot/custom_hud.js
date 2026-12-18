@@ -1,6 +1,6 @@
-// Les custom HUD, vus par un bot sur le serveur de test : le petit pack empile (demande, adresse, empreinte, retrait),
-// le texte envoye dans la barre d'action selon l'etat du joueur, le message partage avec la barre des capacites, le
-// menu de /cf hud et le choix garde a la reconnexion. Le bot ne voit pas d'image : il ecrit chaque texte recu dans un
+// Les custom HUD, vus par un bot sur le serveur de test : les petits packs empiles, un par custom HUD (demande, adresse,
+// empreinte, retrait, l'un qui remplace l'autre), le texte envoye dans la barre d'action selon l'etat du joueur, le
+// message partage avec la barre des capacites, le menu de /cf hud et le choix garde a la reconnexion. Le bot ne voit pas d'image : il ecrit chaque texte recu dans un
 // fichier que tools/hud_apercu.py dessine comme le client (python3 tools/hud_apercu.py <fichier> <dossier> --fond).
 // Il faut le pack complet depose dans plugins/CrossfightUHC/ du serveur de test (le plugin le distribue alors
 // lui-meme, avec le pack du HUD), et le serveur lance SANS -Dcrossfight.pack (les reponses du bot comptent).
@@ -123,10 +123,19 @@ async function choisir(b, libelle) {
   const orbe = () => /ult_/.test(JSON.stringify(T.inventory.slots[8] || ''));
   attendu(orbe(), 'custom HUD 1 : l\'orbe au dragon reste dans le coin (case des bottes)');
 
-  log('== 5. choix du custom HUD 2 : meme pack, autre police');
+  log('== 5. choix du custom HUD 2 : son propre petit pack remplace celui du HUD 1');
   const nPacks = etat.packs.length;
-  await sleep(2500); await choisir(T, 'Custom HUD 2'); await sleep(1500);
-  attendu(etat.packs.length === nPacks, 'aucune nouvelle demande de pack');
+  await sleep(2500); await choisir(T, 'Custom HUD 2'); await sleep(2500);
+  const hud2 = etat.packs.slice(nPacks).find(p => p.uuid !== principal.uuid && p.uuid !== hud.uuid) || {};
+  attendu(!!hud2.url && /\/hud2-[0-9a-f]{8}\.zip$/.test(hud2.url), 'pack du HUD 2 demande : ' + hud2.url + ' (uuid ' + hud2.uuid + ')');
+  attendu(etat.retraits.includes(hud.uuid), 'le pack du HUD 1 est retire : ' + JSON.stringify(etat.retraits));
+  if (hud2.url) {
+    const r = await telecharge(hud2.url.replace(/\/\/[^:/]+/, '//127.0.0.1'));
+    const sha = crypto.createHash('sha1').update(r.corps).digest('hex');
+    attendu(r.code === 200 && sha === hud2.hash, 'le plugin sert ce pack : ' + r.code + ', ' + r.corps.length + ' octets, empreinte ' + sha + (sha === hud2.hash ? ' = celle annoncee' : ' != ' + hud2.hash));
+    const jar = fs.readFileSync(__dirname + '/../../src/main/resources/hud2_pack.sha1', 'utf8').trim();
+    attendu(sha === jar, 'c\'est le pack du depot (hud2_pack.sha1)');
+  }
   const seul2 = etat.barres.slice().reverse().find(m => m.length === 1) || [];
   attendu(dernier(etat).some(x => x[0] === 'crossfight:custom_hud2'), 'barre d\'action dans la police ' + polices(dernier(etat)));
   await sleep(3500);
@@ -139,13 +148,13 @@ async function choisir(b, libelle) {
   T.quit(); await sleep(2500);
   etat = { packs: [], retraits: [], barres: [] };
   T = await mk('Tester'); branche(T, etat); await sleep(6500);
-  attendu(etat.packs.length === 2 && etat.packs.some(p => p.uuid === hud.uuid), 'deux packs demandes : ' + etat.packs.map(p => p.url.replace(/^.*\//, '')).join(' , '));
+  attendu(etat.packs.length === 2 && etat.packs.some(p => p.uuid === hud2.uuid && /\/hud2-/.test(p.url)), 'deux packs demandes, dont celui du HUD 2 : ' + etat.packs.map(p => p.url.replace(/^.*\//, '')).join(' , '));
   attendu(dernier(etat).some(x => x[0] === 'crossfight:custom_hud2'), 'le custom HUD 2 revient tout seul : ' + polices(dernier(etat)));
   note('serveur_hud2_reconnexion', dernier(etat));
 
   log('== 7. retour au HUD de base : le petit pack est retire, la barre d\'action videe');
   await choisir(T, 'HUD de base'); await sleep(1500);
-  attendu(etat.retraits.includes(hud.uuid), 'retrait du pack du HUD : ' + JSON.stringify(etat.retraits));
+  attendu(etat.retraits.includes(hud2.uuid), 'retrait du pack du HUD 2 : ' + JSON.stringify(etat.retraits));
   // (Avec un personnage, la barre des capacites reprend aussitot la place, telle quelle.)
   attendu(!polices(dernier(etat)).includes('custom_hud'), 'plus de dessin dans la barre d\'action (' + polices(dernier(etat)) + ')');
   const n1 = etat.barres.length; await sleep(2500);

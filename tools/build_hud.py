@@ -9,7 +9,7 @@ des espaces de largeur choisie (même négative), le plugin (hud/CustomHud.java)
 hotbar quelle que soit la taille de la fenêtre. Ce script fabrique ces images, 4 fois plus fines qu'un pixel
 d'interface (la taille réelle sur un écran 1080p), et la table qui dit au plugin où poser chacune.
 
-La peinture : du pixel art sur la grille des icônes de capacité (un pixel du dessin vaut un demi-pixel d'interface),
+La peinture du custom HUD 1 : du pixel art sur la grille des icônes de capacité (un pixel du dessin vaut un demi-pixel d'interface),
 sans bord lissé ni pixel à moitié transparent, dans la direction gothique et tech voulue pour la charte (beaucoup de
 noir, du rouge et du bleu, des couleurs vives). Un contour noir, un noir teinté pour chaque jauge vide : la vie en
 rouge (chauffée à blanc quand elle est basse), la faim en orange, l'armure en bleu, l'air en bleu glacé, l'expérience
@@ -20,7 +20,6 @@ plein finit par un éclat : son filet s'éclaircit, puis une colonne claire, bla
 le front du remplissage. L'armure, l'air et l'XP restent hors du cadre, en aplats à quatre tons (un liseré clair du côté de la
 lumière, un ton vif, la couleur de base, une ombre), l'armure et l'air avec des séparations penchées. Autour de la
 hotbar, des coins coupés et un filet de néon rouge et bleu ; un petit fantôme pour les personnages sans portrait.
-L'ultime prêt porte l'étoile blanche à quatre branches des icônes d'ultime.
 
 Les règles de pixel art suivies : une seule lumière pour tout le HUD (LUM : d'en haut, un peu à gauche ; pas d'ombre qui
 suit tout le contour d'une forme) ; au moins trois tons par couleur, dont la teinte tourne au lieu de seulement
@@ -34,29 +33,37 @@ pied de l'anneau du custom HUD 1, elles tournent en éventail autour du coin du 
   custom HUD 1   la tête au milieu ; la vie monte à gauche jusqu'en haut de l'anneau qui l'entoure, la faim en miroir à
                  droite, l'armure au-dessus de la vie, l'air au-dessus de la faim, la barre d'XP à sa place de Minecraft.
                  L'ultime reste sur l'orbe au dragon du coin de l'écran (hud/EffectHud.java).
-  custom HUD 2   la tête à gauche dans l'anneau de vie (le haut de la tête dépasse), la vie puis la faim le long du
-                 haut, l'armure au milieu, la barre d'XP collée à la hotbar, et à droite l'anneau d'ultime avec la
-                 boule dorée de l'orbe au milieu.
+  custom HUD 2   la maquette de kiokou (prive/hud2/434.png, dessinée avec les trois packs d'interface qu'elle a
+                 achetés), découpée en couches par tools/hud434.py : la tête dans le creux de l'anneau de vie à gauche,
+                 la vie en crans de deux points de vie (l'absorption en crans dorés à leur suite, dans la même jauge),
+                 la faim à la suite, l'armure au-dessus, le tube d'XP collé à la hotbar, le niveau au milieu, et à
+                 droite l'ultime autour de la boule dorée. Sa hotbar et sa case choisie remplacent celles de Minecraft.
 
 Une barre qui se remplit est découpée le long de son tracé en tronçons d'une quinzaine de pixels ; chaque tronçon a une
 image par pixel de remplissage. Le plugin écrit les tronçons pleins, puis celui où s'arrête la valeur. Les séparations
 entre les cœurs dépendent du nombre de cœurs du personnage : ce sont des images à part, une par position.
 
 Écrit, dans le pack complet seulement (resourcepack-prive/, jamais versionné : les têtes viennent des cartes des
-personnages et la boule de l'orbe du pack d'interface acheté) :
+personnages, la boule de l'orbe et tout le custom HUD 2 des packs d'interface achetés) :
   assets/crossfight/font/custom_hud1.json, custom_hud2.json        les deux polices du HUD
   assets/crossfight/font/custom_hud_texte.json, custom_hud_icones.json   le texte et les icônes du jeu, 9 pixels plus haut
                                                                    (les messages de la barre d'action, au-dessus du HUD 1)
   assets/crossfight/textures/font/custom_hud/...                   leurs images
+  assets/crossfight/textures/gui/hud2/hotbar.png, hotbar_selection.png   la hotbar du custom HUD 2 (182 x 22) et sa
+                                                                   case choisie (24 x 23)
   assets/crossfight/custom_hud.txt                                 l'empreinte de hud.txt : le plugin vérifie que le pack
                                                                    qu'il distribue a bien les images de sa table
 Écrit, versionné (des nombres et mes propres dessins) :
   src/main/resources/hud.txt            où poser chaque image (lu par hud/CustomHud.java)
   src/main/resources/hud_largeurs.txt   la largeur des caractères du jeu : le plugin centre lui-même les messages
   dist/CrossfightHud.zip, src/main/resources/hud_pack.zip, hud_pack.sha1
-                                        le petit pack envoyé par-dessus l'autre à qui choisit un custom HUD : il vide
+                                        le petit pack envoyé par-dessus l'autre à qui choisit le custom HUD 1 : il vide
                                         les cœurs, l'armure, la faim, l'air, la barre et le niveau d'XP de Minecraft, et
                                         redessine la hotbar. Rien de privé dedans.
+  dist/CrossfightHud2.zip, src/main/resources/hud2_pack.zip, hud2_pack.sha1
+                                        celui du custom HUD 2 : le même, sans hotbar, mais un renvoi de l'atlas de
+                                        l'interface (assets/minecraft/atlases/gui.json) qui prend la hotbar et la case
+                                        choisie de sa maquette dans le pack complet. Rien de privé dedans non plus.
 
 tools/hud_vanille.txt (versionné) : les largeurs des caractères de la police par défaut de Minecraft 26.3.
 """
@@ -67,11 +74,10 @@ import math
 import shutil
 import sys
 import zipfile
-from collections import Counter, deque
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 PRIVE = ROOT / "resourcepack-prive"
@@ -80,7 +86,6 @@ POLICE = str(ROOT / "tools" / "police" / "crossfight_texte.ttf")
 TEXTURES = PRIVE / "assets" / NS / "textures"
 CARTES = TEXTURES / "font" / "carte"
 TETES = TEXTURES / "font" / "tete"
-ORBES = TEXTURES / "overlay_ult"
 IMAGES = TEXTURES / "font" / "custom_hud"
 RES = ROOT / "src" / "main" / "resources"
 
@@ -108,13 +113,12 @@ VIE = [hexa(c) for c in ("6e1250", "d81e40", "ff5c3c", "ffb078")]           # ro
 VIE_BASSE = [hexa(c) for c in ("e63a5e", "ff9080", "ffd2b4", "fff8ec")]     # la vie basse : le rouge chauffé à blanc
 FAIM = [hexa(c) for c in ("b42a2a", "ff8420", "ffb43c", "ffe680")]          # orange : du rouge au jaune
 ARMURE = [hexa(c) for c in ("34209c", "2456ff", "3ca8ff", "a4ecff")]        # bleu : de l'indigo au cyan
-ULTIME = [hexa(c) for c in ("3a22ac", "a04cff", "d070ff", "f4b0ff")]        # violet (la couleur de l'ultime) : de l'indigo au rose
 AIR = [hexa(c) for c in ("5c84f4", "a8d8ff", "d0f6ff", "f6fffc")]           # glace : le bleu presque blanc
 OR = [hexa(c) for c in ("c8601c", "ffcc44", "ffec70", "fffdb8")]            # or (l'absorption, le cadre) : de l'orange au citron
 XP = [hexa(c) for c in ("0c64b8", "30e0ff", "68fae6", "bcfff0")]            # cyan : du bleu au vert d'eau
 F_VIE, F_FAIM = (hexa("2a0a1e"), hexa("5a1030")), (hexa("2e0e0c"), hexa("6a2210"))        # noir rougi, noir orangé
 F_ARMURE, F_AIR = (hexa("0e0a30"), hexa("1a2278")), (hexa("0c1438"), hexa("24447c"))      # noir bleuté
-F_ULTIME, F_XP = (hexa("160c3c"), hexa("40189a")), hexa("04202e")
+F_XP = hexa("04202e")
 ROSE, ROUGE, BLEU, BRUN = hexa("ff48b4"), VIE, ARMURE, hexa("7e3420")
 NIVEAU = (188, 255, 240)                                                    # le chiffre du niveau : le clair du cyan
 LUM = (-0.5, 0.866)   # d'où vient la lumière, la même pour tout le HUD : d'en haut, un peu à gauche (comme les objets du jeu)
@@ -336,14 +340,6 @@ def teinte(t, c):
     7 pixels d'interface, un pixel de liseré clair, deux de vif, deux de base, deux d'ombre."""
     t = np.clip(t, -1, 1)[..., None]
     return np.where(t > 0.70, c[3], np.where(t > 0.14, c[2], np.where(t < -0.42, c[0], c[1])))
-
-
-def etoile(P, cx, cy, rayon):
-    """L'étoile à quatre branches des icônes d'ultime (maquettes/icones/bible.html) : son cerne, puis sa forme."""
-    dx, dy = np.abs(P.X - cx), np.abs(P.Y - cy)
-    forme = (dx <= rayon) & (dy <= rayon) & (np.sqrt(dx) + np.sqrt(dy) <= math.sqrt(rayon))
-    cerne = np.asarray(Image.fromarray(forme.astype(np.uint8) * 255, "L").filter(ImageFilter.MaxFilter(2 * G + 1))) > 0
-    return cerne.astype(np.float64), forme.astype(np.float64)
 
 
 class Plan:
@@ -644,7 +640,36 @@ class Sortie:
             self.lignes.append(f"p {y0} 3 {premiers[0]:04x}")
             y0 += 8
 
-    def chiffres(self, taille, y_base, couleur):
+    def poses(self, nom, L, images, grand):
+        """Des images posées à une position entière p de la barre nom, de 0 à L compris (des séparations qui glissent
+        avec le nombre de crans, les bouts des crans, un reflet) : images(p) rend {série: image rgba de 0 à 255} sur
+        une grille plus grossière que la feuille, que grand y porte. Dans la table, comme pour les traits :
+        « z nom série s0 s1 x avance code » ; l'image en p est code + p - s0."""
+        bornes = list(range(0, L + 1, PAS)) + [L + 1]
+        for s0, s1 in zip(bornes, bornes[1:]):
+            par_serie = {}
+            for p in range(s0, s1):
+                for se, im in images(p).items():
+                    par_serie.setdefault(se, [None] * (s1 - s0))[p - s0] = im
+            series = {se: ims for se, ims in par_serie.items() if any(im is not None and im[..., 3].any() for im in ims)}
+            if not series:
+                continue
+            union = np.zeros(next(iter(series.values()))[0].shape[:2], bool)
+            for ims in series.values():
+                for im in ims:
+                    if im is not None:
+                        union |= im[..., 3] > 0
+            x0, x1, y0, y1 = self.boite(grand(union.astype(np.float64)) > 0)
+            assert x1 - x0 <= 64 and y1 - y0 <= 64, (nom, s0, x0, x1, y0, y1)
+            grille = []
+            for ims in series.values():
+                vide = np.zeros(((y1 - y0) * r, (x1 - x0) * r, 4), np.uint8)
+                grille.append([vide if im is None else octets(self.coupe(grand(im), x0, x1, y0, y1)) for im in ims])
+            premiers = self.fournisseur(f"{nom}_poses_{s0:03d}", grille, (y0, y1))
+            for se, premier in zip(series, premiers):
+                self.lignes.append(f"z {nom} {se} {s0} {s1} {x0} {x1 - x0 + 1} {premier:04x}")
+
+    def chiffres(self, taille, y_base, couleur, cerne=LISERE):
         """Les chiffres du niveau d'XP, dans la police du jeu, cernés du contour. Un chiffre avance d'un nombre de
         pixels d'image qui n'est pas toujours un multiple de 4 : chaque chiffre existe donc en 4 versions, décalées
         de 0 à 3 pixels d'image. Dans la table : « n marge avance code a0 ... a9 » : le chiffre c décalé de k quarts de
@@ -662,11 +687,11 @@ class Sortie:
             for c in range(10):
                 # sans lissage : le cerne puis le chiffre, chacun dessiné en masque et coupé à mi-couverture
                 ou, taille_im = (marge * r + k, (y1 - y_base) * r), (largeur * r, (y1 - y0) * r)
-                cerne, plein = Image.new("L", taille_im, 0), Image.new("L", taille_im, 0)
-                ImageDraw.Draw(cerne).text(ou, str(c), font=police, fill=255, anchor="ls", stroke_width=r, stroke_fill=255)
+                cerne_, plein = Image.new("L", taille_im, 0), Image.new("L", taille_im, 0)
+                ImageDraw.Draw(cerne_).text(ou, str(c), font=police, fill=255, anchor="ls", stroke_width=r, stroke_fill=255)
                 ImageDraw.Draw(plein).text(ou, str(c), font=police, fill=255, anchor="ls")
                 im = np.zeros((taille_im[1], taille_im[0], 4), np.uint8)
-                im[np.asarray(cerne) >= 128] = tuple(int(v * 255 + 0.5) for v in LISERE) + (255,)
+                im[np.asarray(cerne_) >= 128] = tuple(int(v * 255 + 0.5) for v in cerne) + (255,)
                 im[np.asarray(plein) >= 128] = tuple(couleur) + (255,)
                 rangee.append(im)
             grille.append(rangee)
@@ -788,136 +813,6 @@ def silhouette(P, cx, cy, rayon, disque):
         t.pose(ECLAT, couv(np.maximum(np.abs(X - (ox - 0.5 * u)), np.abs(Y - (oy + 0.75 * u))) - 0.25 * u))
         t.pose(ROSE, forme * couv(np.maximum(np.abs(X - (cx + cote * 3.5 * u)) - 0.75 * u, np.abs(Y - (cy - 1.5 * u)) - 0.5 * u)))
     return t
-
-
-def detoure(perso):
-    """Le personnage d'une carte, détouré : le fond est rempli de proche en proche depuis le haut de la carte et
-    s'arrête sur les traits sombres du dessin. Réglé sur le fond rouge de la carte de Ruby ; pour une autre carte, rend
-    None (sa tête ne dépasse alors pas de l'anneau)."""
-    if perso != "ruby" or carte(perso) is None:
-        return None
-    im = carte(perso)
-    a = np.asarray(im).astype(int)
-    R, G, B = a[..., 0], a[..., 1], a[..., 2]
-    h, w = R.shape
-    fond = ((R > 70) & (G < 60) & (B < 75) & (R > 2.2 * np.maximum(G, 1))) | ((R > 40) & (G < 16) & (B < 40))
-    vu = np.zeros((h, w), bool)
-    file = deque()
-    for x in range(w):
-        for y in (16, 18, 20):
-            if fond[y, x] and not vu[y, x]:
-                vu[y, x] = True
-                file.append((x, y))
-    while file:
-        x, y = file.popleft()
-        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            u, v = x + dx, y + dy
-            if 0 <= u < w and 0 <= v < h and not vu[v, u] and fond[v, u]:
-                vu[v, u] = True
-                file.append((u, v))
-    ys, xs = np.nonzero(vu)
-    x0, x1, y0 = xs.min(), xs.max(), ys.min()
-    perso_ = ~vu
-    perso_[:, :x0] = False
-    perso_[:, x1 + 1:] = False
-    perso_[:y0, :] = False
-    etiq, tailles = np.zeros((h, w), int), {}
-    for yy in range(h):
-        for xx in range(w):
-            if perso_[yy, xx] and not etiq[yy, xx]:
-                n = len(tailles) + 1
-                etiq[yy, xx] = n
-                file.append((xx, yy))
-                c = 0
-                while file:
-                    x, y = file.popleft()
-                    c += 1
-                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                        u, v = x + dx, y + dy
-                        if 0 <= u < w and 0 <= v < h and perso_[v, u] and not etiq[v, u]:
-                            etiq[v, u] = n
-                            file.append((u, v))
-                tailles[n] = c
-    sortie = im.copy()
-    sortie.putalpha(Image.fromarray(((etiq == max(tailles, key=tailles.get)) * 255).astype(np.uint8), "L"))
-    return sortie
-
-
-def orbe_plein():
-    """La boule dorée de l'orbe de l'ultime, seule (sans son cadre au dragon ni le pourcentage), retrouvée dans les 21
-    images de charge du pack privé (tools/build_ultime_franuka.py) : 80 x 80, un disque de 38 points centré en
-    (24, 40). Ce que le cadre cachait est rebouché par symétrie."""
-    SOMBRE, TEXTE, TRAIT = (72, 44, 60), {(40, 22, 30), (255, 225, 120)}, (255, 244, 200)
-    CX, CY, RAYON = 24.0, 40.0, 19.0
-    im = [np.array(Image.open(ORBES / f"ult_{k:02d}.png").convert("RGBA").crop((872, 459, 952, 539))).astype(int) for k in range(21)]
-    yy, xx = np.mgrid[0:80, 0:80]
-    disque = np.hypot(xx + 0.5 - CX, yy + 0.5 - CY) <= RAYON + 0.01
-    pile = np.stack([i[..., :3] for i in im])
-    constant = (pile == pile[0]).all(axis=(0, 3)) & (im[0][..., 3] > 0)
-    vide = (im[0][..., :3] == SOMBRE).all(axis=2)
-    cadre = constant & ~vide
-    for _ in range(2):
-        voisin = np.zeros_like(cadre)
-        voisin[1:, :] |= cadre[:-1, :]
-        voisin[:-1, :] |= cadre[1:, :]
-        voisin[:, 1:] |= cadre[:, :-1]
-        voisin[:, :-1] |= cadre[:, 1:]
-        cadre |= voisin & constant & (np.hypot(xx + 0.5 - CX, yy + 0.5 - CY) > 8)
-
-    def est(a, couleurs):
-        return np.any([(a[..., :3] == c).all(axis=2) for c in couleurs], axis=0)
-
-    plein, connu = np.zeros((80, 80, 3), int), np.zeros((80, 80), bool)
-    votes = [[Counter() for _ in range(80)] for _ in range(80)]
-    for k in range(1, 21):
-        a = im[k]
-        liquide = disque & ~cadre & ~est(a, {SOMBRE} | TEXTE)
-        haut = np.where(liquide.sum(axis=1) >= 3)[0].min()
-        for y in range(haut + (1 if k < 20 else 0), 80):
-            for x in np.where(liquide[y])[0]:
-                c = tuple(a[y, x, :3])
-                if not (k < 20 and c == TRAIT and y == haut):
-                    votes[y][x][c] += 1
-    for y in range(80):
-        for x in range(80):
-            if votes[y][x]:
-                plein[y, x] = votes[y][x].most_common(1)[0][0]
-                connu[y, x] = True
-    for y, x in zip(*np.where(disque & ~connu)):
-        mx, my = int(CX + (y + 0.5 - CY)), int(CY + (x + 0.5 - CX))
-        if 0 <= mx < 80 and 0 <= my < 80 and connu[my, mx]:
-            plein[y, x] = plein[my, mx]
-        else:
-            ky, kx = np.where(connu & disque)
-            j = np.argmin((ky - y) ** 2 + (kx - x) ** 2)
-            plein[y, x] = plein[ky[j], kx[j]]
-    sortie = np.zeros((80, 80, 4), np.uint8)
-    sortie[..., :3] = plein
-    sortie[..., 3] = disque * 255
-    return Image.fromarray(sortie, "RGBA")
-
-
-def orbe(plein, charge):
-    """La boule composée comme en jeu : le fond sombre, le liquide doré jusqu'à la charge, le trait clair de sa
-    surface, plus claire quand l'ultime est prêt, et le pourcentage dessus."""
-    sys.path.insert(0, str(ROOT / "tools"))
-    import build_ultime_franuka as bu
-    forme = plein.getchannel("A")
-    im = Image.new("RGBA", (80, 80), (0, 0, 0, 0))
-    im.paste(Image.new("RGBA", (80, 80), (72, 44, 60, 255)), (0, 0), forme)
-    c = min(charge, 100)
-    haut = 59 - int(round(38 * c / 100))                       # le disque va des lignes 21 à 58
-    if haut < 59:
-        im.alpha_composite(plein.crop((0, haut, 80, 80)), (0, haut))
-        if 0 < c < 100:
-            for x in range(80):
-                if forme.getpixel((x, haut)):
-                    im.putpixel((x, haut), (255, 244, 200, 255))
-    if c >= 100:
-        a = np.array(im).astype(int)
-        a[..., :3] = np.minimum(255, a[..., :3] + 40) * (a[..., 3:] > 0)
-        im = Image.fromarray(a.astype(np.uint8), "RGBA")
-    return bu.percent(im, int(c))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1054,174 +949,93 @@ def hud1():
 # ---------------------------------------------------------------------------------------------------------------------
 
 def hud2():
-    P = Plan(-140, 140, -3, 61)
+    """Le custom HUD 2, tel que kiokou l'a dessiné : sa maquette (prive/hud2/434.png), découpée en couches par
+    tools/hud434.py. Un pixel de sa maquette est un pixel d'interface ; la feuille la couvre exactement (le milieu de
+    son bas au milieu du bas de l'écran)."""
+    import hud434 as M
+    c = M.Couches()
+    m = c.m
+    P = Plan(-M.W // 2, M.W // 2, 0, M.H)
     X, Y = P.X, P.Y
     S = Sortie(2, P)
-    DEMI = 4.5
-    Y_XP = 22.0                             # bas de la barre d'XP : collée sur la hotbar (Minecraft la met à 24)
-    RA = 13.5                               # rayon de l'axe de l'anneau
-    RI = RA - DEMI                          # rayon de la tête : 9
-    YB = Y_XP + 5.0 + DEMI                  # axe de la vie puis de la faim
-    CY = YB - RA
-    CX = -91.0 - (RI + 1)                   # la tête est collée au bord gauche de la hotbar
-    X_H = -91.0
-    L_Q = X_H - CX                          # la queue : sous la tête, la barre file tout droit jusqu'à la hotbar
-    Y_Q = CY - RA
-    X_VIE = -1.0                            # la vie s'arrête au milieu ; 2 pixels la séparent de la faim
-    CXD = -CX                               # l'anneau d'ultime, en miroir
-    X_FAIM0, X_FAIM1 = 1.0, CXD - 1.0
-    R_BOUT = 1.5
-    DEMI_C = DEMI - BORD                    # la demi-épaisseur du canal où coule la jauge, dans son cadre
-    L_QC = L_Q - BORD                       # chaque jauge commence après le cadre
-    S_ARC = L_QC + math.pi * RA
-    LONG = S_ARC + (X_VIE - BORD - CX)      # la vie : de la pointe de l'anneau au bout de la barre
-    LONG_F = X_FAIM1 - X_FAIM0 - 2 * BORD
-    YA = YB + 6.0                           # l'armure (et l'air), au milieu, au-dessus de la vie
-    X_ARM0, X_ARM1 = -50.0, 50.0
-    S_ULT = L_QC + RA * (math.pi - math.asin((1.0 + BORD) / RA))
-    FX, FY = 106, 100
 
-    def anneau(xm, x_haut, cote):
-        """La barre qui entoure un disque centré en (CX, CY), dans le repère (xm, Y) : xm = X à gauche (cote = 1),
-        -X à droite (cote = -1)."""
-        dx, dy = xm - CX, Y - CY
-        rho = np.maximum(np.hypot(dx, dy), 1e-6)
-        d_zone = np.minimum(xm - x_haut, np.maximum(Y - CY, xm - (CX + 2.0)))
-        d_demi = np.maximum(np.abs(rho - RA) - DEMI, d_zone)
-        d_queue = np.maximum(np.abs(Y - Y_Q) - DEMI, np.maximum(xm - X_H, (CX - 2.0) - xm))
-        queue = (xm > CX) & (Y < CY)
-        s = np.where(queue, np.clip(X_H - BORD - xm, 0, L_QC), L_QC + RA * np.arctan2(np.maximum(-dx, 0), -dy))
-        tr = np.where(queue, (Y_Q - Y) / DEMI_C, (rho - RA) / DEMI_C)
-        ht = np.where(queue, -LUM[1], (LUM[0] * cote * dx + LUM[1] * dy) / rho)     # (sous la tête, t = +1 regarde en bas)
-        return np.minimum(d_demi, d_queue), rho, s, tr, ht, (~queue) & (dx <= 0)
+    def grand(a):
+        """Une couche de la maquette sur la feuille (r x r pixels d'image par pixel) ; les couleurs de 0 à 1."""
+        g = np.repeat(np.repeat(np.asarray(a), r, 0), r, 1)
+        return g.astype(np.float64) / 255 if g.dtype == np.uint8 else g.astype(np.float64)
 
-    d_anneau, rho, s_a, tr_a, ht_a, arc_a = anneau(X, CX, 1)
-    d_ult, rho_u, s_u, tr_u, ht_u, arc_u = anneau(-X, CX - 1.0, -1)
-    d_droit = np.minimum(capsule(X, Y, CX, X_VIE - DEMI, YB, DEMI), boite(X, Y, CX, X_VIE, YB, DEMI, R_BOUT))
-    d_faim = boite(X, Y, X_FAIM0, X_FAIM1, YB, DEMI, R_BOUT)
-    d = np.minimum(np.minimum(d_anneau, d_droit), np.minimum(rho - (RI + 1), d_faim))
-    d = np.minimum(d, np.minimum(d_ult, rho_u - (RI + 1)))
-    brut = np.maximum(d, np.maximum(RI - rho, RI - rho_u))    # les jauges et leur cadre : tout sauf la tête et la boule
-    corps = brut
-    for cx in (CX, CXD):                                      # les deux anneaux, dessinés à la main
-        corps = cercle_net(cercle_net(corps, X, Y, cx, CY, RA + DEMI, 1), X, Y, cx, CY, RI, -1)
-    trou, trou_u = (disque_net(X, Y, cx, CY, RI).astype(np.float64) for cx in (CX, CXD))
-    canal = gros(rangs(corps)[5]).astype(np.float64)
-    sur_droit = (X >= CX) & (Y > YB - DEMI - 0.5) & (X < 0)
-    s = np.where(sur_droit, S_ARC + np.clip(X - CX, 0, X_VIE - BORD - CX), s_a)
-    tr = np.where(sur_droit, (Y - YB) / DEMI_C, tr_a)
-    ht = np.where(sur_droit, LUM[1], ht_a)
-    tf = (Y - YB) / DEMI_C
-    gauche = canal * (X < 0)
-    sf = np.clip(X_FAIM1 - BORD - X, 0, LONG_F)
-    cote_f = canal * couv(d_faim)
-    zone_u = canal * couv(d_ult)
-    ecart = ecart_d_arc(s, arc_a & ~sur_droit, X - CX, Y - CY, L_QC, 0.0, RA)
-    ecart_u = ecart_d_arc(s_u, arc_u, -X - CX, Y - CY, L_QC, 0.0, RA)
-    faim_traits, faim_bouts, faim_elans = (traits(lambda f: sf - f, LONG_F / 10, 10, tranche) for tranche in (TRAIT, BOUT, ELAN))
-    ult_traits, ult_bouts, ult_elans = (traits(ecart_u, S_ULT / 4, 4, tranche) for tranche in (TRAIT, BOUT, ELAN))
-    dxp = biseau(X, Y, -91, 91, Y_XP + 2.5, 2.5, 1.5)
+    def couleurs(a):
+        return grand(np.asarray(a).astype(np.uint8))[..., :3]
 
-    def uni(couleur):
-        return np.broadcast_to(couleur, X.shape + (3,))
+    def masque(m_):
+        return grand(np.asarray(m_).astype(np.float64))
 
-    # l'ultime prêt : un liseré clair d'un pixel d'interface autour de l'anneau de droite (posé sous tout le reste)
-    t = P.toile()
-    t.pose(ULTIME[3], couv(d_ult - 1.0) * (d_ult > -0.5))
-    S.image("lueur", t.rgba())
-    # le fond : le cadre doré des jauges et des deux anneaux, leurs canaux vides et leurs traits, la barre d'XP
-    t = P.toile()
-    t.pose(RAIL, trou)
-    t.pose(RAIL, trou_u)
-    cadre(t, corps, ((X > -78) & (X < -69)) | ((X > -67.5) & (X < -66)) | ((X > 66) & (X < 75)) | ((X > 76.5) & (X < 78)), brut)
-    t.pose(creux(tr, F_VIE, ht), gauche)
-    t.pose(creux(tf, F_FAIM, LUM[1]), cote_f)
-    t.pose(LISERE, cote_f * faim_traits)
-    t.pose(creux(tr_u, F_ULTIME, ht_u), zone_u)
-    t.pose(LISERE, zone_u * ult_traits)
-    t.pose(LISERE, couv(dxp))
-    t.pose(F_XP, couv(dxp + 1))
-    S.image("fond", t.rgba())
+    def plein(nom, im):
+        return dict(nom=nom, genre="plein", masque=masque(im[..., 3] > 0), couleur=couleurs(im[..., :3]))
 
-    # la vie : chaque cœur plein finit par un éclat (celui que porte le trait qui le ferme, et le front du
-    # remplissage là où il s'arrête)
-    bas = math.ceil(0.25 * LONG) + 1
-    S.barre("vie", LONG, s, jauge_de_vie(tr, gauche, uni, bas, ht), ecart)
-    S.braises("vie", LONG, s, ecart, gauche, (tube(tr, VIE, ht), tube(tr, VIE_BASSE, ht), creux(tr, F_VIE, ht)))
-    S.etincelles(Y[gauche > 0].min() - 1, Y[gauche > 0].max() + 16)
-    # la faim, à la suite : elle se vide par son bout gauche, comme dans Minecraft
-    S.barre("faim", LONG_F, sf, [
-        dict(nom="faim", genre="plein", masque=cote_f, couleur=segments(tf, FAIM, faim_traits, faim_bouts, faim_elans, LUM[1])),
-        dict(nom="f_faim", genre="front", masque=cote_f, couleur=avec_traits(bout(tf, FAIM, LUM[1]), faim_traits, LISERE),
-             elan=(avec_traits(uni(FAIM[3]), faim_traits, LISERE), milieu(tf, LUM[1])))])
-    # l'ultime : l'anneau de droite se remplit depuis sa pointe, en 4 quarts
-    S.barre("ult", S_ULT, s_u, [
-        dict(nom="ult", genre="plein", masque=zone_u, couleur=segments(tr_u, ULTIME, ult_traits, ult_bouts, ult_elans, ht_u)),
-        dict(nom="f_ult", genre="front", masque=zone_u, couleur=avec_traits(bout(tr_u, ULTIME, ht_u), ult_traits, LISERE),
-             elan=(avec_traits(uni(ULTIME[3]), ult_traits, LISERE), milieu(tr_u, ht_u)))], ecart_u)
+    def monte(a, dy, vide=0):
+        """Une couche montée de dy pixels."""
+        out = np.full_like(a, vide)
+        out[:-dy] = a[dy:]
+        return out
 
-    # les têtes : le visage dans le disque, et le haut de la tête détourée qui dépasse de l'anneau (posé en dernier)
-    cote = int(round(RI * 2 * r))
-    for perso in personnages() + ["defaut"]:
-        ombre = 0.35 * np.clip((rho - (RI - 2.2)) / 2.2, 0, 1) * trou
-        if perso == "defaut":
-            t = silhouette(P, CX, CY, RI, trou)
-            t.pose(LISERE, ombre)
-            S.image(f"tete.{perso}", t.rgba())
-            continue
+    S.image("fond", grand(c.fond))
+
+    # la vie : ses crans ; à chaque position, la séparation et les bouts des crans qui l'entourent, et le reflet de l'or ;
+    # l'absorption en or, depuis le bout de la jauge ; les braises
+    s = grand(m.s)
+    vie = masque(m.vie)
+    base = couleurs(m.base)
+    S.barre("vie", M.LONG, s, [dict(nom="vie", genre="plein", masque=vie, couleur=base)])
+
+    def poses(p):
+        d = m.poses(p)
+        d["reflet"] = m.reflet(p)
+        return d
+
+    S.poses("vie", M.L_VIE, poses, grand)
+    S.barre("or", float(M.L_VIE), M.L_VIE - s, [dict(nom="or", genre="plein", masque=vie, couleur=couleurs(m.base_or))])
+    S.braises("vie", M.LONG, s, None, vie, (base, base, couleurs(m.vide_vie())))
+    S.etincelles(Y[vie > 0].min() - 1, Y[vie > 0].max() + 16)
+    # la faim, à la suite : elle se vide par son bout gauche, comme dans Minecraft ; l'ultime, autour de la boule
+    S.barre("faim", M.LONG_F, grand(m.sf), [plein("faim", c.faim_plein())])
+    S.barre("ult", M.S_ULT, grand(m.su), [plein("ult", c.ult_plein())])
+
+    # les têtes, dans le creux de l'anneau ; sans portrait, le creux reste sombre
+    trou = masque(m.trou)
+    ys, xs = np.nonzero(m.trou)
+    cote = int(max(xs.max() - xs.min(), ys.max() - ys.min()) + 1)
+    rho = np.hypot(X - M.CX, Y - M.CY)
+    for perso in personnages():
         fx, fy, demi = VISAGES.get(perso, (0, 0, 0))
-        pc = P.calque(visage(perso, fx, fy, demi, cote), CX - RI, CY + RI)
+        pc = P.calque(visage(perso, fx, fy, demi, cote * r), xs.min() - M.W // 2, M.H - ys.min())
         t = P.toile()
         t.pose(pc[..., :3], pc[..., 3] * trou)
-        det = detoure(perso)
-        if det is None:
-            t.pose(LISERE, ombre)
-            S.image(f"tete.{perso}", t.rgba())
-            continue
-        k = cote / (2 * demi)                                  # pixels d'image par pixel de carte
-        det = det.convert("RGBa").resize((int(round(det.width * k)), int(round(det.height * k))), Image.LANCZOS).convert("RGBA")
-        calque = Image.new("RGBA", (P.W, P.H), (0, 0, 0, 0))
-        xc, yc = P.px(CX, CY)
-        calque.paste(det, (int(round(xc - fx * k)), int(round(yc - fy * k))))
-        tete = np.asarray(calque).astype(np.float64) / 255
-        v = np.clip((Y - (CY - 1.0)) / 4.0, 0, 1)
-        monte = v * v * (3 - 2 * v)                            # 0 sous le milieu de la tête, 1 au-dessus
-        contour = np.asarray(calque.getchannel("A").filter(ImageFilter.MaxFilter(5))).astype(np.float64) / 255 * monte * couv(RI - rho)
-        t.pose(LISERE, ombre * (1 - tete[..., 3] * monte))
+        t.pose(LISERE, 0.35 * np.clip((rho - (M.RI - 2.2)) / 2.2, 0, 1) * trou)
         S.image(f"tete.{perso}", t.rgba())
-        t = P.toile()
-        t.pose(LISERE, contour * 0.9)
-        t.pose(tete[..., :3], tete[..., 3] * monte * couv(RI - rho))
-        S.image(f"tete_haut.{perso}", t.rgba())
 
-    # l'armure au milieu, collée sur la vie et la faim ; l'air posé dessus (ou à sa place sans armure), qui se vide vers la droite
-    fond, sa, masque, couleur, long = barre_droite(P, X_ARM0, X_ARM1, YA, 2.5, 10, ARMURE, F_ARMURE)
-    S.image("armure", fond)
-    S.barre("armure", long, sa, [dict(nom="armure", genre="plein", masque=masque, couleur=couleur)])
-    for nom, dy in (("air0", 0.0), ("air4", 4.0)):
-        fond, sa, masque, couleur, long = barre_droite(P, X_ARM0, X_ARM1, YA + dy, 2.5, 10, AIR, F_AIR, depuis_droite=True, penche=1)
-        S.image(nom, fond)
-        S.barre(nom, long, sa, [dict(nom=nom, genre="plein", masque=masque, couleur=couleur)])
+    # l'armure au-dessus de la vie et de la faim ; l'air, le même cadre en glace, à sa place sans armure ou au-dessus
+    S.image("armure", grand(c.armure))
+    S.barre("armure", c.armure_long, grand(c.armure_s), [plein("armure", c.armure_plein)])
+    haut = c.armure_lignes[1] - c.armure_lignes[0] + 1
+    for nom, dy in (("air0", 0), ("air4", haut)):
+        a, sa, pa = (c.air, c.air_s, c.air_plein) if dy == 0 else (monte(c.air, dy), monte(c.air_s, dy, -1.0), monte(c.air_plein, dy))
+        S.image(nom, grand(a))
+        S.barre(nom, c.armure_long, grand(sa), [plein(nom, pa)])
 
-    # la boule de l'orbe au milieu de l'anneau d'ultime : 21 états, de 0 à 100 % par pas de 5 (le dernier : prêt)
-    if ORBES.is_dir() and (ORBES / "ult_20.png").is_file():
-        plein = orbe_plein()
-        etats = []
-        for k in range(21):
-            ic = orbe(plein, 5 * k).resize((40 * r, 40 * r), Image.NEAREST)
-            etats.append(P.calque(ic, CXD - 12, CY + 20))      # le centre du disque est en (24, 40) dans son carré de 80
-        # l'ultime prêt (la dernière image) porte l'étoile blanche des icônes d'ultime, en haut à droite de l'anneau
-        t = P.toile()
-        t.colle(etats[20])
-        cerne, forme = etoile(P, CXD + 10.0, CY + 10.0, 5.5)
-        t.pose(LISERE, cerne)
-        t.pose(ECLAT, forme)
-        etats[20] = t.rgba()
-        S.image("orbe", etats)
+    # la boule de l'ultime : 21 états, de 0 à 100 % par pas de 5 (le dernier : prêt)
+    S.image("orbe", [grand(b) for b in c.boules])
 
-    # la barre d'XP, collée sur la hotbar, et le niveau à sa place de Minecraft
-    S.barre("xp", 180.0, X + 90, [dict(nom="xp", genre="plein", masque=couv(dxp + 1), couleur=teinte((Y - (Y_XP + 2.5)) / 1.5, XP))])
-    S.chiffres(56, 28, NIVEAU)
+    # le tube d'XP, collé à la hotbar, et le niveau au milieu, entre la vie et la faim
+    S.barre("xp", c.xp_long, grand(c.xp_s), [plein("xp", c.xp_plein)])
+    S.chiffres(36, M.H - 82, M.NIVEAU, np.array(M.CERNE_NIVEAU) / 255)
+
+    # la hotbar et la case choisie de sa maquette : dans le pack complet ; le petit pack du HUD 2 y fait pointer celles
+    # de Minecraft
+    dossier = TEXTURES / "gui" / "hud2"
+    dossier.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(c.hotbar_png, "RGBA").save(dossier / "hotbar.png", optimize=True)
+    Image.fromarray(c.selection_png, "RGBA").save(dossier / "hotbar_selection.png", optimize=True)
     return S.ecrit()
 
 
@@ -1499,9 +1313,10 @@ def png(rgba):
 
 
 def pack_hud():
-    """dist/CrossfightHud.zip (et sa copie dans le plugin, qui peut le distribuer lui-même) et son empreinte."""
-    sys.path.insert(0, str(ROOT / "tools"))
-    from build_pack import write_zip
+    """Les petits packs envoyés par-dessus le pack complet à qui choisit un custom HUD : dist/CrossfightHud.zip pour le
+    HUD 1, dist/CrossfightHud2.zip pour le HUD 2 (le même, sans la hotbar redessinée : il fait pointer celle de
+    Minecraft vers la hotbar de la maquette de kiokou, qui est dans le pack complet). Leurs copies dans le plugin (qui
+    peut les distribuer lui-même) et leurs empreintes."""
     meta = json.loads((ROOT / "resourcepack" / "pack.mcmeta").read_text(encoding="utf-8"))
     meta["pack"]["description"] = "Crossfight UHC - custom HUD"
     membres = {"pack.mcmeta": json.dumps(meta, indent=2).encode("utf-8")}
@@ -1535,15 +1350,33 @@ def pack_hud():
     t.pose(LISERE, couv(ds) * couv(-(ds + 2.5)))
     t.pose(np.where(coin[..., None], ROUGE[2], ECLAT), couv(ds + 0.5) * couv(-(ds + 2.0)))
     membres["assets/minecraft/textures/gui/sprites/hud/hotbar_selection.png"] = png(t.rgba())
-    empreinte = write_zip(ROOT / "dist" / "CrossfightHud.zip", membres)
-    shutil.copyfile(ROOT / "dist" / "CrossfightHud.zip", RES / "hud_pack.zip")
-    (RES / "hud_pack.sha1").write_text(empreinte + "\n", encoding="utf-8")
-    print("pack du HUD :", len(membres), "fichiers,", (ROOT / "dist" / "CrossfightHud.zip").stat().st_size, "octets, empreinte", empreinte)
+    ecrit(membres, "CrossfightHud.zip", "hud_pack")
+    # le HUD 2 : la hotbar et la case choisie de Minecraft prennent les images de sa maquette (tools/hud434.py les met
+    # dans le pack complet, sous assets/crossfight/textures/gui/hud2/) ; une source « single » d'un atlas remplace
+    # l'image qu'une source plus ancienne donnait au même nom
+    membres2 = {k: v for k, v in membres.items() if not k.startswith("assets/minecraft/textures/gui/sprites/hud/hotbar")}
+    meta["pack"]["description"] = "Crossfight UHC - custom HUD 2"
+    membres2["pack.mcmeta"] = json.dumps(meta, indent=2).encode("utf-8")
+    membres2["assets/minecraft/atlases/gui.json"] = json.dumps({"sources": [
+        {"type": "minecraft:single", "resource": f"{NS}:gui/hud2/{nom}", "sprite": f"minecraft:hud/{nom}"}
+        for nom in ("hotbar", "hotbar_selection")]}, indent=2).encode("utf-8")
+    ecrit(membres2, "CrossfightHud2.zip", "hud2_pack")
+
+
+def ecrit(membres, nom, ressource):
+    sys.path.insert(0, str(ROOT / "tools"))
+    from build_pack import write_zip
+    empreinte = write_zip(ROOT / "dist" / nom, membres)
+    shutil.copyfile(ROOT / "dist" / nom, RES / f"{ressource}.zip")
+    (RES / f"{ressource}.sha1").write_text(empreinte + "\n", encoding="utf-8")
+    print(f"{nom} :", len(membres), "fichiers,", (ROOT / "dist" / nom).stat().st_size, "octets, empreinte", empreinte)
 
 
 def main() -> int:
-    if not CARTES.is_dir():
-        print("Sans le pack privé (resourcepack-prive/, les cartes des personnages), rien à faire.")
+    import hud434
+    if not CARTES.is_dir() or not hud434.disponible():
+        print("Sans le pack privé (resourcepack-prive/, les cartes des personnages) et la maquette du HUD 2 "
+              "(prive/hud2/434.png, prive/ui_packs/), rien à faire.")
         return 0
     lignes = ["# Genere par tools/build_hud.py : ou poser les images des deux custom HUD (lu par hud/CustomHud.java).",
               f"e {ESPACE0:04x} {ESPACES}"]

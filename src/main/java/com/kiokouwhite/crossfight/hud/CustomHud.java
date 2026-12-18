@@ -43,7 +43,8 @@ import java.util.UUID;
  *
  * Le dessin est un texte envoye dans la barre d'action, dans une police d'images du pack complet (tools/build_hud.py,
  * hud/HudCompose). Un second petit pack, empile sur le premier pour les seuls joueurs qui ont choisi un custom HUD,
- * rend transparents les coeurs et les barres de Minecraft et redessine la barre d'objets. La barre d'action etant
+ * rend transparents les coeurs et les barres de Minecraft et redessine la barre d'objets : un par custom HUD (celui
+ * du HUD 2 fait pointer la barre d'objets de Minecraft sur celle de sa maquette, dans le pack complet). La barre d'action etant
  * prise, les messages qui y passaient (Msg.sendActionBar) sont ecrits a la suite du dessin, centres par le plugin.
  */
 public final class CustomHud {
@@ -57,9 +58,12 @@ public final class CustomHud {
         Style(String label, String detail) { this.label = label; this.detail = detail; }
     }
 
-    /** L'identifiant du pack empile : il distingue ses reponses de celles du pack principal. */
-    public static final UUID PACK_ID = UUID.nameUUIDFromBytes("crossfight:custom_hud".getBytes(StandardCharsets.UTF_8));
-    public static final String DEFAULT_PACK_URL = "https://github.com/kiokouwhite/crossfight-uhc/raw/main/dist/CrossfightHud.zip";
+    /** Les identifiants des packs empiles (un par custom HUD) : ils distinguent leurs reponses de celles du pack principal. */
+    private static final UUID[] PACK_ID = {null, UUID.nameUUIDFromBytes("crossfight:custom_hud".getBytes(StandardCharsets.UTF_8)),
+            UUID.nameUUIDFromBytes("crossfight:custom_hud2".getBytes(StandardCharsets.UTF_8))};
+    private static final String[] DEFAULT_PACK_URL = {null, "https://github.com/kiokouwhite/crossfight-uhc/raw/main/dist/CrossfightHud.zip",
+            "https://github.com/kiokouwhite/crossfight-uhc/raw/main/dist/CrossfightHud2.zip"};
+    private static final String[] PACK_URL_KEY = {null, "hud.pack-url", "hud.pack-url-2"};
 
     private static final Key DEFAULT = Key.key("minecraft", "default");
     private static final Key ICONS = Key.key("crossfight", "icones");
@@ -79,6 +83,8 @@ public final class CustomHud {
     private static final class View {
         Style style = Style.BASE;
         Pack pack = Pack.NONE;
+        /** Le custom HUD dont le pack est demande ou charge (pack dit ou il en est) ; 0 : aucun. */
+        int packN;
         boolean shown, dirty;
         String last = "";
         int lastMode;
@@ -95,8 +101,8 @@ public final class CustomHud {
     private final Map<UUID, View> views = new HashMap<>();
     private HudLayout layout;
     private HudWidths widths = new HudWidths();
-    private byte[] packHash;
-    private boolean packInJar;
+    private final byte[][] packHash = new byte[3][];
+    private final boolean[] packInJar = new boolean[3];
     /** L'empreinte de hud.txt, et le dernier pack complet compare a elle. */
     private String layoutHash = "", checkedPack;
     private boolean tableOk = true;
@@ -116,13 +122,22 @@ public final class CustomHud {
         try (InputStream in = plugin.getResource("hud_largeurs.txt")) {
             if (in != null) widths = HudWidths.read(new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
         } catch (Exception ex) { plugin.getLogger().warning("hud_largeurs.txt illisible : " + ex); }
-        try (InputStream zip = plugin.getResource("hud_pack.zip"); InputStream sha = plugin.getResource("hud_pack.sha1")) {
-            String hash = sha == null ? "" : new String(sha.readAllBytes(), StandardCharsets.UTF_8).trim();
-            if (hash.matches("[0-9a-f]{40}")) {
-                packHash = HexFormat.of().parseHex(hash);
-                if (zip != null) { PackHost.hud(zip.readAllBytes(), hash); packInJar = true; }
-            }
-        } catch (Exception ex) { plugin.getLogger().warning("Pack du custom HUD illisible : " + ex); }
+        for (int n = 1; n <= 2; n++) {
+            String name = n == 1 ? "hud_pack" : "hud" + n + "_pack";
+            try (InputStream zip = plugin.getResource(name + ".zip"); InputStream sha = plugin.getResource(name + ".sha1")) {
+                String hash = sha == null ? "" : new String(sha.readAllBytes(), StandardCharsets.UTF_8).trim();
+                if (hash.matches("[0-9a-f]{40}")) {
+                    packHash[n] = HexFormat.of().parseHex(hash);
+                    if (zip != null) { PackHost.hud(n, zip.readAllBytes(), hash); packInJar[n] = true; }
+                }
+            } catch (Exception ex) { plugin.getLogger().warning("Pack du custom HUD " + n + " illisible : " + ex); }
+        }
+    }
+
+    /** Le custom HUD dont c'est le pack empile (1 ou 2), ou 0 : un autre pack. */
+    public static int packNumber(UUID id) {
+        for (int n = 1; n <= 2; n++) if (PACK_ID[n].equals(id)) return n;
+        return 0;
     }
 
     public void start() {
@@ -152,7 +167,7 @@ public final class CustomHud {
     private void refresh() {
         boolean table = tableMatches();
         for (int n = 1; n <= 2; n++)
-            available[n] = table && layout != null && layout.hud(n) != null && packHash != null && Sounds.has("font.custom_hud" + n) && Sounds.completePack();
+            available[n] = table && layout != null && layout.hud(n) != null && packHash[n] != null && Sounds.has("font.custom_hud" + n) && Sounds.completePack();
     }
 
     /**
@@ -196,54 +211,72 @@ public final class CustomHud {
         v.dirty = true;
         p.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) style.ordinal());
         if (style == Style.BASE) {
-            if (v.pack != Pack.NONE) {
-                v.pack = Pack.NONE;
-                try { p.removeResourcePack(PACK_ID); } catch (Exception ignored) { }
-            }
+            remove(p, v);
             return false;
         }
-        if (FORCED || v.pack == Pack.LOADED || v.pack == Pack.SENT) return false;
-        return offer(p, v);
+        int n = style.ordinal();
+        if (FORCED || v.packN == n && (v.pack == Pack.LOADED || v.pack == Pack.SENT)) return false;
+        // Le pack de l'autre custom HUD part, celui-ci le remplace (le client recharge une fois pour les deux).
+        remove(p, v);
+        return offer(p, v, n);
     }
 
     // ---- le pack empile ----
 
-    private String packUrl(Player p) {
-        if (PackHost.active() && packInJar) return PackHost.hudUrl(p);
-        String url = plugin.getConfig().getString("hud.pack-url", DEFAULT_PACK_URL);
+    private String packUrl(Player p, int n) {
+        if (PackHost.active() && packInJar[n]) return PackHost.hudUrl(p, n);
+        String url = plugin.getConfig().getString(PACK_URL_KEY[n], DEFAULT_PACK_URL[n]);
         return url == null ? "" : url.trim();
     }
 
-    private boolean offer(Player p, View v) {
-        String url = packUrl(p);
-        if (url.isEmpty() || packHash == null) { v.pack = Pack.FAILED; return false; }
+    private boolean offer(Player p, View v, int n) {
+        String url = packUrl(p, n);
+        v.packN = n;
+        if (url.isEmpty() || packHash[n] == null) { v.pack = Pack.FAILED; return false; }
         try {
-            p.addResourcePack(PACK_ID, url, packHash, "Crossfight UHC : le custom HUD (il remplace la vie, la faim et l'armure de Minecraft).", false);
+            p.addResourcePack(PACK_ID[n], url, packHash[n], "Crossfight UHC : le custom HUD " + n + " (il remplace la vie, la faim et l'armure de Minecraft).", false);
             v.pack = Pack.SENT;
             return true;
         } catch (Exception ex) {
-            plugin.getLogger().warning("Pack du custom HUD non envoye : " + ex);
+            plugin.getLogger().warning("Pack du custom HUD " + n + " non envoye : " + ex);
             v.pack = Pack.FAILED;
             return false;
         }
+    }
+
+    /** Retire le pack empile de ce joueur, s'il en a un. */
+    private void remove(Player p, View v) {
+        int n = v.packN;
+        Pack was = v.pack;
+        v.pack = Pack.NONE;
+        v.packN = 0;
+        if (n > 0 && was != Pack.NONE) try { p.removeResourcePack(PACK_ID[n]); } catch (Exception ignored) { }
     }
 
     /** Le pack principal vient d'etre (re)envoye : le client oublie les packs empiles, celui du HUD repart avec lui. */
     public void mainPackSent(Player p) {
         View v = view(p);
         v.pack = Pack.NONE;
-        if (!FORCED && v.style != Style.BASE && available(v.style.ordinal())) offer(p, v);
+        v.packN = 0;
+        if (!FORCED && v.style != Style.BASE && available(v.style.ordinal())) offer(p, v, v.style.ordinal());
     }
 
     /** Le pack principal est charge : le pack du HUD part s'il n'est pas deja la (premiere demande refusee ou perdue). */
     public void mainPackLoaded(Player p) {
         View v = view(p);
-        if (!FORCED && v.style != Style.BASE && (v.pack == Pack.NONE || v.pack == Pack.FAILED) && available(v.style.ordinal())) offer(p, v);
+        if (!FORCED && v.style != Style.BASE && (v.pack == Pack.NONE || v.pack == Pack.FAILED) && available(v.style.ordinal())) {
+            remove(p, v);
+            offer(p, v, v.style.ordinal());
+        }
     }
 
-    /** La reponse du client pour le pack du HUD (listener/ConnectionListener). */
-    public void packStatus(Player p, PlayerResourcePackStatusEvent.Status status) {
+    /**
+     * La reponse du client pour le pack du custom HUD n (listener/ConnectionListener). Celle d'un pack qui n'est plus
+     * le sien (l'autre custom HUD, que son choix vient de retirer) ne compte pas.
+     */
+    public void packStatus(Player p, int n, PlayerResourcePackStatusEvent.Status status) {
         View v = view(p);
+        if (n != v.packN) return;
         switch (status) {
             case SUCCESSFULLY_LOADED -> { v.pack = Pack.LOADED; v.dirty = true; }
             // Retire par le serveur. Si une nouvelle demande est deja partie (pack principal renvoye), elle seule compte.
@@ -269,8 +302,8 @@ public final class CustomHud {
     }
 
     private int mode(Player p, View v) {
-        if (v.style == Style.BASE || v.pack != Pack.LOADED && !FORCED) return 0;
         int n = v.style.ordinal();
+        if (v.style == Style.BASE || (v.pack != Pack.LOADED || v.packN != n) && !FORCED) return 0;
         if (!available(n) || !Sounds.hasPackLoaded(p)) return 0;
         // Ni mort ni sur l'ecran de selection ; en creatif et en spectateur, Minecraft ne montre pas de coeurs non plus.
         if (p.isDead() || plugin.selection().isViewing(p)) return 0;
@@ -292,8 +325,7 @@ public final class CustomHud {
         // serveur vient d'etre change) : les coeurs seraient caches sans rien a la place.
         if (tick % 20 == 0 && v.pack == Pack.LOADED
                 && (!Sounds.hasPackLoaded(p) && !Sounds.packPending(p) || v.style != Style.BASE && !available(v.style.ordinal()))) {
-            v.pack = Pack.NONE;
-            p.removeResourcePack(PACK_ID);
+            remove(p, v);
         }
         int n = mode(p, v);
         if (n == 0) {
@@ -305,7 +337,7 @@ public final class CustomHud {
             }
             return;
         }
-        v.embers.step(layout.hud(n), p.getHealth(), value(p, Attribute.MAX_HEALTH, 20), tick);
+        v.embers.step(layout.hud(n), p.getHealth(), value(p, Attribute.MAX_HEALTH, 20), p.getAbsorptionAmount(), tick);
         show(p, v, n);
     }
 

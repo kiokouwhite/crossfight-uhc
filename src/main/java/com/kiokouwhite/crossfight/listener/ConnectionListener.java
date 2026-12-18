@@ -23,9 +23,10 @@ public final class ConnectionListener implements Listener {
     public void onPackStatus(org.bukkit.event.player.PlayerResourcePackStatusEvent e) {
         Player p = e.getPlayer();
         // Le petit pack du custom HUD, empile sur le pack principal, a ses propres reponses (hud/CustomHud).
-        if (com.kiokouwhite.crossfight.hud.CustomHud.PACK_ID.equals(e.getID())) {
-            plugin.getLogger().info("Pack du custom HUD de " + p.getName() + " : " + e.getStatus());
-            plugin.customHud().packStatus(p, e.getStatus());
+        int hud = com.kiokouwhite.crossfight.hud.CustomHud.packNumber(e.getID());
+        if (hud > 0) {
+            plugin.getLogger().info("Pack du custom HUD " + hud + " de " + p.getName() + " : " + e.getStatus());
+            plugin.customHud().packStatus(p, hud, e.getStatus());
             return;
         }
         // Seuls un chargement reussi et un echec changent l'etat : les etapes intermediaires (accepte, telecharge), que

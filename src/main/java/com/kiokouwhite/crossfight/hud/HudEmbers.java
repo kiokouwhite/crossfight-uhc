@@ -30,6 +30,10 @@ public final class HudEmbers {
     private static final double BURN = 14, KINDLE_MIN = 4, KINDLE_MAX = 14;
     /** Plus de 2 secondes sans dessin (HUD cache, mort) : on repart de l'etat du moment, sans animation. */
     private static final int GAP = 40;
+    /** L'absorption glisse en place en 7 ticks (la part du chemin faite a chaque tick). */
+    private static final double[] SLIDE = {0.12, 0.3, 0.5, 0.68, 0.82, 0.93, 1};
+    /** Le reflet des crans dores : tous les 50 ticks, il les parcourt en 11 ticks. */
+    private static final int SHINE_EVERY = 50, SHINE_SWEEP = 11;
     private static final byte NONE = 0, BURNING = 1, KINDLING = 2;
 
     /** Un changement de la vie : les tranches qui brulent (ou se rallument) ensemble. */
@@ -58,6 +62,10 @@ public final class HudEmbers {
     /** Pour chaque etat, sa colonne dans la table ; null : la table n'a pas de braises (le HUD se dessine sans). */
     private int[] column;
     private double max, health;
+    /** La jauge partage sa longueur avec l'absorption (custom HUD 2) : total, la vie maximale plus l'absorption montree. */
+    private boolean shares;
+    private double total, shown, absFrom, absTo;
+    private long absAt, shineAt;
     private long now;
     private int fill, prefix;
     private byte[] kind = new byte[0];
@@ -88,6 +96,16 @@ public final class HudEmbers {
     /** Ce que montre la tranche k : FULL, EMPTY ou un etat. */
     int look(int k) { return k >= 0 && k < look.length ? look[k] : EMPTY; }
 
+    /** L'absorption montree (elle glisse vers celle du joueur) ; 0 sur une jauge qui ne la partage pas. */
+    double absorption() { return shown; }
+
+    /** Le reflet des crans dores : ou il en est de son passage (0 a 1), ou -1 entre deux passages. */
+    double shine() {
+        if (shown <= 0 || shown != absTo || now < shineAt) return -1;
+        long c = (now - shineAt) % SHINE_EVERY;
+        return c < SHINE_SWEEP ? c / (double) (SHINE_SWEEP - 1) : -1;
+    }
+
     /** Le caractere de la tranche k dans cet etat ; -1 si elle n'en a pas. */
     int code(int k, int state) {
         HudLayout.Slice s = k >= 0 && k < bar.slices.length ? bar.slices[k] : null;
@@ -103,12 +121,40 @@ public final class HudEmbers {
 
     /** Avance d'un tick : hud, le custom HUD a l'ecran ; now, le tick du serveur (un de plus a chaque appel). */
     public void step(HudLayout.Hud hud, double health, double maxHealth, long now) {
+        step(hud, health, maxHealth, 0, now);
+    }
+
+    /**
+     * Le meme, avec l'absorption du joueur : sur une jauge qui la partage (custom HUD 2, series « a_vie »), ses crans
+     * dores viennent a la suite de ceux de la vie, la jauge garde sa longueur et les crans se resserrent. L'absorption
+     * montree y glisse en 7 ticks ; pendant ce temps les tranches qui brulent ou se rallument suivent la vie qu'elles
+     * montrent.
+     */
+    public void step(HudLayout.Hud hud, double health, double maxHealth, double absorption, long now) {
         HudLayout.Bar bar = hud == null ? null : hud.bars.get("vie");
         if (bar == null) { this.hud = null; return; }
         double max = Math.max(1, maxHealth);
-        int f = HudCompose.fill(bar, health / max);
-        if (hud != this.hud || bar != this.bar || max != this.max || now - this.now > GAP || now <= this.now) reset(hud, bar, max, f);
-        else if (f != fill) change(f, health);
+        boolean fresh = hud != this.hud || bar != this.bar || max != this.max || now - this.now > GAP || now <= this.now;
+        double target = bar.series.containsKey("a_vie") ? Math.max(0, absorption) : 0;
+        if (fresh) {
+            shown = absFrom = absTo = target;
+            absAt = now - SLIDE.length;
+            shineAt = now;
+        } else if (target != absTo) {
+            absFrom = shown;
+            absTo = target;
+            absAt = now;
+            if (absFrom <= 0) shineAt = now + SLIDE.length;     // l'or arrive : un premier reflet des qu'il est en place
+        }
+        long i = now - absAt;
+        shown = i >= SLIDE.length ? absTo : absFrom + (absTo - absFrom) * SLIDE[(int) Math.max(0, i)];
+        double total = max + shown;
+        int f = HudCompose.fill(bar, health / total);
+        if (fresh) reset(hud, bar, max, total, f);
+        else {
+            if (total != this.total) rescale(total);
+            if (f != fill) change(f, health);
+        }
         this.health = health;
         this.now = now;
         if (column == null) return;
@@ -126,10 +172,11 @@ public final class HudEmbers {
         move();
     }
 
-    private void reset(HudLayout.Hud hud, HudLayout.Bar bar, double max, int f) {
+    private void reset(HudLayout.Hud hud, HudLayout.Bar bar, double max, double total, int f) {
         this.hud = hud;
         this.bar = bar;
         this.max = max;
+        this.total = total;
         fill = f;
         int n = bar.length;
         kind = new byte[n];
@@ -147,6 +194,31 @@ public final class HudEmbers {
             if (c[i] < 0) return;
         }
         column = c;
+    }
+
+    /**
+     * La jauge change d'echelle (l'absorption glisse) : chaque tranche reprend l'etat de celle qui montrait la meme vie,
+     * et la vie d'avant est recomptee a la nouvelle echelle (ce n'est ni une perte ni un regain).
+     */
+    private void rescale(double total) {
+        int n = bar.length;
+        double k = total / this.total;
+        byte[] kind2 = new byte[n];
+        double[] start2 = new double[n];
+        Zone[] owner2 = new Zone[n];
+        for (int j = 0; j < n; j++) {
+            int o = (int) Math.floor((j + 0.5) * k);
+            if (o < 0 || o >= n) continue;
+            kind2[j] = kind[o];
+            start2[j] = start[o];
+            owner2[j] = owner[o];
+        }
+        kind = kind2;
+        start = start2;
+        owner = owner2;
+        for (Zone z : zones) if (z.last >= 0) z.last = Math.max(0, Math.min(n - 1, (int) Math.floor((z.last + 0.5) / k)));
+        this.total = total;
+        fill = HudCompose.fill(bar, health / total);
     }
 
     /** La vie passe de fill a to tranches. */
