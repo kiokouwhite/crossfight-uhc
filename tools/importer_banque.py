@@ -3,6 +3,7 @@
 
 Usage : python3 -I tools/importer_banque.py [--bundle] <banque> <pack.zip | b2:<nom dans le bucket>> [...]
         python3 -I tools/importer_banque.py --depot [--suivre]
+        python3 -I tools/importer_banque.py --reparer-enveloppes <banque> [...]
 
 --depot importe chaque zip du bucket range dans depot/<annee>/ (les bundles GDC de Sonniss, deposes par annee) dans
 la banque sonniss_gdc<annee>, en mode bundle, et note les zips faits dans banques/zips_importes.json (dans le bucket
@@ -10,7 +11,9 @@ aussi) pour ne pas les refaire. Avec --suivre, il recommence toutes les 5 minute
 arrivent.
 
 Un zip est un pack (son dossier racine, s'il n'y en a qu'un, ne compte pas). Avec --bundle, chaque dossier a la
-racine du zip est un pack : c'est la forme des bundles GDC de Sonniss (un zip, des dizaines de packs).
+racine du zip est un pack : c'est la forme des bundles GDC de Sonniss (un zip, des dizaines de packs). Les bundles
+de 2017 a 2019 enveloppent tout dans un dossier au nom du zip : on y descend. --reparer-enveloppes range sous leur
+vrai pack les sons d'une banque importee avant ce correctif (l'inventaire change, pas le bucket).
 
 Un zip trop gros pour l'envoi peut arriver en morceaux (« <pack> - morceau 1 sur 3.zip », ...) : on donne tous ses
 morceaux, ils sont recolles dans l'ordre et le zip obtenu est verifie avant l'import.
@@ -137,19 +140,32 @@ def segments(chemin):
     return n, crete
 
 
+# Les bundles GDC de 2017 a 2019 mettent tous leurs packs dans un dossier au nom du zip
+# (« Sonniss.com - GDC 2019 - Game Audio Bundle Part 1of8/<pack>/... ») : ce dossier n'est pas un pack.
+ENVELOPPE = re.compile(r"gdc|game\s*audio\s*bundle", re.I)
+
+
 def packs_du_zip(zip_path, tmp, bundle):
     """Les packs d'un zip extrait dans tmp : [(nom, dossier de base, fichiers)]."""
     def garde(p, base):
         return p.is_file() and not p.name.startswith("._") and "__MACOSX" not in p.relative_to(base).parts
-    racines = [p for p in tmp.iterdir() if p.name != "__MACOSX" and not p.name.startswith("._")]
+    def contenu(dossier):
+        return [p for p in dossier.iterdir() if p.name != "__MACOSX" and not p.name.startswith("._")]
+    racines = contenu(tmp)
     dossiers = sorted(p for p in racines if p.is_dir())
     if not bundle:
         base = dossiers[0] if len(dossiers) == 1 and len(racines) == 1 else tmp
         return [(nom_pack(zip_path), base, [p for p in base.rglob("*") if garde(p, base)])]
+    racine = tmp
+    while len(racines) == 1 and racines[0].is_dir() and ENVELOPPE.search(racines[0].name) \
+            and any(p.is_dir() for p in contenu(racines[0])):
+        racine = racines[0]              # le dossier qui enveloppe tout le bundle n'est pas un pack : on y descend
+        racines = contenu(racine)
+        dossiers = sorted(p for p in racines if p.is_dir())
     packs = [(re.sub(r"\s+", " ", d.name).strip(), d, [p for p in d.rglob("*") if garde(p, d)]) for d in dossiers]
-    seuls = [p for p in racines if garde(p, tmp)]
+    seuls = [p for p in racines if garde(p, racine)]
     if seuls:
-        packs.append((sans_prefixe(Path(zip_path).stem).replace("_", " "), tmp, seuls))
+        packs.append((sans_prefixe(Path(zip_path).stem).replace("_", " "), racine, seuls))
     return packs
 
 
@@ -232,6 +248,40 @@ def importer(banque, zips, bundle=False):
     return echecs
 
 
+def reparer_enveloppes(banque):
+    """Range sous leur vrai pack les sons d'un bundle importe avant que le dossier d'enveloppe soit reconnu
+    (2017 a 2019) : seules les cles de l'inventaire changent, les objets restent ou ils sont dans le bucket.
+    L'inventaire d'avant est garde a cote (inventaire_avant_enveloppes.json)."""
+    inv_path = ROOT / "prive" / "banques" / banque / "inventaire.json"
+    ancien = json.loads(inv_path.read_text(encoding="utf-8"))
+    entrees = []
+    for e in ancien.values():
+        pack, origine = e["pack"], e["origine"]
+        if ENVELOPPE.search(pack) and "/" in origine:
+            dossier, origine = origine.split("/", 1)
+            pack = re.sub(r"\s+", " ", dossier).strip()
+        entrees.append(dict(e, pack=pack, origine=origine))
+    entrees.sort(key=lambda e: (e["pack"], QUALITE.get(Path(e["origine"]).suffix.lower(), 3), e["origine"]))
+    nouveau = {}
+    for e in entrees:
+        cle = f"{e['pack']}/{Path(e['origine']).stem}.flac"
+        if cle in nouveau and nouveau[cle]["objet"] != e["objet"]:
+            cle = f"{e['pack']}/{Path(e['origine']).with_suffix('.flac').as_posix()}"
+        if cle in nouveau and nouveau[cle]["objet"] != e["objet"]:
+            raise SystemExit(f"{banque} : deux sons pour la cle {cle!r}, rien n'est change")
+        nouveau[cle] = dict(e, fichier=cle.split("/", 1)[1])
+    if {e["objet"] for e in nouveau.values()} != {e["objet"] for e in ancien.values()}:
+        raise SystemExit(f"{banque} : des sons se perdraient, rien n'est change")
+    sauve = inv_path.with_name("inventaire_avant_enveloppes.json")
+    if not sauve.exists():
+        shutil.copy2(inv_path, sauve)
+    inv_path.write_text(json.dumps(nouveau, ensure_ascii=False, indent=1), encoding="utf-8")
+    banque_cloud.b2().envoyer_fichier(inv_path, f"banques/{banque}/inventaire.json")
+    packs = {e["pack"] for e in nouveau.values()}
+    print(f"{banque} : {len(nouveau)} sons ranges dans {len(packs)} packs (avant : "
+          f"{len({e['pack'] for e in ancien.values()})}) ; inventaire ici et dans le bucket")
+
+
 FAITS = ROOT / "prive" / "banques" / "zips_importes.json"
 
 
@@ -278,6 +328,10 @@ def depot():
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    if args[:1] == ["--reparer-enveloppes"]:
+        for banque in args[1:]:
+            reparer_enveloppes(banque)
+        sys.exit(0)
     if "--depot" in args:
         try:
             while True:
