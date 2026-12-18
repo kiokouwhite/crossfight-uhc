@@ -10,7 +10,8 @@ seulement.
 Dans le bucket :
   banques/<banque>/<pack>/<chemin d'origine>   les enregistrements tels qu'ils sont arrives, octet pour octet
   banques/<banque>/inventaire.json             une ligne par son : ou il est, sa duree, son format, ses passages
-  prive/...  resourcepack-prive/...            le miroir des deux dossiers prives
+  prive/...  resourcepack-prive/...            le miroir des deux dossiers prives, fichier par fichier
+  instantanes/prive.tar                        les memes en une seule archive, pour tout restaurer d'un coup
 
 Les montages lisent un son par son chemin court (<banque>/<pack>/<nom>.flac, comme avant) : fichier_banque() le
 cherche dans l'inventaire et le telecharge dans prive/banques_cache/ la premiere fois.
@@ -20,15 +21,21 @@ Usage : python3 tools/banque_cloud.py <commande>
   liste [prefixe]               les fichiers du bucket
   envoyer <local> <distant>     un fichier ou un dossier (seuls les fichiers nouveaux ou changes partent)
   recuperer <distant> <local>   un fichier, ou tout ce qui commence par <distant>/ dans le dossier <local>
-  sauver                        le miroir de prive/ et resourcepack-prive/ (sans le cache des banques ni le pack bati)
-  restaurer [--ecraser]         ce qui manque ici est retelecharge (avec --ecraser, ce qui differe aussi)
+  sauver                        le miroir de prive/ et resourcepack-prive/ (sans le cache des banques ni le pack bati),
+                                puis l'archive instantanes/prive.tar si quelque chose a change
+  restaurer [--ecraser]         ce qui manque ici est retelecharge (avec --ecraser, ce qui differe aussi) ; quand il
+                                manque beaucoup de fichiers (un conteneur neuf), l'archive d'abord
   cache [Go]                    la place du cache des banques ; avec un nombre, vide les plus anciens au-dela
 """
 import hashlib
 import json
 import os
 import sys
+import tarfile
+import tempfile
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -42,6 +49,7 @@ MIROIRS = ("prive", "resourcepack-prive")
 EXCLUS = ("prive/banques/", "prive/banques_cache/", "prive/CrossfightPackComplet.zip")
 GROS = 200_000_000                 # au-dela, l'envoi se fait en parties
 REESSAIS = (401, 408, 429, 500, 502, 503, 504)
+INSTANTANE = "instantanes/prive.tar"
 
 
 class Erreur(Exception):
@@ -82,6 +90,7 @@ def attendre(essai):
 
 class B2:
     def __init__(self):
+        self._fil = threading.local()     # chaque fil garde son URL d'envoi tant qu'elle marche
         self.autoriser()
 
     def autoriser(self):
@@ -153,7 +162,7 @@ class B2:
     def _poster(self, cible, donnees, entetes):
         """Un envoi vers une URL d'envoi ; cible() en donne une nouvelle a chaque essai, comme Backblaze le demande."""
         for essai in range(6):
-            url, jeton = cible()
+            url, jeton = cible(essai)
             h = dict(entetes, Authorization=jeton)
             corps = donnees() if callable(donnees) else donnees
             try:
@@ -173,15 +182,17 @@ class B2:
                 if hasattr(corps, "close"):
                     corps.close()
 
-    def envoyer_fichier(self, chemin, nom, sha1=None):
+    def envoyer_fichier(self, chemin, nom, sha1=None, info=None):
         chemin = Path(chemin)
         sha1 = sha1 or sha1_fichier(chemin)
         taille = chemin.stat().st_size
-        info = {"src_last_modified_millis": str(int(chemin.stat().st_mtime * 1000))}
+        info = dict(info or {}, src_last_modified_millis=str(int(chemin.stat().st_mtime * 1000)))
         if taille < GROS:
-            def cible():
-                u = self.appel("b2_get_upload_url", {"bucketId": self.seau_id})
-                return u["uploadUrl"], u["authorizationToken"]
+            def cible(essai):
+                if essai or getattr(self._fil, "url", None) is None:      # apres un echec, une URL neuve
+                    u = self.appel("b2_get_upload_url", {"bucketId": self.seau_id})
+                    self._fil.url = (u["uploadUrl"], u["authorizationToken"])
+                return self._fil.url
             entetes = {"X-Bz-File-Name": nom_url(nom), "Content-Type": "b2/x-auto", "Content-Length": str(taille),
                        "X-Bz-Content-Sha1": sha1}
             entetes.update({f"X-Bz-Info-{k}": v for k, v in info.items()})
@@ -191,7 +202,7 @@ class B2:
                                                    "fileInfo": dict(info, large_file_sha1=sha1)})
         fid, sommes = debut["fileId"], []
 
-        def cible():
+        def cible(essai):
             u = self.appel("b2_get_upload_part_url", {"fileId": fid})
             return u["uploadUrl"], u["authorizationToken"]
         with open(chemin, "rb") as f:
@@ -237,18 +248,50 @@ class B2:
             finally:
                 tmp.unlink(missing_ok=True)
 
-    def synchroniser(self, paires, distants=None, dire=print):
-        """Envoie les (chemin local, nom distant) nouveaux ou changes. Rend (envoyes, deja la)."""
-        envoyes = deja = 0
+    def anciennes_versions(self, nom):
+        """Efface les versions plus anciennes d'un fichier (l'archive est remplacee a chaque sauvegarde)."""
+        d = self.appel("b2_list_file_versions", {"bucketId": self.seau_id, "startFileName": nom, "prefix": nom,
+                                                 "maxFileCount": 1000})
+        versions = sorted((v for v in d["files"] if v["fileName"] == nom), key=lambda v: v["uploadTimestamp"])
+        for v in versions[:-1]:
+            self.appel("b2_delete_file_version", {"fileName": nom, "fileId": v["fileId"]})
+        return max(0, len(versions) - 1)
+
+    def recuperer_plusieurs(self, paires, dire=print, fils=16):
+        """Telecharge les (nom distant, chemin local), plusieurs a la fois."""
+        paires = list(paires)
+        if not paires:
+            return 0
+        debut, pas = time.time(), max(1, len(paires) // 10)
+        with ThreadPoolExecutor(fils) as ex:
+            travaux = [ex.submit(self.recuperer_fichier, n, d) for n, d in paires]
+            for i, t in enumerate(as_completed(travaux), 1):
+                t.result()
+                if i % pas == 0 or i == len(travaux):
+                    dire(f"  {i}/{len(travaux)} recupere(s), {time.time() - debut:.0f} s")
+        return len(paires)
+
+    def synchroniser(self, paires, distants=None, dire=print, fils=24):
+        """Envoie les (chemin local, nom distant) nouveaux ou changes, plusieurs a la fois. Rend (envoyes, deja la)."""
+        a_envoyer, deja = [], 0
         for chemin, nom in paires:
             s = sha1_fichier(chemin)
             if distants is not None and distants.get(nom) == s:
                 deja += 1
-                continue
-            self.envoyer_fichier(chemin, nom, s)
-            envoyes += 1
-            dire(f"  envoye : {nom} ({chemin.stat().st_size / 1e6:.1f} Mo)")
-        return envoyes, deja
+            else:
+                a_envoyer.append((chemin, nom, s))
+        if not a_envoyer:
+            return 0, deja
+        octets = sum(c.stat().st_size for c, _, _ in a_envoyer)
+        dire(f"  {len(a_envoyer)} fichier(s) a envoyer ({octets / 1e6:.0f} Mo)")
+        debut, pas = time.time(), max(1, len(a_envoyer) // 20)
+        with ThreadPoolExecutor(fils) as ex:
+            travaux = [ex.submit(self.envoyer_fichier, c, n, s) for c, n, s in a_envoyer]
+            for i, t in enumerate(as_completed(travaux), 1):
+                t.result()
+                if i % pas == 0 or i == len(travaux):
+                    dire(f"  {i}/{len(travaux)} envoye(s), {time.time() - debut:.0f} s")
+        return len(a_envoyer), deja
 
 
 _b2 = None
@@ -335,27 +378,63 @@ def sauver():
     distants = {}
     for prefixe in ("prive/", "resourcepack-prive/", "banques/"):
         distants.update({f["fileName"]: sha1_distant(f) for f in c.liste(prefixe)})
-    envoyes, deja = c.synchroniser(fichiers_prives(), distants)
+    fichiers = list(fichiers_prives())
+    envoyes, deja = c.synchroniser(fichiers, distants)
     print(f"sauvegarde : {envoyes} fichier(s) envoye(s), {deja} deja a jour")
+    # L'archive : le meme contenu d'un seul tenant, pour qu'un conteneur neuf se restaure en une minute. Son
+    # manifeste (chaque chemin et son sha1) dit si elle a change.
+    manifeste = hashlib.sha1("\n".join(f"{nom} {sha1_fichier(p)}" for p, nom in fichiers).encode()).hexdigest()
+    actuelle = next((f for f in c.liste(INSTANTANE) if f["fileName"] == INSTANTANE), None)
+    if actuelle and (actuelle.get("fileInfo") or {}).get("manifeste") == manifeste:
+        print("archive : deja a jour")
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = Path(tmp) / "prive.tar"
+        with tarfile.open(archive, "w") as t:
+            for p, nom in fichiers:
+                t.add(p, arcname=local_de(nom).relative_to(ROOT).as_posix())
+        c.envoyer_fichier(archive, INSTANTANE, info={"manifeste": manifeste, "fichiers": str(len(fichiers))})
+        print(f"archive : {INSTANTANE} envoyee ({archive.stat().st_size / 1e6:.0f} Mo, {len(fichiers)} fichiers)")
+    try:
+        retirees = c.anciennes_versions(INSTANTANE)
+        if retirees:
+            print(f"archive : {retirees} ancienne(s) version(s) effacee(s)")
+    except Erreur as e:
+        print(f"archive : anciennes versions gardees ({e})")
 
 
 def restaurer(ecraser=False):
     c = b2()
-    venus = differents = 0
-    for prefixe in ("prive/", "resourcepack-prive/", "banques/"):
-        for f in c.liste(prefixe):
-            dest = local_de(f["fileName"])
-            if dest is None:
-                continue
-            if dest.exists():
-                if sha1_fichier(dest) == sha1_distant(f):
+
+    def a_faire():
+        manque, diff = [], 0
+        for prefixe in ("prive/", "resourcepack-prive/", "banques/"):
+            for f in c.liste(prefixe):
+                dest = local_de(f["fileName"])
+                if dest is None:
                     continue
-                if not ecraser:
-                    differents += 1
-                    continue
-            c.recuperer_fichier(f["fileName"], dest)
-            venus += 1
-    print(f"restauration : {venus} fichier(s) recupere(s)"
+                if dest.exists():
+                    if sha1_fichier(dest) == sha1_distant(f):
+                        continue
+                    if not ecraser:
+                        diff += 1
+                        continue
+                manque.append((f["fileName"], dest))
+        return manque, diff
+
+    manque, differents = a_faire()
+    if len(manque) > 200 and any(f["fileName"] == INSTANTANE for f in c.liste(INSTANTANE)):
+        voulus = {d.relative_to(ROOT).as_posix() for _, d in manque}
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / "prive.tar"
+            c.recuperer_fichier(INSTANTANE, archive)
+            with tarfile.open(archive) as t:
+                membres = [m for m in t.getmembers() if m.isfile() and m.name in voulus]
+                t.extractall(ROOT, members=membres, filter="data")
+        print(f"archive : {len(membres)} fichier(s) sortis de {INSTANTANE}")
+        manque, differents = a_faire()        # ce qui a change depuis l'archive vient fichier par fichier
+    venus = c.recuperer_plusieurs(manque)
+    print(f"restauration : {venus} fichier(s) recupere(s) un par un"
           + (f", {differents} different(s) laisse(s) tel(s) quel(s) (--ecraser pour les remplacer)" if differents else ""))
 
 
