@@ -1006,8 +1006,8 @@ def hud2():
     S.barre("ult", M.S_ULT, grand(m.su), [plein("ult", c.ult_plein())])
 
     # les têtes, dans le creux de l'anneau ; sans portrait, le creux reste sombre. Un personnage dont kiokou a fait
-    # l'exemple (tools/tetes_hud2.py) a son dessin détouré : coupé au creux sur du noir, et, dans le cadre autour de la
-    # tête, ce qui sort du creux (« tete_haut », posé par-dessus tout le reste du HUD)
+    # l'exemple (tools/tetes_hud2.py) a le rendu de son fichier : dans le creux, sur du noir ; hors du creux, ce qui en
+    # sort (« tete_haut », posé par-dessus tout le reste du HUD)
     import tetes_hud2
     trou = masque(m.trou)
     ys, xs = np.nonzero(m.trou)
@@ -1015,15 +1015,14 @@ def hud2():
     rho = np.hypot(X - M.CX, Y - M.CY)
     for perso in personnages():
         if tetes_hud2.disponible(perso):
-            d = tetes_hud2.dessin(perso, P.W, P.H, r)
+            d = tetes_hud2.rendu(perso, P.W, P.H)
             t = P.toile()
             t.pose((0.0, 0.0, 0.0), trou)
             t.pose(d[..., :3], d[..., 3] * trou)
             S.image(f"tete.{perso}", t.rgba())
-            dans = tetes_hud2.cadre(perso, P.W, P.H, r)
-            if dans is not None:
+            if (d[..., 3] * (1 - trou)).max() > 0:
                 h = P.toile()
-                h.pose(d[..., :3], d[..., 3] * dans)
+                h.pose(d[..., :3], d[..., 3] * (1 - trou))
                 S.image(f"tete_haut.{perso}", h.rgba())
             continue
         fx, fy, demi = VISAGES.get(perso, (0, 0, 0))
