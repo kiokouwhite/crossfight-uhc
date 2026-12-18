@@ -50,7 +50,8 @@ page de la bible).
 Les sources (SOURCES) : un passage tenu de chaque enregistrement, sa note de base mesuree (pour l'accorder en la) et le
 registre ou il sonne le plus naturellement. Chaque son en est tire par transposition (lecture plus lente ou plus rapide),
 bouclage en fondu si le passage est trop court, puis la forme de l'orgue continu : une montee douce sans attaque et une
-extinction progressive. Les enregistrements restent dans prive/banques (sons sous licence, jamais versionnes).
+extinction progressive. Les enregistrements sont dans le bucket Backblaze prive (sons sous licence, jamais
+versionnes) : tools/banque_cloud.py les rapatrie a la demande dans prive/banques_cache/.
 """
 import importlib.util
 import subprocess
@@ -61,6 +62,9 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 BANQUES = ROOT / "prive" / "banques"
+_spec_b2 = importlib.util.spec_from_file_location("banque_cloud", ROOT / "tools" / "banque_cloud.py")
+banque_cloud = importlib.util.module_from_spec(_spec_b2)
+_spec_b2.loader.exec_module(banque_cloud)
 _spec = importlib.util.spec_from_file_location("bible_sonore", ROOT / "tools" / "bible_sonore.py")
 bible = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(bible)
@@ -97,11 +101,12 @@ _cache = {}
 
 
 def lire_banque(chemin, debut=0.0, fin=None):
-    """Un passage d'un son de la banque, mono, a SR, en flottants."""
+    """Un passage d'un son de la banque, mono, a SR, en flottants. Le fichier est l'original : sur place, ou
+    telecharge du bucket Backblaze la premiere fois (tools/banque_cloud.py)."""
     cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", str(debut)]
     if fin is not None:
         cmd += ["-t", str(fin - debut)]
-    cmd += ["-i", str(BANQUES / chemin), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"]
+    cmd += ["-i", str(banque_cloud.fichier_banque(chemin)), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"]
     x = np.frombuffer(subprocess.run(cmd, capture_output=True, check=True).stdout, dtype=np.float32).astype(np.float64)
     return norm(x)
 
