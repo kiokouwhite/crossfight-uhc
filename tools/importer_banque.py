@@ -293,8 +293,13 @@ def importer_b2(banque, nom, bundle):
         return importer(banque, [dest], bundle)
 
 
+ILLISIBLES = set()      # zips du depot qui n'ont pas pu etre lus (ex. envoi coupe) : pas retentes tant qu'ils n'ont pas change
+
+
 def depot():
-    """Importe les zips de depot/<annee>/ qui ne l'ont pas encore ete. Rend le nombre de zips importes."""
+    """Importe les zips de depot/<annee>/ qui ne l'ont pas encore ete. Rend le nombre de zips importes.
+    Un zip illisible est signale (ECHEC) et laisse de cote ; il est retente s'il est renvoye (autre sha1) ou au
+    prochain lancement."""
     c = banque_cloud.b2()
     if not FAITS.exists():
         try:
@@ -313,10 +318,18 @@ def depot():
                 print(f"{nom} : pas dans un dossier d'annee, laisse de cote", flush=True)
             continue
         cle = f"{nom} {sha1}"
-        if cle in faits:
+        if cle in faits or cle in ILLISIBLES:
             continue
         debut = time.time()
-        echecs = importer_b2(f"sonniss_gdc{parties[1]}", nom, True)
+        try:
+            echecs = importer_b2(f"sonniss_gdc{parties[1]}", nom, True)
+        except banque_cloud.Erreur:
+            raise
+        except (zipfile.BadZipFile, EOFError, OSError) as e:
+            ILLISIBLES.add(cle)
+            print(f"ECHEC {nom} : zip illisible ({type(e).__name__}: {e}) ; laisse de cote jusqu'a un nouvel envoi",
+                  flush=True)
+            continue
         faits[cle] = {"banque": f"sonniss_gdc{parties[1]}", "duree_s": round(time.time() - debut)}
         if echecs:
             faits[cle]["echecs"] = echecs
