@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Importe des packs de bruitages (zips) dans une banque privee, pour les monter selon la bible sonore.
 
-Usage : python3 -I tools/importer_banque.py <banque> <pack.zip | b2:<nom dans le bucket>> [...]
+Usage : python3 -I tools/importer_banque.py [--bundle] <banque> <pack.zip | b2:<nom dans le bucket>> [...]
+
+Un zip est un pack (son dossier racine, s'il n'y en a qu'un, ne compte pas). Avec --bundle, chaque dossier a la
+racine du zip est un pack : c'est la forme des bundles GDC de Sonniss (un zip, des dizaines de packs).
 
 Un zip trop gros pour l'envoi peut arriver en morceaux (« <pack> - morceau 1 sur 3.zip », ...) : on donne tous ses
 morceaux, ils sont recolles dans l'ordre et le zip obtenu est verifie avant l'import.
 
-Un zip deja depose dans le bucket se donne par b2:<son nom> : il est telecharge, importe, puis efface d'ici.
+Un zip deja depose dans le bucket se donne par b2:<son nom> : il est telecharge, importe, puis efface d'ici, un zip
+a la fois.
 
 Pour chaque zip : il est extrait dans un dossier temporaire (un chemin qui en sortirait est refuse), chaque son
 (wav, aif, aiff, flac, ogg, mp3) et chaque licence ou notice (pdf, txt, md, rtf) part tel quel, octet pour octet, dans
@@ -28,6 +32,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -125,16 +130,41 @@ def segments(chemin):
     return n, crete
 
 
-def dans_le_pack(f, tmp):
-    """Le chemin d'un fichier dans son pack : sans le dossier racine du zip quand il y en a un seul."""
-    rel = f.relative_to(tmp).as_posix().replace("\\", "/")
-    racines = {p.name for p in tmp.iterdir() if p.name != "__MACOSX"}
-    if len(racines) == 1 and (tmp / racines.pop()).is_dir():
-        rel = rel.split("/", 1)[1]
-    return rel
+def packs_du_zip(zip_path, tmp, bundle):
+    """Les packs d'un zip extrait dans tmp : [(nom, dossier de base, fichiers)]."""
+    def garde(p, base):
+        return p.is_file() and not p.name.startswith("._") and "__MACOSX" not in p.relative_to(base).parts
+    racines = [p for p in tmp.iterdir() if p.name != "__MACOSX" and not p.name.startswith("._")]
+    dossiers = sorted(p for p in racines if p.is_dir())
+    if not bundle:
+        base = dossiers[0] if len(dossiers) == 1 and len(racines) == 1 else tmp
+        return [(nom_pack(zip_path), base, [p for p in base.rglob("*") if garde(p, base)])]
+    packs = [(re.sub(r"\s+", " ", d.name).strip(), d, [p for p in d.rglob("*") if garde(p, d)]) for d in dossiers]
+    seuls = [p for p in racines if garde(p, tmp)]
+    if seuls:
+        packs.append((sans_prefixe(Path(zip_path).stem).replace("_", " "), tmp, seuls))
+    return packs
 
 
-def importer(banque, zips):
+def traiter(c, banque, pack, base, f, distants):
+    """Envoie un fichier tel quel (s'il n'est pas deja dans le bucket) et, pour un son, le mesure."""
+    rel = f.relative_to(base).as_posix().replace("\\", "/")
+    objet = f"banques/{banque}/{pack}/{rel}"
+    sha1 = banque_cloud.sha1_fichier(f)
+    envoye = distants.get(objet) != sha1
+    if envoye:
+        c.envoyer_fichier(f, objet, sha1)
+    mesure = None
+    if f.suffix.lower() in SONS:
+        info = sonde(f)
+        if info:
+            mesure = info + segments(f)
+        else:
+            print(f"  illisible : {pack}/{rel} (envoye quand meme)")
+    return dict(pack=pack, rel=rel, objet=objet, sha1=sha1, octets=f.stat().st_size, envoye=envoye, mesure=mesure)
+
+
+def importer(banque, zips, bundle=False):
     racine = ROOT / "prive" / "banques" / banque
     racine.mkdir(parents=True, exist_ok=True)
     inv_path = racine / "inventaire.json"
@@ -143,73 +173,60 @@ def importer(banque, zips):
     except banque_cloud.Erreur:
         inventaire = {}                  # banque nouvelle : pas encore d'inventaire dans le bucket
     c = banque_cloud.b2()
+    distants = {f["fileName"]: banque_cloud.sha1_distant(f) for f in c.liste(f"banques/{banque}/")}
     for z in zips:
-        pack = nom_pack(z)
-        prefixe = f"banques/{banque}/{pack}/"
-        distants = {f["fileName"]: banque_cloud.sha1_distant(f) for f in c.liste(prefixe)}
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             extraire(z, tmp)
-            fichiers = sorted((p for p in tmp.rglob("*") if p.is_file() and not p.name.startswith("._")
-                               and "__MACOSX" not in p.parts), key=lambda p: (QUALITE.get(p.suffix.lower(), 3), str(p)))
-            nb, duree_totale, passages, octets, envoyes = 0, 0.0, 0, 0, 0
-            for f in fichiers:
-                ext = f.suffix.lower()
-                rel = dans_le_pack(f, tmp)
-                if ext not in SONS and ext not in NOTICES:
+            travaux = [(pack, base, f) for pack, base, fichiers in packs_du_zip(z, tmp, bundle) for f in fichiers
+                       if f.suffix.lower() in SONS or f.suffix.lower() in NOTICES]
+            travaux.sort(key=lambda t: (t[0], QUALITE.get(t[2].suffix.lower(), 3), str(t[2])))
+            with ThreadPoolExecutor(8) as ex:
+                resultats = list(ex.map(lambda t: traiter(c, banque, *t, distants), travaux))
+            bilan = {}
+            for r in resultats:
+                b = bilan.setdefault(r["pack"], [0, 0.0, 0, 0, 0])      # sons, duree, passages, octets, envoyes
+                b[3] += r["octets"]
+                b[4] += r["envoye"]
+                if not r["mesure"]:
                     continue
-                objet = prefixe + rel
-                sha1 = banque_cloud.sha1_fichier(f)
-                if distants.get(objet) != sha1:
-                    c.envoyer_fichier(f, objet, sha1)
-                    envoyes += 1
-                octets += f.stat().st_size
-                if ext in NOTICES:
-                    continue
-                info = sonde(f)
-                if not info:
-                    print(f"  illisible : {rel} (envoye quand meme)")
-                    continue
-                duree, sr, canaux, bits = info
-                cle = f"{pack}/{Path(rel).stem}.flac"
-                if cle in inventaire and inventaire[cle].get("objet") not in (None, objet):
-                    cle = f"{pack}/{Path(rel).with_suffix('.flac').as_posix()}"
-                n, crete = segments(f)
-                inventaire[cle] = {"pack": pack, "fichier": cle.split("/", 1)[1], "origine": rel, "objet": objet,
-                                   "octets": f.stat().st_size, "sha1": sha1, "duree": round(duree, 2),
-                                   "format": f"{sr} Hz, {bits or '?'} bits, {canaux} canal(aux)", "passages": n,
-                                   "crete_dbfs": crete}
-                nb += 1
-                duree_totale += duree
-                passages += n
+                duree, sr, canaux, bits, n, crete = r["mesure"]
+                cle = f"{r['pack']}/{Path(r['rel']).stem}.flac"
+                if cle in inventaire and inventaire[cle].get("objet") not in (None, r["objet"]):
+                    cle = f"{r['pack']}/{Path(r['rel']).with_suffix('.flac').as_posix()}"
+                inventaire[cle] = {"pack": r["pack"], "fichier": cle.split("/", 1)[1], "origine": r["rel"],
+                                   "objet": r["objet"], "octets": r["octets"], "sha1": r["sha1"],
+                                   "duree": round(duree, 2), "format": f"{sr} Hz, {bits or '?'} bits, {canaux} canal(aux)",
+                                   "passages": n, "crete_dbfs": crete}
+                b[0] += 1
+                b[1] += duree
+                b[2] += n
+        for pack, (nb, duree, passages, octets, envoyes) in sorted(bilan.items()):
+            print(f"{pack} : {nb} son(s), {duree / 60:.1f} min, {passages} passage(s) distincts, {octets / 1e6:.0f} Mo, "
+                  f"{envoyes} fichier(s) envoye(s)")
         inv_path.write_text(json.dumps(inventaire, ensure_ascii=False, indent=1), encoding="utf-8")
         c.envoyer_fichier(inv_path, f"banques/{banque}/inventaire.json")
-        print(f"{pack} : {nb} fichier(s) son, {duree_totale / 60:.1f} min, {passages} passage(s) distincts, "
-              f"{octets / 1e6:.0f} Mo, {envoyes} fichier(s) envoye(s)")
-    print(f"inventaire : {len(inventaire)} sons dans {inv_path.relative_to(ROOT)} (et dans le bucket)")
-
-
-def rapatrier(args, tmp):
-    """Les zips donnes par b2:<nom> sont telecharges dans tmp ; les autres restent ou ils sont."""
-    sortie = []
-    for a in args:
-        if a.startswith("b2:"):
-            nom = a[3:]
-            dest = tmp / Path(nom).name
-            banque_cloud.b2().recuperer_fichier(nom, dest)
-            print(f"{nom} : telecharge ({dest.stat().st_size / 1e9:.2f} Go)")
-            sortie.append(str(dest))
-        else:
-            sortie.append(a)
-    return sortie
+        print(f"{Path(z).name} : {len(bilan)} pack(s) ; inventaire : {len(inventaire)} sons (ici et dans le bucket)")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 3:
+    args = sys.argv[1:]
+    bundle = "--bundle" in args
+    args = [a for a in args if a != "--bundle"]
+    if len(args) < 2:
         print(__doc__)
         sys.exit(1)
-    with tempfile.TemporaryDirectory() as venus, tempfile.TemporaryDirectory() as recolles:
-        try:
-            importer(sys.argv[1], recoller(rapatrier(sys.argv[2:], Path(venus)), Path(recolles)))
-        except banque_cloud.Erreur as e:
-            sys.exit(f"erreur : {e}")
+    banque, sources = args[0], args[1:]
+    try:
+        locaux = [s for s in sources if not s.startswith("b2:")]
+        if locaux:
+            with tempfile.TemporaryDirectory() as recolles:
+                importer(banque, recoller(locaux, Path(recolles)), bundle)
+        for s in (s for s in sources if s.startswith("b2:")):
+            with tempfile.TemporaryDirectory() as venus:       # un zip a la fois : la place disque reste petite
+                dest = Path(venus) / Path(s[3:]).name
+                banque_cloud.b2().recuperer_fichier(s[3:], dest)
+                print(f"{s[3:]} : telecharge ({dest.stat().st_size / 1e9:.2f} Go)")
+                importer(banque, [dest], bundle)
+    except banque_cloud.Erreur as e:
+        sys.exit(f"erreur : {e}")
