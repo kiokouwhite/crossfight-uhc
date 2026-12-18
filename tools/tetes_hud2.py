@@ -8,8 +8,9 @@ Importer un exemple :
 
 L'outil cache les calques du modèle (« Fond… », « HUD 2… », « Repère… », « Tête actuelle… ») et rend tout le reste
 avec Chromium (Playwright) à la résolution du jeu (4 pixels d'image par pixel d'interface) : le dessin tel qu'elle l'a
-posé, coupé, tourné ou masqué, quelle que soit la façon dont elle l'a fait. Un dessin resté d'une autre tête (le fichier
-copié depuis celui d'un autre personnage) est mis de côté : son image est reconnue à son empreinte.
+posé, coupé, tourné ou masqué, quelle que soit la façon dont elle l'a fait. Les dessins des autres têtes déjà importées
+(un fichier qui en empile plusieurs, ou copié depuis celui d'un autre personnage) sont mis de côté : leurs images sont
+reconnues à leur empreinte.
 
 Il écrit prive/hud2/tetes/<personnage>.png (ce rendu, de la taille de la maquette) et <personnage>.json (la source, les
 empreintes de ses images). Tout cela est privé (ses dessins), jamais versionné ; tools/build_hud.py le lit s'il est là :
