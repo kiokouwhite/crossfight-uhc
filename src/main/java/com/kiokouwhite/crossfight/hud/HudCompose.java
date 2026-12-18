@@ -28,13 +28,16 @@ public final class HudCompose {
     private final HudLayout.Hud hud;
     /** Les braises de la vie de ce joueur (null : la vie sans animation). */
     private final HudEmbers embers;
+    /** La vie basse chauffee a blanc, sur un temps du battement du coeur (custom HUD 2 ; voir {@link HudHeart}). */
+    private final boolean white;
     private final StringBuilder out = new StringBuilder(192);
     private int cursor;
 
-    private HudCompose(HudLayout layout, HudLayout.Hud hud, HudEmbers embers) {
+    private HudCompose(HudLayout layout, HudLayout.Hud hud, HudEmbers embers, boolean white) {
         this.layout = layout;
         this.hud = hud;
         this.embers = embers != null && embers.drawing(hud) ? embers : null;
+        this.white = white;
     }
 
     /** Le texte du custom HUD n (1 ou 2) pour cet etat ; vide si la table ne le connait pas. */
@@ -44,9 +47,14 @@ public final class HudCompose {
 
     /** Le meme, avec les braises de la vie (avancees d'un tick par {@link HudEmbers#step} avant). */
     public static String compose(HudLayout layout, int n, State s, HudEmbers embers) {
+        return compose(layout, n, s, embers, false);
+    }
+
+    /** Le meme ; white : la vie basse est chauffee a blanc a ce tick (le coeur bat, {@link HudHeart#white}). */
+    public static String compose(HudLayout layout, int n, State s, HudEmbers embers, boolean white) {
         HudLayout.Hud hud = layout.hud(n);
         if (hud == null) return "";
-        HudCompose c = new HudCompose(layout, hud, embers);
+        HudCompose c = new HudCompose(layout, hud, embers, white);
         if (n == 1) c.first(s); else c.second(s);
         c.move(0);
         return c.out.toString();
@@ -220,7 +228,8 @@ public final class HudCompose {
      * leur suite, dans la meme jauge, qui ne s'allonge pas (les crans se resserrent). A chaque separation se posent d'une
      * piece le trait et les bouts des deux crans qu'il separe (series « a_... » : le cran qui finit la, de vie, d'or ou
      * vide ; « b_... » : celui qui commence la). Avec les braises, l'or glisse en place et un reflet le parcourt de temps
-     * en temps.
+     * en temps. La vie basse blanchit sur les temps du battement du coeur : la jauge, les bouts de ses crans, et les
+     * tranches des braises pleines ou qui se rallument (leurs etats « bas »).
      */
     private void notches(State s, HudLayout.Bar bar) {
         int length = bar.length;
@@ -229,12 +238,16 @@ public final class HudCompose {
         double total = max + gold;
         int f = embers == null ? fill(bar, s.health() / total) : embers.prefix();
         int g0 = gold > 0 ? fill(bar, max / total) : length;
-        filled(bar, "vie", f);
+        boolean hot = white && bar.series.containsKey("blanc");
+        String a = hot ? "a_blanc" : "a_vie", b = hot ? "b_blanc" : "b_vie";
+        filled(bar, hot ? "blanc" : "vie", f);
         if (embers != null) {
             for (int k = f; k < g0; k++) {
                 int look = embers.look(k);
                 if (look == HudEmbers.EMPTY) continue;
-                int code = embers.code(k, look == HudEmbers.FULL ? HudEmbers.PLAIN : look);
+                if (look == HudEmbers.FULL) look = hot ? HudEmbers.PLAIN_LOW : HudEmbers.PLAIN;
+                else if (look == HudEmbers.BACK && hot) look = HudEmbers.BACK_LOW;
+                int code = embers.code(k, look);
                 if (code >= 0) glyph(bar.slices[k].x(), bar.slices[k].advance(), code);
             }
         }
@@ -252,13 +265,13 @@ public final class HudCompose {
         for (int k = step; k * 2 < total; k += step) {
             int at = (int) Math.round(k * heart);
             if (at <= 0 || at >= length) continue;
-            mark(bar, at > g0 ? "a_or" : at <= f ? "a_vie" : "a_vide", at);
+            mark(bar, at > g0 ? "a_or" : at <= f ? a : "a_vide", at);
             if (at >= g0) mark(bar, "b_or", at);
-            else if (f >= at + 2) mark(bar, "b_vie", at);
+            else if (f >= at + 2) mark(bar, b, at);
         }
-        if (f >= 2) mark(bar, "b_vie", 0);
+        if (f >= 2) mark(bar, b, 0);
         if (g0 < length) mark(bar, "a_or", length);
-        else if (f >= length) mark(bar, "a_vie", length);
+        else if (f >= length) mark(bar, a, length);
     }
 
     /** Les etincelles des braises. */
@@ -310,6 +323,11 @@ public final class HudCompose {
             lines.add(new String[]{tag + "pret_sans_lueur", font, compose(layout, n, new State("ruby", 20, 20, 0, 20, 0, -1, 0, 0, 100, true, false))});
             lines.add(new String[]{tag + "vide", font, compose(layout, n, new State("ruby", 0, 20, 0, 0, 0, -1, 0, 0, 0, false, false))});
             lines.add(new String[]{tag + "bas", font, compose(layout, n, new State("ruby", 5, 20, 0, 6, 20, 0.6, 0.1, 7, 35, false, false))});
+            if (n == 2) {
+                // la vie basse sur un temps du battement du coeur
+                lines.add(new String[]{tag + "bas_blanc", font, compose(layout, n, new State("ruby", 5, 20, 0, 6, 20, 0.6, 0.1, 7, 35, false, false), null, true)});
+                lines.add(new String[]{tag + "un_point_blanc", font, compose(layout, n, new State("ruby", 1, 20, 0, 1, 1, -1, 0.004, 3, 1, false, false), null, true)});
+            }
             lines.add(new String[]{tag + "absorption", font, compose(layout, n, new State("ruby", 20, 20, 8, 20, 7, -1, 0.33, 1, 55, false, false))});
             lines.add(new String[]{tag + "absorption_blesse", font, compose(layout, n, new State("ruby", 13, 20, 4, 18, 14, -1, 0.6, 30, 100, true, false))});
             lines.add(new String[]{tag + "absorption_seize", font, compose(layout, n, new State("ruby", 20, 20, 16, 20, 20, -1, 0.6, 30, 70, false, false))});
@@ -345,13 +363,17 @@ public final class HudCompose {
                 {{10, 15}, {50, 9}, {92, 10}, {117, 11}, {142, 12}, {170, 20}, {215, -1}},
                 {{5, 12}, {11, 17}, {30, 20}, {34, 6}, {40, 4}, {60, 3}, {66, 9}, {70, 5}, {110, 20}, {150, -1}},
                 // une pomme doree, un coup qui prend l'or et un peu de vie, une pomme enchantee, des coups dans l'or
-                {{8, 20, 4}, {85, 18, 0}, {120, 18, 16}, {190, 18, 10}, {215, 18, 3}, {240, 14, 0}, {300, -1}}};
-        String[] names = {"braise", "melange", "absorption"};
+                {{8, 20, 4}, {85, 18, 0}, {120, 18, 16}, {190, 18, 10}, {215, 18, 3}, {240, 14, 0}, {300, -1}},
+                // la vie basse : un coup qui y fait tomber, le coeur qui accelere, une pomme doree, du soin qui en sort
+                {{8, 20}, {12, 5}, {80, 3}, {130, 1}, {180, 1, 4}, {230, 1, 0}, {250, 8}, {300, -1}}};
+        String[] names = {"braise", "melange", "absorption", "vie_basse"};
         for (int n = 1; n <= 2; n++) {
             String font = "crossfight:custom_hud" + n;
             for (int i = 0; i < scenes.length; i++) {
-                if (names[i].equals("absorption") && !layout.hud(n).bars.get("vie").series.containsKey("a_vie")) continue;
+                boolean second = layout.hud(n).bars.get("vie").series.containsKey("a_vie");
+                if ((names[i].equals("absorption") || names[i].equals("vie_basse")) && !second) continue;
                 HudEmbers e = new HudEmbers(4);
+                HudHeart heart = new HudHeart();
                 double h = 20, a = 0;
                 int next = 0;
                 for (int t = 0; ; t++) {
@@ -363,7 +385,8 @@ public final class HudCompose {
                     if (h < 0) break;
                     State st = new State("ruby", h, 20, a, 16, 12, -1, 0.62, 30, 80, false, false);
                     e.step(layout.hud(n), h, 20, a, t);
-                    lines.add(new String[]{String.format("hud%d_%s_%03d", n, names[i], t), font, compose(layout, n, st, e)});
+                    heart.step(HudHeart.low(h, 20), h / 20, t);
+                    lines.add(new String[]{String.format("hud%d_%s_%03d", n, names[i], t), font, compose(layout, n, st, e, heart.white(t))});
                 }
             }
         }
