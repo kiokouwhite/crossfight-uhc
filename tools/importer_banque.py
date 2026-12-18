@@ -2,6 +2,12 @@
 """Importe des packs de bruitages (zips) dans une banque privee, pour les monter selon la bible sonore.
 
 Usage : python3 -I tools/importer_banque.py [--bundle] <banque> <pack.zip | b2:<nom dans le bucket>> [...]
+        python3 -I tools/importer_banque.py --depot [--suivre]
+
+--depot importe chaque zip du bucket range dans depot/<annee>/ (les bundles GDC de Sonniss, deposes par annee) dans
+la banque sonniss_gdc<annee>, en mode bundle, et note les zips faits dans banques/zips_importes.json (dans le bucket
+aussi) pour ne pas les refaire. Avec --suivre, il recommence toutes les 5 minutes et prend les zips a mesure qu'ils
+arrivent.
 
 Un zip est un pack (son dossier racine, s'il n'y en a qu'un, ne compte pas). Avec --bundle, chaque dossier a la
 racine du zip est un pack : c'est la forme des bundles GDC de Sonniss (un zip, des dizaines de packs).
@@ -31,6 +37,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -209,8 +216,63 @@ def importer(banque, zips, bundle=False):
         print(f"{Path(z).name} : {len(bilan)} pack(s) ; inventaire : {len(inventaire)} sons (ici et dans le bucket)")
 
 
+FAITS = ROOT / "prive" / "banques" / "zips_importes.json"
+
+
+def importer_b2(banque, nom, bundle):
+    with tempfile.TemporaryDirectory() as venus:       # un zip a la fois : la place disque reste petite
+        dest = Path(venus) / Path(nom).name
+        banque_cloud.b2().recuperer_fichier(nom, dest)
+        print(f"{nom} : telecharge ({dest.stat().st_size / 1e9:.2f} Go)", flush=True)
+        importer(banque, [dest], bundle)
+
+
+def depot():
+    """Importe les zips de depot/<annee>/ qui ne l'ont pas encore ete. Rend le nombre de zips importes."""
+    c = banque_cloud.b2()
+    if not FAITS.exists():
+        try:
+            c.recuperer_fichier("banques/zips_importes.json", FAITS)
+        except banque_cloud.Erreur:
+            FAITS.parent.mkdir(parents=True, exist_ok=True)
+            FAITS.write_text("{}")
+    faits = json.loads(FAITS.read_text(encoding="utf-8"))
+    zips = sorted(f["fileName"] for f in c.liste("depot/") if f["fileName"].lower().endswith(".zip"))
+    n = 0
+    for nom in zips:
+        parties = nom.split("/")
+        if len(parties) != 3 or not re.fullmatch(r"\d{4}", parties[1]):
+            print(f"{nom} : pas dans un dossier d'annee, laisse de cote", flush=True)
+            continue
+        cle = sha1 = None
+        for f in c.liste(nom):
+            if f["fileName"] == nom:
+                sha1 = banque_cloud.sha1_distant(f)
+        cle = f"{nom} {sha1}"
+        if cle in faits:
+            continue
+        debut = time.time()
+        importer_b2(f"sonniss_gdc{parties[1]}", nom, True)
+        faits[cle] = {"banque": f"sonniss_gdc{parties[1]}", "duree_s": round(time.time() - debut)}
+        FAITS.write_text(json.dumps(faits, ensure_ascii=False, indent=1), encoding="utf-8")
+        c.envoyer_fichier(FAITS, "banques/zips_importes.json")
+        n += 1
+    return n
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
+    if "--depot" in args:
+        try:
+            while True:
+                n = depot()
+                print(f"depot : {n} zip(s) importe(s)", flush=True)
+                if "--suivre" not in args:
+                    break
+                time.sleep(300)
+        except banque_cloud.Erreur as e:
+            sys.exit(f"erreur : {e}")
+        sys.exit(0)
     bundle = "--bundle" in args
     args = [a for a in args if a != "--bundle"]
     if len(args) < 2:
@@ -223,10 +285,6 @@ if __name__ == "__main__":
             with tempfile.TemporaryDirectory() as recolles:
                 importer(banque, recoller(locaux, Path(recolles)), bundle)
         for s in (s for s in sources if s.startswith("b2:")):
-            with tempfile.TemporaryDirectory() as venus:       # un zip a la fois : la place disque reste petite
-                dest = Path(venus) / Path(s[3:]).name
-                banque_cloud.b2().recuperer_fichier(s[3:], dest)
-                print(f"{s[3:]} : telecharge ({dest.stat().st_size / 1e9:.2f} Go)")
-                importer(banque, [dest], bundle)
+            importer_b2(banque, s[3:], bundle)
     except banque_cloud.Erreur as e:
         sys.exit(f"erreur : {e}")
