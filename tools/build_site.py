@@ -899,7 +899,7 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     elif c.get("wip"):
         groups.append('<p class="none">Personnage en préparation : ses capacités ne sont pas encore écrites.</p>')
     mates = "".join(tile(o, colors, thumbs) for o in lic["characters"] if o["id"] != c["id"])
-    # Trois onglets : Overview (tous les coups), Strategy (tools/strategies.txt, un paragraphe par « \n »),
+    # Trois onglets : Vue d'ensemble (tous les coups), Stratégie (tools/strategies.txt, un paragraphe par « \n »),
     # Video (site/videos/<id>.mp4 quand le fichier existe).
     strat = strategies().get(c["id"])
     strategy = "".join(f"<p>{esc(t)}</p>" for t in strat.split("\n")) if strat else '<p class="none">Stratégie à venir.</p>'
@@ -916,7 +916,7 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
         video = '<p class="none">Vidéo à venir.</p>'
     tabs = ('<div class="tabs" role="tablist">' + "".join(
         f'<button type="button" role="tab" data-tab="{k}" aria-selected="{"true" if k == "overview" else "false"}">{label}</button>'
-        for k, label in (("overview", "Overview"), ("strategy", "Strategy"), ("video", "Video"))) + "</div>")
+        for k, label in (("overview", "Vue d'ensemble"), ("strategy", "Stratégie"), ("video", "Video"))) + "</div>")
     return (f'<section class="view" id="p-{c["id"]}" data-title="{esc(c["name"])}" hidden style="--c:{color}">'
             f'<nav class="crumbs"><a href="#accueil">Accueil</a> › <a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a> › {esc(c["name"])}</nav>'
             f'<div class="char"><aside class="infobox"><div class="portrait">{picture}</div><h2>{esc(c["name"])}{(SOON_TAG if c.get("soon") else APRES_TAG) + maj_tag(c.get("maj")) if c.get("soon") or c.get("apres") else WIP_TAG if c.get("wip") else ""}</h2><table>{box}</table></aside>'
