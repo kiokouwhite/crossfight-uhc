@@ -40,6 +40,11 @@ Usage : python3 -I tools/atelier_sonore.py <dossier> --sceaux
         Shoja's Memories : Hiro (le feu), Pinkou (les plantes), Aida (l'eau), Crystal (le cristal), six Synergies.
         python3 -I tools/atelier_sonore.py <dossier> --solos [--pack]
         Les solitaires : le Drifter (pistolets, Hard Light, Chain Dash, Judgement) et Shoja (un son par capacite de l'arbre).
+        python3 -I tools/atelier_sonore.py <dossier> --course [--pack]
+        Les deux sons de la course d'Anna (ability/runner_saut.ogg, ability/runner_chute.ogg), en 8 bits.
+        python3 -I tools/atelier_sonore.py <dossier> --sons-reels [--pack]
+        Seulement les 79 sons qui avaient une couche synthetisee (SONS_REELS), refaits avec de vrais enregistrements
+        (REELS, COURSE) ; les autres sons de leurs licences ne sont pas touches.
         python3 -I tools/atelier_sonore.py --voix-ultimes
         Les repliques des ultimes (et des ultimes en duo, Synergies, Bursts) avec une reverberation legere, dans le pack
         prive ; les originaux restent dans prive/sons/originaux/voice.
@@ -315,6 +320,63 @@ AILES = {
     "os_croissance": f"{S24}/Justsoundeffects - Gore Mini Pack/GOREBone_Bone Breaks Celery 01_JSE_GMP.flac",
     "membrane": f"{S17}/Double Trouble Audio - Medieval Armor and Impacts/LeatherArmor_Rustle_03.flac",
 }
+
+# Les enregistrements qui remplacent les anciennes couches synthetisees (le gaz de l'equipement tridimensionnel, les
+# papillons, les notes pures, le laser, les des, le drone, le sifflet de la fusee) : tout vient des banques.
+REELS = {
+    "jets_vapeur": f"{S24}/Justsoundeffects - Steampunk Gadgets/AIRBrst_Steam Release Short 03_JSE_SG_Mono.flac",
+    "air_comprime": f"{S17}/Fascinated Sound - Scene Shop Tool Box/Compressed Air 06 Hiss and Spurt.flac",
+    "souffleur": f"{S20}/Pole Position - The Ironwork Machinery Library/"
+                 "Compressed_Air_Blower_On_Run_Air_Release_Sustained_Off_CO100k.flac",
+    "sifflet": f"{S23}/InspectorJ - Essentials 03 Fireworks/FRWKComr_InsJ_Fireworks_Single_Close_03-10-Whistle.flac",
+    "des_bois": f"{S17}/Articulated Sounds - Dice/DICE on Hard Wood, Throw and Roll , Standard, 2 Two Dice, v1.flac",
+    "des_plateau": f"{S23}/CB Sound Design - Board Games \u2013 Gamedesigners Audio Toolkit 01/"
+                   "Plastic_Dice_on_wooden_board_2_Dice_16.flac",
+    "pages": f"{S23}/Sonic Bat - Turning The Page/SBttp_Regular Book Flip Through 001.flac",
+    "verre": f"{S17}/Raconteur Sound - Crystal Glasses- Tones and Drones/"
+             "Crystal, Glass, Tall Narrow, Tone, Rubbing, Musical_05.flac",
+    "quadricoptere": f"{S26}/Sonik Sound Library - Toy Quadcopter/"
+                     "AERORadio_Quadcopter, Toy, Flying Sustained Close to Mic_KSL_KS013.flac",
+    "laser": f"{S18}/Sound Spark LLC \u2013 Analog Synth Volume 1 Bleeps, Sweeps and Creeps/"
+             "Laser-Like_Synth_Basic_Laser4_08.flac",
+    "laser_court": "sonniss_gdc2015/TheLibrarybyEmptySea - Robobiotics/TheLibrarybyMTC_Robo_LaserBlast_Medium_027.flac",
+}
+_entiers = {}
+_tours = {}
+
+
+def entier(cle, debut=0.0, fin=None):
+    """Un enregistrement de REELS (ou un passage), lu une fois pour toutes."""
+    if (cle, debut, fin) not in _entiers:
+        _entiers[cle, debut, fin] = lire_banque(REELS[cle], debut, fin)
+    return _entiers[cle, debut, fin]
+
+
+def a_tour(cle, n):
+    """Le numero suivant, de 0 a n - 1, pour cle : chaque appel prend la prise suivante (toujours dans le meme ordre)."""
+    k = _tours.get(cle, 0)
+    _tours[cle] = k + 1
+    return k % n
+
+
+def a_longueur(x, n):
+    """x ramene a n echantillons : coupe, ou complete de silence."""
+    return x[:n] if len(x) >= n else np.pad(x, (0, n - len(x)))
+
+
+def prolonge(x, n, fondu=0.3):
+    """x ramene a n echantillons : coupe, ou recolle a lui-meme en fondu enchaine s'il est plus court."""
+    f = min(n_(fondu), len(x) // 3)
+    out = x.copy()
+    while len(out) < n:
+        out = np.concatenate([out[:-f], out[-f:] * np.linspace(1, 0, f) + x[:f] * np.linspace(0, 1, f), x[f:]])
+    return out[:n]
+
+
+def des_l_attaque(x, seuil=0.05):
+    """x sans le silence avant son attaque (4 ms gardees)."""
+    e = np.abs(x)
+    return x[max(0, int(np.argmax(e > seuil * e.max())) - n_(0.004)):]
 
 
 def crete(x):
@@ -733,14 +795,15 @@ YUMI = {
 
 
 def laser(d, f0, f1):
-    """Un trait de laser : une note qui plonge de f0 a f1 (Hz) en d secondes (quelques harmoniques, une modulation
-    legere), attaque franche et chute rapide."""
+    """Un trait de laser qui part de f0 (Hz) et plonge vers le grave en d secondes, attaque franche et chute rapide.
+    Un trait aigu : le balayage d'un synthetiseur analogique enregistre, qui part de 4,6 kHz ; un trait plus bas : le
+    tir d'un robot, qui part de 725 Hz. L'un ou l'autre est ralenti ou accelere pour partir de f0 ; f1 (la note
+    d'arrivee des anciens traits) n'est plus qu'indicatif : l'enregistrement plonge a sa facon."""
+    src, depart = (entier("laser", 0.11, 1.0), 4620.0) if f0 > 1200 else (entier("laser_court", 0.0, 0.45), 725.0)
     n = n_(d)
     t = np.arange(n) / SR
-    f = f1 + (f0 - f1) * np.exp(-t / (d / 4))
-    ph = 2 * np.pi * np.cumsum(f) / SR
-    x = np.sin(ph) + 0.35 * np.sin(2 * ph + 0.8 * np.sin(0.5 * ph)) + 0.2 * np.sin(3 * ph)
-    return x * np.minimum(1, t / 0.003) * np.exp(-t / (d / 2.5)) / 1.5
+    x = a_longueur(vitesse(src, f0 / depart), n)
+    return x / (np.abs(x).max() + 1e-9) * np.minimum(1, t / 0.003) * np.exp(-t / (d / 2.5)) / 1.5
 
 
 def yumi_tir(variante):
@@ -1205,13 +1268,21 @@ def petales_lent_fin(variante):
     return p
 
 
+VERRE = (1.0, 14.5, 843.4)     # le verre de cristal frotte : le passage tenu (s) et sa note mesuree (Hz)
+
+
 def lumiere_argent(d):
-    """Le faisceau des Yeux d'Argent : un accord tenu en la majeur (la, do#, mi, la), tres aigu, qui scintille."""
-    t = np.arange(n_(d)) / SR
-    x = np.zeros_like(t)
-    for f, g in ((880.0, 1.0), (1108.7, 0.7), (1318.5, 0.6), (1760.0, 0.4)):
-        x += g * np.sin(2 * np.pi * f * t + 0.3 * np.sin(2 * np.pi * 5.5 * t))
-    return x * (0.6 + 0.4 * np.sin(2 * np.pi * 7.0 * t) ** 2) / 2.7
+    """Le faisceau des Yeux d'Argent : un accord tenu en la majeur (la, do#, mi, la), tres aigu. Le chant d'un verre de
+    cristal frotte, accorde sur chacune des quatre notes, et pris a quatre endroits du passage pour qu'elles vivent
+    chacune a leur facon."""
+    debut, fin, f_verre = VERRE
+    src = entier("verre", debut, fin)
+    n = n_(d)
+    x = np.zeros(n)
+    for k, (f, g) in enumerate(((880.0, 1.0), (1108.7, 0.7), (1318.5, 0.6), (1760.0, 0.4))):
+        y = prolonge(accorde(src[n_(2.5 * k):], f_verre, f), n)
+        x += g * y / (np.abs(y).max() + 1e-9)
+    return x / 2.7
 
 
 def yeux(variante):
@@ -1472,7 +1543,7 @@ def g2_rouge(variante):
     return p
 
 
-def feu_zone(variante):
+def weiss_feu_zone(variante):
     """La fleche de feu tombe (Dust rouge, type 2 ; joue la ou elle tombe) : la zone de 5 x 5 s'embrase d'un coup."""
     p = piste(1.8)
     poser_crete(p, fondu(piece(TAKUMI["allumage"]), 1.2), 0.03, 0.8)
@@ -1591,7 +1662,7 @@ def weiss():
         sons[f"weiss_glace_prison_{n}"] = bible.ogive(glace_prison(v), "actif", "destruction")
         sons[f"weiss_recul_{n}"] = bible.ogive(recul(v), "passif", "destruction")
         sons[f"weiss_lenteur_{n}"] = bible.ogive(lenteur(v), "passif", "destruction")
-        sons[f"weiss_feu_zone_{n}"] = bible.ogive(feu_zone(v), "passif", "destruction")
+        sons[f"weiss_feu_zone_{n}"] = bible.ogive(weiss_feu_zone(v), "passif", "destruction")
         sons[f"weiss_ult_{n}"] = bible.ogive(weiss_ult(v), "ultime", "destruction")
         sons[f"weiss_ult_invoque_{n}"] = bible.ogive(weiss_invoque(v), "ultime", "destruction")
     return sons
@@ -2354,7 +2425,6 @@ VALO = {
     "ressort": f"{S26}/Epic Stock Media - HD Lock And Mechanism Sound Design Kit/MECHMisc_Tool Tape Measure Pull Retract Spring Slide Spin Long 07_ESM_HDLM.flac",
     "mecanisme": f"{S26}/Epic Stock Media - HD Lock And Mechanism Sound Design Kit/MACHMech_Mechanism Counting Machine Interact Loose Container Short 01_ESM_HDLM.flac",
 }
-_bruit = np.random.default_rng(23)
 
 
 def boucle(x, d, xf=0.3):
@@ -2782,13 +2852,18 @@ def sova_reco_impact(variante):
 DRONE = 10.0     # le Drone Rapace vole 10 s (200 ticks)
 
 
+QUADRICOPTERE = (5.5, 18.5, 2235.0)   # le petit drone en vol tenu (s), et le chant de ses moteurs (Hz)
+
+
 def rotor(d):
-    """Le bourdon du drone : les pales (un souffle module a 38 Hz) et un moteur qui chante en la et mi."""
-    t = np.arange(n_(d)) / SR
-    souffle = filtre(filtre(_bruit.standard_normal(len(t)), "highpass", 1500), "lowpass", 6000)
-    souffle *= 0.55 + 0.45 * np.sin(2 * np.pi * 38 * t)
-    ton = 0.15 * np.sin(2 * np.pi * 880 * t + 0.4 * np.sin(2 * np.pi * 3.0 * t)) + 0.06 * np.sin(2 * np.pi * 1320 * t)
-    return 0.5 * souffle / (np.abs(souffle).max() + 1e-9) + ton
+    """Le bourdon du drone : un petit quadricoptere qui vole sur place, pres du micro. Ses moteurs chantent vers
+    2,2 kHz : accordes sur le do# (la tierce du la). Chaque appel le prend a un autre endroit du vol."""
+    debut, fin, f_moteurs = QUADRICOPTERE
+    x = accorde(entier("quadricoptere", debut, fin), f_moteurs, 2217.5)
+    n = n_(d)
+    k = n_(1.5 * a_tour("rotor", 3))
+    x = x[k:k + n] if len(x) - k >= n else prolonge(x, n)
+    return 0.65 * x / (np.abs(x).max() + 1e-9)
 
 
 def sova_drone(variante):
@@ -3026,24 +3101,36 @@ SNK_S = {
 }
 
 
+JETS_VAPEUR = ((0.0, 0.98), (2.38, 3.48), (4.8, 5.63), (7.21, 8.03), (9.6, 10.55))   # les cinq jets de l'enregistrement (s)
+SOUFFLE_TENU = (2.0, 10.6)     # le souffleur d'air comprime en marche, sans sa mise en route ni son arret (s)
+
+
 def gaz(d, coupure=1800, chute=0.35):
-    """Le gaz de l'equipement tridimensionnel qui part d'un coup : un souffle sous pression, sec, qui s'eteint vite."""
+    """Le gaz de l'equipement tridimensionnel qui part d'un coup : un vrai jet sous pression, sec, qui s'eteint vite.
+    Les cinq jets de vapeur et le jet d'air comprime de la banque, a tour de role ; un jet trop court pour d est
+    ralenti (plus grave, comme un plus gros jet), jusqu'a 0,7 fois sa vitesse."""
+    k = a_tour("gaz", len(JETS_VAPEUR) + 1)
+    x = des_l_attaque(entier("air_comprime", 0.0, 0.45) if k == len(JETS_VAPEUR) else entier("jets_vapeur", *JETS_VAPEUR[k]))
     n = n_(d)
+    if len(x) < 0.8 * n:
+        x = vitesse(x, max(0.7, len(x) / (0.8 * n)))
     t = np.arange(n) / SR
-    b = filtre(filtre(_bruit.standard_normal(n), "highpass", coupure), "lowpass", 11000)
-    b = b / (np.abs(b).max() + 1e-9)
-    return b * np.minimum(1, t / 0.004) * np.exp(-t / (d * chute))
+    b = filtre(filtre(a_longueur(x, n), "highpass", coupure), "lowpass", 11000)
+    return b / (np.abs(b).max() + 1e-9) * np.minimum(1, t / 0.004) * np.exp(-t / (d * chute))
 
 
 def jet_gaz(d, coupure=2200):
-    """Le gaz qui pousse en continu (la traction, la vapeur) : un souffle tenu qui flotte un peu."""
+    """Le gaz qui pousse en continu (la traction, la vapeur) : le souffle tenu d'un souffleur d'air comprime, pris a un
+    autre endroit a chaque appel (et recolle a lui-meme si d est plus long que le passage)."""
+    x = entier("souffleur", *SOUFFLE_TENU)
     n = n_(d)
+    k = min(n_(1.3 * a_tour("jet_gaz", 5)), max(0, len(x) - n))
+    x = x[k:k + n] if len(x) - k >= n else prolonge(x, n)
     t = np.arange(n) / SR
-    b = filtre(filtre(_bruit.standard_normal(n), "highpass", coupure), "lowpass", 9000)
-    b = b / (np.abs(b).max() + 1e-9) * (0.8 + 0.2 * np.sin(2 * np.pi * 13 * t))
+    b = filtre(filtre(x, "highpass", coupure), "lowpass", 9000)
     env = np.minimum(1, t / 0.03)
     env[-n_(min(0.2, d / 3)):] *= np.linspace(1, 0, n_(min(0.2, d / 3)))
-    return b * env
+    return b / (np.abs(b).max() + 1e-9) * env
 
 
 def deux_lames(p, t, g, variante):
@@ -3550,13 +3637,12 @@ def livai_frappe(variante):
 # Armin (Harmonie) --------------------------------------------------------------
 
 def sifflet(d, f0=900.0, f1=2400.0):
-    """Le sifflement d'une fusee de signal qui monte."""
-    t = np.arange(n_(d)) / SR
-    f = f0 * (f1 / f0) ** (t / d)
-    ton = np.sin(2 * np.pi * np.cumsum(f) / SR)
-    souffle = filtre(_bruit.standard_normal(len(t)), "highpass", 3000)
-    souffle /= np.abs(souffle).max() + 1e-9
-    return (0.6 * ton + 0.25 * souffle) * np.minimum(1, t / 0.05) * np.linspace(1, 0.3, len(t))
+    """Le sifflement d'une fusee de signal : le sifflet d'une fusee de feu d'artifice (vers 3,6 kHz), transpose
+    d'environ une octave vers le bas, selon f0 et f1 (le registre des anciens sifflets)."""
+    n = n_(d)
+    t = np.arange(n) / SR
+    x = a_longueur(vitesse(entier("sifflet", 0.0, 0.9), np.sqrt(f0 * f1) / 2940.0), n)
+    return x / (np.abs(x).max() + 1e-9) * np.minimum(1, t / 0.05) * np.linspace(1, 0.3, n)
 
 
 def armin_regroupement(variante):
@@ -4333,18 +4419,30 @@ BS = {
 _ailes = np.random.default_rng(31)
 
 
+FEUILLETAGE = (2.0, 110.0)     # le livre feuillete d'un bout a l'autre (s)
+
+
 def papillons(d, n=6, g=1.0, f0=14.0, clair=4200.0):
-    """Une nuee de papillons, synthetisee : n battements d'ailes legers (un souffle de papier filtre, battu 11 a 20 fois
-    par seconde), chacun avec sa vitesse, sa hauteur et ses passages, qui se croisent."""
+    """Une nuee de papillons : n prises d'un livre qu'on feuillette vite (le papier qui bat comme des ailes), chacune
+    tiree d'un autre endroit du livre (jamais d'un blanc entre deux pages), acceleree selon f0 (le battement : a 14, la
+    vitesse de l'enregistrement), filtree plus ou moins clair, et qui passe a son rythme (approche puis s'eloigne) ;
+    elles se croisent."""
     m = n_(d)
     t = np.arange(m) / SR
+    src = entier("pages", *FEUILLETAGE)
+    rms = np.sqrt(np.mean(src ** 2))
     out = np.zeros(m)
     for k in range(n):
-        f = f0 * (0.75 + 0.6 * _ailes.random())
-        b = filtre(filtre(_ailes.standard_normal(m), "highpass", clair * (0.6 + 0.5 * _ailes.random())), "lowpass", 9000)
-        battue = np.abs(np.sin(np.pi * f * t + _ailes.random() * 6.28)) ** 3
+        v = f0 / 14.0 * (0.85 + 0.4 * _ailes.random())
+        long = int(m * v) + 2
+        for essai in range(12):
+            i = int(_ailes.random() * (len(src) - long))
+            if np.sqrt(np.mean(src[i:i + long] ** 2)) > 0.6 * rms:
+                break
+        b = filtre(filtre(a_longueur(vitesse(src[i:i + long], v), m), "highpass", clair * (0.6 + 0.5 * _ailes.random())),
+                   "lowpass", 11000)
         passage = 0.5 - 0.5 * np.cos(2 * np.pi * (t / (0.5 + 1.2 * _ailes.random()) + _ailes.random()))
-        out += b * battue * (0.3 + 0.7 * passage)
+        out += b * (0.3 + 0.7 * passage)
     out /= np.abs(out).max() + 1e-9
     f_ = min(m // 3, n_(0.15))
     out[:f_] *= np.linspace(0, 1, f_)
@@ -4518,22 +4616,12 @@ def kaze_prise(variante):
 
 
 def des_rouler(d, variante):
-    """Des qui roulent sur une table (synthetises : de petits chocs secs de bois, de plus en plus serres, puis le dernier)."""
-    m = n_(d)
-    out = np.zeros(m)
-    rng = np.random.default_rng(7 + variante)
-    t, ecart = 0.0, 0.11
-    while t < d - 0.1:
-        for _ in range(2):                             # deux des
-            k = n_(t + rng.random() * 0.02)
-            if k >= m - n_(0.05):
-                break
-            clic = rng.standard_normal(n_(0.025)) * np.exp(-np.arange(n_(0.025)) / n_(0.004))
-            out[k:k + len(clic)] += clic * (0.5 + 0.5 * rng.random()) * (1 - t / (d + 0.3))
-        t += ecart
-        ecart *= 0.82
-    out = filtre(filtre(out, "highpass", 1800), "lowpass", 7000)
-    return out / (np.abs(out).max() + 1e-9)
+    """Des qui roulent sur une table : deux des lances qui roulent et s'arretent, sur du bois (une prise de la banque
+    par variante : des de bois, des de plastique sur un plateau)."""
+    x = a_longueur(des_l_attaque(entier(("des_bois", "des_plateau")[variante]), 0.1), n_(d))
+    f = n_(0.06)
+    x[-f:] *= np.linspace(1, 0, f)
+    return filtre(x, "highpass", 150) / (np.abs(x).max() + 1e-9)
 
 
 def kaze_risque(variante):
@@ -7796,6 +7884,57 @@ def solos():
 
 
 EXCEPTIONS_CORRIN = {"corrin_ult": "ultime", "corrin_ult_dragon": "ultime"}
+COURSE = {
+    "saut": f"{S20}/The Chris Alan - 8-Bit Complete SFX & UI/The Chris Alan - 8-Bit SFX & UI - Jump Delay.flac",
+    "chute": f"{S20}/David Dumais Audio - 8-Bit Retro Game SFX Pack/8BitRetroSFXPack1_Contemporary_GameOver17.flac",
+}
+COURSE_LUFS = -13.0      # le volume des deux sons de la course : celui de l'ancien saut (l'ancienne chute, a -7, saturait)
+
+
+def course():
+    """Les deux sons de la course d'Anna (game/Runner.java), en 8 bits comme ses images : le saut et la chute. Ce ne
+    sont pas des capacites : hors de la chaine commune, ils sont seulement mis a COURSE_LUFS."""
+    sons = {}
+    for nom, chemin in COURSE.items():
+        x = des_l_attaque(piece(chemin), 0.02)
+        f = n_(0.03)
+        x[-f:] *= np.linspace(1, 0, f)
+        x = x * 10 ** ((COURSE_LUFS - bible.mesure(x)) / 20)
+        sons[f"runner_{nom}"] = np.where(np.abs(x) > 0.89, np.sign(x) * (0.89 + 0.1 * np.tanh((np.abs(x) - 0.89) / 0.1)), x)
+    return sons
+
+
+# Les sons qui avaient une couche synthetisee (le gaz, les papillons, les notes pures, le laser, les des, le drone, le
+# sifflet, la course), refaits avec les enregistrements de REELS et de COURSE : licence -> les noms (sans _<n>).
+SONS_REELS = {
+    "snk": ("armin_regroupement", "armin_soutien_ruee", "eren_chaleur", "eren_charge", "eren_haine", "eren_t_charrette",
+            "eren_t_colossal", "eren_titan_mort", "eren_titan_souffle", "eren_ult", "eren_ult_regen", "livai_assaut",
+            "livai_charge", "livai_toupie", "livai_ult", "livai_ult_fonce", "mikasa_ult", "snk_odm", "snk_odm_vide",
+            "snk_odm_vol"),
+    "bloody_snow": ("kaze_risque", "netsu_ailes", "netsu_clone_coup", "netsu_papillons", "netsu_papillons_fin",
+                    "netsu_papillons_retour", "netsu_ult", "netsu_ult_tp", "syn_hannah_netsu", "syn_kaze_netsu"),
+    "ruby": ("ruby_yeux",), "valorant": ("sova_drone", "sova_drone_vol"), "takumi": ("takumi_yumi_sol", "takumi_yumi_tir"),
+    "weiss": ("weiss_g1_blanc",), "yuki": ("yuki_insaisissable", "yuki_insaisissable_fin", "yuki_ult"),
+    "course": ("runner_saut", "runner_chute"),
+}
+
+
+def sons_reels():
+    """Les sons de SONS_REELS, et eux seuls (les licences sont refaites en entier, toujours dans le meme ordre, puis
+    triees) : les autres sons de ces licences ne changent pas."""
+    sons = {}
+    for perso, noms in SONS_REELS.items():
+        for nom, x in PERSOS[perso][0]().items():
+            base, fin = nom.rsplit("_", 1)
+            if nom in noms or (fin.isdigit() and base in noms):
+                sons[nom] = x
+    manquants = [b for noms in SONS_REELS.values() for b in noms
+                 if not any(n == b or n.rsplit("_", 1)[0] == b for n in sons)]
+    if manquants:
+        raise SystemExit(f"sons introuvables : {manquants}")
+    return sons
+
+
 PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corrin(), EXCEPTIONS_CORRIN),
           "ultime": (lambda: signaux(), {}), "takumi": (lambda: takumi(), {}),
           "byleth": (lambda: byleth(), EXCEPTIONS_BYLETH), "ruby": (lambda: ruby(), {}),
@@ -7804,7 +7943,8 @@ PERSOS = {"marth": (lambda: marth(), EXCEPTIONS_MARTH), "corrin": (lambda: corri
           "snk": (lambda: snk(), {}), "unordinary": (lambda: unordinary(), {}),
           "bloody_snow": (lambda: bloody_snow(), {}), "yuki": (lambda: yuki(), {}),
           "earth_delta": (lambda: earth_delta(), {}), "gunvolt": (lambda: gunvolt(), {}),
-          "shojas_memories": (lambda: shojas_memories(), {}), "solos": (lambda: solos(), {})}
+          "shojas_memories": (lambda: shojas_memories(), {}), "solos": (lambda: solos(), {}),
+          "course": (lambda: course(), {})}
 
 def exporter(sons):
     """Ecrit chaque son dans le pack prive (ability/<nom>.ogg : mono, 44,1 kHz, Vorbis), sans toucher a son volume."""
@@ -7919,6 +8059,15 @@ def main():
         voix_ultimes()
         return 0
     perso = sys.argv[2][2:] if len(sys.argv) > 2 else ""
+    if perso == "sons-reels":
+        out = Path(sys.argv[1])
+        out.mkdir(parents=True, exist_ok=True)
+        import json
+        infos = json.loads((out / "sons.json").read_text(encoding="utf-8")) if (out / "sons.json").exists() else {}
+        sons = sons_reels()
+        if "--pack" in sys.argv:
+            exporter(sons)
+        return bible.ecrire(out, sons, infos)
     if len(sys.argv) < 3 or (sys.argv[2] != "--sceaux" and perso not in PERSOS):
         print(__doc__)
         return 1
