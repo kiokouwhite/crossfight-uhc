@@ -153,14 +153,25 @@ def packs_du_zip(zip_path, tmp, bundle):
     return packs
 
 
+# B2 refuse les noms qui contiennent un caractere de controle (code < 32, ou 127) : il devient « _ » dans le bucket,
+# le nom d'origine reste dans l'inventaire (« origine »).
+CONTROLE = re.compile(r"[\x00-\x1f\x7f]")
+
+
 def traiter(c, banque, pack, base, f, distants):
-    """Envoie un fichier tel quel (s'il n'est pas deja dans le bucket) et, pour un son, le mesure."""
+    """Envoie un fichier tel quel (s'il n'est pas deja dans le bucket) et, pour un son, le mesure.
+    Un envoi refuse ne bloque pas le reste : le fichier est rendu avec « echec » et laisse hors de l'inventaire."""
     rel = f.relative_to(base).as_posix().replace("\\", "/")
-    objet = f"banques/{banque}/{pack}/{rel}"
+    objet = CONTROLE.sub("_", f"banques/{banque}/{pack}/{rel}")
     sha1 = banque_cloud.sha1_fichier(f)
     envoye = distants.get(objet) != sha1
     if envoye:
-        c.envoyer_fichier(f, objet, sha1)
+        try:
+            c.envoyer_fichier(f, objet, sha1)
+        except banque_cloud.Erreur as e:
+            print(f"  ECHEC : {pack}/{rel!r} : {e}", flush=True)
+            return dict(pack=pack, rel=rel, objet=objet, sha1=sha1, octets=f.stat().st_size, envoye=False,
+                        mesure=None, echec=str(e))
     mesure = None
     if f.suffix.lower() in SONS:
         info = sonde(f)
@@ -181,6 +192,7 @@ def importer(banque, zips, bundle=False):
         inventaire = {}                  # banque nouvelle : pas encore d'inventaire dans le bucket
     c = banque_cloud.b2()
     distants = {f["fileName"]: banque_cloud.sha1_distant(f) for f in c.liste(f"banques/{banque}/")}
+    echecs = []
     for z in zips:
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
@@ -191,6 +203,7 @@ def importer(banque, zips, bundle=False):
             with ThreadPoolExecutor(8) as ex:
                 resultats = list(ex.map(lambda t: traiter(c, banque, *t, distants), travaux))
             bilan = {}
+            echecs += [f"{r['pack']}/{r['rel']}" for r in resultats if r.get("echec")]
             for r in resultats:
                 b = bilan.setdefault(r["pack"], [0, 0.0, 0, 0, 0])      # sons, duree, passages, octets, envoyes
                 b[3] += r["octets"]
@@ -214,6 +227,9 @@ def importer(banque, zips, bundle=False):
         inv_path.write_text(json.dumps(inventaire, ensure_ascii=False, indent=1), encoding="utf-8")
         c.envoyer_fichier(inv_path, f"banques/{banque}/inventaire.json")
         print(f"{Path(z).name} : {len(bilan)} pack(s) ; inventaire : {len(inventaire)} sons (ici et dans le bucket)")
+    if echecs:
+        print(f"{len(echecs)} fichier(s) non envoye(s) : " + " ; ".join(repr(e) for e in echecs), flush=True)
+    return echecs
 
 
 FAITS = ROOT / "prive" / "banques" / "zips_importes.json"
@@ -224,7 +240,7 @@ def importer_b2(banque, nom, bundle):
         dest = Path(venus) / Path(nom).name
         banque_cloud.b2().recuperer_fichier(nom, dest)
         print(f"{nom} : telecharge ({dest.stat().st_size / 1e9:.2f} Go)", flush=True)
-        importer(banque, [dest], bundle)
+        return importer(banque, [dest], bundle)
 
 
 def depot():
@@ -250,8 +266,10 @@ def depot():
         if cle in faits:
             continue
         debut = time.time()
-        importer_b2(f"sonniss_gdc{parties[1]}", nom, True)
+        echecs = importer_b2(f"sonniss_gdc{parties[1]}", nom, True)
         faits[cle] = {"banque": f"sonniss_gdc{parties[1]}", "duree_s": round(time.time() - debut)}
+        if echecs:
+            faits[cle]["echecs"] = echecs
         FAITS.write_text(json.dumps(faits, ensure_ascii=False, indent=1), encoding="utf-8")
         c.envoyer_fichier(FAITS, "banques/zips_importes.json")
         n += 1
