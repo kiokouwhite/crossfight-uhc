@@ -237,17 +237,15 @@ def depot():
             FAITS.parent.mkdir(parents=True, exist_ok=True)
             FAITS.write_text("{}")
     faits = json.loads(FAITS.read_text(encoding="utf-8"))
-    zips = sorted(f["fileName"] for f in c.liste("depot/") if f["fileName"].lower().endswith(".zip"))
+    zips = {f["fileName"]: banque_cloud.sha1_distant(f) for f in c.liste("depot/")
+             if f["fileName"].lower().endswith(".zip")}          # une seule liste par tour
     n = 0
-    for nom in zips:
+    for nom, sha1 in sorted(zips.items()):
         parties = nom.split("/")
         if len(parties) != 3 or not re.fullmatch(r"\d{4}", parties[1]):
-            print(f"{nom} : pas dans un dossier d'annee, laisse de cote", flush=True)
+            if f"{nom} {sha1}" not in faits:
+                print(f"{nom} : pas dans un dossier d'annee, laisse de cote", flush=True)
             continue
-        cle = sha1 = None
-        for f in c.liste(nom):
-            if f["fileName"] == nom:
-                sha1 = banque_cloud.sha1_distant(f)
         cle = f"{nom} {sha1}"
         if cle in faits:
             continue
