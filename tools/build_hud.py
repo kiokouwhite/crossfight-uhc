@@ -982,11 +982,15 @@ def hud2():
     S.image("fond", grand(c.fond))
 
     # la vie : ses crans ; à chaque position, la séparation et les bouts des crans qui l'entourent, et le reflet de l'or ;
-    # l'absorption en or, depuis le bout de la jauge ; les braises
+    # l'absorption en or, depuis le bout de la jauge ; les braises. La vie basse blanchit à chaque coup du cœur : la
+    # même jauge et les mêmes bouts de crans chauffés à blanc (« blanc », « a_blanc », « b_blanc »), et les tranches des
+    # braises pleines ou qui se rallument dans leur état « bas »
     s = grand(m.s)
     vie = masque(m.vie)
     base = couleurs(m.base)
-    S.barre("vie", M.LONG, s, [dict(nom="vie", genre="plein", masque=vie, couleur=base)])
+    blanc = couleurs(m.base_blanc)
+    S.barre("vie", M.LONG, s, [dict(nom="vie", genre="plein", masque=vie, couleur=base),
+                               dict(nom="blanc", genre="plein", masque=vie, couleur=blanc)])
 
     def poses(p):
         d = m.poses(p)
@@ -995,7 +999,7 @@ def hud2():
 
     S.poses("vie", M.L_VIE, poses, grand)
     S.barre("or", float(M.L_VIE), M.L_VIE - s, [dict(nom="or", genre="plein", masque=vie, couleur=couleurs(m.base_or))])
-    S.braises("vie", M.LONG, s, None, vie, (base, base, couleurs(m.vide_vie())))
+    S.braises("vie", M.LONG, s, None, vie, (base, blanc, couleurs(m.vide_vie())))
     S.etincelles(Y[vie > 0].min() - 1, Y[vie > 0].max() + 16)
     # la faim, à la suite : elle se vide par son bout gauche, comme dans Minecraft ; l'ultime, autour de la boule
     S.barre("faim", M.LONG_F, grand(m.sf), [plein("faim", c.faim_plein())])

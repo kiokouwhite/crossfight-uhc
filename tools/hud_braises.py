@@ -5,7 +5,7 @@ Usage :  python3 tools/hud_braises.py <dossier de sortie> [--zoom 3]
 
 Lance hud/HudCompose en mode « braises » (le plugin doit être compilé : ./gradlew build), dessine chaque image sur le
 fond vert de l'aperçu et la barre d'objets du pack du HUD, ne garde que le coin de la vie, et écrit un GIF par HUD et
-par scène (hudN_braise.gif, hudN_melange.gif, et hud2_absorption.gif), 20 images par seconde comme les ticks du
+par scène (hudN_braise.gif, hudN_melange.gif, et pour le HUD 2 hud2_absorption.gif et hud2_vie_basse.gif), 20 images par seconde comme les ticks du
 serveur.
 """
 import subprocess

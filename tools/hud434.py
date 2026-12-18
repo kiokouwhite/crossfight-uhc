@@ -71,6 +71,11 @@ CREUX = (16, 14, 24)                                      # le creux de la tête
 # l'or de l'absorption, ton pour ton : la vie dorée
 VERS_OR = {VIE["hi"]: OR["hi"], VIE["fin"]: OR["fin"], VIE["mi"]: OR["mi"], VIE["sh"][0]: OR["sh"][0], VIE["mi_fin"]: OR["mi_fin"]}
 REFLET = (255, 255, 236)                                  # le reflet qui passe sur les crans dorés
+# la vie basse chauffée à blanc, à chaque coup du cœur : chaque ton de la vie vers un ton plus clair, la teinte qui tourne
+# vers le rose
+BLANC = dict(hi=(255, 252, 238), fin=(255, 224, 184), mi=(255, 150, 132), mi_fin=(132, 30, 58), sh=((226, 62, 96), (132, 30, 58)))
+VERS_BLANC = {VIE["hi"]: BLANC["hi"], VIE["fin"]: BLANC["fin"], VIE["mi"]: BLANC["mi"], VIE["sh"][0]: BLANC["sh"][0],
+              VIE["mi_fin"]: BLANC["mi_fin"]}
 # les plaques de l'armure (sa maquette), et celles de l'air, en bleu glacé
 ACIER = [(232, 240, 250), (190, 205, 225), (120, 140, 170), (52, 62, 86)]
 ACIER_VIDE = ((24, 26, 40), (18, 18, 28))
@@ -202,8 +207,10 @@ class Maquette:
         tv = np.where(queue, (Y - YQ) / 1.5, (Y - YB) / 1.5)
         self.rang = np.where(arc, rang_des_tons(np.dstack([self.base, np.full((H, W), 255)]), VIE), rang_droit(tv))
         self.base_or = np.zeros_like(self.base)
+        self.base_blanc = np.zeros_like(self.base)
         for y, x in zip(*np.nonzero(self.vie)):
             self.base_or[y, x] = VERS_OR[tuple(self.base[y, x])]
+            self.base_blanc[y, x] = VERS_BLANC[tuple(self.base[y, x])]
 
         # ---- la faim : se vide par son bout gauche ; ses 9 séparations ne bougent pas
         self.faim = parmi(a, tons(FAIM)) & (X > 0) & ~self.hotbar
@@ -270,20 +277,22 @@ class Maquette:
     def poses(self, p):
         """Ce qui se pose à la position p (entière, de 0 à L_VIE) de la vie : « a_* », la séparation avec le bout du
         cran qui finit là (de vie, d'or, ou rien qu'un trait noir quand ce cran est vide) ; « b_* », le bout du cran qui
-        commence là. En 0, le début de la jauge ; en L_VIE, sa fin (pas de trait). Des tableaux rgba de la maquette."""
-        out = {k: np.zeros((H, W, 4), np.uint8) for k in ("a_vie", "a_or", "a_vide", "b_vie", "b_or")}
+        commence là. Les crans de vie ont aussi leur version chauffée à blanc (« a_blanc », « b_blanc ») pour la vie
+        basse. En 0, le début de la jauge ; en L_VIE, sa fin (pas de trait). Des tableaux rgba de la maquette."""
+        out = {k: np.zeros((H, W, 4), np.uint8) for k in ("a_vie", "a_or", "a_vide", "b_vie", "b_or", "a_blanc", "b_blanc")}
         if p in self.fenetre and 0 < p < L_VIE:
             # ses pixels
             sk = self.s10[self.p10.index(p)]
             for y, x in zip(*np.nonzero(self.fenetre[p])):
                 c = tuple(int(v) for v in self.a[y, x, :3])
                 if c == NOIR:
-                    for k in ("a_vie", "a_or", "a_vide"):
+                    for k in ("a_vie", "a_or", "a_vide", "a_blanc"):
                         out[k][y, x] = (0, 0, 0, 255)
                     continue
                 cote = "a" if self.s[y, x] < sk else "b"
                 out[cote + "_vie"][y, x] = (*c, 255)
                 out[cote + "_or"][y, x] = (*VERS_OR[c], 255)
+                out[cote + "_blanc"][y, x] = (*VERS_BLANC[c], 255)
             return out
         rien = np.zeros((H, W), bool)
         if p <= 0:
@@ -295,7 +304,7 @@ class Maquette:
             d = (self.s - p) * self.e
             fin = self.vie & ~trait & (d >= -1.5) & (d < -0.5)
             debut = self.vie & ~trait & (d >= 0.5) & (d < 1.5)
-        for palette, base, suffixe in ((VIE, self.base, "_vie"), (OR, self.base_or, "_or")):
+        for palette, base, suffixe in ((VIE, self.base, "_vie"), (OR, self.base_or, "_or"), (BLANC, self.base_blanc, "_blanc")):
             for y, x in zip(*np.nonzero(fin)):
                 out["a" + suffixe][y, x] = (*self._bout(y, x, self.accent[y, x] > 0, palette, base), 255)
             for y, x in zip(*np.nonzero(debut)):
@@ -539,6 +548,9 @@ class Couches:
 
     def or_plein(self):
         return rgba(self.m.base_or, self.m.vie)
+
+    def vie_blanche(self):
+        return rgba(self.m.base_blanc, self.m.vie)
 
     def faim_plein(self):
         m = self.m

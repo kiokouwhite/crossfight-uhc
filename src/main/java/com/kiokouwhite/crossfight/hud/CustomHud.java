@@ -16,6 +16,8 @@ import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
@@ -94,6 +96,8 @@ public final class CustomHud {
         int width, messageMode;
         /** Les braises de la vie : la vie perdue brule, la vie regagnee se rallume (avancees a chaque tick). */
         final HudEmbers embers = new HudEmbers();
+        /** Le coeur de la vie basse : il bat quel que soit le HUD, et blanchit la vie du custom HUD 2. */
+        final HudHeart heart = new HudHeart();
     }
 
     private final CrossfightPlugin plugin;
@@ -327,6 +331,7 @@ public final class CustomHud {
                 && (!Sounds.hasPackLoaded(p) && !Sounds.packPending(p) || v.style != Style.BASE && !available(v.style.ordinal()))) {
             remove(p, v);
         }
+        heartbeat(p, v);
         int n = mode(p, v);
         if (n == 0) {
             if (v.shown) {
@@ -341,6 +346,20 @@ public final class CustomHud {
         show(p, v, n);
     }
 
+    /**
+     * La vie basse (un quart de la vie maximale et moins) : le coeur bat, de plus en plus vite quand elle baisse. Le
+     * battement du Warden de Minecraft, joue par son nom et pour ce joueur seul, avec tous les HUD ; en vie, en survie
+     * ou en aventure, hors de l'ecran de selection.
+     */
+    private void heartbeat(Player p, View v) {
+        GameMode gm = p.getGameMode();
+        double max = value(p, Attribute.MAX_HEALTH, 20);
+        boolean low = !p.isDead() && (gm == GameMode.SURVIVAL || gm == GameMode.ADVENTURE) && !plugin.selection().isViewing(p)
+                && HudHeart.low(p.getHealth(), max);
+        if (v.heart.step(low, p.getHealth() / Math.max(1, max), tick))
+            p.playSound(p, Sound.ENTITY_WARDEN_HEARTBEAT, SoundCategory.PLAYERS, 1f, 1f);
+    }
+
     private void show(Player p, View v, int n) {
         if (v.raw != null && tick >= v.until) { v.raw = v.message = null; v.dirty = true; }
         // Le custom HUD 1 a son anneau au milieu : le message passe au-dessus, dans les polices haussees.
@@ -348,7 +367,7 @@ public final class CustomHud {
             v.message = n == 1 ? raised(v.raw, DEFAULT) : v.raw;
             v.messageMode = n;
         }
-        String hud = HudCompose.compose(layout, n, state(p), v.embers);
+        String hud = HudCompose.compose(layout, n, state(p), v.embers, v.heart.white(tick));
         if (!v.dirty && v.shown && n == v.lastMode && hud.equals(v.last) && tick - v.sentAt < RESEND) return;
         v.dirty = false;
         v.shown = true;
