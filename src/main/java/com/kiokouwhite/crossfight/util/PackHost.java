@@ -23,13 +23,16 @@ public final class PackHost {
     private static long stamp = -1, size = -1;
     private static String sha1 = "";
     private static int port;
-    /** Le petit pack du custom HUD (hud/CustomHud), garde dans le jar : servi sous /hud-<empreinte>.zip. */
-    private static byte[] hud;
-    private static String hudSha1 = "";
+    /**
+     * Les petits packs des custom HUD (hud/CustomHud), gardes dans le jar : celui du HUD 1 servi sous
+     * /hud-<empreinte>.zip, celui du HUD 2 sous /hud2-<empreinte>.zip.
+     */
+    private static final byte[][] huds = new byte[3][];
+    private static final String[] hudSha1 = {"", "", ""};
 
     private PackHost() { }
 
-    public static void hud(byte[] zip, String sha1) { hud = zip; hudSha1 = sha1 == null ? "" : sha1; }
+    public static void hud(int n, byte[] zip, String sha1) { huds[n] = zip; hudSha1[n] = sha1 == null ? "" : sha1; }
 
     public static void start(CrossfightPlugin plugin) {
         stop();
@@ -43,8 +46,8 @@ public final class PackHost {
                 File f = file;
                 try (exchange) {
                     String path = exchange.getRequestURI().getPath();
-                    byte[] small = hud;
-                    if (small != null && path.startsWith("/hud") && path.endsWith(".zip")) {
+                    byte[] small = path.startsWith("/hud2-") ? huds[2] : path.startsWith("/hud") ? huds[1] : null;
+                    if (small != null && path.endsWith(".zip")) {
                         exchange.getResponseHeaders().set("Content-Type", "application/zip");
                         exchange.sendResponseHeaders(200, small.length);
                         try (OutputStream out = exchange.getResponseBody()) { out.write(small); }
@@ -111,9 +114,10 @@ public final class PackHost {
         return base(p) + "/" + (hash.length() >= 8 ? hash.substring(0, 8) : "pack") + ".zip";
     }
 
-    /** L'adresse du pack du custom HUD pour ce joueur (meme serveur, meme port). */
-    public static String hudUrl(Player p) {
-        return base(p) + "/hud-" + (hudSha1.length() >= 8 ? hudSha1.substring(0, 8) : "pack") + ".zip";
+    /** L'adresse du pack du custom HUD n pour ce joueur (meme serveur, meme port). */
+    public static String hudUrl(Player p, int n) {
+        String sha = hudSha1[n];
+        return base(p) + (n == 2 ? "/hud2-" : "/hud-") + (sha.length() >= 8 ? sha.substring(0, 8) : "pack") + ".zip";
     }
 
     private static String base(Player p) {

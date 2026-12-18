@@ -113,17 +113,38 @@ def rendu(morceaux, demi=150, haut=96):
     return Image.fromarray((np.clip(toile, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA"), largeur, inconnus
 
 
-def hotbar():
-    """La barre d'objets du pack du HUD (dist/CrossfightHud.zip) avec sa case choisie, à l'échelle de la sortie ; None sans lui."""
-    f = ROOT / "dist" / "CrossfightHud.zip"
-    if not f.is_file():
-        return None
+def numero(morceaux):
+    """Le custom HUD d'une ligne (1 ou 2), d'après la police de son dessin."""
+    return 2 if any(nom.startswith("crossfight:custom_hud2") for nom, _ in morceaux) else 1
+
+
+def hauteur(n):
+    """La hauteur de l'aperçu, en pixels d'interface : le HUD 2 (la maquette de kiokou) monte plus haut."""
+    return 120 if n == 2 else 96
+
+
+def hotbar(n=1):
+    """La barre d'objets du custom HUD n avec sa case choisie, à l'échelle de la sortie ; None sans elle. Celle du HUD 1
+    est dans son petit pack (dist/CrossfightHud.zip) ; celle du HUD 2, dans le pack privé (gui/hud2), où son petit pack
+    fait pointer celle de Minecraft."""
     import io
     import zipfile
-    with zipfile.ZipFile(f) as z:
-        sprites = "assets/minecraft/textures/gui/sprites/hud/"
-        barre = Image.open(io.BytesIO(z.read(sprites + "hotbar.png"))).convert("RGBA").resize((182 * r, 22 * r), Image.NEAREST)
-        choix = Image.open(io.BytesIO(z.read(sprites + "hotbar_selection.png"))).convert("RGBA").resize((24 * r, 23 * r), Image.NEAREST)
+    if n == 2:
+        dossier = ROOT / "resourcepack-prive" / "assets" / "crossfight" / "textures" / "gui" / "hud2"
+        if not (dossier / "hotbar.png").is_file():
+            return None
+        barre = Image.open(dossier / "hotbar.png").convert("RGBA")
+        choix = Image.open(dossier / "hotbar_selection.png").convert("RGBA")
+    else:
+        f = ROOT / "dist" / "CrossfightHud.zip"
+        if not f.is_file():
+            return None
+        with zipfile.ZipFile(f) as z:
+            sprites = "assets/minecraft/textures/gui/sprites/hud/"
+            barre = Image.open(io.BytesIO(z.read(sprites + "hotbar.png"))).convert("RGBA")
+            choix = Image.open(io.BytesIO(z.read(sprites + "hotbar_selection.png"))).convert("RGBA")
+    barre = barre.resize((182 * r, 22 * r), Image.NEAREST)
+    choix = choix.resize((24 * r, 23 * r), Image.NEAREST)
     out = Image.new("RGBA", (184 * r, 23 * r), (0, 0, 0, 0))
     out.alpha_composite(barre, (r, r))
     out.alpha_composite(choix, (0, 0))                              # la première case : un pixel à gauche et au-dessus de la barre
@@ -139,10 +160,11 @@ def main() -> int:
             continue
         champs = ligne.split("\t")
         morceaux = [(champs[i], [int(c, 16) for c in champs[i + 1].split(",") if c]) for i in range(1, len(champs) - 1, 2)]
-        im, largeur, inconnus = rendu(morceaux)
+        n = numero(morceaux)
+        im, largeur, inconnus = rendu(morceaux, haut=hauteur(n))
         if "--fond" in sys.argv:
             fond = Image.new("RGBA", im.size, (74, 110, 70, 255))
-            barre = hotbar()
+            barre = hotbar(n)
             if barre is not None:                                 # la barre d'objets est dessinée avant la barre d'action
                 fond.alpha_composite(barre, ((fond.width - barre.width) // 2, fond.height - barre.height))
             fond.alpha_composite(im)

@@ -181,6 +181,7 @@ public final class HudCompose {
     private void health(State s) {
         HudLayout.Bar bar = hud.bars.get("vie");
         if (bar == null) return;
+        if (bar.series.containsKey("a_vie")) { notches(s, bar); return; }
         double max = Math.max(1, s.maxHealth());
         double part = s.health() / max;
         int f = embers == null ? fill(bar, part) : embers.prefix();
@@ -212,6 +213,52 @@ public final class HudCompose {
             int at = (int) Math.round(k * heart);
             if (at > 0 && at < bar.length && at <= gold) mark(bar, "t_or", at);
         }
+    }
+
+    /**
+     * La vie du custom HUD 2 (la maquette de kiokou) : des crans de deux points de vie, et l'absorption en crans dores a
+     * leur suite, dans la meme jauge, qui ne s'allonge pas (les crans se resserrent). A chaque separation se posent d'une
+     * piece le trait et les bouts des deux crans qu'il separe (series « a_... » : le cran qui finit la, de vie, d'or ou
+     * vide ; « b_... » : celui qui commence la). Avec les braises, l'or glisse en place et un reflet le parcourt de temps
+     * en temps.
+     */
+    private void notches(State s, HudLayout.Bar bar) {
+        int length = bar.length;
+        double max = Math.max(1, s.maxHealth());
+        double gold = embers != null ? embers.absorption() : Math.max(0, s.absorption());
+        double total = max + gold;
+        int f = embers == null ? fill(bar, s.health() / total) : embers.prefix();
+        int g0 = gold > 0 ? fill(bar, max / total) : length;
+        filled(bar, "vie", f);
+        if (embers != null) {
+            for (int k = f; k < g0; k++) {
+                int look = embers.look(k);
+                if (look == HudEmbers.EMPTY) continue;
+                int code = embers.code(k, look == HudEmbers.FULL ? HudEmbers.PLAIN : look);
+                if (code >= 0) glyph(bar.slices[k].x(), bar.slices[k].advance(), code);
+            }
+        }
+        if (g0 < length) {
+            HudLayout.Bar goldBar = hud.bars.get("or");
+            if (goldBar != null) filled(goldBar, "or", length - g0);
+            double shine = embers == null ? -1 : embers.shine();
+            if (shine >= 0) {
+                int q = (int) Math.round(g0 - 2 + (length + 4 - g0) * shine);
+                if (q > g0 && q < length) mark(bar, "reflet", q);
+            }
+        }
+        double heart = bar.real * 2 / total;
+        int step = Math.max(1, (int) Math.ceil(4 / heart));
+        for (int k = step; k * 2 < total; k += step) {
+            int at = (int) Math.round(k * heart);
+            if (at <= 0 || at >= length) continue;
+            mark(bar, at > g0 ? "a_or" : at <= f ? "a_vie" : "a_vide", at);
+            if (at >= g0) mark(bar, "b_or", at);
+            else if (f >= at + 2) mark(bar, "b_vie", at);
+        }
+        if (f >= 2) mark(bar, "b_vie", 0);
+        if (g0 < length) mark(bar, "a_or", length);
+        else if (f >= length) mark(bar, "a_vie", length);
     }
 
     /** Les etincelles des braises. */
@@ -264,6 +311,8 @@ public final class HudCompose {
             lines.add(new String[]{tag + "vide", font, compose(layout, n, new State("ruby", 0, 20, 0, 0, 0, -1, 0, 0, 0, false, false))});
             lines.add(new String[]{tag + "bas", font, compose(layout, n, new State("ruby", 5, 20, 0, 6, 20, 0.6, 0.1, 7, 35, false, false))});
             lines.add(new String[]{tag + "absorption", font, compose(layout, n, new State("ruby", 20, 20, 8, 20, 7, -1, 0.33, 1, 55, false, false))});
+            lines.add(new String[]{tag + "absorption_blesse", font, compose(layout, n, new State("ruby", 13, 20, 4, 18, 14, -1, 0.6, 30, 100, true, false))});
+            lines.add(new String[]{tag + "absorption_seize", font, compose(layout, n, new State("ruby", 20, 20, 16, 20, 20, -1, 0.6, 30, 70, false, false))});
             lines.add(new String[]{tag + "eau_sans_armure", font, compose(layout, n, new State("ruby", 13, 20, 0, 17, 0, 0.3, 0.5, 12, 5, false, false))});
             lines.add(new String[]{tag + "seize_coeurs", font, compose(layout, n, new State("ruby", 23, 32, 0, 11, 3, -1, 0.9, 45, 99, false, false))});
             lines.add(new String[]{tag + "soixante_coeurs", font, compose(layout, n, new State("ruby", 77, 120, 0, 20, 0, -1, 0, 0, 0, false, false))});
@@ -291,21 +340,29 @@ public final class HudCompose {
      * (« braise »), puis des changements qui se chevauchent et la vie basse (« melange »).
      */
     private static void embers(HudLayout layout, List<String[]> lines) {
+        // {tick, vie, absorption} : l'absorption reste ce qu'elle etait si elle n'est pas donnee
         double[][][] scenes = {
                 {{10, 15}, {50, 9}, {92, 10}, {117, 11}, {142, 12}, {170, 20}, {215, -1}},
-                {{5, 12}, {11, 17}, {30, 20}, {34, 6}, {40, 4}, {60, 3}, {66, 9}, {70, 5}, {110, 20}, {150, -1}}};
-        String[] names = {"braise", "melange"};
+                {{5, 12}, {11, 17}, {30, 20}, {34, 6}, {40, 4}, {60, 3}, {66, 9}, {70, 5}, {110, 20}, {150, -1}},
+                // une pomme doree, un coup qui prend l'or et un peu de vie, une pomme enchantee, des coups dans l'or
+                {{8, 20, 4}, {85, 18, 0}, {120, 18, 16}, {190, 18, 10}, {215, 18, 3}, {240, 14, 0}, {300, -1}}};
+        String[] names = {"braise", "melange", "absorption"};
         for (int n = 1; n <= 2; n++) {
             String font = "crossfight:custom_hud" + n;
             for (int i = 0; i < scenes.length; i++) {
+                if (names[i].equals("absorption") && !layout.hud(n).bars.get("vie").series.containsKey("a_vie")) continue;
                 HudEmbers e = new HudEmbers(4);
-                double h = 20;
+                double h = 20, a = 0;
                 int next = 0;
                 for (int t = 0; ; t++) {
-                    while (next < scenes[i].length && scenes[i][next][0] == t) h = scenes[i][next++][1];
+                    while (next < scenes[i].length && scenes[i][next][0] == t) {
+                        double[] ev = scenes[i][next++];
+                        h = ev[1];
+                        if (ev.length > 2) a = ev[2];
+                    }
                     if (h < 0) break;
-                    State st = new State("ruby", h, 20, 0, 16, 12, -1, 0.62, 30, 80, false, false);
-                    e.step(layout.hud(n), h, 20, t);
+                    State st = new State("ruby", h, 20, a, 16, 12, -1, 0.62, 30, 80, false, false);
+                    e.step(layout.hud(n), h, 20, a, t);
                     lines.add(new String[]{String.format("hud%d_%s_%03d", n, names[i], t), font, compose(layout, n, st, e)});
                 }
             }
