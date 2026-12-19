@@ -15,7 +15,8 @@ import java.util.List;
  * Les reglages d'affichage du HUD, par joueur (gardes dans ses donnees) : son HUD (celui de Minecraft ou l'un des deux
  * custom HUD, hud/CustomHud), montrer ou non les passifs et la carte d'actif a gauche, les effets des autres a droite,
  * et pour chacun le texte a cote de l'icone, la ligne de l'etat des capacites dans la barre d'action (ex. :
- * Falchion ✓ | Contre 3s, ability/AbilityEngine), et la place du temps ecrit sur une capacite en recharge (hud/CooldownIcons).
+ * Falchion ✓ | Contre 3s, ability/AbilityEngine), la place du temps ecrit sur une capacite en recharge et la taille de
+ * l'animation de la capacite de nouveau prete (hud/CooldownIcons).
  * /cf hud ouvre le menu : un clic sur une ligne la choisit ou la bascule, le menu reste ouvert.
  */
 public final class HudPrefs {
@@ -66,6 +67,18 @@ public final class HudPrefs {
 
     private static NamespacedKey cooldownKey() { return new NamespacedKey(CrossfightPlugin.get(), "hud_recharge_milieu"); }
 
+    /** La taille de la case de nouveau prete (hud/CooldownIcons) : x1,25 (le reglage de base) ou x1,5. */
+    public static boolean readyLarge(Player p) {
+        Byte b = p.getPersistentDataContainer().get(readyKey(), PersistentDataType.BYTE);
+        return b != null && b == 1;
+    }
+
+    public static void setReadyLarge(Player p, boolean large) {
+        p.getPersistentDataContainer().set(readyKey(), PersistentDataType.BYTE, (byte) (large ? 1 : 0));
+    }
+
+    private static NamespacedKey readyKey() { return new NamespacedKey(CrossfightPlugin.get(), "hud_eclat_grand"); }
+
     /** Le menu de /cf hud : chaque ligne montre son etat et se bascule d'un clic ; le menu se rouvre apres. */
     public static void open(Player p) {
         List<ChoiceMenu.Option> options = new ArrayList<>();
@@ -98,6 +111,15 @@ public final class HudPrefs {
                     List.of("<gray>Une capacité en recharge est grisée,", "<gray>le temps restant écrit dessus.", "",
                             "<gray>Clique pour l'écrire " + (centred ? "en bas à droite" : "au milieu")),
                     () -> { setCooldownCentred(p, !centred); open(p); }));
+        }
+        // La case de nouveau prete (avec le pack complet) : deux tailles, un clic passe de l'une a l'autre.
+        if (CooldownIcons.sparkles()) {
+            boolean large = readyLarge(p);
+            options.add(new ChoiceMenu.Option(Material.NETHER_STAR,
+                    "<white>Capacité de nouveau prête : <yellow>grossit ×" + (large ? "1,5" : "1,25"),
+                    List.of("<gray>Quand une capacité est de nouveau prête,", "<gray>elle grossit, un éclat part et elle",
+                            "<gray>reprend ses couleurs.", "", "<gray>Clique pour passer à ×" + (large ? "1,25" : "1,5")),
+                    () -> { setReadyLarge(p, !large); open(p); }));
         }
         options.add(new ChoiceMenu.Option(Material.LIME_DYE, "<white>Tout afficher", List.of("<gray>Icônes et textes partout"), () -> { for (Pref x : Pref.values()) if (x != Pref.TEXTE_COURT) x.set(p, true); open(p); }));
         options.add(new ChoiceMenu.Option(Material.BARRIER, "<white>Icônes seules", List.of("<gray>Les icônes, sans aucun texte"), () -> { for (Pref x : Pref.values()) x.set(p, !x.name().endsWith("_TEXTE") && x != Pref.CAPACITES); open(p); }));
