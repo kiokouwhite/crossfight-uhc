@@ -305,7 +305,7 @@ final class PlaceLogo {
             case 2 -> p.playSound(p, Sound.BLOCK_DEEPSLATE_BRICKS_PLACE, 0.8f, 0.8f);
             case 3 -> p.playSound(p, Sound.BLOCK_DEEPSLATE_BRICKS_PLACE, 0.8f, 0.95f);
             case 4 -> p.playSound(p, Sound.BLOCK_DEEPSLATE_BRICKS_PLACE, 0.7f, 1.1f);
-            // Le sous-titre (« exp. d'armes ») se deroule : un coup d'epee balaye.
+            // Le sous-titre (« amelioration d'armures ») se deroule : un coup d'epee balaye.
             case 9 -> p.playSound(p, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.5f, 1.2f);
             case 10 -> p.playSound(p, Sound.ITEM_ARMOR_EQUIP_LEATHER, 0.8f, 1.2f);
             case 11 -> p.playSound(p, Sound.ITEM_ARMOR_EQUIP_GOLD, 0.8f, 1.0f);
