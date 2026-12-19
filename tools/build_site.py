@@ -341,7 +341,7 @@ ECHO_QUETE = "Les trois énigmes : trois piliers se dressent autour d'Anna, chac
 LIEUX = [
     ("garreg-mach", "Garreg Mach", "#3f6fb5", "Enchantement", "La partie de pêche : prendre dix poissons à l'étang du monastère, au jeu des cercles.",
      "Anna enchante un objet : niveau I pour 1 niveau d'expérience, II pour 2, III pour 5. Protection pour l'armure, Puissance pour l'arc, Efficacité pour les outils."),
-    ("shiganshina", "Shiganshina", "#8a5a3c", "Forge en musique", "La chasse au Titan : abattre un Titan de douze blocs de haut en cent coups, en esquivant ses cinq attaques.",
+    ("shiganshina", "Shiganshina", "#8a5a3c", "Minerais", "La chasse au Titan : abattre un Titan de douze blocs de haut en cent coups, en esquivant ses cinq attaques.",
      "La forge d'Anna : un jeu de rythme à quatre touches qui donne du fer, de l'or et des diamants selon la note (C, B, A) et la difficulté."),
     ("pearl", "Pearl", "#4aa7b8", "Potions", "Les trois énigmes : trois piliers se dressent autour d'Anna, chacun garde une énigme tirée au hasard pour toi parmi quatorze. Les tableaux sont aux couleurs de Pearl : ardoise bleu nuit, rouge vif et turquoise.",
      "Une potion gratuite au choix toutes les 10 minutes : Force ou Vitesse à boire, Poison, Faiblesse ou Lenteur à lancer."),
@@ -402,11 +402,16 @@ LIEUX = [
     ("regna-ferox", "Arène de Regna Ferox", "#9a4f2c", "Duel d'équipes", "Pas de quête : à la 20e minute, deux équipes volontaires s'y affrontent.",
      "L'équipe gagnante reçoit le contenu d'une Lootbox de tier IV ; chaque joueur de l'équipe battue perd une vie."),
 ]
-# Les Échos : les lieux tirés au sort à chaque map (les autres sont des Ancrages, toujours là).
+# Les trois sortes de lieux : les Ancrages (toujours là), les Échos (tirés au sort à chaque map) et les lieux
+# d'événement (toujours là, pour un événement de la partie, sans quête ni privilège).
 SORTES = {
-    False: "Un Ancrage est sur toutes les maps. Sa quête se fait en équipe, et son privilège se tient par équipes : une équipe sur six et demie peut le tenir en même temps (2 équipes pour 30 joueurs en trios).",
-    True: "Un Écho n'est pas sur toutes les maps : quelques-uns sont tirés au sort à la création de chaque map (2 pour une bordure de 850 blocs). Sa quête est individuelle, et son privilège n'est qu'au joueur qui l'a faite : trois joueurs sur dix peuvent le tenir en même temps (9 pour 30 joueurs).",
+    "ancrage": "Un Ancrage est sur toutes les maps. Sa quête se fait en équipe, et son privilège se tient par équipes : une équipe sur six et demie peut le tenir en même temps (2 équipes pour 30 joueurs en trios).",
+    "echo": "Un Écho n'est pas sur toutes les maps : quelques-uns sont tirés au sort à la création de chaque map (2 pour une bordure de 850 blocs). Sa quête est individuelle, et son privilège n'est qu'au joueur qui l'a faite : trois joueurs sur dix peuvent le tenir en même temps (9 pour 30 joueurs).",
+    "evenement": "Un lieu d'événement est sur toutes les maps et ne sert qu'à un événement de la partie : pas de quête ni de privilège, c'est l'événement qui rapporte.",
 }
+SORTE_NOMS = {"ancrage": ("Ancrage", "Ancrages"), "echo": ("Écho", "Échos"), "evenement": ("Lieu d'événement", "Lieux d'événement")}
+# Les lieux d'événement.
+LIEUX_EVENEMENT = {"regna-ferox"}
 ECHOS = {"pearl", "central-town", "beacon", "mondstadt", "chromapolis", "laputa", "cocorico", "pueblo",
          "anor-londo", "bowser", "lonlon", "hotland", "stardew", "snowdin", "hallownest", "nation-feu", "kaermorhen", "aperture", "megaton", "mercantile"}
 # Les lieux tires pour le renforcement (ceux du tableau de "Renforcement des lieux") : la note n'est que sur leur page.
@@ -956,19 +961,25 @@ def place_tile(pid, name, color, label, logo):
             f'<span class="art">{art}<span class="tname">{esc(name)}</span></span><small>{esc(label)}{wip}</small></a>')
 
 
+def sorte(pid):
+    """La sorte d'un lieu : « ancrage », « echo » ou « evenement »."""
+    return "evenement" if pid in LIEUX_EVENEMENT else "echo" if pid in ECHOS else "ancrage"
+
+
 def places_html():
-    """Les lieux de l'accueil, deux par rangée : les Ancrages, puis les Échos."""
-    def tiles(echo):
-        return "".join(place_tile(pid, name, color, label, place_logo(pid)) for pid, name, color, label, _, _ in LIEUX if (pid in ECHOS) == echo)
-    return (f'<p class="sorte"><b>Ancrages</b> : toujours sur la map, quête et privilège par équipe.</p>{tiles(False)}'
-            f'<p class="sorte"><b>Échos</b> : quelques-uns tirés au sort à chaque map, quête et privilège par joueur.</p>{tiles(True)}')
+    """Les lieux de l'accueil, deux par rangée : les Ancrages, les Échos, puis les lieux d'événement."""
+    def tiles(kind):
+        return "".join(place_tile(pid, name, color, label, place_logo(pid)) for pid, name, color, label, _, _ in LIEUX if sorte(pid) == kind)
+    return (f'<p class="sorte"><b>Ancrages</b> : toujours sur la map, quête et privilège par équipe.</p>{tiles("ancrage")}'
+            f'<p class="sorte"><b>Échos</b> : quelques-uns tirés au sort à chaque map, quête et privilège par joueur.</p>{tiles("echo")}'
+            f'<p class="sorte"><b>Lieux d’événement</b> : toujours sur la map, pour un événement de la partie, sans quête ni privilège.</p>{tiles("evenement")}')
 
 
 def place_page(pid, name, color, label, quest, gain):
     return (f'<section class="view" id="lieu-{pid}" data-title="{esc(name)}" hidden style="--c:{color}">'
-            f'<nav class="crumbs"><a href="#accueil">Accueil</a> › Lieux › {"Échos" if pid in ECHOS else "Ancrages"} › {esc(name)}</nav>'
+            f'<nav class="crumbs"><a href="#accueil">Accueil</a> › Lieux › {esc(SORTE_NOMS[sorte(pid)][1])} › {esc(name)}</nav>'
             f'<h2>{esc(name)} <span class="tag">{esc(label)}</span>{badge(name)}</h2>'
-            f'<div class="panel place"><h3>{"Écho" if pid in ECHOS else "Ancrage"}</h3><p>{esc(SORTES[pid in ECHOS]) if pid != "regna-ferox" else "L'arène est sur toutes les maps."}</p><h3>La quête</h3><p>{esc(quest)}</p><h3>Ce que le lieu rapporte</h3><p>{esc(gain)}</p></div>'
+            f'<div class="panel place"><h3>{esc(SORTE_NOMS[sorte(pid)][0])}</h3><p>{esc(SORTES[sorte(pid)])}</p><h3>La quête</h3><p>{esc(quest)}</p><h3>Ce que le lieu rapporte</h3><p>{esc(gain)}</p></div>'
             + (f'<p class="note">{esc(NOTE_OBJETS_ANNA)}</p>' if pid in OBJETS_ANNA else '')
             + (f'<p class="note">{"" if pid in ECHOS else "Deux équipes au plus gardent l&#39;avantage d&#39;un lieu. "}Toutes les 20 minutes, un lieu est renforcé et un autre affaibli : '
                f'voir <a href="#m-renforcement-des-lieux">Renforcement des lieux</a>.</p>' if pid in RENFORCES else '') + '</section>')
