@@ -570,6 +570,38 @@ public final class GameManager {
         return w.getSpawnLocation();
     }
 
+    /**
+     * Comme {@link #randomGroundLocation}, sans figer le serveur : chaque troncon essaye est charge (ou cree, loin dans
+     * une map neuve) a part, avant qu'on y cherche le sol. La position arrive un peu plus tard, sur le fil du serveur,
+     * son troncon charge a ce moment-la. Elle n'est jamais au bord d'un troncon : ce qu'on pose autour d'elle, a un bloc
+     * pres, reste dans ce troncon (le socle du faisceau d'une lootbox).
+     */
+    public java.util.concurrent.CompletableFuture<Location> randomGroundLocationAsync(int radius) {
+        World w = world();
+        java.util.concurrent.CompletableFuture<Location> out = new java.util.concurrent.CompletableFuture<>();
+        groundTry(w, Spread.insideBorder(radius, w.getWorldBorder().getSize()), 40, out);
+        return out;
+    }
+
+    private void groundTry(World w, int radius, int left, java.util.concurrent.CompletableFuture<Location> out) {
+        if (left <= 0) { out.complete(w.getSpawnLocation()); return; }
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        int x = inChunk(r.nextInt(-radius, radius + 1)), z = inChunk(r.nextInt(-radius, radius + 1));
+        w.getChunkAtAsync(x >> 4, z >> 4).whenComplete((chunk, error) -> {
+            if (error != null || chunk == null) { groundTry(w, radius, left - 1, out); return; }
+            int y = w.getHighestBlockYAt(x, z);
+            var type = w.getBlockAt(x, y, z).getType();
+            if (type.isSolid() && !type.name().contains("LEAVES")) out.complete(new Location(w, x + 0.5, y + 1, z + 0.5));
+            else groundTry(w, radius, left - 1, out);
+        });
+    }
+
+    /** Une coordonnee ramenee a l'interieur de son troncon (ni son premier bloc ni son dernier). */
+    private static int inChunk(int c) {
+        int i = c & 15;
+        return i == 0 ? c + 1 : i == 15 ? c - 1 : c;
+    }
+
     /** Envoie un message a tous les joueurs a moins de 50 blocs. */
     public void broadcastNear(Player source, String text) {
         for (Player p : source.getWorld().getPlayers()) {

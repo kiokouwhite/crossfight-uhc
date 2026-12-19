@@ -285,7 +285,15 @@ public final class RegnaFerox implements Listener {
         double toPillar = Math.abs((angle + 11.25) % 22.5 - 11.25) * perDegree, toGate = Math.abs((angle + 45) % 90 - 45) * perDegree;
         int mix = Math.floorMod(x * 7349 + z * 9151 + (x * z) * 31, 8);
         final int bx = cx + x, bz = cz + z, top = roof(d);
-        java.util.function.BiConsumer<Integer, Material> set = (h, m) -> { var b = w.getBlockAt(bx, y + h, bz); if (b.getType() != m) b.setType(m, false); };
+        java.util.function.BiConsumer<Integer, Material> set = (h, m) -> {
+            var b = w.getBlockAt(bx, y + h, bz);
+            Material was = b.getType();
+            if (was == m) return;
+            // Un bloc a contenu tout juste genere (un nid d'abeilles dans un arbre) : son contenu est encore en attente.
+            // Il est lu d'abord, sinon Minecraft le recree sur le bloc deja remplace (une erreur dans le journal).
+            if (aContenu(was)) b.getState(false);
+            b.setType(m, false);
+        };
         for (int h = -4; h < 0; h++) set.accept(h, Material.DEEPSLATE_BRICKS);
         for (int h = 1; h < top; h++) set.accept(h, Material.AIR);
         for (int h = top + 1; h <= TOWER + 3; h++) set.accept(h, Material.AIR);
@@ -350,6 +358,25 @@ public final class RegnaFerox implements Listener {
             }
             if (pillar && toPillar < 1.3 && d > OUT - 2.5 && d <= OUT - 0.5) { set.accept(high + 1, Material.NETHERRACK); set.accept(high + 2, Material.FIRE); }
         }
+    }
+
+    /** Les blocs qui portent un contenu (ruche, coffre, generateur...), trouves une fois pour toutes. */
+    private static java.util.Set<Material> contenus;
+
+    private static boolean aContenu(Material m) {
+        if (contenus == null) {
+            java.util.Set<Material> s = java.util.EnumSet.noneOf(Material.class);
+            for (Material x : Material.values()) {
+                if (!x.isBlock() || x.isLegacy()) continue;
+                try {
+                    if (x.createBlockData().createBlockState() instanceof org.bukkit.block.TileState) s.add(x);
+                } catch (RuntimeException ignored) {
+                    // un bloc qui n'a pas d'etat par defaut : sans contenu
+                }
+            }
+            contenus = s;
+        }
+        return contenus.contains(m);
     }
 
     /** Le niveau des lumieres invisibles de la salle (15 : le plus fort ; la salle etait trop sombre pour filmer). */
