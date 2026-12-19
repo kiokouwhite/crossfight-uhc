@@ -44,6 +44,11 @@ import java.util.UUID;
  * Le gris vient et s'en va tout de suite (un cinquieme de seconde au plus) ; le temps, lui, est relu par le moteur des
  * capacites a l'instant ou il ecrit la barre d'action ({@link #refresh}) : l'icone et la barre disent le meme nombre.
  *
+ * La case de nouveau prete : quand la recharge finit, l'objet joue une animation d'une image par tick (floats[0] = 2,
+ * floats[1] = l'image, plus 100 pour la grande taille) : il grossit en gris, un eclat d'etincelles part avec un son
+ * ("ui.prete", pour lui seul), il passe au blanc et reprend ses couleurs, puis revient a sa taille. Deux tailles au
+ * choix du joueur (/cf hud : x1,25 ou x1,5). Relancee avant la fin, la capacite reprend tout de suite son gris.
+ *
  * Le jar et le pack complet vont ensemble : si le pack servi n'a pas ces fichiers (un pack complet plus ancien), rien
  * n'est ecrit sur les objets. Sans cela l'objet tenu en main replongerait a chaque seconde, pour rien.
  */
@@ -66,15 +71,23 @@ public final class CooldownIcons implements Listener {
 
     /** Le fichier du pack complet qui liste les objets d'arme qu'il sait montrer gris. */
     private static final String WEAPONS = "assets/" + Sounds.NS + "/recharge/armes.txt";
+    /** Le fichier du pack complet qui dit que la case de nouveau prete (ses etincelles) y est. */
+    private static final String SPARKLES = "assets/" + Sounds.NS + "/models/item/eclat/derriere_0.json";
+    /** Dans les nombres poses sur les objets (shown) : une image de l'animation, plutot qu'un temps de recharge. */
+    private static final int ANIM = 1000;
+    /** Les images de l'animation (tools/build_recharge.py : MONTEE + ECLAT + DESCENTE), et celle ou l'eclat part avec son son. */
+    private static final int FRAMES = 22, BURST = 5;
+    /** Ajoute a l'image pour la grande taille (x1,5). */
+    private static final int LARGE = 100;
 
     /** Le pack servi deja regarde, et ce qu'on y a trouve. */
     private static String checkedPack;
-    private static boolean packOk = true;
+    private static boolean packOk = true, packSparkles = true;
     /** Les objets d'arme que le pack servi montre gris (null : pas de pack servi par le plugin, on s'en tient au jar). */
     private static java.util.Set<String> servedWeapons;
 
     private final CrossfightPlugin plugin;
-    private BukkitTask task;
+    private BukkitTask task, animTask;
     private int pass;
     /** Faux tant que le pack servi n'a pas les fichiers de ce jar (relu de temps en temps : le pack peut etre remplace). */
     private boolean on = true;
@@ -82,6 +95,8 @@ public final class CooldownIcons implements Listener {
     private final Map<UUID, Map<String, Integer>> shown = new HashMap<>();
     /** Le passage ou le moteur des capacites a relu pour la derniere fois les temps de chaque joueur. */
     private final Map<UUID, Integer> refreshed = new HashMap<>();
+    /** Les animations en cours : capacite -> image montree (plus LARGE pour la grande taille). */
+    private final Map<UUID, Map<String, Integer>> anims = new HashMap<>();
 
     public CooldownIcons(CrossfightPlugin plugin) { this.plugin = plugin; }
 
@@ -93,12 +108,19 @@ public final class CooldownIcons implements Listener {
         if (!pack.equals(checkedPack)) {
             checkedPack = pack;
             packOk = PackHost.entry(MARKER) != null;
+            packSparkles = PackHost.entry(SPARKLES) != null;
             String list = PackHost.entry(WEAPONS);
             java.util.Set<String> weapons = new java.util.HashSet<>();
             if (list != null) for (String line : list.split("\n")) if (!line.isBlank()) weapons.add(line.strip());
             servedWeapons = weapons;
         }
         return packOk;
+    }
+
+    /** Vrai quand le pack complet de ce jar, et le pack servi, ont la case de nouveau prete. */
+    public static boolean sparkles() {
+        if (!available() || !Sounds.has("recharge.eclat")) return false;
+        return !PackHost.active() || packSparkles;
     }
 
     /** Vrai si le pack complet de ce jar, et le pack servi, montrent gris cet objet de Minecraft quand il est une arme. */
@@ -118,9 +140,13 @@ public final class CooldownIcons implements Listener {
 
     public void stop() {
         if (task != null) task.cancel();
-        task = null;
+        if (animTask != null) animTask.cancel();
+        task = animTask = null;
+        // Les objets repartent en couleurs : un nombre ou une image laisse la ne serait plus jamais efface.
+        for (Player p : Bukkit.getOnlinePlayers()) if (shown.containsKey(p.getUniqueId()) || anims.containsKey(p.getUniqueId())) apply(p, Map.of());
         shown.clear();
         refreshed.clear();
+        anims.clear();
     }
 
     /** Relit le pack servi ; previent la console quand il n'est pas celui de ce jar. */
@@ -135,6 +161,7 @@ public final class CooldownIcons implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         shown.remove(e.getPlayer().getUniqueId());
         refreshed.remove(e.getPlayer().getUniqueId());
+        if (anims.remove(e.getPlayer().getUniqueId()) != null) apply(e.getPlayer(), Map.of());
     }
 
     // Hors de l'inventaire de son joueur, plus personne ne tient le nombre a jour : l'objet sort en couleurs (une arme ou
@@ -142,14 +169,15 @@ public final class CooldownIcons implements Listener {
 
     @EventHandler
     public void onDeath(PlayerDeathEvent e) {
-        for (ItemStack it : e.getDrops()) if (it != null && number(it) > 0) set(it, 0);
+        anims.remove(e.getPlayer().getUniqueId());
+        for (ItemStack it : e.getDrops()) if (it != null && code(it) > 0) set(it, 0);
     }
 
     @EventHandler
     public void onClose(InventoryCloseEvent e) {
         Inventory top = e.getView().getTopInventory();
         if (top instanceof PlayerInventory || top.getType() == InventoryType.CRAFTING) return;
-        for (ItemStack it : top.getContents()) if (it != null && number(it) > 0) set(it, 0);
+        for (ItemStack it : top.getContents()) if (it != null && code(it) > 0) set(it, 0);
     }
 
     /**
@@ -179,14 +207,37 @@ public final class CooldownIcons implements Listener {
      * fins de recharge comptent, un temps deja ecrit reste tel quel.
      */
     private void update(Player p, boolean numbers, boolean recheck, boolean sweep) {
-        Map<String, Integer> want = on && plugin.game().isRunning() ? wanted(p) : Map.of();
-        Map<String, Integer> had = shown.getOrDefault(p.getUniqueId(), Map.of());
+        UUID id = p.getUniqueId();
+        java.util.Set<String> ready = new java.util.HashSet<>();
+        Map<String, Integer> want = on && plugin.game().isRunning() ? wanted(p, ready) : null;
+        Map<String, Integer> had = shown.getOrDefault(id, Map.of());
+        if (want == null) {
+            want = new HashMap<>();
+            anims.remove(id);
+        }
         if (!numbers) {
             for (Map.Entry<String, Integer> e : want.entrySet()) {
                 Integer old = had.get(e.getKey());
                 // (sauf si le joueur vient de changer la place du temps : au milieu, ou en bas a droite)
-                if (old != null && old / CENTRED == e.getValue() / CENTRED) e.setValue(old);
+                if (old != null && old < ANIM && old / CENTRED == e.getValue() / CENTRED) e.setValue(old);
             }
+        }
+        // La case de nouveau prete : un temps ecrit, et la capacite est prete, l'animation part. Relancee entre-temps,
+        // la capacite reprend son gris.
+        Map<String, Integer> playing = anims.get(id);
+        if (sparkles()) {
+            for (Map.Entry<String, Integer> e : had.entrySet()) {
+                if (e.getValue() >= ANIM || !ready.contains(e.getKey()) || (playing != null && playing.containsKey(e.getKey()))) continue;
+                if (!holds(p, e.getKey())) continue;
+                if (playing == null) anims.put(id, playing = new HashMap<>());
+                playing.put(e.getKey(), HudPrefs.readyLarge(p) ? LARGE : 0);
+                if (animTask == null) animTask = Bukkit.getScheduler().runTaskTimer(plugin, this::animate, 1L, 1L);
+            }
+        }
+        if (playing != null) {
+            playing.keySet().removeIf(want::containsKey);
+            for (Map.Entry<String, Integer> e : playing.entrySet()) want.put(e.getKey(), ANIM + e.getValue());
+            if (playing.isEmpty()) anims.remove(id);
         }
         // Rien n'a change : pas d'inventaire a lire (le cas de presque tous les passages).
         if (want.equals(had) && !sweep && (!recheck || want.isEmpty())) return;
@@ -194,24 +245,54 @@ public final class CooldownIcons implements Listener {
         if (want.isEmpty()) shown.remove(p.getUniqueId()); else shown.put(p.getUniqueId(), want);
     }
 
-    /** Le nombre a poser sur l'objet de chaque capacite en recharge de ce joueur. */
-    private Map<String, Integer> wanted(Player p) {
+    /**
+     * Le nombre a poser sur l'objet de chaque capacite en recharge de ce joueur ; les capacites pretes vont dans
+     * {@code ready}. Null quand ses objets ne sont pas suivis (pas de personnage, troisieme personne).
+     */
+    private Map<String, Integer> wanted(Player p, java.util.Set<String> ready) {
         CfPlayer cf = plugin.players().get(p);
         Character ch = cf == null ? null : cf.character();
-        if (ch == null) return Map.of();
+        if (ch == null) return null;
         // En troisieme personne (mode test), l'inventaire du testeur recopie celui du mannequin : on n'y touche pas.
-        if (plugin.testMode() != null && plugin.testMode().thirdPerson().isActive(p)) return Map.of();
+        if (plugin.testMode() != null && plugin.testMode().thirdPerson().isActive(p)) return null;
         List<Ability> abilities = ch.allAbilities(p);
-        Map<String, Integer> out = null;
+        Map<String, Integer> out = new HashMap<>();
         boolean centred = HudPrefs.cooldownCentred(p);
         for (Ability a : abilities) {
             int wait;
-            try { wait = a.itemWait(p, cf, plugin.abilities().state(p, a)); } catch (RuntimeException ex) { wait = 0; }
-            if (wait <= 0) continue;
-            if (out == null) out = new HashMap<>();
+            try { wait = a.itemWait(p, cf, plugin.abilities().state(p, a)); } catch (RuntimeException ex) { continue; }
+            if (wait <= 0) { ready.add(a.id()); continue; }
             out.put(a.id(), Math.min(wait, MAX_SECONDS) + (centred ? CENTRED : 0));
         }
-        return out == null ? Map.of() : out;
+        return out;
+    }
+
+    /** Une image de plus pour chaque animation en cours ; l'eclat part avec son son. Tourne a chaque tick tant qu'il y en a. */
+    private void animate() {
+        if (anims.isEmpty() || !on) {
+            if (animTask != null) animTask.cancel();
+            animTask = null;
+            return;
+        }
+        for (UUID id : new java.util.ArrayList<>(anims.keySet())) {
+            Player p = Bukkit.getPlayer(id);
+            Map<String, Integer> playing = anims.get(id);
+            if (p == null || playing == null) { anims.remove(id); continue; }
+            playing.replaceAll((k, frame) -> frame + 1);
+            playing.values().removeIf(frame -> frame % LARGE >= FRAMES);
+            if (playing.values().stream().anyMatch(frame -> frame % LARGE == BURST)) Sounds.ui(p, "prete");
+            if (playing.isEmpty()) anims.remove(id);
+            update(p, false, false, false);
+        }
+    }
+
+    /** Vrai si l'inventaire du joueur a l'objet de cette capacite (icone ou arme que le pack sait animer). */
+    private static boolean holds(Player p, String ability) {
+        for (ItemStack it : p.getInventory().getContents()) {
+            if (!isIcon(it) && !isWeapon(it)) continue;
+            if (ability.equals(it.getPersistentDataContainer().get(AbilityEngine.ABILITY_KEY, PersistentDataType.STRING))) return true;
+        }
+        return false;
     }
 
     /** Met les objets de capacite de l'inventaire d'accord avec {@code want} ; ne touche qu'a ceux qui different. */
@@ -222,8 +303,8 @@ public final class CooldownIcons implements Listener {
             if (!isIcon(it) && !isWeapon(it)) continue;
             String id = it.getPersistentDataContainer().get(AbilityEngine.ABILITY_KEY, PersistentDataType.STRING);
             if (id == null) continue;
-            int number = want.getOrDefault(id, 0);
-            if (number(it) != number) set(it, number);
+            int code = want.getOrDefault(id, 0);
+            if (code(it) != code) set(it, code);
         }
     }
 
@@ -245,23 +326,30 @@ public final class CooldownIcons implements Listener {
         return model != null && model.equals(it.getType().getKey()) && weaponShown(item);
     }
 
-    /** Le nombre que porte cet objet (0 : aucun, l'icone est en couleurs). */
-    public static int number(ItemStack it) {
+    /** Ce que porte cet objet : 0 (rien, en couleurs), un temps de recharge, ou ANIM + une image de l'animation. */
+    private static int code(ItemStack it) {
         CustomModelData data = it.getData(DataComponentTypes.CUSTOM_MODEL_DATA);
         if (data == null || data.floats().size() < 2 || data.floats().get(0) < 1f) return 0;
-        return Math.round(data.floats().get(1));
+        return Math.round(data.floats().get(1)) + (data.floats().get(0) >= 2f ? ANIM : 0);
+    }
+
+    /** Le temps de recharge ecrit sur cet objet (0 : aucun). */
+    public static int number(ItemStack it) {
+        int code = code(it);
+        return code >= ANIM ? 0 : code;
     }
 
     /**
-     * Pose le nombre sur l'objet (dans l'inventaire meme : l'objet n'est pas remplace), ou le rend en couleurs. Les mots,
-     * drapeaux et couleurs de custom_model_data (le modele d'une arme : "falchion"...) restent tels quels.
+     * Pose le temps ou l'image sur l'objet (dans l'inventaire meme : l'objet n'est pas remplace), ou le rend en
+     * couleurs. Les mots, drapeaux et couleurs de custom_model_data (le modele d'une arme : "falchion"...) restent tels quels.
      */
-    private static void set(ItemStack it, int number) {
+    private static void set(ItemStack it, int code) {
         CustomModelData old = it.getData(DataComponentTypes.CUSTOM_MODEL_DATA);
         boolean others = old != null && !(old.strings().isEmpty() && old.flags().isEmpty() && old.colors().isEmpty());
-        if (number <= 0 && !others) { it.resetData(DataComponentTypes.CUSTOM_MODEL_DATA); return; }
+        if (code <= 0 && !others) { it.resetData(DataComponentTypes.CUSTOM_MODEL_DATA); return; }
         CustomModelData.Builder data = CustomModelData.customModelData();
-        if (number > 0) data.addFloat(1f).addFloat(number);
+        if (code >= ANIM) data.addFloat(2f).addFloat(code - ANIM);
+        else if (code > 0) data.addFloat(1f).addFloat(code);
         if (others) data.addStrings(old.strings()).addFlags(old.flags()).addColors(old.colors());
         it.setData(DataComponentTypes.CUSTOM_MODEL_DATA, data.build());
     }

@@ -22,6 +22,7 @@ import java.util.UUID;
  *   <li>{@code ability.<id>} : le bruitage d'une capacite ;</li>
  *   <li>{@code voice.<cle>} : une replique (capacite, selection, mort, Synergie, dialogue de duo...) ;</li>
  *   <li>{@code sfx.<categorie>} : la bibliotheque de bruitages.</li>
+ *   <li>{@code ui.<cle>} : un son d'interface, que seul le joueur entend.</li>
  * </ul>
  * La liste des sons presents dans le pack est embarquee dans le jar (sounds.txt, ecrit par
  * tools/build_pack.py) : un son absent n'est simplement pas joue. Ajouter une voix revient donc a
@@ -122,6 +123,12 @@ public final class Sounds {
         if (!INDEX.contains("ability.ultime")) return false;
         playAt(at, "ability.ultime", SoundCategory.PLAYERS, 3.2f);
         return true;
+    }
+
+    /** Un son d'interface du pack ("ui.<cle>"), que seul ce joueur entend (ex. "prete" : une capacite de nouveau prete). */
+    public static void ui(Player p, String key) {
+        String event = "ui." + key;
+        if (INDEX.contains(event)) p.playSound(p, NS + ":" + event, SoundCategory.UI, 1f, 1f);
     }
 
     /** Un bruitage de la bibliotheque, a un endroit. */

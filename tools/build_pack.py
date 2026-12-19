@@ -23,6 +23,7 @@ Conventions de nommage, sous sounds/ :
   sfx/<categorie>/<n>.ogg     bibliotheque de bruitages : tous les fichiers d'un dossier sont des variantes
   ability/<id>.ogg            bruitage propre a une capacite (prioritaire sur abilities.txt)
   voice/<cle>.ogg             une replique ; <cle>_1.ogg, <cle>_2.ogg... = variantes tirees au hasard
+  ui/<cle>.ogg                un son d'interface, entendu du seul joueur ("ui.<cle>")
   music/<piste>.ogg           une musique de combat (stereo) ; une piste a boucle (tools/boucle_musique.py) est en
                               deux fichiers, <piste>.ogg et sa suite <piste>_boucle.ogg : chacun porte, en etiquettes,
                               l'instant ou il est relaye et par quel fichier (CROSSFIGHT_RELAIS, CROSSFIGHT_SUITE)
@@ -110,6 +111,9 @@ def collect(base: Path, with_library: bool):
         events["ability." + key] = files
     for key, files in variants(sounds / "voice").items():
         events["voice." + key] = files
+    # Les sons d'interface, entendus du seul joueur (ex. "ui.prete" : une capacite de nouveau prete, hud/CooldownIcons).
+    for key, files in variants(sounds / "ui").items():
+        events["ui." + key] = files
     if (sounds / "music").is_dir():
         for f in sorted((sounds / "music").glob("*.ogg")):
             tracks[f.stem], loop = music_info(f)
@@ -153,6 +157,8 @@ def icons(base: Path):
     armes = base / "assets" / NS / "recharge" / "armes.txt"
     if armes.is_file():
         names |= {"recharge.arme." + line.strip() for line in armes.read_text(encoding="utf-8").splitlines() if line.strip()}
+    # La case de nouveau prete, ses etincelles (meme outil) : "recharge.eclat".
+    if (base / "assets" / NS / "models" / "item" / "eclat" / "derriere_0.json").is_file(): names.add("recharge.eclat")
     font = base / "assets" / NS / "font" / "icones.json"
     if font.is_file():
         for prov in json.loads(font.read_text(encoding="utf-8")).get("providers", []):

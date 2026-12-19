@@ -21,6 +21,16 @@ inclus dans le pack de ressources pour la porter.
 Categories issues de packs CC-BY 3.0 : `electric`, `electric_dash`, `heal`, `trap`, `select`, et une
 partie de `magic` et `roar`. Les autres sont entierement CC0.
 
+# Credits des images (pack complet seulement)
+
+Les etincelles de la case de nouveau prete (une capacite qui finit de recharger) viennent de « Sparkles »,
+publie sur OpenGameArt (https://opengameart.org/content/sparkles). `tools/build_recharge.py` en decoupe huit
+images (la version grise) et les teinte or et blanc ; elles ne sont que dans le pack complet, et ces images
+modifiees restent sous la meme licence (CC-BY-SA 3.0).
+
+Sparkle artwork by Julien Jorge < julien.jorge@stuff-o-matic.com >. Licenced under the terms of the version 3.0
+of the Creative Commons Attribution-Share Alike license. © 2005-2013 Julien Jorge
+
 # Credits des modeles 3D (pack complet seulement)
 
 Le rubis et le pot de la quete de la ville du chateau d'Hyrule sont tires de deux modeles 3D publies sur
