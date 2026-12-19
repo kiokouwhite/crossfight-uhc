@@ -1179,20 +1179,25 @@ def images_braise(source: Path):
 # Blossoming Arcadia : un autocollant de jardin qui fleurit. Le contour brun surgit, les lettres de « Blossoming »
 # tombent une à une et s'écrasent un peu en se posant, pendant que des pétales de cerisier volent ; celles de
 # « arcadia » bondissent ensuite de leur pied, à plat d'abord, comme sur un trampoline, et retombent en se tassant.
-# Chaque Pikmin est cueilli (il jaillit, fait une pirouette et retombe à sa place, comme à Forest of Hope), la bulle
-# éclot de sa pointe, tournée vers « arcadia », son mot « Pommes Dorées » s'écrit lettre par lettre sous des
-# étincelles d'or, et un éclat passe sur le Pikmin de roche, puis sur l'or du mot.
+# Puis les Pikmin tombent du ciel l'un après l'autre : chacun atterrit sur une lettre (ou sur un Pikmin déjà là), qui
+# s'écrase un peu sous le choc, rebondit, roule jusqu'à sa place en faisant un tour sur lui-même et s'y balance avant
+# de s'arrêter ; le Pikmin de roche tombe tout droit en dernier, au sommet de la pile. La bulle éclot de sa pointe,
+# tournée vers « arcadia », son mot « Pommes Dorées » s'écrit lettre par lettre sous des étincelles d'or, et un éclat
+# passe sur le Pikmin de roche, puis sur l'or du mot.
 # Les calques attendus dans couches/, de bas en haut : fond, bulle, contour_mot_1.., mot_1.. (dans l'ordre de
 # lecture ; chaque lettre arrive avec son contour), bas_0..6 (« arcadia »), pikmin_<couleur>, lettre_0..9
 # (« Blossoming »). Le découpage : prive/logos/arcadia/couches.py.
 FL_FOND = 0                                  # l'image où le contour surgit
 FL_LETTRES, FL_CHUTE = 3, 4                  # une lettre toutes les 2 images ; elle met 4 images à tomber
-FL_BAS, FL_BOND = 22, 5                      # une lettre de « arcadia » toutes les 2 images ; son bond dure 5 images
-FL_PIKMIN = ["rouge", "jaune", "bleu", "bleu_bas", "blanc", "violet", "rose_g", "roche", "rose_d", "glace"]
-FL_CUEILLE, FL_SAUT = 27, 7                  # un Pikmin toutes les 2 images (dans l'ordre de FL_PIKMIN) ; 7 de saut
-FL_BULLE, FL_MOT, FL_ECLAT = 38, 42, 55      # la bulle éclot ; son mot s'écrit, une lettre par image ; l'éclat
-FL_IMAGES = 60                               # la dernière image est le logo seul
-FL_TENUE = 40                                # il reste 2 s : l'animation a déjà duré 3 s
+FL_BAS, FL_BOND = 20, 5                      # une lettre de « arcadia » toutes les 2 images ; son bond dure 5 images
+# Les Pikmin, dans l'ordre où ils tombent, et où chacun atterrit : tant de pixels (du logo en jeu, 576 de large) à
+# droite de sa place (à gauche si c'est négatif), d'où il roule jusqu'à elle. 0 : il tombe tout droit.
+FL_PIKMIN = {"rouge": -32, "jaune": 38, "bleu": 38, "bleu_bas": 30, "blanc": -32, "violet": -20, "glace": 40,
+             "rose_g": -22, "rose_d": 22, "roche": 0}
+FL_PLUIE, FL_TOMBE, FL_ROULE = 27, 6, 8      # un Pikmin toutes les 2 images ; 6 images de chute, 8 pour rouler
+FL_BULLE, FL_MOT, FL_ECLAT = 44, 48, 64      # la bulle éclot ; son mot s'écrit, une lettre par image ; l'éclat
+FL_IMAGES = 68                               # la dernière image est le logo seul
+FL_TENUE = 40                                # il reste 2 s : l'animation a déjà duré 3,4 s
 PETALE = dict(forme="petale")
 PETALE_PALE = dict(forme="petale", couleur=(255, 206, 220, 255), bord=(255, 244, 247, 255))
 
@@ -1212,6 +1217,41 @@ def _bondit(t, t0, duree, px, py, e):
     return _s(1 + .11 * onde, 1 - .17 * onde, px, py), 1.0, None
 
 
+def _roule(t, t0, pied, corps, dx, dy, e):
+    """Un Pikmin qui tombe du ciel à l'image t0, atterrit FL_TOMBE images plus tard à (dx, dy) de sa place (sur ce
+    qui est dessous), s'y écrase, rebondit un peu et roule jusqu'à sa place en FL_ROULE images en faisant un tour sur
+    lui-même (autour du milieu de son corps), puis s'y balance avant de s'arrêter. Rend (matrice, opacité, masque),
+    ou None tant qu'il n'est pas parti."""
+    if t < t0:
+        return None
+    px, py = pied
+    sens = (dx < 0) - (dx > 0)                    # 1 : il roule vers la droite
+    if t < t0 + FL_TOMBE:                         # il tombe de plus en plus vite, d'au-dessus de la toile
+        u = (t - t0) / FL_TOMBE
+        return _t(dx, dy - (py + dy + 10) * (1 - u * u)) @ _r(-25 * sens * (1 - u), *corps), 1.0, None
+    if t < t0 + FL_TOMBE + FL_ROULE:
+        v = (t - t0 - FL_TOMBE) / FL_ROULE
+        q = _doux(v)
+        choc = max(0.0, 1 - (t - t0 - FL_TOMBE) / 2)  # écrasé à l'atterrissage, puis il reprend sa forme
+        saut = -18 * e / 2 * math.sin(math.pi * min(1.0, v * 2.2)) if v < 1 / 2.2 else 0.0
+        if dx == 0:                               # tombé tout droit : il rebondit un peu plus haut, sans rouler
+            saut *= 1.4
+        return _t(dx * (1 - q), dy * (1 - q) + saut) @ _r(360 * sens * q, *corps) \
+            @ _s(1 + .22 * choc, 1 - .28 * choc, px, py), 1.0, None
+    w = (t - t0 - FL_TOMBE - FL_ROULE) / 5
+    penche = 8 * (sens or 1) * math.exp(-3 * w) * math.sin(2 * math.pi * 1.2 * w) if w < 2 else 0
+    return _r(penche, px, py), 1.0, None
+
+
+def _choc(t, th, px, py):
+    """Ce qui reçoit un Pikmin à l'image th s'écrase un peu sous le choc, autour de son pied (px, py)."""
+    v = (t - th) / 4
+    if v < 0 or v >= 1.6:
+        return None
+    onde = math.exp(-4 * v) * math.cos(2 * math.pi * 1.1 * v)
+    return _s(1 + .08 * onde, 1 - .12 * onde, px, py)
+
+
 def images_floraison(source: Path):
     c = _couches(source)
     place, tw, th, e = c.place, c.tw, c.th, c.e
@@ -1227,13 +1267,31 @@ def images_floraison(source: Path):
     pikmin = ["pikmin_" + n for n in FL_PIKMIN if "pikmin_" + n in place]
     # Le plugin (game/PlaceLogo.java) connaît la note de chaque lettre : dix en haut, sept en bas.
     assert len(lettres) == 10 and len(bas) == 7, "PlaceLogo.java attend 10 lettres en haut et 7 en bas"
+    tombe = {n: FL_PLUIE + 2 * k for k, n in enumerate(pikmin)}
     # Les sons, dans l'ordre que connaît le plugin : le contour, chaque lettre de « Blossoming » qui se pose, chaque
-    # lettre de « arcadia » qui bondit, chaque Pikmin cueilli (dans l'ordre de FL_PIKMIN), la bulle, le mot, l'éclat.
+    # lettre de « arcadia » qui bondit, chaque Pikmin qui atterrit (dans l'ordre de FL_PIKMIN), la bulle, le mot,
+    # l'éclat.
     sons = [FL_FOND] + [FL_LETTRES + 2 * k + FL_CHUTE for k in range(len(lettres))] \
-        + [FL_BAS + 2 * k for k in range(len(bas))] + [FL_CUEILLE + 2 * k for k in range(len(pikmin))] \
+        + [FL_BAS + 2 * k for k in range(len(bas))] + [tombe[n] + FL_TOMBE for n in pikmin] \
         + [FL_BULLE, FL_MOT, FL_ECLAT]
     assert len(set(sons)) == len(sons), "deux sons sur la même image : le plugin n'en jouerait qu'un"
     assert max(sons) < FL_IMAGES - 1
+
+    # Où chaque Pikmin atterrit : sur la lettre ou le Pikmin déjà posé dont le haut est le plus près de son pied, à
+    # l'endroit où il tombe (s'il n'y a rien, à sa hauteur). Ce qui le reçoit s'écrase sous le choc.
+    arrivee, chocs = {}, {}
+    for n in pikmin:
+        dx = FL_PIKMIN[n[len("pikmin_"):]] * e
+        px, py = centre(n, .5, 1.0)
+        x = px + dx
+        dessous = [m for m in lettres + [q for q in pikmin if tombe[q] < tombe[n]]
+                   if place[m][0] <= x <= place[m][0] + place[m][2] and abs(place[m][1] - py) < .35 * place[m][3]]
+        dy = 0.0
+        if dessous:
+            m = min(dessous, key=lambda m: abs(place[m][1] - py))
+            dy = place[m][1] - py
+            chocs.setdefault(m, []).append(tombe[n] + FL_TOMBE)
+        arrivee[n] = (dx, dy)
 
     g = random.Random(52)
     x0, y0, w0, h0 = place["fond"]
@@ -1254,9 +1312,8 @@ def images_floraison(source: Path):
     if "mot_1" in place:
         x, y = centre("mot_1", .55, .15)
         etincelles.append(dict(x=x, y=y, t=FL_ECLAT + 2, vie=5, taille=15 * e / 2, a=30))
-    milieu = x0 + w0 / 2
 
-    def mouvement(n, t):
+    def pose(n, t):
         """(matrice, opacité, masque) d'une pièce à l'image t, ou None tant qu'elle n'est pas là."""
         if n == "fond":                                       # l'autocollant surgit de son milieu
             if t < FL_FOND:
@@ -1268,9 +1325,8 @@ def images_floraison(source: Path):
             return _chute(t, FL_LETTRES + 2 * lettres.index(n), FL_CHUTE, *centre(n, .5, 1.0), e)
         if n in bas:
             return _bondit(t, FL_BAS + 2 * bas.index(n), FL_BOND, *centre(n, .5, 1.0), e)
-        if n in pikmin:                                       # penché vers le dehors du logo
-            return _cueille(t, FL_CUEILLE + 2 * pikmin.index(n), FL_SAUT, centre(n, .5, 1.0), 110 * e / 2,
-                            -1 if centre(n)[0] < milieu else 1)
+        if n in pikmin:
+            return _roule(t, tombe[n], centre(n, .5, 1.0), centre(n, .5, .64), *arrivee[n], e)
         if n == "bulle":                                      # elle éclot de sa pointe, tournée vers « arcadia »
             if t < FL_BULLE:
                 return None
@@ -1286,6 +1342,17 @@ def images_floraison(source: Path):
             px, py = centre(k)
             return _s(*(1.7 - .7 * _rebond(u),) * 2, px, py), min(1.0, (t - t0 + 1) / 2), None
         return ident, 1.0, None
+
+    def mouvement(n, t):
+        p = pose(n, t)
+        if p is None or n not in chocs:
+            return p
+        m, opacite, masque = p
+        for th in chocs[n]:
+            s = _choc(t, th, *centre(n, .5, 1.0))
+            if s is not None:
+                m = m @ s
+        return m, opacite, masque
 
     return _monte(c, FL_IMAGES, mouvement, etincelles), sons
 
