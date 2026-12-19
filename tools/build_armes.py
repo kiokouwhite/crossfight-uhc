@@ -45,6 +45,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+import build_recharge
+from build_recharge import sans_enveloppe
+
 ROOT = Path(__file__).resolve().parent.parent
 PRIVE = ROOT / "resourcepack-prive"
 OUT = PRIVE / "assets"
@@ -495,7 +498,7 @@ def definition(objet, names):
     # sur l'épée en diamant, comme l'Épée du Créateur).
     path = OUT / "minecraft" / "items" / f"{objet}.json"
     if path.exists():
-        old = json.loads(path.read_text(encoding="utf-8")).get("model", {})
+        old = sans_enveloppe(json.loads(path.read_text(encoding="utf-8"))).get("model", {})
         mine = {c["when"] for c in cases}
         if old.get("type") == "minecraft:select":
             cases = [c for c in old.get("cases", []) if c["when"] not in mine and not any(c["when"].startswith(n) for n in names)] + cases
@@ -532,6 +535,7 @@ def main() -> int:
             "# <nom> <prise x y z, en pixels depuis le milieu du modele> <inclinaison : quaternion x y z w> <taille>"]
     table.write_text("\n".join(head + [kept[k] for k in sorted(kept)]) + "\n", encoding="utf-8")
     print(f"{table.relative_to(ROOT)} : {', '.join(sorted(kept))}")
+    build_recharge.rearmer()          # les armes grises en recharge, sur les definitions reecrites
     if "--apercu" in sys.argv:
         apercu(Path(sys.argv[sys.argv.index("--apercu") + 1]))
     return 0

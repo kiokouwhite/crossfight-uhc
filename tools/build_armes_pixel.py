@@ -18,6 +18,9 @@ import sys
 from pathlib import Path
 from PIL import Image
 
+import build_recharge
+from build_recharge import sans_enveloppe
+
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "resourcepack-prive" / "assets"
 OUT = ASSETS / "crossfight" / "textures" / "item" / "arme_pixel"
@@ -338,7 +341,7 @@ def main():
                     if isinstance(v, list) else flat(v)) for k, v in node.items()}
 
     for path in sorted((ASSETS / "minecraft" / "items").glob("*.json")):
-        item = json.loads(path.read_text(encoding="utf-8"))
+        item = sans_enveloppe(json.loads(path.read_text(encoding="utf-8")))
         model = item.get("model", {})
         if model.get("type") != "minecraft:select" or model.get("property") != "minecraft:custom_model_data":
             continue
@@ -352,6 +355,7 @@ def main():
             path.write_text(json.dumps(item, indent=1) + "\n", encoding="utf-8")
             print("retouche :", path.relative_to(ROOT))
     print("armes en pixel art :", ", ".join(ims))
+    build_recharge.rearmer()          # les armes grises en recharge, sur les definitions retouchees
     return 0
 
 

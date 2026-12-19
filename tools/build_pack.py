@@ -149,6 +149,10 @@ def icons(base: Path):
     names = {"icone." + f.stem for f in folder.glob("*.json")} if folder.is_dir() else set()
     # Les icones grisees et le temps de recharge ecrit dessus (tools/build_recharge.py) : "recharge.icones".
     if (base / "assets" / NS / "models" / "item" / "recharge" / "base.json").is_file(): names.add("recharge.icones")
+    # Les armes grises en recharge, objet par objet (meme outil, recharge/armes.txt) : "recharge.arme.<objet>".
+    armes = base / "assets" / NS / "recharge" / "armes.txt"
+    if armes.is_file():
+        names |= {"recharge.arme." + line.strip() for line in armes.read_text(encoding="utf-8").splitlines() if line.strip()}
     font = base / "assets" / NS / "font" / "icones.json"
     if font.is_file():
         for prov in json.loads(font.read_text(encoding="utf-8")).get("providers", []):
