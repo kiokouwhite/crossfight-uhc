@@ -927,12 +927,19 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
 
 
 def place_logo(pid):
-    """Le logo d'un lieu, celui du jeu (prive/logos/<lieu>/logo.png, hors dépôt), rogné et réduit pour sa tuile à l'accueil."""
+    """Le logo d'un lieu, celui du jeu (prive/logos/<lieu>/logo.png, hors dépôt), rogné et réduit pour sa tuile à l'accueil.
+    Si son plan de calques ajoute des pièces que logo.png ne porte pas (le bandeau « ～ minerais ～ » de Shiganshina),
+    la tuile montre le logo entier, tel que le jeu le finit (tools/build_logo_lieu.py)."""
     src = LOGOS / pid.replace("-", "_") / "logo.png"
     if not src.exists():
         return None
     from PIL import Image
-    logo = Image.open(src).convert("RGBA")
+    plan = src.parent / "couches" / "couches.json"
+    if plan.exists() and json.loads(plan.read_text(encoding="utf-8")).get("ajouts"):
+        from build_logo_lieu import _couches
+        logo = _couches(src).entier
+    else:
+        logo = Image.open(src).convert("RGBA")
     logo = logo.crop(logo.getchannel("A").getbbox())
     logo.thumbnail((480, 300), Image.LANCZOS)
     return data_uri(logo, "WEBP", quality=88)

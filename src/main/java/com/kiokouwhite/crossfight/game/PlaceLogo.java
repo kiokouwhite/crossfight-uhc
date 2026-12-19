@@ -22,7 +22,7 @@ import java.util.UUID;
 
 /**
  * Le logo d'un lieu, a l'entree d'un joueur (game/Places.java, zones) : il apparait en titre, anime selon le style du
- * lieu (des tirs d'encre, ou un logo qui se monte piece par piece : le feutre, l'erable, la pousse, le carillon, la braise), reste affiche, puis
+ * lieu (des tirs d'encre, ou un logo qui se monte piece par piece : le feutre, l'erable, la pousse, le carillon, la braise, la floraison), reste affiche, puis
  * s'efface. Les images sont dans la police crossfight:logo_&lt;lieu&gt; du pack complet, une par tick a partir de U+E000
  * (tools/build_logo_lieu.py) ; leur calendrier (style, nombre d'images, tenue, fondu, image de chaque son) est lu dans
  * logos.txt, ecrit par le meme outil : rien a garder egal a la main, sauf l'ordre des sons d'un style (ici et dans
@@ -74,6 +74,19 @@ final class PlaceLogo {
      * notes (la, do, re, mi, sol) qui monte.
      */
     private static final int[] EMBER_ROSES = {0, 3, 5, 7, 10};
+    /**
+     * La floraison : la note de chaque lettre de « Blossoming » qui se pose, en demi-tons au-dessus du fa diese grave
+     * d'un bloc musical. Une gamme a cinq notes (sol, la, si, re, mi) qui monte sur deux octaves.
+     */
+    private static final int[] BLOSSOM_TOP = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22};
+    /** La floraison : la note de chaque lettre de « arcadia » qui bondit, sur la meme gamme, qui sautille en montant. */
+    private static final int[] BLOSSOM_BOTTOM = {8, 10, 13, 10, 15, 17, 20};
+    /**
+     * La floraison : la voix de chaque Pikmin qui atterrit, dans l'ordre de FL_PIKMIN dans l'outil (rouge, jaune, bleu,
+     * bleu du bas, blanc, violet, glace, rose de gauche, rose de droite, roche) : le blanc le plus aigu, le violet le
+     * plus grave.
+     */
+    private static final float[] BLOSSOM_VOICES = {1.2f, 1.5f, 1.3f, 1.25f, 1.7f, 0.85f, 1.4f, 1.6f, 1.65f, 1.0f};
 
     private final CrossfightPlugin plugin;
     private final Map<String, Anim> anims = new HashMap<>();
@@ -143,6 +156,8 @@ final class PlaceLogo {
                     chime(p, shot, a.shots().length);
                 } else if (shot >= 0 && a.style().equals("braise")) {
                     ember(p, shot);
+                } else if (shot >= 0 && a.style().equals("floraison")) {
+                    blossom(p, shot, a.shots().length);
                 } else if (shot >= 0) {
                     // L'encre : un tir frappe, a une hauteur qui change d'un tir a l'autre.
                     float pitch = PITCHES[shot % PITCHES.length];
@@ -330,6 +345,46 @@ final class PlaceLogo {
             case 14 -> p.playSound(p, Sound.BLOCK_COBWEB_PLACE, 0.8f, 1.0f);
             case 15 -> p.playSound(p, Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 0.7f, 1.0f);
             case 16 -> p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.1f);
+            default -> { }
+        }
+    }
+
+    /**
+     * Le son d'une piece du logo en fleurs (Blossoming Arcadia), pour ce joueur seul. Le rang est celui des sons du
+     * style dans tools/build_logo_lieu.py (images_floraison) : le contour, chaque lettre de « Blossoming » qui se pose,
+     * chaque lettre de « arcadia » qui bondit, chaque Pikmin qui atterrit (dans l'ordre de FL_PIKMIN), la bulle, le
+     * mot, l'eclat. Le nombre de Pikmin se deduit du nombre de sons : dix-huit pieces avant eux, trois sons apres.
+     */
+    private static void blossom(Player p, int shot, int shots) {
+        int top = BLOSSOM_TOP.length, bottom = BLOSSOM_BOTTOM.length;
+        int pikmin = Math.max(0, shots - 1 - top - bottom - 3);
+        if (shot >= 1 && shot <= top) {
+            // Une lettre de « Blossoming » se pose : une note de carillon, et les petales qu'elle touche.
+            p.playSound(p, Sound.BLOCK_NOTE_BLOCK_CHIME, 0.5f, (float) Math.pow(2, (BLOSSOM_TOP[shot - 1] - 12) / 12.0));
+            p.playSound(p, Sound.BLOCK_PINK_PETALS_PLACE, 0.4f, 1.3f);
+            return;
+        }
+        if (shot > top && shot <= top + bottom) {
+            // Une lettre de « arcadia » bondit : une note de banjo, et le petit saut d'un lapin.
+            p.playSound(p, Sound.BLOCK_NOTE_BLOCK_BANJO, 0.5f, (float) Math.pow(2, (BLOSSOM_BOTTOM[shot - 1 - top] - 12) / 12.0));
+            p.playSound(p, Sound.ENTITY_RABBIT_JUMP, 0.5f, 1.2f);
+            return;
+        }
+        int k = shot - 1 - top - bottom;
+        if (shot > 0 && k < pikmin) {
+            // Un Pikmin atterrit sur ce qui est dessous : un bruit sourd (de la pierre pour le Pikmin roche), et sa voix.
+            boolean rock = k == BLOSSOM_VOICES.length - 1;
+            p.playSound(p, rock ? Sound.BLOCK_STONE_PLACE : Sound.BLOCK_MOSS_PLACE, 0.7f, rock ? 0.9f : 1.2f);
+            p.playSound(p, Sound.ENTITY_ALLAY_ITEM_GIVEN, 0.45f, BLOSSOM_VOICES[k % BLOSSOM_VOICES.length]);
+            return;
+        }
+        switch (shot == 0 ? -1 : k - pikmin) {
+            // Le contour surgit : une page tournee, et les feuilles de cerisier d'ou tombent les petales.
+            case -1 -> { p.playSound(p, Sound.ITEM_BOOK_PAGE_TURN, 0.9f, 0.9f); p.playSound(p, Sound.BLOCK_CHERRY_LEAVES_PLACE, 0.6f, 1.2f); }
+            case 0 -> p.playSound(p, Sound.BLOCK_BUBBLE_COLUMN_BUBBLE_POP, 0.8f, 1.2f);
+            // Le mot « Pommes Dorees » s'ecrit : de l'experience ramassee, de l'or.
+            case 1 -> { p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1.2f); p.playSound(p, Sound.ITEM_ARMOR_EQUIP_GOLD, 0.6f, 1.2f); }
+            case 2 -> p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.3f);
             default -> { }
         }
     }
