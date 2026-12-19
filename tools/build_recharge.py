@@ -31,13 +31,16 @@ celles du jeu, lues dans le jar du client : --jeu <client.jar>. Sans jar, les co
 
 La case de nouveau prete (floats[0] = 2, floats[1] = 100 x taille choisie + image, une image par tick) : l'objet grossit
 en gris (vite, puis de plus en plus lentement), un eclat d'etincelles part, il passe au blanc et reprend ses couleurs,
-puis revient a sa taille. Deux tailles, au choix du joueur (/cf hud) : x1,25 (0 a 21) et x1,5 (100 a 121). Pas de
+puis revient a sa taille, sur place (autour du centre de sa case : en x1,5, il touche la bande du HUD 2 en haut et
+perd un pixel au bas de l'ecran). Deux tailles, au choix du joueur (/cf hud) : x1,25 (0 a 21) et x1,5 (100 a 121). Pas de
 modele par taille : la definition d'objet grossit le modele elle-meme ("transformation", Minecraft 26), en compensant
 les reglages "gui" du modele (l'arc de Fujin est tourne et reduit dans les cases).
   - textures/item/blanc<1-4>/<espace>/<chemin>.png et models/... : les copies blanchies (le blanc qui s'efface) ;
   - textures/item/eclat/etincelle_<0-7>.png : les etincelles de Julien (« Sparkles », OpenGameArt, CC-BY-SA 3.0), teintees
     or et blanc : --eclat <sparkle.png> les decoupe dans sa planche (une fois ; elles restent dans le pack prive) ;
-  - models/item/eclat/derriere_<j>.json, devant_<j>.json : la grande etincelle derriere l'objet, les petites devant.
+  - models/item/eclat/derriere_<j>.json, devant_<taille>_<j>.json : la grande etincelle derriere l'objet, les petites
+    devant (placees selon la taille : en x1,5, celles du haut descendent sur les cotes, la bande du HUD 2 cachant le
+    dessus de la case).
 
 tools/build_pack.py declare "recharge.icones" quand ces fichiers sont dans le pack, "recharge.arme.<objet>" pour
 chaque objet couvert et "recharge.eclat" quand les etincelles y sont ; rien n'est versionne (icones achetees, textures
@@ -75,12 +78,15 @@ BLANCS = (1.0, 0.65, 0.35, 0.12)    # le blanc qui s'efface, une image chacun, a
 BLANC, OR = (250, 250, 255), (255, 200, 87)
 MONTEE, ECLAT, DESCENTE = 5, 13, 4  # images (ticks) : l'objet grossit, l'eclat, l'objet revient a sa taille
 IMAGES = MONTEE + ECLAT + DESCENTE
-BAS = 10                            # pixels d'interface entre le centre d'une case du HUD 2 et le bas de l'ecran (moins un)
 VIDE = {"type": "minecraft:empty"}
 # Les etincelles (pixels d'interface, a la taille de reglage) : la grande derriere l'objet (8 images), les petites
 # devant, chacune avec son retard.
 GRANDE, PETITE = 24, 10
-PETITES = ((-9, -7.5, 2), (9.5, -6.5, 3), (-8, 9, 4), (9, 8.5, 5))     # (dx, dy vers le bas, retard)
+# (dx, dy vers le bas, retard) pour chaque taille de TAILLES. Il ne reste que 4 pixels au-dessus d'une case avant la
+# bande du HUD 2 (dessinee par-dessus les objets) : en x1,5, les deux du haut descendent sur les cotes.
+PETITES = (((-9, -7.5, 2), (9.5, -6.5, 3), (-8, 9, 4), (9, 8.5, 5)),
+           ((-10.5, -4, 2), (11, -3, 3), (-8, 9, 4), (9, 8.5, 5)))
+assert len(PETITES) == len(TAILLES)
 ETINCELLES = 8
 # Les reglages de item/generated (le parent des icones), pour que le nombre suive l'icone dans la main.
 AFFICHAGE = {
@@ -135,14 +141,9 @@ def deroule(taille: float):
     return out
 
 
-def leve(taille: float) -> float:
-    """De combien l'objet grossi remonte (pixels d'interface) pour ne pas sortir par le bas de l'ecran."""
-    return max(0.0, 8 * taille - BAS)
-
-
-def transformation(affichage: dict, s: float, lift: float):
-    """La "transformation" qui grossit de s ce qu'un modele montre dans une case, autour du centre de la case, et le
-    remonte de lift pixels d'interface. Minecraft l'applique au modele brut (de 0 a 1), avant ses reglages "gui"
+def transformation(affichage: dict, s: float):
+    """La "transformation" qui grossit de s ce qu'un modele montre dans une case, autour du centre de la case.
+    Minecraft l'applique au modele brut (de 0 a 1), avant ses reglages "gui"
     (affichage : translation, rotation, scale) : elle les compense. None si le modele est ecrase (scale 0)."""
     t = [v / 16 for v in affichage.get("translation", [0, 0, 0])]
     k = affichage.get("scale", [1, 1, 1])
@@ -158,7 +159,7 @@ def transformation(affichage: dict, s: float, lift: float):
 
     rx, ry, rz = affichage.get("rotation", [0, 0, 0])
     r = mul(mul(rot(0, rx), rot(1, ry)), rot(2, rz))                   # rotationXYZ de JOML : Rx . Ry . Rz
-    v = [(s - 1) * t[i] + (lift / 16 if i == 1 else 0) for i in range(3)]
+    v = [(s - 1) * t[i] for i in range(3)]
     a = [sum(r[m][i] * v[m] for m in range(3)) / k[i] + 0.5 * (1 - s) for i in range(3)]   # (R K)^-1 v, puis le centre
     return {"translation": [round(x, 5) for x in a], "left_rotation": [0, 0, 0, 1],
             "scale": [round(s, 5)] * 3, "right_rotation": [0, 0, 0, 1]}
@@ -401,29 +402,30 @@ def avec_eclat() -> bool:
     return (NS / "models" / "item" / "eclat" / "derriere_0.json").is_file()
 
 
-def etincelles(cote: str, j, taille: float):
-    """L'etincelle (derriere ou devant l'objet) de l'image j de l'eclat, a la taille de l'objet, ou rien."""
-    if j is None or not (NS / "models" / "item" / "eclat" / f"{cote}_{j}.json").is_file():
+def etincelles(cote: str, j, c: int):
+    """L'etincelle (derriere ou devant l'objet) de l'image j de l'eclat, pour la taille TAILLES[c], ou rien."""
+    nom = f"{cote}_{j}" if cote == "derriere" else f"{cote}_{c}_{j}"
+    if j is None or not (NS / "models" / "item" / "eclat" / f"{nom}.json").is_file():
         return dict(VIDE)
-    return {"type": "minecraft:model", "model": f"crossfight:item/eclat/{cote}_{j}",
-            "transformation": transformation({}, taille / REGLAGE, leve(taille))}
+    return {"type": "minecraft:model", "model": f"crossfight:item/eclat/{nom}",
+            "transformation": transformation({}, TAILLES[c] / REGLAGE)}
 
 
 def pret(variante):
-    """Les images de la case de nouveau prete (le modele du seuil 2 de floats[0]), ou None. variante(teinte, taille,
-    leve) : ce que l'objet montre (teinte "gris", 0 a 3 ou "couleur"), grossi et remonte ; None si elle manque."""
+    """Les images de la case de nouveau prete (le modele du seuil 2 de floats[0]), ou None. variante(teinte, taille) :
+    ce que l'objet montre (teinte "gris", 0 a 3 ou "couleur"), grossi ; None si elle manque."""
     if not avec_eclat():
         return None
     derriere, objet, devant = [], [], []
     for c, taille in enumerate(TAILLES):
         for n, (s, teinte, j) in enumerate(deroule(taille)):
             seuil = 100 * c + n
-            m = variante(teinte, s, leve(s))
+            m = variante(teinte, s)
             if m is None:
                 return None
             objet.append({"threshold": seuil, "model": m})
-            derriere.append({"threshold": seuil, "model": etincelles("derriere", j, taille)})
-            devant.append({"threshold": seuil, "model": etincelles("devant", j, taille)})
+            derriere.append({"threshold": seuil, "model": etincelles("derriere", j, c)})
+            devant.append({"threshold": seuil, "model": etincelles("devant", j, c)})
 
     def dispatch(entries):
         # range_dispatch prend le plus grand seuil atteint : une image pareille a la precedente n'a pas besoin d'entree.
@@ -473,11 +475,12 @@ def eclat(planche=None) -> bool:
                 "faces": {"south": {"uv": [0, 0, 16, 16], "texture": f"#e{k}"}}}
 
     for j in range(ECLAT):
-        for cote, plans in (("derriere", [(0, 0, GRANDE, j, 5)] if j < ETINCELLES else []),
-                            ("devant", [(dx, dy, PETITE, j - r, 11) for dx, dy, r in PETITES if 0 <= j - r < ETINCELLES])):
+        for nom, plans in ((f"derriere_{j}", [(0, 0, GRANDE, j, 5)] if j < ETINCELLES else []),
+                           *((f"devant_{c}_{j}", [(dx, dy, PETITE, j - r, 11) for dx, dy, r in places if 0 <= j - r < ETINCELLES])
+                             for c, places in enumerate(PETITES))):
             if not plans:
                 continue
-            ecrire(mod / f"{cote}_{j}.json", {
+            ecrire(mod / f"{nom}.json", {
                 "gui_light": "front",
                 "textures": {"particle": "crossfight:item/eclat/etincelle_0",
                              **{f"e{k}": f"crossfight:item/eclat/etincelle_{k}" for *_, k, _ in plans}},
@@ -532,8 +535,8 @@ def armes(numbers, jeu=None):
             continue
         original = item["model"]
 
-        def variante(teinte, s, lift, original=original):
-            tr = lambda ref: transformation(affichage(sources, ref), s, lift)
+        def variante(teinte, s, original=original):
+            tr = lambda ref: transformation(affichage(sources, ref), s)
             if teinte == "gris":
                 return gris.arbre(original, tr)
             if teinte == "couleur":
@@ -637,9 +640,9 @@ def build(jeu=None, planche=None):
         ecrire(mod_gris / f"{ident}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"crossfight:item/icone_gris/{ident}"}})
         couleur, gris_ = f"crossfight:item/icone/{ident}", f"crossfight:item/icone_gris/{ident}"
 
-        def variante(teinte, s, lift, couleur=couleur, gris_=gris_):
+        def variante(teinte, s, couleur=couleur, gris_=gris_):
             ref = gris_ if teinte == "gris" else couleur if teinte == "couleur" else blancs[teinte].modele(couleur)
-            return None if ref is None else {"type": "minecraft:model", "model": ref, "transformation": transformation({}, s, lift)}
+            return None if ref is None else {"type": "minecraft:model", "model": ref, "transformation": transformation({}, s)}
 
         ecrire(items / f"{ident}.json", definition(ident, numbers, pret(variante)))
     print(f"{len(icons)} icones grises et {len(numbers)} nombres de recharge dans resourcepack-prive/")
