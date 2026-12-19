@@ -21,7 +21,7 @@ python3 tools/add_audio.py music "ma piste.mp3"        # convertit et range une 
 python3 tools/boucle_musique.py analyse "ma piste.mp3" # cherche le point de boucle d'une musique
 python3 tools/add_audio.py voice netsu.wav netsu_ult   # une réplique
 python3 tools/build_hud.py                             # les images des custom HUD (avant build_pack.py, quand leur dessin change)
-python3 tools/build_recharge.py                        # les icônes grisées et les nombres de recharge (build_icones.py le lance aussi)
+python3 tools/build_recharge.py --jeu client.jar       # les icônes et les armes grisées, les nombres de recharge (build_icones.py le lance aussi, sans jar)
 python3 tools/build_pack.py                            # reconstruit le pack, puis recompiler le plugin
 ```
 

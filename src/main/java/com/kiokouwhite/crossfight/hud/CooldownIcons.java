@@ -14,7 +14,11 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
@@ -32,7 +36,10 @@ import java.util.UUID;
  * L'objet porte deux nombres dans custom_model_data, que la definition d'objet de son icone lit : 1 (l'icone grise),
  * puis le temps : 1 a 99 en bas a droite, 100 + secondes au milieu (le choix du joueur, /cf hud). Pret, l'objet n'a
  * plus ce composant : il redevient celui que {@link Ability#createItem()} fabrique. Seuls les objets dont le modele
- * est une icone du pack sont touches : une arme liee a une capacite garde le sien.
+ * est une icone du pack sont touches, et les armes liees a une capacite (la Falchion de Marth, la hache de Kaze) :
+ * le pack complet donne a leur objet de Minecraft une copie grise, dans les cases seulement, et les memes nombres
+ * ("recharge.arme.<objet>", un par sorte d'objet). Sur une arme, seuls ces deux nombres changent : les mots de
+ * custom_model_data qui choisissent son modele (falchion...) restent.
  *
  * Le gris vient et s'en va tout de suite (un cinquieme de seconde au plus) ; le temps, lui, est relu par le moteur des
  * capacites a l'instant ou il ecrit la barre d'action ({@link #refresh}) : l'icone et la barre disent le meme nombre.
@@ -57,9 +64,14 @@ public final class CooldownIcons implements Listener {
     /** Le fichier du pack complet qui dit que les icones grises et leurs nombres y sont. */
     private static final String MARKER = "assets/" + Sounds.NS + "/models/item/recharge/base.json";
 
+    /** Le fichier du pack complet qui liste les objets d'arme qu'il sait montrer gris. */
+    private static final String WEAPONS = "assets/" + Sounds.NS + "/recharge/armes.txt";
+
     /** Le pack servi deja regarde, et ce qu'on y a trouve. */
     private static String checkedPack;
     private static boolean packOk = true;
+    /** Les objets d'arme que le pack servi montre gris (null : pas de pack servi par le plugin, on s'en tient au jar). */
+    private static java.util.Set<String> servedWeapons;
 
     private final CrossfightPlugin plugin;
     private BukkitTask task;
@@ -81,8 +93,20 @@ public final class CooldownIcons implements Listener {
         if (!pack.equals(checkedPack)) {
             checkedPack = pack;
             packOk = PackHost.entry(MARKER) != null;
+            String list = PackHost.entry(WEAPONS);
+            java.util.Set<String> weapons = new java.util.HashSet<>();
+            if (list != null) for (String line : list.split("\n")) if (!line.isBlank()) weapons.add(line.strip());
+            servedWeapons = weapons;
         }
         return packOk;
+    }
+
+    /** Vrai si le pack complet de ce jar, et le pack servi, montrent gris cet objet de Minecraft quand il est une arme. */
+    private static boolean weaponShown(String item) {
+        if (!Sounds.has("recharge.arme." + item)) return false;
+        if (!PackHost.active()) return true;
+        available();
+        return servedWeapons != null && servedWeapons.contains(item);
     }
 
     public void start() {
@@ -111,6 +135,21 @@ public final class CooldownIcons implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         shown.remove(e.getPlayer().getUniqueId());
         refreshed.remove(e.getPlayer().getUniqueId());
+    }
+
+    // Hors de l'inventaire de son joueur, plus personne ne tient le nombre a jour : l'objet sort en couleurs (une arme ou
+    // une icone ne se jette pas, mais tombe a la mort, ou peut finir dans un coffre).
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent e) {
+        for (ItemStack it : e.getDrops()) if (it != null && number(it) > 0) set(it, 0);
+    }
+
+    @EventHandler
+    public void onClose(InventoryCloseEvent e) {
+        Inventory top = e.getView().getTopInventory();
+        if (top instanceof PlayerInventory || top.getType() == InventoryType.CRAFTING) return;
+        for (ItemStack it : top.getContents()) if (it != null && number(it) > 0) set(it, 0);
     }
 
     /**
@@ -180,7 +219,7 @@ public final class CooldownIcons implements Listener {
         PlayerInventory inv = p.getInventory();
         for (int i = 0; i < inv.getSize(); i++) {
             ItemStack it = inv.getItem(i);
-            if (!isIcon(it)) continue;
+            if (!isIcon(it) && !isWeapon(it)) continue;
             String id = it.getPersistentDataContainer().get(AbilityEngine.ABILITY_KEY, PersistentDataType.STRING);
             if (id == null) continue;
             int number = want.getOrDefault(id, 0);
@@ -195,6 +234,17 @@ public final class CooldownIcons implements Listener {
         return model != null && model.namespace().equals(Sounds.NS) && model.value().startsWith("icone/");
     }
 
+    /**
+     * Vrai si cet objet est l'arme d'un personnage, montree par la definition de son objet de Minecraft (pas un autre
+     * modele pose dessus), et que le pack sait la montrer grise.
+     */
+    private static boolean isWeapon(ItemStack it) {
+        if (it == null || it.isEmpty() || !it.getPersistentDataContainer().has(AbilityEngine.WEAPON_KEY, PersistentDataType.STRING)) return false;
+        Key model = it.getData(DataComponentTypes.ITEM_MODEL);
+        String item = it.getType().getKey().getKey();
+        return model != null && model.equals(it.getType().getKey()) && weaponShown(item);
+    }
+
     /** Le nombre que porte cet objet (0 : aucun, l'icone est en couleurs). */
     public static int number(ItemStack it) {
         CustomModelData data = it.getData(DataComponentTypes.CUSTOM_MODEL_DATA);
@@ -202,9 +252,17 @@ public final class CooldownIcons implements Listener {
         return Math.round(data.floats().get(1));
     }
 
-    /** Pose le nombre sur l'objet (dans l'inventaire meme : l'objet n'est pas remplace), ou rend l'icone en couleurs. */
+    /**
+     * Pose le nombre sur l'objet (dans l'inventaire meme : l'objet n'est pas remplace), ou le rend en couleurs. Les mots,
+     * drapeaux et couleurs de custom_model_data (le modele d'une arme : "falchion"...) restent tels quels.
+     */
     private static void set(ItemStack it, int number) {
-        if (number <= 0) it.resetData(DataComponentTypes.CUSTOM_MODEL_DATA);
-        else it.setData(DataComponentTypes.CUSTOM_MODEL_DATA, CustomModelData.customModelData().addFloat(1f).addFloat(number).build());
+        CustomModelData old = it.getData(DataComponentTypes.CUSTOM_MODEL_DATA);
+        boolean others = old != null && !(old.strings().isEmpty() && old.flags().isEmpty() && old.colors().isEmpty());
+        if (number <= 0 && !others) { it.resetData(DataComponentTypes.CUSTOM_MODEL_DATA); return; }
+        CustomModelData.Builder data = CustomModelData.customModelData();
+        if (number > 0) data.addFloat(1f).addFloat(number);
+        if (others) data.addStrings(old.strings()).addFlags(old.flags()).addColors(old.colors());
+        it.setData(DataComponentTypes.CUSTOM_MODEL_DATA, data.build());
     }
 }

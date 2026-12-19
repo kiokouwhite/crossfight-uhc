@@ -36,6 +36,9 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+import build_recharge
+from build_recharge import sans_enveloppe
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "resourcepack-prive" / "assets"
 
@@ -211,7 +214,7 @@ def write():
         # Les autres armes sur le même objet (tools/build_armes.py : l'Épée du Créateur, épée en diamant) restent.
         path = items / f"{vanilla}.json"
         if path.exists():
-            old = json.loads(path.read_text(encoding="utf-8")).get("model", {})
+            old = sans_enveloppe(json.loads(path.read_text(encoding="utf-8"))).get("model", {})
             if old.get("type") == "minecraft:select":
                 cases = [c for c in old.get("cases", []) if c["when"] != mark] + cases
         definition = {"model": {
@@ -548,6 +551,7 @@ def preview(out: Path):
 def main() -> int:
     for f in write():
         print(f.relative_to(ROOT))
+    build_recharge.rearmer()          # les armes grises en recharge, sur les definitions reecrites
     if "--apercu" in sys.argv:
         out = Path(sys.argv[sys.argv.index("--apercu") + 1])
         preview(out)
