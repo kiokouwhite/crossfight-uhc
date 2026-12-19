@@ -14,7 +14,8 @@ import java.util.List;
 /**
  * Les reglages d'affichage du HUD, par joueur (gardes dans ses donnees) : son HUD (celui de Minecraft ou l'un des deux
  * custom HUD, hud/CustomHud), montrer ou non les passifs et la carte d'actif a gauche, les effets des autres a droite,
- * et pour chacun le texte a cote de l'icone, et la place du temps ecrit sur une capacite en recharge (hud/CooldownIcons).
+ * et pour chacun le texte a cote de l'icone, la ligne de l'etat des capacites dans la barre d'action (ex. :
+ * Falchion ✓ | Contre 3s, ability/AbilityEngine), et la place du temps ecrit sur une capacite en recharge (hud/CooldownIcons).
  * /cf hud ouvre le menu : un clic sur une ligne la choisit ou la bascule, le menu reste ouvert.
  */
 public final class HudPrefs {
@@ -23,6 +24,7 @@ public final class HudPrefs {
 
     public enum Pref {
         ARME("arme", "Arme (en tête, à gauche)", Material.IRON_SWORD, true),
+        CAPACITES("capacites", "État des capacités (au-dessus de la barre)", Material.EXPERIENCE_BOTTLE, true),
         PASSIFS("passifs", "Passifs (en haut à gauche)", Material.TOTEM_OF_UNDYING, true),
         PASSIFS_TEXTE("passifs_texte", "Texte des passifs", Material.WRITABLE_BOOK, false),
         ACTIFS("actifs", "Actif en cours (sous les passifs)", Material.CLOCK, true),
