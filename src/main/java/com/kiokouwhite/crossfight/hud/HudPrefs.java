@@ -24,7 +24,7 @@ public final class HudPrefs {
 
     public enum Pref {
         ARME("arme", "Arme (en tête, à gauche)", Material.IRON_SWORD, true),
-        CAPACITES("capacites", "État des capacités (au-dessus de la barre)", Material.EXPERIENCE_BOTTLE, true),
+        CAPACITES("capacites", "État des capacités (au-dessus de la barre)", Material.EXPERIENCE_BOTTLE, false),
         PASSIFS("passifs", "Passifs (en haut à gauche)", Material.TOTEM_OF_UNDYING, true),
         PASSIFS_TEXTE("passifs_texte", "Texte des passifs", Material.WRITABLE_BOOK, false),
         ACTIFS("actifs", "Actif en cours (sous les passifs)", Material.CLOCK, true),
@@ -100,7 +100,7 @@ public final class HudPrefs {
                     () -> { setCooldownCentred(p, !centred); open(p); }));
         }
         options.add(new ChoiceMenu.Option(Material.LIME_DYE, "<white>Tout afficher", List.of("<gray>Icônes et textes partout"), () -> { for (Pref x : Pref.values()) if (x != Pref.TEXTE_COURT) x.set(p, true); open(p); }));
-        options.add(new ChoiceMenu.Option(Material.BARRIER, "<white>Icônes seules", List.of("<gray>Les icônes, sans aucun texte"), () -> { for (Pref x : Pref.values()) x.set(p, !x.name().endsWith("_TEXTE")); open(p); }));
+        options.add(new ChoiceMenu.Option(Material.BARRIER, "<white>Icônes seules", List.of("<gray>Les icônes, sans aucun texte"), () -> { for (Pref x : Pref.values()) x.set(p, !x.name().endsWith("_TEXTE") && x != Pref.CAPACITES); open(p); }));
         options.add(new ChoiceMenu.Option(Material.ARROW, "<white>Fermer", List.of(), () -> Msg.send(p, "<gray>HUD : réglages gardés. <white>/cf hud</white> pour les changer.")));
         ChoiceMenu.open(p, "<dark_gray>Affichage du HUD", options);
     }
