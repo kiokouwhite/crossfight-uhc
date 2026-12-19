@@ -29,6 +29,11 @@ public final class HudWidths {
         return widths;
     }
 
+    /** L'avance d'un caractere dans une police, ou null si la table ne le connait pas. */
+    public Integer advance(String font, int code) {
+        Map<Integer, Integer> table = fonts.get(font);
+        return table == null ? null : table.get(code);
+    }
     /** La largeur d'un texte dans une police, en pixels d'interface ; en gras, chaque caractere avance d'un pixel de plus. */
     public int width(String font, CharSequence text, boolean bold) {
         Map<Integer, Integer> table = fonts.get(font);
