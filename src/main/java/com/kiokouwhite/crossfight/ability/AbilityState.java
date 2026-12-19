@@ -26,11 +26,19 @@ public final class AbilityState {
 
     public int activations() { return activations; }
 
+    /** /cf cooldown on|off : vrai, les temps de chargement et la charge de l'Ultime comptent partout, mode test compris ;
+     *  faux, nulle part ; null (au demarrage du serveur), ils suivent le mode : aucun en mode test. */
+    private static Boolean forced;
+    public static Boolean forcedCooldowns() { return forced; }
+    public static void forceCooldowns(Boolean on) { forced = on; }
+    /** Vrai si les capacites sont gratuites : sans temps de chargement, l'Ultime toujours charge. */
+    public static boolean free(boolean test) { return forced != null ? !forced : test; }
+
     public void startCooldown(int seconds) {
         activations++;
-        // En mode test, aucune capacite n'a de temps de chargement.
+        // En mode test, aucune capacite n'a de temps de chargement, sauf si un operateur les a remis (/cf cooldown on).
         var plugin = com.kiokouwhite.crossfight.CrossfightPlugin.get();
-        if (plugin != null && plugin.game() != null && plugin.game().isTest()) { cooldownEndMillis = 0; return; }
+        if (free(plugin != null && plugin.game() != null && plugin.game().isTest())) { cooldownEndMillis = 0; return; }
         cooldownEndMillis = System.currentTimeMillis() + seconds * 1000L;
     }
     public void clearCooldown() { cooldownEndMillis = 0; }

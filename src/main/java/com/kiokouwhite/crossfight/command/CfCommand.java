@@ -1053,6 +1053,23 @@ public final class CfCommand implements TabExecutor {
                         }
                         Msg.send(sp, "<green>" + count + " mannequin(s)" + (aggressive ? " agressif(s)" : ally ? " allie(s)" : "") + " invoque(s). <gray>/cf mannequin clear pour les retirer.");
                     }
+                    case "cooldown", "cooldowns" -> {
+                        // /cf cooldown on|off : remettre les temps de recharge des capacites et la charge de l'Ultime, meme
+                        // en mode test, ou les retirer pour tout le monde (ceux en cours s'effacent). Jusqu'au redemarrage.
+                        String v = args.length < 2 ? "" : args[1].toLowerCase(java.util.Locale.ROOT);
+                        if (v.equals("on")) {
+                            com.kiokouwhite.crossfight.ability.AbilityState.forceCooldowns(true);
+                            Msg.send(sender, "<green>Temps de recharge des capacités activés pour tout le monde, mode test compris : l'Ultime se vide quand on le lance. <gray>/cf ult 100 pour le remplir, /cf cooldown off pour tout retirer.");
+                        } else if (v.equals("off")) {
+                            com.kiokouwhite.crossfight.ability.AbilityState.forceCooldowns(false);
+                            plugin.abilities().clearAllCooldowns();
+                            Msg.send(sender, "<green>Temps de recharge des capacités retirés pour tout le monde, l'Ultime toujours chargé. <gray>/cf cooldown on pour les remettre.");
+                        } else {
+                            Boolean f = com.kiokouwhite.crossfight.ability.AbilityState.forcedCooldowns();
+                            Msg.send(sender, "<gray>Temps de recharge des capacités : <white>" + (f == null ? "normaux (aucun en mode test)" : f ? "activés partout" : "retirés partout")
+                                    + "<gray>. /cf cooldown on|off pour les activer ou les retirer.");
+                        }
+                    }
                     case "heal" -> {
                         if (!(sender instanceof Player sp)) return true;
                         var mh = sp.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
@@ -1120,6 +1137,7 @@ public final class CfCommand implements TabExecutor {
             Msg.raw(s, "<red>/cf give <joueur> <perso> <gray>- forcer un personnage");
             Msg.raw(s, "<red>/cf ult [joueur] <pourcent> <gray>- regler la jauge d'ultime (test)");
             Msg.raw(s, "<red>/cf heal <gray>- se soigner (test)");
+            Msg.raw(s, "<red>/cf cooldown on|off <gray>- temps de recharge des capacites et charge de l'Ultime, meme en mode test (on) ou nulle part (off)");
             Msg.raw(s, "<red>/cf mannequin [nb] [attaque|allie|clear] <gray>- mannequins d'entrainement (test)");
             Msg.raw(s, "<red>/cf mannequin adversaire <perso> <gray>- un mannequin qui lance ses capacites contre toi");
             Msg.raw(s, "<red>/cf test <gray>- entrer ou sortir du mode test");
@@ -1352,7 +1370,7 @@ public final class CfCommand implements TabExecutor {
         if (args.length == 1) {
             List<String> subs = new ArrayList<>(List.of("status", "licences", "perso", "team", "map", "choose", "pack", "scenario", "ferox", "passif", "scoreboard", "hud"));
             if (!sender.hasPermission("crossfight.admin") && isHost(sender)) subs.addAll(List.of("start", "stop", "lobby", "regenere", "setsize", "regle", "avantage", "outils", "desactiver", "activer"));
-            if (sender.hasPermission("crossfight.admin")) subs.addAll(List.of("avantage", "maj", "admin", "structure", "quete", "tp", "rythme", "minijeu", "hologramme", "pikmin", "pearl", "omori", "lootbox", "loot", "naga", "sukuna", "ofa", "fleche", "prevoir", "terrassement", "ryuk", "triforce", "arme", "outils", "desactiver", "activer", "regle", "start", "stop", "lobby", "regenere", "setsize", "setborder", "setpvp", "give", "ult", "heal", "mannequin", "test", "annonce", "change", "clear", "ally", "duo", "credits", "titan", "aura", "delta", "kills", "tome", "burst", "sante", "shoja", "son", "musique", "pose", "effet", "dialogue", "demo"));
+            if (sender.hasPermission("crossfight.admin")) subs.addAll(List.of("avantage", "maj", "admin", "structure", "quete", "tp", "rythme", "minijeu", "hologramme", "pikmin", "pearl", "omori", "lootbox", "loot", "naga", "sukuna", "ofa", "fleche", "prevoir", "terrassement", "ryuk", "triforce", "arme", "outils", "desactiver", "activer", "regle", "start", "stop", "lobby", "regenere", "setsize", "setborder", "setpvp", "give", "ult", "heal", "cooldown", "mannequin", "test", "annonce", "change", "clear", "ally", "duo", "credits", "titan", "aura", "delta", "kills", "tome", "burst", "sante", "shoja", "son", "musique", "pose", "effet", "dialogue", "demo"));
             for (String sub : subs) if (sub.startsWith(args[0].toLowerCase())) out.add(sub);
         } else if (args.length == 2) {
             switch (args[0].toLowerCase()) {
@@ -1361,6 +1379,7 @@ public final class CfCommand implements TabExecutor {
                 case "perso" -> { for (Licence l : plugin.characters().licences()) for (Character c : l.characters()) out.add(c.id()); }
                 case "give" -> { for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName()); }
                 case "mannequin" -> out.addAll(List.of("1", "3", "5", "attaque", "allie", "adversaire", "clear"));
+                case "cooldown", "cooldowns" -> { if (sender.hasPermission("crossfight.admin")) out.addAll(List.of("on", "off")); }
                 case "pikmin" -> out.addAll(List.of("feuille", "bourgeon", "fleur"));
                 case "titan" -> { out.addAll(List.of(com.kiokouwhite.crossfight.character.snk.Eren.TITAN_IDS)); out.add("tous"); }
                 case "aura" -> out.addAll(List.of("soin", "immunite", "laser", "chaleur", "glue"));

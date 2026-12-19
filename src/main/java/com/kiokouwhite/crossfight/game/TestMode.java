@@ -502,7 +502,8 @@ public final class TestMode implements Listener {
                 refillWater(p);
                 p.setFoodLevel(20);
                 CfPlayer cf = plugin.players().get(p);
-                if (!cf.isUltimateLocked()) cf.setUltimateCharge(100);
+                // L'Ultime toujours charge, sauf apres /cf cooldown on (il se vide alors comme en partie).
+                if (!cf.isUltimateLocked() && com.kiokouwhite.crossfight.ability.AbilityState.free(true)) cf.setUltimateCharge(100);
                 if (isInDuoZone(p)) fillDuo(p);
             }
         }

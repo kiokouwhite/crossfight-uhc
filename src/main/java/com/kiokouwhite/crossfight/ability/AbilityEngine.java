@@ -69,6 +69,12 @@ public final class AbilityEngine implements Listener {
         states.remove(p.getUniqueId());
     }
 
+    /** Efface les temps de chargement en cours de tout le monde (/cf cooldown off) et remet les icones en couleurs. */
+    public void clearAllCooldowns() {
+        for (var perPlayer : states.values()) for (AbilityState st : perPlayer.values()) st.clearCooldown();
+        if (plugin.cooldownIcons() != null) for (Player p : Bukkit.getOnlinePlayers()) plugin.cooldownIcons().refresh(p);
+    }
+
     // ---------------------------------------------------------------- jauges
 
     /** Met a jour (ou cree) la barre de jauge d'une capacite activable. */
@@ -476,7 +482,8 @@ public final class AbilityEngine implements Listener {
                 Msg.actionBar(p, "<gray>" + a.name() + " est un passif : toujours actif.");
             }
             case UltimateAbility ult -> {
-                boolean free = plugin.game().isTest();
+                // En mode test, l'Ultime est toujours charge (sauf apres /cf cooldown on ; /cf cooldown off : partout).
+                boolean free = AbilityState.free(plugin.game().isTest());
                 if (free) cf.setUltimateCharge(100);
                 if (!cf.isUltimateReady()) {
                     if (plugin.effectHud() != null && plugin.effectHud().showsUltimate(p)) p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.7f);
