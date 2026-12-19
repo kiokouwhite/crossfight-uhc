@@ -29,7 +29,7 @@
 | `/cf perso [id]` | Ouvrir le menu de choix ou choisir un personnage |
 | `/cf give <joueur> <perso>` | Forcer un personnage (admin, pour tester) |
 | `/cf licences` | Lister les licences et personnages |
-| `/cf hud` | Le menu d'affichage, pour soi : son HUD (celui de Minecraft, le custom HUD 1 ou le custom HUD 2, voir « Custom HUD »), les passifs, l'actif en cours, les effets des autres et leurs textes, le tableau de droite, et la place du temps de recharge sur les icônes des capacités (en bas à droite ou au milieu, voir « Icônes des capacités »). Chaque choix est gardé d'une partie à l'autre |
+| `/cf hud` | Le menu d'affichage, pour soi : son HUD (celui de Minecraft, le custom HUD 1 ou le custom HUD 2, voir « Custom HUD »), les passifs, l'actif en cours, les effets des autres et leurs textes, le tableau de droite, la ligne de l'état des capacités au-dessus de la barre (« Falchion ✓ \| Contre 3s »), et la place du temps de recharge sur les icônes des capacités (en bas à droite ou au milieu, voir « Icônes des capacités »). Chaque choix est gardé d'une partie à l'autre |
 | `/cf scoreboard hide\|show` | Cacher ou remettre le tableau de droite, pour soi (`/cf tableau` marche aussi ; sans argument, bascule). Le choix est gardé d'une partie à l'autre (`HudPrefs`, ligne « Tableau de droite » du menu `/cf hud`) |
 | `/vivre` | Réapparaître quand on attend la mort de son équipe |
 | `/cf test` | Entrer ou sortir du mode test (dans l'arène de Regna Ferox, équipement fourni) |
