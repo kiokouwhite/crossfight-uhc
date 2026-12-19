@@ -26,9 +26,18 @@ public final class ScoreboardManager {
     private final CrossfightPlugin plugin;
     private final Map<UUID, Scoreboard> boards = new HashMap<>();
     private BukkitTask task;
+    /** L'avance des caracteres du tableau et la largeur du logo (tableau_largeurs.txt, tools/build_tableau.py) ; null : largeur fixe. */
+    private final com.kiokouwhite.crossfight.hud.HudWidths widths;
+    /** Par joueur, le nombre d'espaces des traits a la derniere mise a jour : la largeur de son tableau. */
+    private final Map<UUID, Integer> dashes = new HashMap<>();
 
     public ScoreboardManager(CrossfightPlugin plugin) {
         this.plugin = plugin;
+        com.kiokouwhite.crossfight.hud.HudWidths read = null;
+        try (java.io.InputStream in = plugin.getResource("tableau_largeurs.txt")) {
+            if (in != null) read = com.kiokouwhite.crossfight.hud.HudWidths.read(new java.io.BufferedReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (Exception ex) { plugin.getLogger().warning("tableau_largeurs.txt illisible : " + ex); }
+        widths = read;
     }
 
     public void start() {
@@ -43,6 +52,7 @@ public final class ScoreboardManager {
 
     public void remove(Player p) {
         boards.remove(p.getUniqueId());
+        dashes.remove(p.getUniqueId());
     }
 
     /** Met a jour le tableau d'un joueur tout de suite (il vient d'entrer dans l'ecran de selection, ou d'en sortir). */
@@ -80,8 +90,17 @@ public final class ScoreboardManager {
         Map<String, String> icons = icons(p);
         // Avec le pack complet, les lignes sont centrees dans le tableau au lieu d'etre justifiees a droite (centred).
         boolean centre = centres(p);
-        int width = Math.max(SEPARATOR_WIDTH, showsLogo(p) && showsPanel(p) && plugin.places().questPanel(p) != null ? PANEL_WIDTH + 1 : 0);
+        boolean panel = showsLogo(p) && showsPanel(p) && plugin.places().questPanel(p) != null;
+        int width = Math.max(SEPARATOR_WIDTH, panel ? PANEL_WIDTH + 1 : 0);
+        // Le tableau a la largeur de son texte : ses traits sont raccourcis a la mesure de la ligne la plus large.
+        String separator = null;
+        if (centre && widths != null) {
+            int n = fit(p, lines, icons, panel);
+            width = SEPARATOR_GAP + 4 * n;
+            separator = "<dark_gray><st>" + " ".repeat(n);
+        }
         for (String line : lines) {
+            if (separator != null && line.contains("<st>")) line = separator;
             String entry = "\u00A7" + Integer.toHexString(score / 16) + "\u00A7" + Integer.toHexString(score % 16);
             org.bukkit.scoreboard.Score sc = obj.getScore(entry);
             sc.setScore(score--);
@@ -106,6 +125,43 @@ public final class ScoreboardManager {
     private boolean centres(Player p) {
         return com.kiokouwhite.crossfight.util.Sounds.has("font.tableau_demi") && com.kiokouwhite.crossfight.util.Sounds.has("font.quete")
                 && com.kiokouwhite.crossfight.util.Sounds.has("font.police_texte") && com.kiokouwhite.crossfight.util.Sounds.hasPackLoaded(p);
+    }
+
+    /** Le vide laisse de chaque cote de la ligne la plus large, en pixels d'interface. */
+    private static final int SIDE = 4;
+
+    /**
+     * Le nombre d'espaces des traits pour que le tableau ait la largeur de sa ligne la plus large (et au moins celle du
+     * logo, ou du panneau de quete), plus SIDE de chaque cote. Le jeu aligne le tableau sur le bord droit de l'ecran :
+     * pour que son bord gauche ne tremble pas quand une ligne perd un caractere (« 100% » devient « 95% »), il ne
+     * retrecit que d'au moins deux espaces a la fois ; il s'elargit tout de suite.
+     */
+    private int fit(Player p, List<String> lines, Map<String, String> icons, boolean panel) {
+        int content = 0;
+        for (String line : lines) {
+            if (line.contains("<st>")) continue;
+            content = Math.max(content, measure(Msg.mm(flip(line, icons).strip()), false));
+        }
+        int need = content + 2 * SIDE;
+        if (showsLogo(p)) {
+            Integer logo = widths.advance("logo", 0);
+            need = Math.max(need, (logo == null ? LOGO_WIDTH : logo) + 2 * SIDE);
+        }
+        if (panel) need = Math.max(need, PANEL_WIDTH + 1);
+        int n = Math.max(1, (need - SEPARATOR_GAP + 3) / 4);
+        Integer before = dashes.get(p.getUniqueId());
+        if (before != null && n == before - 1) n = before;
+        dashes.put(p.getUniqueId(), n);
+        return n;
+    }
+
+    /** La largeur d'une ligne a l'ecran, en pixels d'interface (un caractere en gras avance d'un pixel de plus). */
+    private int measure(net.kyori.adventure.text.Component c, boolean bold) {
+        var state = c.style().decoration(net.kyori.adventure.text.format.TextDecoration.BOLD);
+        if (state != net.kyori.adventure.text.format.TextDecoration.State.NOT_SET) bold = state == net.kyori.adventure.text.format.TextDecoration.State.TRUE;
+        int w = c instanceof net.kyori.adventure.text.TextComponent t ? widths.width("tableau", t.content(), bold) : 0;
+        for (net.kyori.adventure.text.Component child : c.children()) w += measure(child, bold);
+        return w;
     }
 
     /**
