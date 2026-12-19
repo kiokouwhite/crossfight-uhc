@@ -60,7 +60,8 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "resourcepack-prive" / "assets"
 NS = ASSETS / "crossfight"
 
-CONTOUR, ECLAT = (0x18, 0x16, 0x28, 255), (0xFA, 0xFA, 0xFF, 255)   # la charte : contour, blanc eclat
+# la charte : contour, blanc eclat (l'interieur des chiffres ; ECLAT, plus bas, est le nombre d'images de l'eclat)
+CONTOUR, ENCRE = (0x18, 0x16, 0x28, 255), (0xFA, 0xFA, 0xFF, 255)
 GRIS = (156, 158, 182)          # un gris froid ; la lumiere de l'icone le module
 CASE = 16                       # une case d'objet, en pixels d'interface
 BORD = 1                        # ce que le nombre peut depasser de la case, de chaque cote
@@ -211,7 +212,7 @@ def nombre(text: str, place: str, glyphs) -> Image.Image:
                 assert 0 <= x + dx < CASE + 2 * BORD and 0 <= y + dy < CASE + 2 * BORD, (text, place)
                 px[x + dx, y + dy] = CONTOUR
     for x, y in ink:
-        px[x, y] = ECLAT
+        px[x, y] = ENCRE
     return im
 
 
