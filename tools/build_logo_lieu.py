@@ -35,8 +35,8 @@ fait au moins 336 pixels de large (en dessous, les bords gauche et droit sont co
 --sans-ecrire : avec --apercu, ne touche ni au pack ni au calendrier (pour montrer une animation avant de la poser).
 
 Chaque lieu a son style (STYLES) : l'encre pour Chromapolis (décrite ci-dessus), le feutre pour Garreg Mach,
-l'érable pour Shiganshina, la pousse pour Forest of Hope, le carillon pour la Ville du château d'Hyrule et la
-braise pour le Sanctuaire de Lige-Feu. Ces cinq-là montent le logo pièce par pièce : il leur faut aussi prive/logos/<lieu>/couches/ (voir la section « les
+l'érable pour Shiganshina, la pousse pour Forest of Hope, le carillon pour la Ville du château d'Hyrule, la
+braise pour le Sanctuaire de Lige-Feu et la floraison pour Blossoming Arcadia. Ces six-là montent le logo pièce par pièce : il leur faut aussi prive/logos/<lieu>/couches/ (voir la section « les
 logos montés pièce par pièce »). Un style choisit ses images, ses sons (le plugin connaît leur ordre) et sa tenue.
 """
 import json
@@ -249,6 +249,21 @@ def braise(taille, angle=0, coeur=(255, 244, 196, 255), milieu=(255, 150, 44, 25
     return im.resize((n // s, n // s), Image.LANCZOS)
 
 
+def petale(taille, angle, couleur=(255, 170, 196, 255), bord=(255, 226, 234, 255)):
+    """Un pétale de cerisier (dessin original) : un ovale rose au bord pâle, fendu au bout, qui tourne avec l'angle."""
+    s = 4
+    n = max(4, int(taille * 2.6)) * s
+    c = n / 2
+    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    lg, la = taille * 1.1 * s, taille * .62 * s
+    d.ellipse([c - lg, c - la, c + lg, c + la], fill=bord)
+    d.ellipse([c - lg * .9, c - la * .72, c + lg * .7, c + la * .72], fill=couleur)
+    d.polygon([(c + lg + s, c - la * .38), (c + lg * .62, c), (c + lg + s, c + la * .38)], fill=(0, 0, 0, 0))
+    im = im.rotate(-angle, resample=Image.BICUBIC, center=(c, c))
+    return im.resize((n // s, n // s), Image.LANCZOS)
+
+
 def _couches(source: Path):
     """Les pièces d'un logo découpé (couches/, à côté de logo.png) : la place de chacune sur la toile, leurs images, le
     logo entier, la taille de la toile (tw, th), le haut du logo sur elle (oy), sa hauteur, et l'échelle des calques.
@@ -325,7 +340,7 @@ def _monte(c, n_images, mouvement, etincelles):
                 if 0 <= age < et["vie"]:
                     k = math.sin(math.pi * (age + .5) / et["vie"])
                     style = dict(et.get("style", {}))
-                    dessin = braise if style.pop("forme", None) == "braise" else etincelle
+                    dessin = {"braise": braise, "petale": petale}.get(style.pop("forme", None), etincelle)
                     im = dessin(max(2.0, et["taille"] * k), et["a"] + 9 * age, **style)
                     x = et["x"] + et.get("vx", 0) * age
                     y = et["y"] + et.get("vy", 0) * age + et.get("g", 0) * age * age / 2
@@ -1160,10 +1175,125 @@ def images_braise(source: Path):
     return _monte(c, B_IMAGES, mouvement, etincelles), sons
 
 
+# ------------------------------------------------------------------------------------------------- style « floraison »
+# Blossoming Arcadia : un autocollant de jardin qui fleurit. Le contour brun surgit, les lettres de « Blossoming »
+# tombent une à une et s'écrasent un peu en se posant, pendant que des pétales de cerisier volent ; celles de
+# « arcadia » bondissent ensuite de leur pied, à plat d'abord, comme sur un trampoline, et retombent en se tassant.
+# Chaque Pikmin est cueilli (il jaillit, fait une pirouette et retombe à sa place, comme à Forest of Hope), la bulle
+# éclot de sa pointe, tournée vers « arcadia », son mot « Pommes Dorées » s'écrit lettre par lettre sous des
+# étincelles d'or, et un éclat passe sur le Pikmin de roche, puis sur l'or du mot.
+# Les calques attendus dans couches/, de bas en haut : fond, bulle, contour_mot_1.., mot_1.. (dans l'ordre de
+# lecture ; chaque lettre arrive avec son contour), bas_0..6 (« arcadia »), pikmin_<couleur>, lettre_0..9
+# (« Blossoming »). Le découpage : prive/logos/arcadia/couches.py.
+FL_FOND = 0                                  # l'image où le contour surgit
+FL_LETTRES, FL_CHUTE = 3, 4                  # une lettre toutes les 2 images ; elle met 4 images à tomber
+FL_BAS, FL_BOND = 22, 5                      # une lettre de « arcadia » toutes les 2 images ; son bond dure 5 images
+FL_PIKMIN = ["rouge", "jaune", "bleu", "bleu_bas", "blanc", "violet", "rose_g", "roche", "rose_d", "glace"]
+FL_CUEILLE, FL_SAUT = 27, 7                  # un Pikmin toutes les 2 images (dans l'ordre de FL_PIKMIN) ; 7 de saut
+FL_BULLE, FL_MOT, FL_ECLAT = 38, 42, 55      # la bulle éclot ; son mot s'écrit, une lettre par image ; l'éclat
+FL_IMAGES = 60                               # la dernière image est le logo seul
+FL_TENUE = 40                                # il reste 2 s : l'animation a déjà duré 3 s
+PETALE = dict(forme="petale")
+PETALE_PALE = dict(forme="petale", couleur=(255, 206, 220, 255), bord=(255, 244, 247, 255))
+
+
+def _bondit(t, t0, duree, px, py, e):
+    """Une lettre qui bondit de son pied (px, py) : elle sort à plat à l'image t0, s'étire en sautant, retombe
+    `duree` images plus tard et se tasse un peu. Rend (matrice, opacité, masque), ou None tant qu'elle n'est pas sortie."""
+    if t < t0:
+        return None
+    if t < t0 + duree:
+        u = (t - t0) / duree
+        r = _rebond(u)
+        return _t(0, -36 * e / 2 * math.sin(math.pi * u)) @ _s(1.2 - .2 * r, .15 + .85 * r, px, py), \
+            min(1.0, (t - t0 + 1) / 2), None
+    v = (t - t0 - duree) / 5
+    onde = math.exp(-4 * v) * math.cos(2 * math.pi * 1.1 * v) if v < 1.6 else 0
+    return _s(1 + .11 * onde, 1 - .17 * onde, px, py), 1.0, None
+
+
+def images_floraison(source: Path):
+    c = _couches(source)
+    place, tw, th, e = c.place, c.tw, c.th, c.e
+    ident = np.eye(3)
+
+    def centre(n, fx=.5, fy=.5):
+        x, y, w, h = place[n]
+        return x + fx * w, y + fy * h
+
+    lettres = sorted((n for n in place if n.startswith("lettre_")), key=lambda n: int(n.split("_")[1]))
+    bas = sorted((n for n in place if n.startswith("bas_")), key=lambda n: int(n.split("_")[1]))
+    mot = sorted((n for n in place if n.startswith("mot_")), key=lambda n: int(n.split("_")[1]))
+    pikmin = ["pikmin_" + n for n in FL_PIKMIN if "pikmin_" + n in place]
+    # Le plugin (game/PlaceLogo.java) connaît la note de chaque lettre : dix en haut, sept en bas.
+    assert len(lettres) == 10 and len(bas) == 7, "PlaceLogo.java attend 10 lettres en haut et 7 en bas"
+    # Les sons, dans l'ordre que connaît le plugin : le contour, chaque lettre de « Blossoming » qui se pose, chaque
+    # lettre de « arcadia » qui bondit, chaque Pikmin cueilli (dans l'ordre de FL_PIKMIN), la bulle, le mot, l'éclat.
+    sons = [FL_FOND] + [FL_LETTRES + 2 * k + FL_CHUTE for k in range(len(lettres))] \
+        + [FL_BAS + 2 * k for k in range(len(bas))] + [FL_CUEILLE + 2 * k for k in range(len(pikmin))] \
+        + [FL_BULLE, FL_MOT, FL_ECLAT]
+    assert len(set(sons)) == len(sons), "deux sons sur la même image : le plugin n'en jouerait qu'un"
+    assert max(sons) < FL_IMAGES - 1
+
+    g = random.Random(52)
+    x0, y0, w0, h0 = place["fond"]
+    etincelles = []
+    for i in range(22):                       # des pétales qui volent au-dessus du logo, poussés vers la droite
+        etincelles.append(dict(x=x0 + g.uniform(.04, .9) * w0, y=y0 + g.uniform(-.05, .75) * h0, t=6 + i * 3 // 2,
+                               vie=g.randint(12, 16), taille=g.uniform(15, 21) * e / 2, a=g.uniform(0, 360),
+                               vx=g.uniform(2.5, 5) * e / 2, vy=g.uniform(2, 4) * e / 2,
+                               style=PETALE if i % 3 else PETALE_PALE))
+    if "bulle" in place:                      # des étincelles d'or autour de la bulle pendant que son mot s'écrit
+        bx, by, bw, bh = place["bulle"]
+        for i, (fx, fy) in enumerate([(.35, .08), (.66, .02), (.9, .2), (.98, .55), (.5, .0), (.8, .1), (.2, .2)]):
+            etincelles.append(dict(x=bx + fx * bw, y=by + fy * bh, t=FL_MOT + 1 + 3 * i // 2, vie=6,
+                                   taille=g.uniform(12, 17) * e / 2, a=g.uniform(0, 30)))
+    if "pikmin_roche" in place:               # un éclat sur le cristal du Pikmin de roche, puis sur l'or du mot
+        x, y = centre("pikmin_roche", .62, .42)
+        etincelles.append(dict(x=x, y=y, t=FL_ECLAT, vie=6, taille=19 * e / 2, a=10))
+    if "mot_1" in place:
+        x, y = centre("mot_1", .55, .15)
+        etincelles.append(dict(x=x, y=y, t=FL_ECLAT + 2, vie=5, taille=15 * e / 2, a=30))
+    milieu = x0 + w0 / 2
+
+    def mouvement(n, t):
+        """(matrice, opacité, masque) d'une pièce à l'image t, ou None tant qu'elle n'est pas là."""
+        if n == "fond":                                       # l'autocollant surgit de son milieu
+            if t < FL_FOND:
+                return None
+            u = (t - FL_FOND) / 8
+            px, py = centre(n)
+            return _s(*(.3 + .7 * _rebond(u),) * 2, px, py), min(1.0, (t - FL_FOND + 1) / 3), None
+        if n.startswith("lettre_"):
+            return _chute(t, FL_LETTRES + 2 * lettres.index(n), FL_CHUTE, *centre(n, .5, 1.0), e)
+        if n in bas:
+            return _bondit(t, FL_BAS + 2 * bas.index(n), FL_BOND, *centre(n, .5, 1.0), e)
+        if n in pikmin:                                       # penché vers le dehors du logo
+            return _cueille(t, FL_CUEILLE + 2 * pikmin.index(n), FL_SAUT, centre(n, .5, 1.0), 110 * e / 2,
+                            -1 if centre(n)[0] < milieu else 1)
+        if n == "bulle":                                      # elle éclot de sa pointe, tournée vers « arcadia »
+            if t < FL_BULLE:
+                return None
+            u = (t - FL_BULLE) / 6
+            px, py = centre(n, .03, .03)
+            return _r(-10 * (1 - _doux(u)), px, py) @ _s(*(_rebond(u),) * 2, px, py), min(1.0, (t - FL_BULLE + 1) / 2), None
+        k = n[len("contour_"):] if n.startswith("contour_mot_") else n
+        if k in mot:                                          # une lettre par image (et son contour), qui grandit puis se pose
+            t0 = FL_MOT + mot.index(k)
+            if t < t0:
+                return None
+            u = (t - t0) / 4
+            px, py = centre(k)
+            return _s(*(1.7 - .7 * _rebond(u),) * 2, px, py), min(1.0, (t - t0 + 1) / 2), None
+        return ident, 1.0, None
+
+    return _monte(c, FL_IMAGES, mouvement, etincelles), sons
+
+
 # Le style de chaque lieu et les ticks où son logo entier reste à l'écran ; un lieu absent d'ici prend l'encre.
 STYLES = {"shiganshina": ("erable", images_erable, E_TENUE), "garreg_mach": ("feutre", images_feutre, P_TENUE),
           "forest_of_hope": ("pousse", images_pousse, F_TENUE), "hyrule": ("carillon", images_carillon, C_TENUE),
-          "firelink": ("braise", images_braise, B_TENUE)}
+          "firelink": ("braise", images_braise, B_TENUE), "arcadia": ("floraison", images_floraison, FL_TENUE)}
 
 
 def ecrire(lieu, frames):
