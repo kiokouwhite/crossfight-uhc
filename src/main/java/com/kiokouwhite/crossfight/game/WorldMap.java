@@ -138,16 +138,9 @@ public final class WorldMap implements Listener {
         return out;
     }
 
-    /** Met la carte dans la main du joueur (ce qu'il tenait passe ailleurs dans son inventaire), et lui dit ce qu'on y voit. */
-    public void give(Player p) {
-        World w = plugin.game().world();
-        List<Structures.Placed> places = places(w);
+    /** La legende de la carte : un lieu par ligne (a sa couleur), l'arene, puis les deux lignes qui disent quoi est quoi. */
+    private List<String> legend(List<Structures.Placed> places) {
         Location arena = plugin.ferox().centre();
-        ItemStack map = new ItemStack(Material.FILLED_MAP);
-        MapMeta meta = (MapMeta) map.getItemMeta();
-        meta.setMapView(view());
-        meta.displayName(Msg.mm("<gold>Carte de la map").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
-        List<Component> lore = new ArrayList<>();
         List<String> lines = new ArrayList<>();
         for (int i = 0; i < places.size(); i++) {
             Structures.Placed pl = places.get(i);
@@ -158,6 +151,16 @@ public final class WorldMap implements Listener {
         lines.add("<#96603a>● <white>Arene de Ferox <gray>" + arena.getBlockX() + ", " + arena.getBlockZ());
         lines.add("<gray>Pointeur blanc : toi. Marques bleues : ton equipe.");
         lines.add("<gray>Cadre rouge : la bordure.");
+        return lines;
+    }
+
+    /** L'objet carte de ce joueur, avec sa legende. */
+    private ItemStack item(Player p, List<String> lines) {
+        ItemStack map = new ItemStack(Material.FILLED_MAP);
+        MapMeta meta = (MapMeta) map.getItemMeta();
+        meta.setMapView(view());
+        meta.displayName(Msg.mm("<gold>Carte de la map").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
+        List<Component> lore = new ArrayList<>();
         for (String l : lines) lore.add(Msg.mm(l).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
         if (admin(p)) lore.add(Msg.mm("<yellow>Admin : clic droit pour viser, clic pour s'y teleporter.").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
         meta.lore(lore);
@@ -165,6 +168,29 @@ public final class WorldMap implements Listener {
         if (com.kiokouwhite.crossfight.util.Sounds.has("icone.carte")) meta.setItemModel(new NamespacedKey(com.kiokouwhite.crossfight.util.Sounds.NS, "icone/carte"));
         meta.getPersistentDataContainer().set(mark, PersistentDataType.BYTE, (byte) 1);
         map.setItemMeta(meta);
+        return map;
+    }
+
+    /**
+     * Pose la carte dans cette case de l'inventaire, sans rien dire (en mode test, /cf change la met a cote du sac a dos
+     * d'equipe). Une carte deja dans l'inventaire est retiree ; ce qui occupait la case passe ailleurs, ou tombe a ses pieds.
+     */
+    public void put(Player p, int slot) {
+        ItemStack map = item(p, legend(places(plugin.game().world())));
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getSize(); i++) if (isMap(inv.getItem(i))) inv.setItem(i, null);
+        ItemStack there = inv.getItem(slot);
+        inv.setItem(slot, map);
+        if (there != null && !there.getType().isAir())
+            for (ItemStack left : inv.addItem(there).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
+    }
+
+    /** Met la carte dans la main du joueur (ce qu'il tenait passe ailleurs dans son inventaire), et lui dit ce qu'on y voit. */
+    public void give(Player p) {
+        World w = plugin.game().world();
+        List<Structures.Placed> places = places(w);
+        List<String> lines = legend(places);
+        ItemStack map = item(p, lines);
 
         var inv = p.getInventory();
         // Une carte deja dans l'inventaire est remplacee (sa legende est a jour).
