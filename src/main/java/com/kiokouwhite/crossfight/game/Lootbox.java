@@ -740,28 +740,50 @@ public final class Lootbox implements Listener {
         return 1;
     }
 
-    /** L'evenement : des lootbox apparaissent au hasard dans la bordure, et leurs positions sont annoncees. */
+    /**
+     * L'evenement : des lootbox apparaissent au hasard dans la bordure, et leurs positions sont annoncees. Les troncons ou
+     * elles tombent sont charges (ou crees, loin dans une map neuve) a part du serveur : la vague ne fige plus la partie
+     * (avant, plus de cinq secondes). Chaque lootbox est posee des que son troncon est la ; l'annonce attend la derniere,
+     * quelques secondes. Si la partie s'arrete entre-temps, rien n'est pose ni annonce.
+     */
     public void wave() {
         World w = plugin.game().world();
         int count = plugin.game().rules().value("lootbox-nombre");
         int radius = (int) Math.max(20, w.getWorldBorder().getSize() / 2 * 0.9);
-        List<String> where = new ArrayList<>();
-        for (int i = 0; i < count; i++) {
-            Location at = plugin.game().randomGroundLocation(radius);
-            int tier = rollTier();
-            if (place(at, tier)) where.add("<" + TIER_COLOR[tier - 1] + ">" + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ() + "</" + TIER_COLOR[tier - 1] + ">");
-        }
+        boolean enPartie = plugin.game().isRunning();
         // Le lieu des lootbox (game/Places.java) en recoit une de plus, a coup sur.
         // (evenement des lieux : deux si ce lieu est renforce, aucune s'il est affaibli)
         Location first = plugin.places().lootSpot();
         int mood = plugin.placeEvents().mood("lootbox");
-        for (int k = 0; first != null && k < (mood > 0 ? 2 : mood < 0 ? 0 : 1); k++) {
-            Location sure = first.clone().add(2 * k, 0, 0);
-            int tier = rollTier();
-            if (place(sure, tier)) where.add("<" + TIER_COLOR[tier - 1] + ">" + sure.getBlockX() + " " + sure.getBlockY() + " " + sure.getBlockZ() + "</" + TIER_COLOR[tier - 1] + ">");
+        int sures = first == null ? 0 : mood > 0 ? 2 : mood < 0 ? 0 : 1;
+        // Une case par lootbox, dans l'ordre : l'annonce garde l'ordre d'avant (celles du lieu a la fin).
+        String[] where = new String[count + sures];
+        List<java.util.concurrent.CompletableFuture<Void>> poses = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            int slot = i;
+            poses.add(plugin.game().randomGroundLocationAsync(radius).thenAccept(at -> where[slot] = poser(at, enPartie)));
         }
-        Msg.broadcast("<gold><bold>Evenement :</bold> " + where.size() + " Lootbox sont apparues sur la map ! <gray>" + String.join("<dark_gray>, ", where));
-        for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.BLOCK_ENDER_CHEST_OPEN, 1f, 0.8f);
+        for (int k = 0; k < sures; k++) {
+            Location sure = first.clone().add(2 * k, 0, 0);
+            int slot = count + k;
+            poses.add(w.getChunkAtAsync(sure.getBlockX() >> 4, sure.getBlockZ() >> 4).thenAccept(c -> where[slot] = poser(sure, enPartie)));
+        }
+        java.util.concurrent.CompletableFuture.allOf(poses.toArray(java.util.concurrent.CompletableFuture[]::new)).whenComplete((v, error) -> Bukkit.getScheduler().runTask(plugin, () -> {
+            if (error != null) plugin.getLogger().log(java.util.logging.Level.WARNING, "Vague de lootbox", error);
+            if (enPartie && !plugin.game().isRunning()) return;
+            List<String> posees = new ArrayList<>();
+            for (String s : where) if (s != null) posees.add(s);
+            Msg.broadcast("<gold><bold>Evenement :</bold> " + posees.size() + " Lootbox sont apparues sur la map ! <gray>" + String.join("<dark_gray>, ", posees));
+            for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.BLOCK_ENDER_CHEST_OPEN, 1f, 0.8f);
+        }));
+    }
+
+    /** Une lootbox de la vague, a un tier tire au sort : ses coordonnees a la couleur du tier, ou null (rien de pose). */
+    private String poser(Location at, boolean enPartie) {
+        if (enPartie && !plugin.game().isRunning()) return null;
+        int tier = rollTier();
+        if (!place(at, tier)) return null;
+        return "<" + TIER_COLOR[tier - 1] + ">" + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ() + "</" + TIER_COLOR[tier - 1] + ">";
     }
 
     /**
