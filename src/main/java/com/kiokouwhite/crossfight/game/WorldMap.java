@@ -1129,7 +1129,7 @@ public final class WorldMap implements Listener {
 
         /**
          * L'hologramme : le disque de monde tel qu'il est a cet instant (ce qui s'est effondre n'y est plus), projete
-         * sur du noir, raye de lignes de balayage, son bord souligne d'un lisere lumineux, sa tranche en dessous.
+         * dans le vide (hors du disque, la carte est transparente : on voit le monde a travers), raye de lignes de balayage, son bord souligne d'un lisere lumineux, sa tranche en dessous.
          */
         private void hologram(MapCanvas canvas, Picture pic, double scale, double now) {
             long seed = plugin.game().world().getSeed();
@@ -1152,7 +1152,7 @@ public final class WorldMap implements Listener {
                         c = new Color(clamp(t.getRed() * 0.82 * line), clamp((t.getGreen() * 0.82 + 28) * line), clamp((t.getBlue() * 0.82 + 40) * line));
                     }
                 } else {
-                    c = VOID;
+                    c = null;
                     for (int d = 1; d <= 4 && y - d >= 0; d++) if (in[q - d * SIZE]) { c = new Color(20, 70 - d * 10, 90 - d * 12); break; }
                 }
                 canvas.setPixelColor(x, y, c);
