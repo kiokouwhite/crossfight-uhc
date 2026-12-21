@@ -117,7 +117,12 @@ public final class SukunaFingers implements Listener {
                 if (!where.contains(title)) where.add(title);
             } else {
                 int half = Math.max(16, (int) (w.getWorldBorder().getSize() / 2) - 16);
-                double x = w.getWorldBorder().getCenter().getX() + r.nextInt(-half, half + 1), z = w.getWorldBorder().getCenter().getZ() + r.nextInt(-half, half + 1);
+                double x = 0, z = 0;
+                for (int essai = 0; essai < 60; essai++) {
+                    x = w.getWorldBorder().getCenter().getX() + r.nextInt(-half, half + 1);
+                    z = w.getWorldBorder().getCenter().getZ() + r.nextInt(-half, half + 1);
+                    if (plugin.disc().inside(x * 1.08, z * 1.08)) break;
+                }
                 at = new Location(w, x + 0.5, w.getHighestBlockYAt((int) x, (int) z, HeightMap.MOTION_BLOCKING_NO_LEAVES) + 1, z + 0.5);
                 where.add((int) x + " " + (int) z);
             }

@@ -381,6 +381,8 @@ public final class TestMode implements Listener {
         cf.setCharacter(c);
         plugin.abilities().equip(p);
         gear(p);
+        // La carte de la map, a cote du sac a dos d'equipe (en haut a droite de l'inventaire).
+        plugin.worldMap().put(p, com.kiokouwhite.crossfight.listener.Backpack.SLOT - 1);
         Msg.send(p, "<green>Tu incarnes <gold><bold>" + c.name() + "</bold></gold> <gray>(" + c.licence().name() + ")");
         com.kiokouwhite.crossfight.util.Sounds.selection(p, c.id());
         if (isInDuoZone(p)) syncPartner(p, c);

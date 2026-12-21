@@ -101,6 +101,8 @@ public final class CrossfightPlugin extends JavaPlugin {
         // Les elements du jeu poses dans les lieux (Anna, les piliers...) gardent leur place, quel que soit le reglage des lieux.
         pm.registerEvents(new com.kiokouwhite.crossfight.game.Fixtures(), this);
         // Puis les structures (plugins/CrossfightUHC/structures/) qui ne sont pas encore sur cette map, a des endroits tires au sort.
+        disc = new com.kiokouwhite.crossfight.game.Disc(this);
+        pm.registerEvents(disc, this);
         worldMap = new com.kiokouwhite.crossfight.game.WorldMap(this);
         pm.registerEvents(worldMap, this);
         quests = new com.kiokouwhite.crossfight.game.Quests(this);
@@ -253,6 +255,8 @@ public final class CrossfightPlugin extends JavaPlugin {
     public com.kiokouwhite.crossfight.game.RegnaFerox ferox() { return ferox; }
     private com.kiokouwhite.crossfight.game.Structures structures;
     public com.kiokouwhite.crossfight.game.Structures structures() { return structures; }
+    private com.kiokouwhite.crossfight.game.Disc disc;
+    public com.kiokouwhite.crossfight.game.Disc disc() { return disc; }
     private com.kiokouwhite.crossfight.game.WorldMap worldMap;
     public com.kiokouwhite.crossfight.game.WorldMap worldMap() { return worldMap; }
     private com.kiokouwhite.crossfight.game.Places places;

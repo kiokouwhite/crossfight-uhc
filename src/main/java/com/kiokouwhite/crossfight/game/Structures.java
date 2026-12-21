@@ -603,7 +603,9 @@ public final class Structures implements Listener {
         if (fixed > 0) return Math.max(32, fixed);
         int border = plugin.game().rules().value("bordure"), margin = plugin.getConfig().getInt("structures.marge", 60);
         int count = Math.max(1, sheets(w).size());
-        double side = (2.0 * border - 2 * margin) * Math.sqrt(0.30 / count);
+        // Un disque a moins de place qu'un carre : la part se compte sur le carre qui tient dans son rayon sur.
+        double room = plugin.disc().on() ? 2.0 * border * Disc.SAFE / Math.sqrt(2) * 1.15 : 2.0 * border;
+        double side = (room - 2 * margin) * Math.sqrt(0.30 / count);
         return Math.max(64, (int) side / 16 * 16);
     }
 
@@ -1336,6 +1338,8 @@ public final class Structures implements Listener {
             // Loin de l'arene de Ferox : le rectangle du lieu ne touche pas le disque garde autour d'elle.
             double nearX = Math.max(x, Math.min(arena.getX(), x + wide)), nearZ = Math.max(z, Math.min(arena.getZ(), z + deep));
             if (Math.hypot(nearX - arena.getX(), nearZ - arena.getZ()) < keepOut) continue;
+            // Sur un disque : le lieu tient tout entier sur le terrain, loin des fissures du bord.
+            if (!plugin.disc().holds(border, x, z, wide, deep)) continue;
             boolean free = true;
             // Pris : les autres lieux, les emplacements reserves, et les anciennes copies (meme celles de ce lieu).
             List<Placed> taken = placed(w);

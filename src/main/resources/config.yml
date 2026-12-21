@@ -272,6 +272,13 @@ music:
   # (une piste a boucle, tools/boucle_musique.py, porte son propre relais)
   loop-overlap-ms: 50
 
+monde:
+  # Chaque nouvelle map (/cf change) est un bout de monde : un disque de terrain au bord fissure, pose dans le vide.
+  # Son bord est la bordure ; quand elle se reduit, il s'effondre. false : un monde entier, avec le mur de bordure.
+  disque: true
+  # Combien de colonnes de terrain peuvent tomber par tick pendant l'effondrement (plus : bord plus net, serveur plus charge)
+  effondrement-par-tick: 160
+
 lobby:
   # Avant le lancement, les joueurs attendent sur une plateforme de verre dans les airs, au-dessus du point
   # d'apparition du monde (false : ils restent au point d'apparition)

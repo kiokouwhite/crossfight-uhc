@@ -9,6 +9,7 @@
   * [Choisir son équipe](deroulement-d-une-partie/choisir-son-equipe.md)
   * [Personnages, licences, formats, doublons](deroulement-d-une-partie/personnages-licences-formats-doublons.md)
   * [Administrateurs de partie et règles](deroulement-d-une-partie/administrateurs-de-partie-et-regles.md)
+  * [Le monde en disque](deroulement-d-une-partie/le-monde-en-disque.md)
   * [Coming soon : ce qui n'est pas dans la 1.0](deroulement-d-une-partie/coming-soon-ce-qui-n-est-pas-dans-la-1-0.md)
   * [Événement Lootbox](deroulement-d-une-partie/evenement-lootbox.md)
   * [Le Vœu de Naga](deroulement-d-une-partie/le-vu-de-naga.md)
