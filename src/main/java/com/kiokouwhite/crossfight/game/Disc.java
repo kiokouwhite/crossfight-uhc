@@ -170,6 +170,8 @@ public final class Disc implements Listener {
     /** Les troncons dont le bord doit tomber, dans l'ordre ou ils l'ont demande. */
     private final ArrayDeque<Long> queue = new ArrayDeque<>();
     private final Set<Long> queued = new HashSet<>();
+    /** Un troncon qui vient d'arriver n'est pas touche tout de suite : ses coffres et ses cages finissent d'abord de se poser. */
+    private final Map<Long, Integer> fresh = new java.util.HashMap<>();
     private WorldBorder far;
     private int ticks;
 
@@ -241,6 +243,7 @@ public final class Disc implements Listener {
     @EventHandler
     public void onLoad(ChunkLoadEvent e) {
         if (!on() || !e.getWorld().equals(plugin.game().world())) return;
+        fresh.put(Chunk.getChunkKey(e.getChunk().getX(), e.getChunk().getZ()), Bukkit.getCurrentTick());
         consider(e.getChunk(), radius());
     }
 
@@ -266,18 +269,26 @@ public final class Disc implements Listener {
         if (radius >= born() - 1) { queue.clear(); queued.clear(); return; }
         if (++ticks % 20 == 0) for (Chunk c : w.getLoadedChunks()) consider(c, radius);
         int left = budget();
+        java.util.List<Long> later = new java.util.ArrayList<>();
         while (left > 0 && !queue.isEmpty()) {
             long key = queue.poll();
             queued.remove(key);
             int cx = (int) key, cz = (int) (key >> 32);
             if (!w.isChunkLoaded(cx, cz)) continue;
+            Integer since = fresh.get(key);
+            if (since != null && Bukkit.getCurrentTick() - since < 40) { later.add(key); continue; }
+            fresh.remove(key);
             left -= fall(w, w.getChunkAt(cx, cz), radius);
         }
+        for (long key : later) if (queued.add(key)) queue.add(key);
+        if (ticks % 200 == 0) fresh.values().removeIf(t -> Bukkit.getCurrentTick() - t > 200);
     }
 
     /** Fait tomber de ce troncon tout ce qui n'est plus sur le disque. Rend le nombre de colonnes videes. */
     private int fall(World w, Chunk c, double radius) {
         long seed = w.getSeed();
+        // Les coffres, les cages a monstres en attente prennent leur place avant qu'on retire leur bloc.
+        c.getTileEntities();
         int born = born(), min = w.getMinHeight(), count = 0;
         Location loud = null;
         ThreadLocalRandom r = ThreadLocalRandom.current();
