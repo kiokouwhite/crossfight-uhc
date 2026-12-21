@@ -1167,7 +1167,7 @@ public final class Structures implements Listener {
                     int around = fresh ? top : rim(w, box, x, z);
                     int s = top < around - 8 ? around : top;
                     // Refaite par-dessus une faille d'avant, plus etroite et en creux : son verre remonte a fleur de terrain.
-                    if (!fresh && s == top && GLASS_SET.contains(w.getBlockAt(x, top, z).getType())) s = Math.min(around, top + 3);
+                    if (!fresh && s == top && GLASS_SET.contains(w.getBlockAt(x, top, z).getType())) s = top + 2;
                     Location at = new Location(w, x, s, z);
                     if (s <= w.getMinHeight() + 8 || held(at)) continue;
                     // Ce qui depasse (arbres, herbes) est retire.
