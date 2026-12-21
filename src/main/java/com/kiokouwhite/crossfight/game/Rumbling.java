@@ -90,7 +90,8 @@ public final class Rumbling implements Listener {
         for (Player p : Bukkit.getOnlinePlayers()) { p.playSound(p, Sound.ENTITY_WARDEN_ROAR, 1f, 0.5f); p.showBossBar(bar); }
         // Les quatre coins de la bordure.
         var border = w.getWorldBorder();
-        double half = Math.min(border.getSize() / 2 - 8, 2000);
+        // Sur un disque, les coins sont dans le vide : les Titans se dressent sur le terrain, en diagonale.
+        double half = Math.min(border.getSize() / 2 - 8, 2000) * (plugin.disc().on() ? 0.5 : 1);
         for (int[] s : new int[][]{{1, 1}, {1, -1}, {-1, 1}, {-1, -1}}) {
             Location at = border.getCenter().clone().add(s[0] * half, 0, s[1] * half);
             at.setY(w.getHighestBlockYAt(at) + 1);

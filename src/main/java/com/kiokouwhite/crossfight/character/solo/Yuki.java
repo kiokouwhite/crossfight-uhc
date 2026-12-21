@@ -240,7 +240,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
          */
         static void vignette(Player p, double force) {
             if (force < 0.03) {
-                if (p.getWorldBorder() != null) p.setWorldBorder(null);
+                com.kiokouwhite.crossfight.CrossfightPlugin.getPlugin(com.kiokouwhite.crossfight.CrossfightPlugin.class).disc().veil(p);
                 return;
             }
             org.bukkit.WorldBorder vraie = p.getWorld().getWorldBorder();

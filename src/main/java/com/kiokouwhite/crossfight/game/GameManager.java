@@ -86,7 +86,12 @@ public final class GameManager {
         if (Bukkit.getWorld(name) != null || !name.startsWith(MAP_PREFIX)) return;
         // Avant Paper 26, le dossier du monde est a cote du monde principal ; depuis, dans world/dimensions/minecraft.
         if (new java.io.File(Bukkit.getWorldContainer(), name).isDirectory()
-                || Bukkit.getServer().getLevelDirectory().resolve("dimensions").resolve("minecraft").resolve(name).toFile().isDirectory()) new org.bukkit.WorldCreator(name).createWorld();
+                || Bukkit.getServer().getLevelDirectory().resolve("dimensions").resolve("minecraft").resolve(name).toFile().isDirectory()) {
+            int disc = plugin.getConfig().getInt("world.disque-rayon", 0);
+            var creator = new org.bukkit.WorldCreator(name);
+            if (disc > 0) creator.generator(new Disc.Generator(disc));
+            creator.createWorld();
+        }
         else plugin.getLogger().warning("La map " + name + " n'existe plus : la partie se jouera dans le monde principal.");
     }
 
@@ -100,8 +105,12 @@ public final class GameManager {
         String name = MAP_PREFIX + Long.toString(System.currentTimeMillis() / 1000, 36);
         var creator = new org.bukkit.WorldCreator(name).environment(World.Environment.NORMAL);
         if (seed != null) creator.seed(seed);
+        // Un bout de monde : un disque de terrain dans le vide, au rayon de la bordure (monde.disque).
+        int disc = plugin.getConfig().getBoolean("monde.disque", true) ? Math.max(50, rules().value("bordure")) : 0;
+        if (disc > 0) creator.generator(new Disc.Generator(disc));
         World w = creator.createWorld();
         if (w == null) return null;
+        plugin.getConfig().set("world.disque-rayon", disc);
         w.setDifficulty(old.getDifficulty());
         removeLobby(old);
         plugin.getConfig().set("world.name", name);
@@ -112,6 +121,7 @@ public final class GameManager {
         plugin.structures().abort();
         plugin.places().reset();
         plugin.structures().scatter(w);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> plugin.disc().veilAll(), 10L);
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (p.isDead() || (plugin.testMode().isTester(p) && !p.getWorld().equals(old))) continue;
             p.teleport(lobbySpot());
@@ -453,10 +463,11 @@ public final class GameManager {
                 borderShrinking = true;
                 int last = Math.min(rules().value("bordure-finale"), rules().value("bordure")), minutes = rules().value("bordure-duree");
                 world().getWorldBorder().setSize(last * 2.0, minutes * 60L);
-                Msg.broadcast("<red><bold>La bordure se reduit !</bold> <gray>Rayon de " + last + " blocs dans " + minutes + " minute(s).");
+                if (plugin.disc().on()) Msg.broadcast("<red><bold>Le monde s'effondre !</bold> <gray>Son bord tombe dans le vide : il ne restera qu'un rayon de " + last + " blocs dans " + minutes + " minute(s).");
+                else Msg.broadcast("<red><bold>La bordure se reduit !</bold> <gray>Rayon de " + last + " blocs dans " + minutes + " minute(s).");
                 for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 0.6f);
             } else if (shrinkAt > 0 && !borderShrinking && (shrinkAt - minute) <= 5 && (shrinkAt - minute) > 0) {
-                Msg.broadcast("<yellow>La bordure commence a se reduire dans " + (shrinkAt - minute) + " minute(s).");
+                Msg.broadcast(plugin.disc().on() ? "<yellow>Le bord du monde commence a s'effondrer dans " + (shrinkAt - minute) + " minute(s)." : "<yellow>La bordure commence a se reduire dans " + (shrinkAt - minute) + " minute(s).");
             }
             events.onMinute(minute);
         }
