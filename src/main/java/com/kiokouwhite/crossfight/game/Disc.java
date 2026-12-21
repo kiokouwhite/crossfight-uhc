@@ -66,6 +66,14 @@ public final class Disc implements Listener {
         return t[i] * (1 - part) + t[(i + 1) % TABLE] * part;
     }
 
+    /** Jusqu'ou va le disque au plus loin, en parts du rayon : sa pointe la plus avancee. */
+    public static double widest(long seed) {
+        float[] t = SHAPES.computeIfAbsent(seed, Disc::table);
+        float most = 0;
+        for (float v : t) most = Math.max(most, v);
+        return most;
+    }
+
     private static float[] table(long seed) {
         Random r = new Random(seed * 7919 + 13);
         int[] waves = {3, 5, 8, 13, 21, 34};

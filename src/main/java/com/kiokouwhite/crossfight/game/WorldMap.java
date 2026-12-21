@@ -36,6 +36,7 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Random;
 import java.util.Map;
 import java.util.UUID;
 
@@ -233,9 +234,30 @@ public final class WorldMap implements Listener {
         return span() / (2.0 * Math.max(50, plugin.game().rules().value("bordure")));
     }
 
-    /** La largeur que prend la bordure sur la carte, en pixels : l'hologramme remplit la carte, son disque touche les bords. */
+    /** La largeur que prend la bordure sur la carte, en pixels : l'hologramme remplit la carte, la pointe la plus avancee de ce disque-ci touche le bord. */
     private double span() {
-        return plugin.disc().on() ? (SIZE - 3.0) / Disc.MAX : SIZE - 2.0 * MARGIN;
+        if (!plugin.disc().on()) return SIZE - 2.0 * MARGIN;
+        World w = plugin.game().world();
+        return (SIZE - 2.0) / (w == null ? Disc.MAX : Disc.widest(w.getSeed()));
+    }
+
+    /** Le cercle de fissure d'un lieu : ses demi-axes sur la carte, autour de son cadre. */
+    private static double[] ring(double[] f) {
+        return new double[]{f[2] * 1.04 + 0.5, f[3] * 1.04 + 0.5};
+    }
+
+    /** Le rayon du cercle de fissure dans cette direction, en parts de ses demi-axes : il ondule et se brise, jamais deux fois pareil d'un lieu a l'autre. */
+    private static double crack(int place, double angle) {
+        Random r = new Random(place * 7349L + 17);
+        double v = 1;
+        int[] waves = {2, 3, 5, 8};
+        for (int k = 0; k < waves.length; k++) v += (0.03 + r.nextDouble() * 0.04) * Math.sin(angle * waves[k] + r.nextDouble() * Math.PI * 2);
+        // Des eclats : le trait saute d'un cran a intervalles inegaux.
+        int parts = 9 + r.nextInt(5);
+        double at = ((angle / (2 * Math.PI)) % 1.0 + 1.0) % 1.0 * parts;
+        double[] jump = new double[parts];
+        for (int k = 0; k < parts; k++) jump[k] = (r.nextDouble() - 0.5) * 0.14;
+        return v + jump[(int) at % parts];
     }
 
     /** Ou est la croix dans le monde : {x, z}, jamais au-dela de la bordure de depart. */
@@ -393,12 +415,13 @@ public final class WorldMap implements Listener {
         Hover best = null;
         for (int i = 0; i < all.size(); i++) {
             double[] f = all.get(i);
-            if (Math.abs(px - f[0]) > f[2] + 1 || Math.abs(py - f[1]) > f[3] + 1) continue;
+            double[] axes = ring(f);
             double far = Math.hypot(px - f[0], py - f[1]);
+            if (Math.hypot((px - f[0]) / (axes[0] + 1.5), (py - f[1]) / (axes[1] + 1.5)) > 1) continue;
             if (far >= low) continue;
             low = far;
             String name = i < places.size() ? plugin.structures().title(places.get(i).name()) : "Arene de Ferox";
-            best = new Hover(name, (int) Math.max(-128, Math.min(127, Math.round(f[0] * 2 - 128))), (int) Math.max(-128, Math.min(118, Math.round((f[1] + f[3]) * 2 - 128 + 2))));
+            best = new Hover(name, (int) Math.max(-128, Math.min(127, Math.round(f[0] * 2 - 128))), (int) Math.max(-128, Math.min(118, Math.round((f[1] + axes[1] * 1.1) * 2 - 128 + 3))));
         }
         return best;
     }
@@ -515,9 +538,9 @@ public final class WorldMap implements Listener {
      */
     private static final int SUB = 4, GRID = SIZE * SUB;
     /** L'ecrasement de la profondeur (le sinus de l'angle de vue), le relief d'ensemble (en sous-pixels par bloc, exagere), le niveau de la mer. */
-    private static final double TILT = 0.86, RELIEF = 0.72, SEA = 63;
+    private static final double TILT = 0.90, RELIEF = 0.72, SEA = 63;
     /** La ligne de sol du milieu de la map, en sous-pixels : la maquette descend un peu pour laisser voir les sommets du fond. */
-    private static final double OFFSET = (GRID - GRID * TILT) / 2 + 5 * SUB;
+    private static final double OFFSET = (GRID - GRID * TILT) / 2 + 3 * SUB;
     /** Le soleil : de l'ouest, un peu du nord, assez bas pour que les arbres et les falaises jettent leur ombre. */
     private static final double SUN_X = -Math.cos(Math.toRadians(20)), SUN_Z = -Math.sin(Math.toRadians(20)), SUN_SLOPE = Math.tan(Math.toRadians(35));
     /** La lumiere dans l'ombre, sur les flancs tournes vers le sud, et la saturation (Diorama a des couleurs vives). */
@@ -1184,9 +1207,11 @@ public final class WorldMap implements Listener {
         private void hologram(MapCanvas canvas, Picture pic, double scale, double now) {
             long seed = plugin.game().world().getSeed();
             boolean[] in = new boolean[SIZE * SIZE];
+            double[] reach = new double[SIZE * SIZE];
             for (int y = 0; y < SIZE; y++) for (int x = 0; x < SIZE; x++) {
                 double[] at = pic.world(x, y, scale);
-                in[y * SIZE + x] = Disc.reach(seed, now, at[0], at[1]) < 1;
+                reach[y * SIZE + x] = Disc.reach(seed, now, at[0], at[1]);
+                in[y * SIZE + x] = reach[y * SIZE + x] < 1;
             }
             for (int y = 0; y < SIZE; y++) for (int x = 0; x < SIZE; x++) {
                 int q = y * SIZE + x;
@@ -1194,13 +1219,19 @@ public final class WorldMap implements Listener {
                 if (in[q]) {
                     boolean rim = x == 0 || y == 0 || x == SIZE - 1 || y == SIZE - 1 || !in[q - 1] || !in[q + 1] || !in[q - SIZE] || !in[q + SIZE];
                     double line = y % 2 == 0 ? 1 : 0.84;
-                    if (rim) c = GLOW;
                     // Pas encore releve : le disque est la, vide, en attendant.
-                    else if (pic.empty[q] || pic.pick[q] < 0) c = new Color(clamp(14 * line), clamp(52 * line), clamp(70 * line));
+                    if (pic.empty[q] || pic.pick[q] < 0) c = new Color(clamp(14 * line), clamp(52 * line), clamp(70 * line));
                     else {
                         Color t = pic.px[q];
                         c = new Color(clamp(t.getRed() * 0.82 * line), clamp((t.getGreen() * 0.82 + 28) * line), clamp((t.getBlue() * 0.82 + 40) * line));
                     }
+                    // Le lisere : une lueur fine qui se fond dans le terrain selon la distance au bord (mesuree
+                    // en fractions de pixel, d'apres la pente), au lieu d'un trait en marches d'escalier.
+                    double gx = (reach[x < SIZE - 1 ? q + 1 : q] - reach[x > 0 ? q - 1 : q]) / (x > 0 && x < SIZE - 1 ? 2 : 1);
+                    double gy = (reach[y < SIZE - 1 ? q + SIZE : q] - reach[y > 0 ? q - SIZE : q]) / (y > 0 && y < SIZE - 1 ? 2 : 1);
+                    double slope = Math.hypot(gx, gy), far = slope > 1e-6 ? (1 - reach[q]) / slope : 9;
+                    double glow = rim ? Math.max(0.5, Math.min(1, 1.2 - far * 0.55)) : Math.max(0, 0.75 - far * 0.5);
+                    if (glow > 0) c = new Color(clamp(c.getRed() + (GLOW.getRed() - c.getRed()) * glow), clamp(c.getGreen() + (GLOW.getGreen() - c.getGreen()) * glow), clamp(c.getBlue() + (GLOW.getBlue() - c.getBlue()) * glow));
                 } else {
                     c = null;
                     for (int d = 1; d <= 4 && y - d >= 0; d++) if (in[q - d * SIZE]) { c = new Color(20, 70 - d * 10, 90 - d * 12); break; }
@@ -1213,18 +1244,30 @@ public final class WorldMap implements Listener {
             boolean holo = plugin.disc().on();
             if (holo) hologram(canvas, pic, scale, now);
             else for (int y = 0; y < SIZE; y++) for (int x = 0; x < SIZE; x++) canvas.setPixelColor(x, y, pic.px[y * SIZE + x]);
-            // Les lieux : un cadre epais a leur couleur, pose sur le relief (le lieu lui-meme se voit, il est bati sur
-            // le terrain) ; l'arene de Ferox a le sien, noir double de blanc.
+            // Les lieux : un cercle de fissure a leur couleur, pose sur le relief (le lieu lui-meme se voit, il est
+            // bati sur le terrain) : un trait de couleur qui ondule et se brise, ourle de sombre, d'ou partent quelques
+            // lezardes ; l'arene de Ferox a le sien, blanc.
             List<double[]> all = frames(pic, places, scale);
             for (int i = 0; i < all.size(); i++) {
                 double[] f = all.get(i);
                 boolean ring = i >= places.size();
-                Color edge = ring ? new Color(20, 22, 31) : TINTS[i % TINTS.length];
-                int x1 = (int) Math.round(f[0] - f[2]), x2 = (int) Math.round(f[0] + f[2]), z1 = (int) Math.round(f[1] - f[3]), z2 = (int) Math.round(f[1] + f[3]);
-                for (int t = 0; t < 2; t++) {
-                    if (ring && t == 1) edge = Color.WHITE;
-                    for (int x = x1 + t; x <= x2 - t; x++) { dot(canvas, x, z1 + t, edge); dot(canvas, x, z2 - t, edge); }
-                    for (int z = z1 + t; z <= z2 - t; z++) { dot(canvas, x1 + t, z, edge); dot(canvas, x2 - t, z, edge); }
+                Color edge = new Color(10, 14, 26), core = ring ? Color.WHITE : TINTS[i % TINTS.length];
+                double[] axes = ring(f);
+                int steps = (int) Math.ceil((axes[0] + axes[1]) * 6);
+                // D'abord l'ourlet sombre (un pixel plus loin), puis le trait par-dessus.
+                for (int pass = 0; pass < 2; pass++) for (int s = 0; s < steps; s++) {
+                    double a = s * Math.PI * 2 / steps, part = crack(i, a), out = pass == 0 ? 1 : 0;
+                    dot(canvas, (int) Math.round(f[0] + Math.cos(a) * (axes[0] * part + out)), (int) Math.round(f[1] + Math.sin(a) * (axes[1] * part + out)), pass == 0 ? edge : core);
+                }
+                // Les lezardes : de courts traits qui partent du cercle vers l'exterieur, un peu de travers.
+                Random r = new Random(i * 9151L + 5);
+                for (int k = 0, n = 3 + r.nextInt(3); k < n; k++) {
+                    double a = (k + r.nextDouble()) / n * Math.PI * 2, bend = (r.nextDouble() - 0.5) * 0.5, part = crack(i, a);
+                    int len = 2 + r.nextInt(3);
+                    for (int d = 1; d <= len; d++) {
+                        double b = a + bend * d / len * 0.35;
+                        dot(canvas, (int) Math.round(f[0] + Math.cos(b) * (axes[0] * part + 1 + d)), (int) Math.round(f[1] + Math.sin(b) * (axes[1] * part + 1 + d)), core);
+                    }
                 }
             }
             // La bordure du moment : un cadre rouge, pose sur le relief (lisse : il ne grimpe pas a chaque arbre).
