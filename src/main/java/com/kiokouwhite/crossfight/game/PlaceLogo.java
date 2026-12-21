@@ -22,7 +22,7 @@ import java.util.UUID;
 
 /**
  * Le logo d'un lieu, a l'entree d'un joueur (game/Places.java, zones) : il apparait en titre, anime selon le style du
- * lieu (des tirs d'encre, ou un logo qui se monte piece par piece : le feutre, l'erable, la pousse, le carillon, la braise, la floraison), reste affiche, puis
+ * lieu (des tirs d'encre, ou un logo qui se monte piece par piece : le feutre, l'erable, la pousse, le carillon, la braise, la floraison, le soleil), reste affiche, puis
  * s'efface. Les images sont dans la police crossfight:logo_&lt;lieu&gt; du pack complet, une par tick a partir de U+E000
  * (tools/build_logo_lieu.py) ; leur calendrier (style, nombre d'images, tenue, fondu, image de chaque son) est lu dans
  * logos.txt, ecrit par le meme outil : rien a garder egal a la main, sauf l'ordre des sons d'un style (ici et dans
@@ -158,6 +158,8 @@ final class PlaceLogo {
                     ember(p, shot);
                 } else if (shot >= 0 && a.style().equals("floraison")) {
                     blossom(p, shot, a.shots().length);
+                } else if (shot >= 0 && a.style().equals("soleil")) {
+                    sun(p, shot);
                 } else if (shot >= 0) {
                     // L'encre : un tir frappe, a une hauteur qui change d'un tir a l'autre.
                     float pitch = PITCHES[shot % PITCHES.length];
@@ -385,6 +387,62 @@ final class PlaceLogo {
             // Le mot « Pommes Dorees » s'ecrit : de l'experience ramassee, de l'or.
             case 1 -> { p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1.2f); p.playSound(p, Sound.ITEM_ARMOR_EQUIP_GOLD, 0.6f, 1.2f); }
             case 2 -> p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.3f);
+            default -> { }
+        }
+    }
+
+    /**
+     * Le soleil : la note de chaque signe de « SUN-SPECKLED » puis de chaque lettre de « TERRACE », en demi-tons
+     * au-dessus du fa diese grave d'un bloc musical. Une gamme majeure a cinq notes (do, re, mi, sol, la) qui monte
+     * sur le bandeau, puis redescend d'une octave et remonte sur le titre.
+     */
+    private static final int[] SUN_TOP = {6, 8, 10, 13, 15, 18, 20, 22, 18, 20, 22, 24};
+    private static final int[] SUN_BOTTOM = {6, 10, 13, 15, 18, 15, 18};
+    /** La voix de chaque Pikmin cueilli : le bleu, le jaune, le rouge. */
+    private static final float[] SUN_VOICES = {1.2f, 1.5f, 1.35f};
+
+    /**
+     * Le son d'une piece du logo au soleil (Sun-Speckled Terrace), pour ce joueur seul. Le rang est celui des sons du
+     * style dans tools/build_logo_lieu.py (images_soleil) : le decor, les arbres, le bandeau, la plaque, chaque signe
+     * du bandeau, chaque lettre de « TERRACE » qui se pose, chaque pomme de pin qui atterrit, chaque Pikmin cueilli,
+     * la feuille qui se pose, la bulle, le mot, l'eclat.
+     */
+    private static void sun(Player p, int shot) {
+        int top = SUN_TOP.length, bottom = SUN_BOTTOM.length;
+        if (shot >= 4 && shot < 4 + top) {
+            // Un signe eclot sur le bandeau : une note claire, de plus en plus haute.
+            p.playSound(p, Sound.BLOCK_NOTE_BLOCK_PLING, 0.35f, (float) Math.pow(2, (SUN_TOP[shot - 4] - 12) / 12.0));
+            return;
+        }
+        int k = shot - 4 - top;
+        if (k >= 0 && k < bottom) {
+            // Une lettre de « TERRACE » se pose : une note de guitare, et le bois de la terrasse.
+            p.playSound(p, Sound.BLOCK_NOTE_BLOCK_GUITAR, 0.6f, (float) Math.pow(2, (SUN_BOTTOM[k] - 12) / 12.0));
+            p.playSound(p, Sound.BLOCK_WOOD_PLACE, 0.5f, 1.2f);
+            return;
+        }
+        k -= bottom;
+        if (k >= 0 && k < 3) {
+            // Une pomme de pin atterrit : un petit coup de bois, plus grave pour la grosse (la derniere).
+            p.playSound(p, Sound.BLOCK_BAMBOO_WOOD_PLACE, 0.7f, k == 2 ? 0.8f : 1.3f);
+            return;
+        }
+        k -= 3;
+        if (k >= 0 && k < SUN_VOICES.length) {
+            pluck(p, SUN_VOICES[k]);
+            return;
+        }
+        switch (shot < 4 ? shot : 4 + k - SUN_VOICES.length) {
+            // Le decor surgit : une page tournee, et l'herbe.
+            case 0 -> { p.playSound(p, Sound.ITEM_BOOK_PAGE_TURN, 0.9f, 0.9f); p.playSound(p, Sound.BLOCK_GRASS_PLACE, 0.6f, 1.1f); }
+            case 1 -> { p.playSound(p, Sound.ITEM_BONE_MEAL_USE, 0.7f, 1.0f); p.playSound(p, Sound.BLOCK_AZALEA_LEAVES_PLACE, 0.6f, 1.1f); }
+            case 2 -> p.playSound(p, Sound.BLOCK_WOOL_PLACE, 0.8f, 1.2f);
+            case 3 -> p.playSound(p, Sound.BLOCK_WOOD_PLACE, 0.8f, 0.9f);
+            case 4 -> p.playSound(p, Sound.BLOCK_BIG_DRIPLEAF_PLACE, 0.7f, 1.3f);
+            case 5 -> p.playSound(p, Sound.BLOCK_BUBBLE_COLUMN_BUBBLE_POP, 0.8f, 1.2f);
+            // Le mot « xp » s'ecrit : de l'experience ramassee.
+            case 6 -> p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.1f);
+            case 7 -> p.playSound(p, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.3f);
             default -> { }
         }
     }

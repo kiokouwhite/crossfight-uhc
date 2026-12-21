@@ -786,6 +786,7 @@ font.logo_forest_of_hope
 font.logo_garreg_mach
 font.logo_hyrule
 font.logo_shiganshina
+font.logo_terrace
 font.lootbox
 font.menu
 font.panneau_omori

@@ -1364,11 +1364,12 @@ def images_floraison(source: Path):
 # « TERRACE » tombent une à une et s'écrasent un peu en se posant. Les trois pommes de pin tombent alors du ciel,
 # rebondissent et roulent jusqu'à leur place ; chaque Pikmin (le bleu, le jaune, puis le rouge) est cueilli : il
 # jaillit tout petit, saute en faisant une pirouette et retombe ; la feuille descend en se balançant et se pose sur
-# le R. Pendant tout ce temps des taches de soleil dorées s'allument et s'éteignent sur le logo, les étoiles du décor
-# scintillent, et un éclat passe à la fin sur le bandeau puis sur le titre.
+# le R. La bulle éclot de sa pointe (en bas à gauche, tournée vers le bandeau) et son mot, « xp », s'écrit lettre
+# par lettre sous des étincelles. Pendant tout ce temps des taches de soleil dorées s'allument et s'éteignent sur le
+# logo, les étoiles du décor scintillent, et un éclat passe à la fin sur le bandeau puis sur le titre.
 # Les calques attendus dans couches/, de bas en haut : contour, fond, etoile_0..5, arbre_0..3, bandeau, halo_0..11,
 # haut_0..11 (« SUN-SPECKLED »), sous_<pièce> (le liseré crème d'une pièce, qui la suit), pikmin_<couleur>,
-# pomme_0..2, plaque, lettre_0..6 (« TERRACE »), feuille. Le découpage : prive/logos/terrace/couches.py.
+# pomme_0..2, plaque, lettre_0..6 (« TERRACE »), feuille, bulle, mot_1.. (dans l'ordre de lecture). Le découpage : prive/logos/terrace/couches.py.
 S_FOND, S_ARBRES, S_BANDEAU, S_PLAQUE = 0, 2, 6, 9
 S_HAUT = 11                                  # un signe de « SUN-SPECKLED » par image
 S_LETTRES, S_CHUTE = 22, 4                   # une lettre de « TERRACE » toutes les 2 images ; elle met 4 images à tomber
@@ -1379,9 +1380,9 @@ S_PLUIE = 36                                 # une pomme de pin toutes les 2 ima
 S_PIKMIN = {"pikmin_bleu": 1, "pikmin_jaune": -1, "pikmin_rouge": 1}    # dans l'ordre où ils sont cueillis ; le sens où ils penchent
 S_CUEILLE, S_SAUT = 45, 6                    # un Pikmin toutes les 3 images ; son saut dure 6 images
 S_FEUILLE, S_VOL = 55, 7                     # la feuille part ; elle met 7 images à se poser
-S_ECLAT = 63
-S_IMAGES = 68                                # la dernière image est le logo seul
-S_TENUE = 40                                 # il reste 2 s : l'animation a déjà duré 3,4 s
+S_BULLE, S_MOT, S_ECLAT = 63, 67, 71         # la bulle éclot ; son mot s'écrit, une lettre par image ; l'éclat
+S_IMAGES = 76                                # la dernière image est le logo seul
+S_TENUE = 40                                 # il reste 2 s : l'animation a déjà duré 3,8 s
 SOLEIL = dict(pointe=(255, 214, 92, 255), coeur=(255, 250, 226, 255))
 
 
@@ -1405,12 +1406,13 @@ def images_soleil(source: Path):
         "PlaceLogo.java attend 12 signes, 7 lettres, 3 pommes de pin et 3 Pikmin"
     tombe = {n: S_PLUIE + 2 * k for k, n in enumerate(pommes)}
     cueilli = {n: S_CUEILLE + 3 * k for k, n in enumerate(pikmin)}
+    mot = rang("mot_")
     # Les sons, dans l'ordre que connaît le plugin : le décor, les arbres, le bandeau, la plaque, chaque signe du
     # bandeau, chaque lettre de « TERRACE » qui se pose, chaque pomme de pin qui atterrit, chaque Pikmin cueilli, la
-    # feuille qui se pose, l'éclat.
+    # feuille qui se pose, la bulle, le mot, l'éclat.
     sons = [S_FOND, S_ARBRES, S_BANDEAU, S_PLAQUE] + [S_HAUT + k for k in range(len(haut))] \
         + [S_LETTRES + 2 * k + S_CHUTE for k in range(len(lettres))] + [tombe[n] + FL_TOMBE for n in pommes] \
-        + [cueilli[n] for n in pikmin] + [S_FEUILLE + S_VOL, S_ECLAT]
+        + [cueilli[n] for n in pikmin] + [S_FEUILLE + S_VOL, S_BULLE, S_MOT, S_ECLAT]
     assert len(set(sons)) == len(sons), "deux sons sur la même image : le plugin n'en jouerait qu'un"
     assert max(sons) < S_IMAGES - 1
 
@@ -1424,6 +1426,11 @@ def images_soleil(source: Path):
     for i in range(26):                       # les taches de soleil : elles s'allument et s'éteignent sur place
         etincelles.append(dict(x=x0 + g.uniform(.05, .95) * w0, y=y0 + g.uniform(.0, .95) * h0, t=3 + i * 2 + g.randint(0, 1),
                                vie=g.randint(6, 9), taille=g.uniform(9, 17) * e / 2, a=g.uniform(0, 90), style=SOLEIL))
+    if "bulle" in place:                      # des étincelles d'or autour de la bulle pendant que son mot s'écrit
+        ux, uy, uw, uh = place["bulle"]
+        for i, (fx, fy) in enumerate([(.2, .05), (.62, -.04), (.97, .3), (.85, .9)]):
+            etincelles.append(dict(x=ux + fx * uw, y=uy + fy * uh, t=S_MOT + i, vie=5,
+                                   taille=g.uniform(9, 13) * e / 2, a=g.uniform(0, 30)))
     x, y = centre("bandeau", .5, .5)          # l'éclat final : sur le bandeau, puis sur le titre
     etincelles.append(dict(x=bx + .18 * bw, y=by + .3 * bh, t=S_ECLAT, vie=5, taille=20 * e / 2, a=10))
     etincelles.append(dict(x=bx + .8 * bw, y=by + .35 * bh, t=S_ECLAT + 1, vie=5, taille=17 * e / 2, a=30))
@@ -1486,6 +1493,19 @@ def images_soleil(source: Path):
                     @ _r(28 * math.cos(3 * math.pi * u) * (1 - u), px, py), min(1.0, (t - S_FEUILLE + 1) / 2), None
             v = (t - S_FEUILLE - S_VOL) / 5
             return _r(9 * math.exp(-3 * v) * math.sin(2 * math.pi * 1.2 * v) if v < 2 else 0, px, py), 1.0, None
+        if n == "bulle":                                      # elle éclot de sa pointe, tournée vers le bandeau
+            if t < S_BULLE:
+                return None
+            u = (t - S_BULLE) / 6
+            px, py = centre(n, .03, .97)
+            return _r(10 * (1 - _doux(u)), px, py) @ _s(*(_rebond(u),) * 2, px, py), min(1.0, (t - S_BULLE + 1) / 2), None
+        if n in mot:                                          # une lettre par image, qui grandit puis se pose
+            t0 = S_MOT + mot.index(n)
+            if t < t0:
+                return None
+            u = (t - t0) / 4
+            px, py = centre(n)
+            return _s(*(1.7 - .7 * _rebond(u),) * 2, px, py), min(1.0, (t - t0 + 1) / 2), None
         return ident, 1.0, None
 
     def mouvement(n, t):
