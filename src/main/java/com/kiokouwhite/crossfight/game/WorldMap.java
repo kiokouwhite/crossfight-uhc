@@ -229,7 +229,12 @@ public final class WorldMap implements Listener {
     }
 
     private double scale() {
-        return (SIZE - 2.0 * MARGIN) / (2.0 * Math.max(50, plugin.game().rules().value("bordure")));
+        return span() / (2.0 * Math.max(50, plugin.game().rules().value("bordure")));
+    }
+
+    /** La largeur que prend la bordure sur la carte, en pixels : l'hologramme remplit la carte, son disque touche les bords. */
+    private double span() {
+        return plugin.disc().on() ? (SIZE - 3.0) / Disc.MAX : SIZE - 2.0 * MARGIN;
     }
 
     /** Ou est la croix dans le monde : {x, z}, jamais au-dela de la bordure de depart. */
@@ -461,9 +466,9 @@ public final class WorldMap implements Listener {
      */
     private static final int SUB = 4, GRID = SIZE * SUB;
     /** L'ecrasement de la profondeur (le sinus de l'angle de vue), le relief d'ensemble (en sous-pixels par bloc, exagere), le niveau de la mer. */
-    private static final double TILT = 0.75, RELIEF = 0.72, SEA = 63;
+    private static final double TILT = 0.86, RELIEF = 0.72, SEA = 63;
     /** La ligne de sol du milieu de la map, en sous-pixels : la maquette descend un peu pour laisser voir les sommets du fond. */
-    private static final double OFFSET = (GRID - GRID * TILT) / 2 + 14 * SUB;
+    private static final double OFFSET = (GRID - GRID * TILT) / 2 + 5 * SUB;
     /** Le soleil : de l'ouest, un peu du nord, assez bas pour que les arbres et les falaises jettent leur ombre. */
     private static final double SUN_X = -Math.cos(Math.toRadians(20)), SUN_Z = -Math.sin(Math.toRadians(20)), SUN_SLOPE = Math.tan(Math.toRadians(35));
     /** La lumiere dans l'ombre, sur les flancs tournes vers le sud, et la saturation (Diorama a des couleurs vives). */
@@ -676,7 +681,7 @@ public final class WorldMap implements Listener {
             this.world = w.getUID();
             this.border = border;
             this.built = built;
-            this.scale = (SIZE - 2.0 * MARGIN) / (2.0 * border);
+            this.scale = span() / (2.0 * border);
             java.util.Arrays.fill(height, Short.MIN_VALUE);
             Map<Long, List<Integer>> lists = new HashMap<>();
             for (int gz = 0; gz < GRID; gz++) for (int gx = 0; gx < GRID; gx++) {
@@ -1070,7 +1075,7 @@ public final class WorldMap implements Listener {
         public void render(MapView map, MapCanvas canvas, Player p) {
             World w = plugin.game().world();
             int border = Math.max(50, plugin.game().rules().value("bordure"));
-            double scale = (SIZE - 2.0 * MARGIN) / (2.0 * border);
+            double scale = span() / (2.0 * border);
             List<Structures.Placed> places = places(w);
             Location arena = plugin.ferox().centre();
             Location middle = w.getWorldBorder().getCenter();
@@ -1086,13 +1091,13 @@ public final class WorldMap implements Listener {
 
             MapCursorCollection cursors = canvas.getCursors();
             while (cursors.size() > 0) cursors.removeCursor(cursors.getCursor(0));
-            for (int i = 0; i < places.size(); i++) {
-                Structures.Placed pl = places.get(i);
-                byte[] at = mark(pic, pl.x() + pl.sx() / 2.0, pl.z() + pl.sz() / 2.0, scale);
-                cursors.addCursor(new MapCursor(at[0], at[1], (byte) 8, MapCursor.Type.PLAYER_OFF_MAP, true, Component.text(plugin.structures().title(pl.name()))));
-            }
+            // Les noms des lieux : ceux qui se chevaucheraient sont un peu decales, vers le bas ou le haut (le client ecrit le nom sous la
+            // marque, sur 25 unites de large au plus, plus petit quand il est long).
+            List<double[]> taken = new ArrayList<>();
             byte[] ring = mark(pic, arena.getX(), arena.getZ(), scale);
-            cursors.addCursor(new MapCursor(ring[0], ring[1], (byte) 8, MapCursor.Type.PLAYER_OFF_MAP, true, Component.text("Arene de Ferox")));
+            label(cursors, taken, ring, "Arene de Ferox");
+            for (Structures.Placed pl : places)
+                label(cursors, taken, mark(pic, pl.x() + pl.sx() / 2.0, pl.z() + pl.sz() / 2.0, scale), plugin.structures().title(pl.name()));
             Aim aim = aims.get(p.getUniqueId());
             if (!p.getWorld().equals(w)) {
                 if (aim != null) cursors.addCursor(new MapCursor((byte) aim.u, (byte) aim.v, (byte) 8, MapCursor.Type.RED_X, true));
@@ -1157,6 +1162,21 @@ public final class WorldMap implements Listener {
                 }
                 canvas.setPixelColor(x, y, c);
             }
+        }
+
+        /** Pose le nom d'un lieu, un peu decale s'il recouvrait un nom deja pose. {@code taken} : x, y, demi-largeur, demi-hauteur. */
+        private void label(MapCursorCollection cursors, List<double[]> taken, byte[] at, String name) {
+            double wide = name.length() * 6.0, size = Math.min(25 / wide, 6 / 9.0);
+            double hw = wide * size + 1, hh = 9 * size + 1, x = at[0], y = at[1];
+            // Au plus pres : un peu plus bas, un peu plus haut, de plus en plus loin ; faute de place, il reste ou il est.
+            for (int step = 0; step < 10; step++) {
+                double to = at[1] + (step + 1) / 2 * 3 * (step % 2 == 1 ? 1 : -1);
+                boolean clash = to > 120 || to < -120;
+                for (double[] t : taken) if (Math.abs(t[0] - x) < t[2] + hw && Math.abs(t[1] - to) < t[3] + hh) { clash = true; break; }
+                if (!clash) { y = to; break; }
+            }
+            taken.add(new double[]{x, y, hw, hh});
+            cursors.addCursor(new MapCursor((byte) x, (byte) y, (byte) 8, MapCursor.Type.PLAYER_OFF_MAP, true, Component.text(name)));
         }
 
         private void paint(MapCanvas canvas, Picture pic, double scale, List<Structures.Placed> places, Location middle, double now) {
