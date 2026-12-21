@@ -97,6 +97,9 @@ public final class WorldMap implements Listener {
     }
 
     /** L'hologramme : son lisere lumineux, et le noir autour du disque. */
+    private static final Color[] RAINBOW = {new Color(255, 120, 230), new Color(190, 110, 255), new Color(110, 150, 255), new Color(120, 220, 255), new Color(110, 255, 220),
+            new Color(170, 255, 110), new Color(255, 245, 120), new Color(255, 180, 90), new Color(255, 120, 130), new Color(255, 190, 220), new Color(255, 255, 255)};
+    private static final Color CRUST = new Color(45, 16, 70);
     private static final Color GLOW = new Color(120, 255, 240), VOID = new Color(8, 14, 30);
 
     private final Map<UUID, Aim> aims = new HashMap<>();
@@ -1240,15 +1243,52 @@ public final class WorldMap implements Listener {
             }
         }
 
+        private Picture riftOf;
+        private int riftCount;
+        private byte[] riftMask;
+
+        /** Ou passent les failles des lieux sur la carte : 1 le verre, 2 la croute d'obsidienne qui le borde. Refait quand le releve ou les lieux changent. */
+        private byte[] rifts(Picture pic, List<Structures.Placed> places, double scale) {
+            if (riftMask != null && riftOf == pic && riftCount == places.size()) return riftMask;
+            World w = plugin.game().world();
+            byte[] mask = new byte[SIZE * SIZE];
+            // Par le monde, pas par les pixels : chaque colonne de faille est projetee sur le relief, le tour reste continu.
+            double thick = 1.0 / scale, step = 0.5 / scale;
+            int reach = (int) Math.ceil(Math.max(60, thick)) + 2;
+            for (Structures.Placed pl : places) for (double wx = pl.x() - reach; wx < pl.x() + pl.sx() + reach; wx += step) for (double wz = pl.z() - reach; wz < pl.z() + pl.sz() + reach; wz += step) {
+                if (!plugin.structures().riftOnMap(w, pl, (int) Math.floor(wx), (int) Math.floor(wz), thick)) continue;
+                double[] at = pic.at(wx, wz, scale, pic.ground);
+                int px = (int) Math.round(at[0]), py = (int) Math.round(at[1]);
+                if (px >= 0 && py >= 0 && px < SIZE && py < SIZE) mask[py * SIZE + px] = 1;
+            }
+            // La croute d'obsidienne : un ourlet sombre de part et d'autre du verre.
+            for (int y = 0; y < SIZE; y++) for (int x = 0; x < SIZE; x++) {
+                int q = y * SIZE + x;
+                if (mask[q] == 0 && ((x > 0 && mask[q - 1] == 1) || (x < SIZE - 1 && mask[q + 1] == 1) || (y > 0 && mask[q - SIZE] == 1) || (y < SIZE - 1 && mask[q + SIZE] == 1))) mask[q] = 2;
+            }
+            riftOf = pic; riftCount = places.size(); riftMask = mask;
+            return mask;
+        }
+
         private void paint(MapCanvas canvas, Picture pic, double scale, List<Structures.Placed> places, Location middle, double now) {
             boolean holo = plugin.disc().on();
             if (holo) hologram(canvas, pic, scale, now);
             else for (int y = 0; y < SIZE; y++) for (int x = 0; x < SIZE; x++) canvas.setPixelColor(x, y, pic.px[y * SIZE + x]);
-            // Les lieux : un cercle de fissure a leur couleur, pose sur le relief (le lieu lui-meme se voit, il est
-            // bati sur le terrain) : un trait de couleur qui ondule et se brise, ourle de sombre, d'ou partent quelques
-            // lezardes ; l'arene de Ferox a le sien, blanc.
+            // Les lieux : leur vraie faille (structures.dechirure), telle qu'elle fend le monde autour d'eux, avec ses
+            // passages : un trait de verre de toutes les couleurs, ourle d'obsidienne du cote du monde. Sur la carte
+            // elle est epaissie, sinon elle ferait moins d'un pixel.
+            byte[] rift = rifts(pic, places, scale);
+            for (int y = 0; y < SIZE; y++) for (int x = 0; x < SIZE; x++) {
+                int q = y * SIZE + x;
+                if (rift[q] == 0) continue;
+                // Ce qui s'est effondre n'a plus de faille.
+                if (holo) { double[] at = pic.world(x, y, scale); if (Disc.reach(plugin.game().world().getSeed(), now, at[0], at[1]) >= 1) continue; }
+                if (rift[q] == 1) dot(canvas, x, y, RAINBOW[Math.floorMod((x * 7 + y * 13 + (x / 2) * (y / 2 + 3)) * 31, RAINBOW.length)]);
+                else if (rift[q] == 2) dot(canvas, x, y, CRUST);
+            }
+            // L'arene de Ferox n'a pas de faille : un cercle blanc qui ondule et se brise, ourle de sombre.
             List<double[]> all = frames(pic, places, scale);
-            for (int i = 0; i < all.size(); i++) {
+            for (int i = places.size(); i < all.size(); i++) {
                 double[] f = all.get(i);
                 boolean ring = i >= places.size();
                 Color edge = new Color(10, 14, 26), core = ring ? Color.WHITE : TINTS[i % TINTS.length];
