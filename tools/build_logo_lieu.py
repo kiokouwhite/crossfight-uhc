@@ -1357,10 +1357,157 @@ def images_floraison(source: Path):
     return _monte(c, FL_IMAGES, mouvement, etincelles), sons
 
 
+# ---------------------------------------------------------------------------------------------------- style « soleil »
+# Sun-Speckled Terrace : une terrasse d'automne tachetée de soleil. Le contour et le décor surgissent, les quatre
+# arbres poussent de leur pied, le bandeau orange se déroule de gauche à droite et la plaque du titre surgit ; les
+# douze signes de « SUN-SPECKLED » éclosent un à un sur le bandeau (chacun avec son halo), puis les sept lettres de
+# « TERRACE » tombent une à une et s'écrasent un peu en se posant. Les trois pommes de pin tombent alors du ciel,
+# rebondissent et roulent jusqu'à leur place ; chaque Pikmin (le bleu, le jaune, puis le rouge) est cueilli : il
+# jaillit tout petit, saute en faisant une pirouette et retombe ; la feuille descend en se balançant et se pose sur
+# le R. Pendant tout ce temps des taches de soleil dorées s'allument et s'éteignent sur le logo, les étoiles du décor
+# scintillent, et un éclat passe à la fin sur le bandeau puis sur le titre.
+# Les calques attendus dans couches/, de bas en haut : contour, fond, etoile_0..5, arbre_0..3, bandeau, halo_0..11,
+# haut_0..11 (« SUN-SPECKLED »), sous_<pièce> (le liseré crème d'une pièce, qui la suit), pikmin_<couleur>,
+# pomme_0..2, plaque, lettre_0..6 (« TERRACE »), feuille. Le découpage : prive/logos/terrace/couches.py.
+S_FOND, S_ARBRES, S_BANDEAU, S_PLAQUE = 0, 2, 6, 9
+S_HAUT = 11                                  # un signe de « SUN-SPECKLED » par image
+S_LETTRES, S_CHUTE = 22, 4                   # une lettre de « TERRACE » toutes les 2 images ; elle met 4 images à tomber
+# Les pommes de pin, dans l'ordre où elles tombent, et où chacune atterrit : tant de pixels (du logo en jeu) à droite
+# de sa place (à gauche si c'est négatif), d'où elle roule jusqu'à elle.
+S_POMMES = {"pomme_1": -30, "pomme_2": 34, "pomme_0": 40}
+S_PLUIE = 36                                 # une pomme de pin toutes les 2 images (elle atterrit FL_TOMBE images après)
+S_PIKMIN = {"pikmin_bleu": 1, "pikmin_jaune": -1, "pikmin_rouge": 1}    # dans l'ordre où ils sont cueillis ; le sens où ils penchent
+S_CUEILLE, S_SAUT = 45, 6                    # un Pikmin toutes les 3 images ; son saut dure 6 images
+S_FEUILLE, S_VOL = 55, 7                     # la feuille part ; elle met 7 images à se poser
+S_ECLAT = 63
+S_IMAGES = 68                                # la dernière image est le logo seul
+S_TENUE = 40                                 # il reste 2 s : l'animation a déjà duré 3,4 s
+SOLEIL = dict(pointe=(255, 214, 92, 255), coeur=(255, 250, 226, 255))
+
+
+def images_soleil(source: Path):
+    c = _couches(source)
+    place, tw, th, e = c.place, c.tw, c.th, c.e
+    ident = np.eye(3)
+
+    def centre(n, fx=.5, fy=.5):
+        x, y, w, h = place[n]
+        return x + fx * w, y + fy * h
+
+    def rang(prefixe):
+        return sorted((n for n in place if n.startswith(prefixe)), key=lambda n: int(n.split("_")[1]))
+
+    haut, lettres, arbres, etoiles = rang("haut_"), rang("lettre_"), rang("arbre_"), rang("etoile_")
+    pommes = [n for n in S_POMMES if n in place]
+    pikmin = [n for n in S_PIKMIN if n in place]
+    # Le plugin (game/PlaceLogo.java) connaît la note de chaque signe : douze en haut, sept en bas.
+    assert len(haut) == 12 and len(lettres) == 7 and len(pommes) == 3 and len(pikmin) == 3, \
+        "PlaceLogo.java attend 12 signes, 7 lettres, 3 pommes de pin et 3 Pikmin"
+    tombe = {n: S_PLUIE + 2 * k for k, n in enumerate(pommes)}
+    cueilli = {n: S_CUEILLE + 3 * k for k, n in enumerate(pikmin)}
+    # Les sons, dans l'ordre que connaît le plugin : le décor, les arbres, le bandeau, la plaque, chaque signe du
+    # bandeau, chaque lettre de « TERRACE » qui se pose, chaque pomme de pin qui atterrit, chaque Pikmin cueilli, la
+    # feuille qui se pose, l'éclat.
+    sons = [S_FOND, S_ARBRES, S_BANDEAU, S_PLAQUE] + [S_HAUT + k for k in range(len(haut))] \
+        + [S_LETTRES + 2 * k + S_CHUTE for k in range(len(lettres))] + [tombe[n] + FL_TOMBE for n in pommes] \
+        + [cueilli[n] for n in pikmin] + [S_FEUILLE + S_VOL, S_ECLAT]
+    assert len(set(sons)) == len(sons), "deux sons sur la même image : le plugin n'en jouerait qu'un"
+    assert max(sons) < S_IMAGES - 1
+
+    # Le front du bandeau qui se déroule : une rampe de gauche à droite sur toute la toile.
+    bx, by, bw, bh = place["bandeau"]
+    xs = np.arange(tw, dtype=np.float64)[None, :].repeat(th, axis=0)
+
+    g = random.Random(63)
+    x0, y0, w0, h0 = place["fond"]
+    etincelles = []
+    for i in range(26):                       # les taches de soleil : elles s'allument et s'éteignent sur place
+        etincelles.append(dict(x=x0 + g.uniform(.05, .95) * w0, y=y0 + g.uniform(.0, .95) * h0, t=3 + i * 2 + g.randint(0, 1),
+                               vie=g.randint(6, 9), taille=g.uniform(9, 17) * e / 2, a=g.uniform(0, 90), style=SOLEIL))
+    x, y = centre("bandeau", .5, .5)          # l'éclat final : sur le bandeau, puis sur le titre
+    etincelles.append(dict(x=bx + .18 * bw, y=by + .3 * bh, t=S_ECLAT, vie=5, taille=20 * e / 2, a=10))
+    etincelles.append(dict(x=bx + .8 * bw, y=by + .35 * bh, t=S_ECLAT + 1, vie=5, taille=17 * e / 2, a=30))
+    x, y = centre(lettres[4], .5, .1)
+    etincelles.append(dict(x=x, y=y, t=S_ECLAT + 2, vie=5, taille=18 * e / 2, a=20))
+
+    def pose(n, t):
+        """(matrice, opacité, masque) d'une pièce à l'image t, ou None tant qu'elle n'est pas là."""
+        if n in ("contour", "fond"):                          # le décor surgit de son milieu, le contour un rien avant
+            if t < S_FOND:
+                return None
+            u = (t - S_FOND + (1 if n == "contour" else 0)) / 8
+            px, py = centre("contour")
+            return _s(*(.3 + .7 * _rebond(u),) * 2, px, py), min(1.0, (t - S_FOND + 1) / 3), None
+        if n in arbres:                                       # un arbre pousse de son pied, l'un après l'autre
+            t0 = S_ARBRES + arbres.index(n)
+            if t < t0:
+                return None
+            u = (t - t0) / 6
+            px, py = centre(n, .5, 1.0)
+            return _s(.6 + .4 * _rebond(u), _rebond(u), px, py), min(1.0, (t - t0 + 1) / 2), None
+        if n in etoiles:                                      # une étoile du décor éclot, puis scintille
+            t0 = 8 + 3 * etoiles.index(n)
+            if t < t0:
+                return None
+            k = _rebond((t - t0) / 5) * (1 + .18 * math.sin((t - t0) * 1.3 + etoiles.index(n)))
+            return _s(k, k, *centre(n)), 1.0, None
+        if n == "bandeau":                                    # il se déroule de gauche à droite
+            if t < S_BANDEAU:
+                return None
+            if t >= S_BANDEAU + 6:
+                return ident, 1.0, None
+            front = bx + bw * 1.15 * (t - S_BANDEAU + 1) / 6
+            return ident, 1.0, np.clip((front - xs) / (.15 * bw), 0, 1)
+        if n == "plaque":
+            if t < S_PLAQUE:
+                return None
+            u = (t - S_PLAQUE) / 6
+            px, py = centre(n)
+            return _s(.5 + .5 * _rebond(u), .2 + .8 * _rebond(u), px, py), min(1.0, (t - S_PLAQUE + 1) / 2), None
+        if n in haut:                                         # un signe éclot sur sa bulle, avec son halo
+            t0 = S_HAUT + haut.index(n)
+            if t < t0:
+                return None
+            k = .2 + .8 * _rebond((t - t0) / 5)
+            return _s(k, k, *centre(n)), min(1.0, (t - t0 + 1) / 2), None
+        if n in lettres:
+            return _chute(t, S_LETTRES + 2 * lettres.index(n), S_CHUTE, *centre(n, .5, 1.0), e)
+        if n in pommes:
+            return _roule(t, tombe[n], centre(n, .5, 1.0), centre(n, .5, .5), S_POMMES[n] * e, 0.0, e)
+        if n in pikmin:
+            return _cueille(t, cueilli[n], S_SAUT, centre(n, .5, 1.0), 26 * e / 2, S_PIKMIN[n])
+        if n == "feuille":                                    # elle descend en se balançant et se pose
+            if t < S_FEUILLE:
+                return None
+            px, py = centre(n, .5, 1.0)
+            if t < S_FEUILLE + S_VOL:
+                u = (t - S_FEUILLE) / S_VOL
+                return _t(26 * e / 2 * math.sin(3 * math.pi * u) * (1 - u), -60 * e / 2 * (1 - u)) \
+                    @ _r(28 * math.cos(3 * math.pi * u) * (1 - u), px, py), min(1.0, (t - S_FEUILLE + 1) / 2), None
+            v = (t - S_FEUILLE - S_VOL) / 5
+            return _r(9 * math.exp(-3 * v) * math.sin(2 * math.pi * 1.2 * v) if v < 2 else 0, px, py), 1.0, None
+        return ident, 1.0, None
+
+    def mouvement(n, t):
+        if n.startswith("sous_"):                             # le liseré d'une pièce la suit
+            m = n[len("sous_"):]
+            p = pose(m, t)
+            if p is None:
+                return None
+            # la matrice est écrite pour la pièce : elle vaut pour son liseré, posé sur la même toile
+            return p
+        if n.startswith("halo_"):
+            return pose("haut_" + n.split("_")[1], t)
+        return pose(n, t)
+
+    return _monte(c, S_IMAGES, mouvement, etincelles), sons
+
+
 # Le style de chaque lieu et les ticks où son logo entier reste à l'écran ; un lieu absent d'ici prend l'encre.
 STYLES = {"shiganshina": ("erable", images_erable, E_TENUE), "garreg_mach": ("feutre", images_feutre, P_TENUE),
           "forest_of_hope": ("pousse", images_pousse, F_TENUE), "hyrule": ("carillon", images_carillon, C_TENUE),
-          "firelink": ("braise", images_braise, B_TENUE), "arcadia": ("floraison", images_floraison, FL_TENUE)}
+          "firelink": ("braise", images_braise, B_TENUE), "arcadia": ("floraison", images_floraison, FL_TENUE),
+          "terrace": ("soleil", images_soleil, S_TENUE)}
 
 
 def ecrire(lieu, frames):
