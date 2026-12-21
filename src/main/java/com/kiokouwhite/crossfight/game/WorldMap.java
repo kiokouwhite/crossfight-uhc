@@ -215,7 +215,8 @@ public final class WorldMap implements Listener {
             String advice = admin(p) ? plugin.structures().advice(w) : null;
             if (advice != null) Msg.send(p, "<yellow>Admin : <gray>" + advice);
         }
-        if (admin(p)) Msg.send(p, "<yellow>Admin : <white>clic droit<gray> avec la carte pour viser un endroit (une croix rouge suit ton regard), <white>clic<gray> pour t'y teleporter.");
+        Msg.send(p, "<white>Clic droit<gray> avec la carte : un curseur suit ton regard, passe-le sur un lieu pour voir son nom.");
+        if (admin(p)) Msg.send(p, "<yellow>Admin : <white>clic<gray> pendant que le curseur est la pour te teleporter a l'endroit vise.");
     }
 
     // ------------------------------------------------------------------------------------------------- la visee
@@ -255,7 +256,7 @@ public final class WorldMap implements Listener {
         return Math.hypot(x - arena.getX(), z - arena.getZ()) <= 92 ? "Arene de Ferox" : null;
     }
 
-    /** Un clic droit avec la carte ouvre la visee (admins) ; pendant la visee, n'importe quel clic la valide. */
+    /** Un clic droit avec la carte ouvre le curseur (tout le monde) ; ensuite, n'importe quel clic le valide ou le ferme. */
     @EventHandler(priority = EventPriority.HIGH)
     public void onClick(PlayerInteractEvent e) {
         if (e.getAction() == Action.PHYSICAL) return;
@@ -268,7 +269,7 @@ public final class WorldMap implements Listener {
             return;
         }
         if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
-        if (!isMap(e.getItem()) || !(admin(p) || plugin.headquarters().seesAll(p)) || p.getGameMode() == org.bukkit.GameMode.SPECTATOR) return;
+        if (!isMap(e.getItem()) || p.getGameMode() == org.bukkit.GameMode.SPECTATOR) return;
         if (Bukkit.getCurrentTick() - rested.getOrDefault(p.getUniqueId(), -100) < ARMED) { e.setCancelled(true); return; }
         // Une porte, un coffre, un levier : le clic est pour eux.
         if (e.getAction() == Action.RIGHT_CLICK_BLOCK && e.getClickedBlock() != null && e.getClickedBlock().getType().isInteractable()) return;
@@ -290,7 +291,7 @@ public final class WorldMap implements Listener {
     public void onSneak(PlayerToggleSneakEvent e) {
         if (!e.isSneaking()) return;
         Aim aim = aims.remove(e.getPlayer().getUniqueId());
-        if (aim != null) drop(e.getPlayer(), aim, "<gray>Visee annulee.");
+        if (aim != null) drop(e.getPlayer(), aim, "<gray>Curseur ferme.");
     }
 
     @EventHandler
@@ -306,7 +307,8 @@ public final class WorldMap implements Listener {
         // Le regard baisse sur la carte : elle se leve en entier, la croix en son milieu.
         if (at.getPitch() < LOOK_TOP + 3 || at.getPitch() > LOOK_BOTTOM - 3) p.setRotation(at.getYaw(), LOOK_MIDDLE);
         p.playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 0.8f, 1.2f);
-        Msg.send(p, "<gold>Visee sur la carte. <gray>La <red>croix rouge<gray> suit ton regard : <white>clic<gray> pour t'y teleporter, <white>accroupi<gray> pour annuler.");
+        Msg.send(p, admin(p) ? "<gold>Curseur sur la carte. <gray>Il suit ton regard : passe-le sur un lieu pour voir son nom, <white>clic<gray> pour t'y teleporter, <white>accroupi<gray> pour fermer."
+                : "<gold>Curseur sur la carte. <gray>Il suit ton regard : passe-le sur un lieu pour voir son nom. <white>Clic<gray> ou <white>accroupi<gray> pour fermer.");
         if (tracking == null) tracking = Bukkit.getScheduler().runTaskTimer(plugin, this::track, 1L, 1L);
     }
 
@@ -318,8 +320,7 @@ public final class WorldMap implements Listener {
             Player p = Bukkit.getPlayer(entry.getKey());
             Aim aim = entry.getValue();
             if (p == null) { it.remove(); continue; }
-            String end = !holds(p) ? "<gray>Visee annulee : la carte n'est plus dans ta main." : !(admin(p) || plugin.headquarters().seesAll(p)) ? "<gray>Visee annulee."
-                    : now - aim.since > PATIENCE ? "<gray>Visee annulee : trop longue." : null;
+            String end = !holds(p) ? "<gray>Curseur ferme : la carte n'est plus dans ta main." : now - aim.since > PATIENCE ? "<gray>Curseur ferme." : null;
             if (end != null) { it.remove(); drop(p, aim, end); continue; }
             Location at = p.getLocation();
             // Le lacet, ramene entre -180 et 180 autour de celui qui met la croix au milieu. Pousser la croix contre
@@ -351,8 +352,55 @@ public final class WorldMap implements Listener {
             Msg.actionBar(p, near == null ? "<gray>Vise la marque rouge d'un joueur" : "<red>" + near.getName() + " <gray>- clic : ouvrir sa fiche");
             return;
         }
+        Hover over = hovered(aim);
+        if (over != null) name = over.name;
+        if (!admin(p)) { Msg.actionBar(p, name != null ? "<gold>" + name : "<gray>Passe le curseur sur un lieu"); return; }
         Msg.actionBar(p, "<white>x " + at[0] + "  z " + at[1] + (name != null ? " <gray>- <gold>" + name : "") + (out ? " <gray>- <red>hors de la bordure" : "")
                 + " <gray>- clic : s'y teleporter");
+    }
+
+    /** Un lieu sous le curseur : son nom, et ou l'ecrire (en position de marque, sous son cadre). */
+    private record Hover(String name, int u, int v) {}
+
+    /** Le cadre d'un lieu sur la carte, en pixels : {milieu x, milieu y, demi-largeur, demi-hauteur}. Jamais minuscule. */
+    private static double[] frame(Picture pic, double x, double z, double sx, double sz, double scale) {
+        // Pose au niveau du terrain autour du lieu (le plus bas de ses quatre coins), pas sur ses toits : le cadre
+        // d'une tour ou d'une ile volante ne grimpe pas avec elle.
+        double[] c = pic.at(x + sx / 2, z + sz / 2, scale, pic.ground);
+        double flat = (OFFSET + (SIZE / 2.0 + (z + sz / 2) * scale) * SUB * TILT) / SUB, lift = Double.MAX_VALUE;
+        for (int k = 0; k < 4; k++) {
+            double cx = x + (k % 2) * sx, cz = z + (k / 2) * sz;
+            lift = Math.min(lift, (OFFSET + (SIZE / 2.0 + cz * scale) * SUB * TILT) / SUB - pic.at(cx, cz, scale, pic.ground)[1]);
+        }
+        return new double[]{c[0], flat - Math.max(0, lift), Math.max(3.5, sx * scale / 2 + 1.5), Math.max(3, sz * scale * TILT / 2 + 1.5)};
+    }
+
+    /** Les cadres de la carte : chaque lieu pose, puis l'arene de Ferox en dernier. */
+    private List<double[]> frames(Picture pic, List<Structures.Placed> places, double scale) {
+        List<double[]> all = new ArrayList<>();
+        for (Structures.Placed pl : places) all.add(frame(pic, pl.x(), pl.z(), pl.sx(), pl.sz(), scale));
+        Location arena = plugin.ferox().centre();
+        all.add(frame(pic, arena.getX() - 60, arena.getZ() - 60, 120, 120, scale));
+        return all;
+    }
+
+    /** Le lieu dont le cadre est sous le curseur (le plus proche de son milieu s'il y en a plusieurs), ou null. */
+    private Hover hovered(Aim aim) {
+        Picture pic = picture();
+        List<Structures.Placed> places = places(plugin.game().world());
+        List<double[]> all = frames(pic, places, scale());
+        double px = (aim.u + 128) / 2.0, py = (aim.v + 128) / 2.0, low = Double.MAX_VALUE;
+        Hover best = null;
+        for (int i = 0; i < all.size(); i++) {
+            double[] f = all.get(i);
+            if (Math.abs(px - f[0]) > f[2] + 1 || Math.abs(py - f[1]) > f[3] + 1) continue;
+            double far = Math.hypot(px - f[0], py - f[1]);
+            if (far >= low) continue;
+            low = far;
+            String name = i < places.size() ? plugin.structures().title(places.get(i).name()) : "Arene de Ferox";
+            best = new Hover(name, (int) Math.max(-128, Math.min(127, Math.round(f[0] * 2 - 128))), (int) Math.max(-128, Math.min(118, Math.round((f[1] + f[3]) * 2 - 128 + 2))));
+        }
+        return best;
     }
 
     /** Le joueur dont la marque est la plus proche de la croix (a douze positions au plus), ou null. */
@@ -388,6 +436,7 @@ public final class WorldMap implements Listener {
             if (near != null) plugin.headquarters().open(p, near);
             return;
         }
+        if (!admin(p)) { drop(p, aim, "<gray>Curseur ferme."); return; }
         World w = plugin.game().world();
         int[] at = pointed(aim);
         String name = nameAt(w, at[0], at[1]);
@@ -1091,14 +1140,10 @@ public final class WorldMap implements Listener {
 
             MapCursorCollection cursors = canvas.getCursors();
             while (cursors.size() > 0) cursors.removeCursor(cursors.getCursor(0));
-            // Les noms des lieux : ceux qui se chevaucheraient sont un peu decales, vers le bas ou le haut (le client ecrit le nom sous la
-            // marque, sur 25 unites de large au plus, plus petit quand il est long).
-            List<double[]> taken = new ArrayList<>();
-            byte[] ring = mark(pic, arena.getX(), arena.getZ(), scale);
-            label(cursors, taken, ring, "Arene de Ferox");
-            for (Structures.Placed pl : places)
-                label(cursors, taken, mark(pic, pl.x() + pl.sx() / 2.0, pl.z() + pl.sz() / 2.0, scale), plugin.structures().title(pl.name()));
+            // Les noms des lieux ne sont plus ecrits : seul celui du lieu que le curseur survole apparait, sous son cadre.
             Aim aim = aims.get(p.getUniqueId());
+            Hover over = aim != null ? hovered(aim) : null;
+            if (over != null) cursors.addCursor(new MapCursor((byte) over.u, (byte) over.v, (byte) 8, MapCursor.Type.PLAYER_OFF_MAP, true, Component.text(over.name)));
             if (!p.getWorld().equals(w)) {
                 if (aim != null) cursors.addCursor(new MapCursor((byte) aim.u, (byte) aim.v, (byte) 8, MapCursor.Type.RED_X, true));
                 return;
@@ -1164,34 +1209,23 @@ public final class WorldMap implements Listener {
             }
         }
 
-        /** Pose le nom d'un lieu, un peu decale s'il recouvrait un nom deja pose. {@code taken} : x, y, demi-largeur, demi-hauteur. */
-        private void label(MapCursorCollection cursors, List<double[]> taken, byte[] at, String name) {
-            double wide = name.length() * 6.0, size = Math.min(25 / wide, 6 / 9.0);
-            double hw = wide * size + 1, hh = 9 * size + 1, x = at[0], y = at[1];
-            // Au plus pres : un peu plus bas, un peu plus haut, de plus en plus loin ; faute de place, il reste ou il est.
-            for (int step = 0; step < 10; step++) {
-                double to = at[1] + (step + 1) / 2 * 3 * (step % 2 == 1 ? 1 : -1);
-                boolean clash = to > 120 || to < -120;
-                for (double[] t : taken) if (Math.abs(t[0] - x) < t[2] + hw && Math.abs(t[1] - to) < t[3] + hh) { clash = true; break; }
-                if (!clash) { y = to; break; }
-            }
-            taken.add(new double[]{x, y, hw, hh});
-            cursors.addCursor(new MapCursor((byte) x, (byte) y, (byte) 8, MapCursor.Type.PLAYER_OFF_MAP, true, Component.text(name)));
-        }
-
         private void paint(MapCanvas canvas, Picture pic, double scale, List<Structures.Placed> places, Location middle, double now) {
             boolean holo = plugin.disc().on();
             if (holo) hologram(canvas, pic, scale, now);
             else for (int y = 0; y < SIZE; y++) for (int x = 0; x < SIZE; x++) canvas.setPixelColor(x, y, pic.px[y * SIZE + x]);
-            // Les lieux : un cadre a leur couleur, pose sur le relief (le lieu lui-meme se voit, il est bati sur le terrain).
-            for (int i = 0; i < places.size(); i++) {
-                Structures.Placed pl = places.get(i);
-                Color edge = TINTS[i % TINTS.length];
-                double[] c = pic.at(pl.x() + pl.sx() / 2.0, pl.z() + pl.sz() / 2.0, scale);
-                double hx = Math.max(1.5, pl.sx() * scale / 2), hz = Math.max(1.5, pl.sz() * scale * TILT / 2);
-                int x1 = (int) Math.round(c[0] - hx), x2 = (int) Math.round(c[0] + hx), z1 = (int) Math.round(c[1] - hz), z2 = (int) Math.round(c[1] + hz);
-                for (int x = x1; x <= x2; x++) { dot(canvas, x, z1, edge); dot(canvas, x, z2, edge); }
-                for (int z = z1; z <= z2; z++) { dot(canvas, x1, z, edge); dot(canvas, x2, z, edge); }
+            // Les lieux : un cadre epais a leur couleur, pose sur le relief (le lieu lui-meme se voit, il est bati sur
+            // le terrain) ; l'arene de Ferox a le sien, noir double de blanc.
+            List<double[]> all = frames(pic, places, scale);
+            for (int i = 0; i < all.size(); i++) {
+                double[] f = all.get(i);
+                boolean ring = i >= places.size();
+                Color edge = ring ? new Color(20, 22, 31) : TINTS[i % TINTS.length];
+                int x1 = (int) Math.round(f[0] - f[2]), x2 = (int) Math.round(f[0] + f[2]), z1 = (int) Math.round(f[1] - f[3]), z2 = (int) Math.round(f[1] + f[3]);
+                for (int t = 0; t < 2; t++) {
+                    if (ring && t == 1) edge = Color.WHITE;
+                    for (int x = x1 + t; x <= x2 - t; x++) { dot(canvas, x, z1 + t, edge); dot(canvas, x, z2 - t, edge); }
+                    for (int z = z1 + t; z <= z2 - t; z++) { dot(canvas, x1 + t, z, edge); dot(canvas, x2 - t, z, edge); }
+                }
             }
             // La bordure du moment : un cadre rouge, pose sur le relief (lisse : il ne grimpe pas a chaque arbre).
             double step = 1 / (scale * SUB);
