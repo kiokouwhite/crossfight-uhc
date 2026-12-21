@@ -197,6 +197,9 @@ structures:
   centre: jouki
   # Le sol se fend autour de chaque lieu pose, comme un bout de monde enfonce la de force
   dechirure: true
+  # De combien de blocs un lieu depasse du terrain (0 : pose au niveau du terrain). Sa faille monte avec lui, en plateau,
+  # et redescend en marches vers le terrain. Decide a la pose : il faut une nouvelle map pour le voir.
+  surelevation: 10
   # Le fond des failles luit (une lumiere par lieu, celle de son monde d'origine) et des etincelles en montent
   lueur: true
   # Un lieu recadre (plus grand que sa part de la map) n'est pas pose en carre : coins arrondis, bord qui ondule

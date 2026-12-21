@@ -97,8 +97,8 @@ public final class WorldMap implements Listener {
     }
 
     /** L'hologramme : son lisere lumineux, et le noir autour du disque. */
-    private static final Color[] RAINBOW = {new Color(70, 110, 255), new Color(110, 190, 255), new Color(60, 80, 230), new Color(150, 90, 240), new Color(220, 80, 220),
-            new Color(255, 70, 80), new Color(235, 50, 60), new Color(200, 70, 200)};
+    private static final Color[] RAINBOW = {new Color(255, 120, 230), new Color(190, 110, 255), new Color(110, 150, 255), new Color(120, 220, 255), new Color(110, 255, 220),
+            new Color(170, 255, 110), new Color(255, 245, 120), new Color(255, 180, 90), new Color(255, 120, 130), new Color(255, 190, 220), new Color(255, 255, 255)};
     private static final Color CRUST = new Color(45, 16, 70);
     private static final Color GLOW = new Color(120, 255, 240), VOID = new Color(8, 14, 30);
 
