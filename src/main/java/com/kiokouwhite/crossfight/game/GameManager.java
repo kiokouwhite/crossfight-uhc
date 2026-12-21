@@ -169,6 +169,16 @@ public final class GameManager {
 
     private static final int LOBBY_MAX = 64;
 
+    /**
+     * La plateforme du lobby, dans le ciel : {x et z de son milieu, son demi-cote murs compris, la hauteur de son sol},
+     * ou null quand il n'y en a pas. La carte de la map dessine le sol qui est dessous.
+     */
+    public int[] lobbyBox(World w) {
+        if (!plugin.getConfig().getBoolean("lobby.plateforme", true)) return null;
+        Location spawn = w.getSpawnLocation();
+        return new int[]{spawn.getBlockX(), spawn.getBlockZ(), lobbyRadius() + 1, lobbyY(w)};
+    }
+
     private int lobbyY(World w) {
         return Math.max(w.getMinHeight() + 8, Math.min(w.getMaxHeight() - LOBBY_WALL - 3, plugin.getConfig().getInt("lobby.hauteur", 250)));
     }

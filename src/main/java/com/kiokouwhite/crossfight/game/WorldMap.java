@@ -41,8 +41,10 @@ import java.util.UUID;
 
 /**
  * La carte de la map (/cf map) : un objet de carte qu'on tient en main et qui dit ou est quoi. Toute la map y tient,
- * d'un bord a l'autre de la bordure de depart, le nord en haut. Le fond est le terrain vu du ciel (forets, eau, sable,
- * neige, relief ; les lieux et l'arene s'y voient tels qu'ils sont batis) ; chaque lieu pose est cerne a sa couleur, avec
+ * d'un bord a l'autre de la bordure de depart, le nord en haut. Le fond est le terrain vu de biais depuis le sud, comme
+ * une petite maquette posee sur une table, a la maniere du mod Diorama : les reliefs se dressent, les falaises ont un
+ * flanc, les arbres et les montagnes jettent leur ombre (le soleil vient de l'ouest), l'eau fonce avec la profondeur, et
+ * ce qui n'est pas sur la map reste sous des nuages. Les lieux et l'arene s'y voient tels qu'ils sont batis ; chaque lieu pose est cerne a sa couleur, avec
  * son nom, l'arene de Ferox aussi (le nom est ecrit sous une marque que le pack efface : sans le pack, un point blanc) ; le cadre rouge est la bordure du moment, qui se resserre.
  * Le pointeur blanc est celui qui tient la carte (il tourne avec lui), les marques bleues sont ses coequipiers : la
  * carte est dessinee pour chaque joueur. Les adversaires n'y sont jamais.
@@ -57,8 +59,8 @@ import java.util.UUID;
 public final class WorldMap implements Listener {
 
     private static final int SIZE = 128, MARGIN = 6;
-    /** Le terrain pas encore releve, le tour de la carte (le bleu nuit du pack d'interface), la bordure, et l'encre du « N ». */
-    private static final Color PAPER = new Color(58, 63, 94), FRAME = new Color(24, 26, 48), BORDER = new Color(230, 30, 30), INK = new Color(255, 240, 214);
+    /** L'onglet du « N » (le bleu nuit du pack d'interface), la bordure, et l'encre du « N ». */
+    private static final Color FRAME = new Color(24, 26, 48), BORDER = new Color(230, 30, 30), INK = new Color(255, 240, 214);
 
     /** Les couleurs des lieux, dans l'ordre : celle de leur contour sur la carte, et celle de leur ligne dans la legende. */
     private static final Color[] TINTS = {new Color(176, 46, 38), new Color(60, 68, 170), new Color(94, 124, 22), new Color(240, 200, 40), new Color(137, 50, 184),
@@ -231,8 +233,11 @@ public final class WorldMap implements Listener {
     private int[] pointed(Aim aim) {
         int border = Math.max(50, plugin.game().rules().value("bordure"));
         double scale = scale();
-        return new int[]{(int) Math.max(-border + 1, Math.min(border - 1, Math.round(aim.u / (2 * scale)))),
-                (int) Math.max(-border + 1, Math.min(border - 1, Math.round(aim.v / (2 * scale))))};
+        // La carte est vue de biais : c'est le relief dessine sous la croix qui dit ou elle est.
+        Picture pic = picture();
+        double[] at = pic != null ? pic.world((aim.u + 128) / 2, (aim.v + 128) / 2, scale) : new double[]{aim.u / (2 * scale), aim.v / (2 * scale)};
+        return new int[]{(int) Math.max(-border + 1, Math.min(border - 1, Math.round(at[0]))),
+                (int) Math.max(-border + 1, Math.min(border - 1, Math.round(at[1])))};
     }
 
     /** Ce qu'il y a a cet endroit de la map : le titre d'un lieu, l'arene, ou rien. */
@@ -345,11 +350,12 @@ public final class WorldMap implements Listener {
     /** Le joueur dont la marque est la plus proche de la croix (a douze positions au plus), ou null. */
     private Player nearest(Player p, Aim aim) {
         double scale = scale();
+        Picture pic = picture();
         Player best = null;
         double low = 12;
         for (Player t : plugin.headquarters().targets(p)) {
-            double u = (SIZE / 2.0 + t.getLocation().getX() * scale) * 2 - 128, v = (SIZE / 2.0 + t.getLocation().getZ() * scale) * 2 - 128;
-            double far = Math.hypot(u - aim.u, v - aim.v);
+            byte[] at = mark(pic, t.getLocation().getX(), t.getLocation().getZ(), scale);
+            double far = Math.hypot(at[0] - aim.u, at[1] - aim.v);
             if (far < low) { low = far; best = t; }
         }
         return best;
@@ -446,42 +452,156 @@ public final class WorldMap implements Listener {
     // ------------------------------------------------------------------------------------------------- le terrain
 
     /**
-     * Le terrain vu du ciel, un pixel de la carte apres l'autre : la couleur du bloc le plus haut (celle des cartes de
-     * Minecraft), sa hauteur (pour le relief) ou la profondeur de l'eau. Releve une fois par map et par bordure de
-     * depart, troncon apres troncon sans bloquer le serveur, le centre d'abord : la carte se remplit a mesure.
+     * La maquette, facon Diorama : la map vue de biais depuis le sud, comme un petit modele pose sur une table. Le
+     * releve est quatre fois plus fin que la carte (4 x 4 colonnes par pixel) ; la maquette est dessinee a cette
+     * taille, puis chaque pixel de la carte prend la moyenne de ce qu'il couvre.
+     */
+    private static final int SUB = 4, GRID = SIZE * SUB;
+    /** L'ecrasement de la profondeur (le sinus de l'angle de vue), le relief d'ensemble (en sous-pixels par bloc, exagere), le niveau de la mer. */
+    private static final double TILT = 0.75, RELIEF = 0.72, SEA = 63;
+    /** La ligne de sol du milieu de la map, en sous-pixels : la maquette descend un peu pour laisser voir les sommets du fond. */
+    private static final double OFFSET = (GRID - GRID * TILT) / 2 + 14 * SUB;
+    /** Le soleil : de l'ouest, un peu du nord, assez bas pour que les arbres et les falaises jettent leur ombre. */
+    private static final double SUN_X = -Math.cos(Math.toRadians(20)), SUN_Z = -Math.sin(Math.toRadians(20)), SUN_SLOPE = Math.tan(Math.toRadians(35));
+    /** La lumiere dans l'ombre, sur les flancs tournes vers le sud, et la saturation (Diorama a des couleurs vives). */
+    private static final double SHADE = 0.45, SIDE = 0.74, SATURATION = 1.25;
+
+    /**
+     * Les couleurs des blocs, facon Diorama (choisies a l'oeil sur les images du mod) : l'herbe olive, les feuillages
+     * vert sombre, le sable, la neige... Les autres blocs gardent leur couleur de carte de Minecraft.
+     */
+    private static final Map<Material, Integer> DIORAMA = Map.ofEntries(
+            Map.entry(Material.GRASS_BLOCK, 0x5c8016), Map.entry(Material.MOSS_BLOCK, 0x54701e),
+            Map.entry(Material.OAK_LEAVES, 0x285a0e), Map.entry(Material.DARK_OAK_LEAVES, 0x224e0c), Map.entry(Material.JUNGLE_LEAVES, 0x2c620e),
+            Map.entry(Material.ACACIA_LEAVES, 0x3c6412), Map.entry(Material.MANGROVE_LEAVES, 0x306010), Map.entry(Material.BIRCH_LEAVES, 0x547622),
+            Map.entry(Material.SPRUCE_LEAVES, 0x264626), Map.entry(Material.AZALEA_LEAVES, 0x466a1e), Map.entry(Material.FLOWERING_AZALEA_LEAVES, 0x60683c),
+            Map.entry(Material.CHERRY_LEAVES, 0xe8a8c8), Map.entry(Material.PALE_OAK_LEAVES, 0x808878),
+            Map.entry(Material.SAND, 0xd6c898), Map.entry(Material.DIRT_PATH, 0xac8222), Map.entry(Material.PODZOL, 0x60421e),
+            Map.entry(Material.COARSE_DIRT, 0x705036), Map.entry(Material.DIRT, 0x785432), Map.entry(Material.MUD, 0x403832),
+            Map.entry(Material.SNOW, 0xf0f4fc), Map.entry(Material.SNOW_BLOCK, 0xf0f4fc), Map.entry(Material.POWDER_SNOW, 0xecf0fa),
+            Map.entry(Material.STONE, 0x7c7c7c), Map.entry(Material.GRAVEL, 0x807a76), Map.entry(Material.ICE, 0x96ace8), Map.entry(Material.PACKED_ICE, 0x8ca4e4));
+    /** L'eau, de la plus claire (un bloc de fond, le sable se devine) a la plus profonde : un bleu un peu violet. */
+    private static final int[] WATER = {0x767cd2, 0x5c70ce, 0x4060c4, 0x3250b0, 0x284096};
+    /** Le brouillard de ce qui n'est pas sur la map (ou pas encore releve) : des nuages blancs, un peu lavande dans leurs creux. */
+    private static final double[] CLOUD = {250, 252, 255}, CLOUD_DEEP = {215, 219, 237};
+
+    private static int colour(Block b) {
+        Integer c = DIORAMA.get(b.getType());
+        return c != null ? c : b.getBlockData().getMapColor().asRGB();
+    }
+
+    private static int water(int depth) {
+        return WATER[depth <= 1 ? 0 : depth <= 3 ? 1 : depth <= 6 ? 2 : depth <= 10 ? 3 : 4];
+    }
+
+    /** Les nuages : un bruit doux, toujours le meme. */
+    private static final float[] CLOUDS = clouds();
+
+    private static float[] clouds() {
+        float[] out = new float[GRID * GRID];
+        java.util.Random rng = new java.util.Random(7);
+        double amp = 1, total = 0;
+        for (int o = 0; o < 4; o++) {
+            int k = 4 << o;
+            double[][] knots = new double[k + 2][k + 2];
+            for (double[] row : knots) for (int i = 0; i < row.length; i++) row[i] = rng.nextDouble();
+            for (int gz = 0; gz < GRID; gz++) {
+                double cz = gz * (double) k / GRID;
+                int az = (int) cz;
+                double tz = smooth(cz - az);
+                for (int gx = 0; gx < GRID; gx++) {
+                    double cx = gx * (double) k / GRID;
+                    int ax = (int) cx;
+                    double tx = smooth(cx - ax);
+                    double top = knots[az][ax] * (1 - tx) + knots[az][ax + 1] * tx, bottom = knots[az + 1][ax] * (1 - tx) + knots[az + 1][ax + 1] * tx;
+                    out[gz * GRID + gx] += (float) (amp * (top * (1 - tz) + bottom * tz));
+                }
+            }
+            total += amp;
+            amp /= 2;
+        }
+        for (int i = 0; i < out.length; i++) out[i] /= (float) total;
+        return out;
+    }
+
+    private static double smooth(double t) {
+        return t * t * (3 - 2 * t);
+    }
+
+    /** Ce que la carte montre a un moment : ses pixels, et de quoi y placer les marques et y viser. */
+    private static final class Picture {
+        final int version;
+        final Color[] px = new Color[SIZE * SIZE];
+        /** Pour chaque pixel : la colonne relevee qu'on voit en son milieu, ou -1 (le brouillard). */
+        final int[] pick = new int[SIZE * SIZE];
+        /** Pour chaque colonne relevee : de combien de sous-pixels elle est dessinee plus haut que son sol a plat ; et son relief lisse seul (sans arbres ni murs). */
+        final float[] lift = new float[GRID * GRID], ground = new float[GRID * GRID];
+
+        Picture(int version) { this.version = version; }
+
+        /** Ou est cet endroit du monde sur la carte : {x, y} en pixels, sur le relief (ou sur le relief lisse seul, pour la bordure). */
+        double[] at(double x, double z, double scale) { return at(x, z, scale, lift); }
+
+        double[] at(double x, double z, double scale, float[] over) {
+            double gx = (SIZE / 2.0 + x * scale) * SUB, gz = (SIZE / 2.0 + z * scale) * SUB;
+            int ix = (int) Math.max(0, Math.min(GRID - 1, Math.floor(gx))), iz = (int) Math.max(0, Math.min(GRID - 1, Math.floor(gz)));
+            return new double[]{gx / SUB, (OFFSET + gz * TILT - over[iz * GRID + ix]) / SUB};
+        }
+
+        /** L'endroit du monde que montre ce pixel : {x, z}. */
+        double[] world(int px, int py, double scale) {
+            int seen = pick[Math.max(0, Math.min(SIZE - 1, py)) * SIZE + Math.max(0, Math.min(SIZE - 1, px))];
+            double gx, gz;
+            if (seen >= 0) { gx = seen % GRID + 0.5; gz = seen / GRID + 0.5; }
+            else { gx = (px + 0.5) * SUB; gz = ((py + 0.5) * SUB - OFFSET) / TILT; }
+            return new double[]{(gx / SUB - SIZE / 2.0) / scale, (gz / SUB - SIZE / 2.0) / scale};
+        }
+    }
+
+    /**
+     * Le terrain, releve une fois par map et par bordure de depart, troncon apres troncon sans bloquer le serveur, le
+     * centre d'abord : pour chaque colonne, la hauteur et la couleur du bloc du dessus (facon Diorama), celle de son
+     * flanc (la terre sous l'herbe) et la profondeur de l'eau. La maquette est redessinee a part, a mesure qu'il arrive.
      */
     private final class Terrain {
         final UUID world;
         final int border;
+        final double scale;
         /** Les lieux poses au dernier releve : un lieu de plus, et les troncons des lieux sont releves de nouveau. */
         int built;
-        /** Par pixel : 0 pas encore releve, 1 terre, 2 eau. */
-        final byte[] kind = new byte[SIZE * SIZE];
-        final int[] rgb = new int[SIZE * SIZE];
-        /** La hauteur du sol ; pour l'eau, sa profondeur. */
-        final short[] level = new short[SIZE * SIZE];
-        /** Les troncons a relever, avec les pixels que chacun porte. */
+        final short[] height = new short[GRID * GRID];
+        final int[] top = new int[GRID * GRID], side = new int[GRID * GRID];
+        final byte[] depth = new byte[GRID * GRID];
+        /** Les troncons a relever, avec les colonnes que chacun porte. */
         final java.util.ArrayDeque<long[]> queue = new java.util.ArrayDeque<>();
-        final Map<Long, List<Integer>> pixels = new HashMap<>();
+        final Map<Long, int[]> columns = new HashMap<>();
         int flying, arrived, total;
         BukkitTask task;
+        /** Le dessin d'a present, et s'il faut le refaire (de nouvelles colonnes sont arrivees). */
+        volatile Picture picture;
+        boolean dirty, drawing;
+        int versions;
 
         Terrain(World w, int border, int built) {
             this.world = w.getUID();
             this.border = border;
             this.built = built;
-            double scale = (SIZE - 2.0 * MARGIN) / (2.0 * border);
-            for (int y = 0; y < SIZE; y++) for (int x = 0; x < SIZE; x++) {
-                double bx = (x - SIZE / 2.0) / scale, bz = (y - SIZE / 2.0) / scale;
+            this.scale = (SIZE - 2.0 * MARGIN) / (2.0 * border);
+            java.util.Arrays.fill(height, Short.MIN_VALUE);
+            Map<Long, List<Integer>> lists = new HashMap<>();
+            for (int gz = 0; gz < GRID; gz++) for (int gx = 0; gx < GRID; gx++) {
+                double bx = ((gx + 0.5) / SUB - SIZE / 2.0) / scale, bz = ((gz + 0.5) / SUB - SIZE / 2.0) / scale;
                 if (Math.abs(bx) > border || Math.abs(bz) > border) continue;
                 long key = (((long) Math.floorDiv((int) Math.floor(bx), 16)) << 32) ^ (Math.floorDiv((int) Math.floor(bz), 16) & 0xffffffffL);
-                pixels.computeIfAbsent(key, k -> new ArrayList<>()).add(y * SIZE + x);
+                lists.computeIfAbsent(key, k -> new ArrayList<>()).add(gz * GRID + gx);
             }
+            for (var e : lists.entrySet()) columns.put(e.getKey(), e.getValue().stream().mapToInt(Integer::intValue).toArray());
             List<long[]> order = new ArrayList<>();
-            for (long key : pixels.keySet()) order.add(new long[]{key, (int) (key >> 32), (int) key});
+            for (long key : columns.keySet()) order.add(new long[]{key, (int) (key >> 32), (int) key});
             order.sort(java.util.Comparator.comparingLong(c -> c[1] * c[1] + c[2] * c[2]));
             queue.addAll(order);
             total = order.size();
+            picture = draw(++versions);
             task = Bukkit.getScheduler().runTaskTimer(plugin, this::feed, 1L, 2L);
         }
 
@@ -489,36 +609,46 @@ public final class WorldMap implements Listener {
         private void feed() {
             World w = Bukkit.getWorld(world);
             if (w == null || queue.isEmpty()) { if (flying == 0 || w == null) { task.cancel(); queue.clear(); } return; }
-            double scale = (SIZE - 2.0 * MARGIN) / (2.0 * border);
+            int[] lobby = plugin.game().lobbyBox(w);
             while (flying < 24 && !queue.isEmpty()) {
                 long[] c = queue.poll();
                 flying++;
                 w.getChunkAtAsync((int) c[1], (int) c[2]).whenComplete((chunk, error) -> {
                     flying--;
                     arrived++;
+                    // Le dessin est refait par paliers (un seizieme du releve), pas a chaque troncon.
+                    if (arrived >= total || arrived % Math.max(1, total / 16) == 0) dirty = true;
                     if (chunk == null) return;
-                    for (int at : pixels.get(c[0])) survey(w, at, scale);
+                    for (int at : columns.get(c[0])) survey(w, at, lobby);
                 });
             }
         }
 
-        private void survey(World w, int at, double scale) {
-            int x = (int) Math.floor((at % SIZE - SIZE / 2.0) / scale), z = (int) Math.floor((at / SIZE - SIZE / 2.0) / scale);
+        private void survey(World w, int at, int[] lobby) {
+            int gx = at % GRID, gz = at / GRID;
+            int x = (int) Math.floor(((gx + 0.5) / SUB - SIZE / 2.0) / scale), z = (int) Math.floor(((gz + 0.5) / SUB - SIZE / 2.0) / scale);
             Block b = w.getHighestBlockAt(x, z, org.bukkit.HeightMap.WORLD_SURFACE);
             int floor = w.getMinHeight();
+            // La plateforme du lobby, dans le ciel, n'est pas sur la carte : c'est le sol dessous qu'on dessine.
+            if (lobby != null && Math.abs(x - lobby[0]) <= lobby[2] && Math.abs(z - lobby[1]) <= lobby[2] && b.getY() >= lobby[3] - 1) {
+                b = w.getBlockAt(x, lobby[3] - 2, z);
+                while (b.getY() > floor && b.getType().isAir()) b = b.getRelative(BlockFace.DOWN);
+            }
             // Les herbes, les fleurs et ce qui n'a pas de couleur de carte ne cachent pas le sol.
             while (b.getY() > floor && !b.isLiquid() && (b.isPassable() && b.getType() != Material.SNOW || b.getBlockData().getMapColor().asRGB() == 0)) b = b.getRelative(BlockFace.DOWN);
+            int deep = 0;
             if (b.getType() == Material.WATER) {
-                int depth = 0;
                 Block under = b;
-                while (depth < 12 && under.getY() > floor && under.getType() == Material.WATER) { under = under.getRelative(BlockFace.DOWN); depth++; }
-                kind[at] = 2;
-                level[at] = (short) depth;
-            } else {
-                kind[at] = 1;
-                level[at] = (short) b.getY();
+                while (deep < 12 && under.getY() > floor && under.getType() == Material.WATER) { under = under.getRelative(BlockFace.DOWN); deep++; }
             }
-            rgb[at] = b.getBlockData().getMapColor().asRGB();
+            height[at] = (short) b.getY();
+            depth[at] = (byte) deep;
+            top[at] = deep > 0 ? water(deep) : colour(b);
+            // Le flanc : ce qu'il y a sous le dessus (la terre sous l'herbe, la pierre sous la neige).
+            Block under = b.getRelative(BlockFace.DOWN);
+            if (under.getType().isAir() || under.isLiquid()) under = under.getRelative(BlockFace.DOWN);
+            int below = under.getType().isAir() || under.isLiquid() ? 0 : colour(under);
+            side[at] = deep > 0 || below == 0 ? top[at] : below;
         }
 
         /** Un lieu vient d'etre pose : seuls les troncons que couvrent les lieux sont a refaire, le reste du terrain n'a pas change. */
@@ -526,7 +656,7 @@ public final class WorldMap implements Listener {
             this.built = built;
             java.util.Set<Long> waiting = new java.util.HashSet<>();
             for (long[] c : queue) waiting.add(c[0]);
-            for (long key : pixels.keySet()) {
+            for (long key : columns.keySet()) {
                 int cx = (int) (key >> 32), cz = (int) key;
                 for (Structures.Placed pl : places) {
                     if (cx * 16 + 15 < pl.x() || cx * 16 > pl.x() + pl.sx() || cz * 16 + 15 < pl.z() || cz * 16 > pl.z() + pl.sz()) continue;
@@ -537,8 +667,157 @@ public final class WorldMap implements Listener {
             if (task.isCancelled() && !queue.isEmpty()) task = Bukkit.getScheduler().runTaskTimer(plugin, this::feed, 1L, 2L);
         }
 
-        /** Change a mesure que la carte se remplit (par paliers, pour ne pas redessiner a chaque troncon). */
-        long progress() { return arrived >= total ? -1L - total : arrived / 48; }
+        /** Le dessin a montrer : celui d'a present ; s'il est en retard sur le releve, un nouveau se fait a cote. */
+        Picture picture() {
+            if (dirty && !drawing) {
+                dirty = false;
+                drawing = true;
+                int version = ++versions;
+                Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+                    try { picture = draw(version); }
+                    finally { Bukkit.getScheduler().runTask(plugin, () -> drawing = false); }
+                });
+            }
+            return picture;
+        }
+
+        /** La maquette : la lumiere et les ombres a l'echelle des colonnes, puis la vue de biais, ramenee a la taille de la carte. */
+        private Picture draw(int version) {
+            Picture pic = new Picture(version);
+            int n = GRID * GRID;
+            short[] h = height.clone();
+            int[] tops = top.clone(), sides = side.clone();
+            byte[] deep = depth.clone();
+            boolean[] known = new boolean[n];
+            for (int i = 0; i < n; i++) known[i] = h[i] != Short.MIN_VALUE;
+            double step = 1 / (scale * SUB);
+
+            // Le relief d'ensemble : la hauteur mediane de chaque pixel, puis lissee entre les pixels.
+            double[] middle = new double[SIZE * SIZE];
+            int[] some = new int[SUB * SUB];
+            for (int py = 0; py < SIZE; py++) for (int px = 0; px < SIZE; px++) {
+                int k = 0;
+                for (int dy = 0; dy < SUB; dy++) for (int dx = 0; dx < SUB; dx++) {
+                    int i = (py * SUB + dy) * GRID + px * SUB + dx;
+                    if (known[i]) some[k++] = h[i];
+                }
+                if (k == 0) { middle[py * SIZE + px] = SEA; continue; }
+                java.util.Arrays.sort(some, 0, k);
+                middle[py * SIZE + px] = k % 2 == 1 ? some[k / 2] : (some[k / 2 - 1] + some[k / 2]) / 2.0;
+            }
+            double[] ground = new double[n];
+            for (int gz = 0; gz < GRID; gz++) {
+                double cz = (gz + 0.5) / SUB - 0.5;
+                int z0 = (int) Math.max(0, Math.min(SIZE - 1, Math.floor(cz))), z1 = Math.min(SIZE - 1, z0 + 1);
+                double tz = Math.max(0, Math.min(1, cz - z0));
+                for (int gx = 0; gx < GRID; gx++) {
+                    double cx = (gx + 0.5) / SUB - 0.5;
+                    int x0 = (int) Math.max(0, Math.min(SIZE - 1, Math.floor(cx))), x1 = Math.min(SIZE - 1, x0 + 1);
+                    double tx = Math.max(0, Math.min(1, cx - x0));
+                    double north = middle[z0 * SIZE + x0] * (1 - tx) + middle[z0 * SIZE + x1] * tx, south = middle[z1 * SIZE + x0] * (1 - tx) + middle[z1 * SIZE + x1] * tx;
+                    ground[gz * GRID + gx] = north * (1 - tz) + south * tz;
+                }
+            }
+            // La hauteur dessinee : le relief d'ensemble exagere, le detail (arbres, murs, lieux) a sa vraie taille. Sous la
+            // mer, on ne descend guere : un ravin au bord de la map ne passe pas sous la maquette.
+            double real = scale * SUB * Math.sqrt(1 - TILT * TILT);
+            for (int i = 0; i < n; i++) {
+                ground[i] = Math.max(ground[i], SEA - 3);
+                pic.ground[i] = (float) ((ground[i] - SEA) * RELIEF);
+                if (known[i]) pic.lift[i] = (float) (pic.ground[i] + Math.max(-6, h[i] - ground[i]) * real);
+            }
+
+            // La lumiere du dessus : a l'ombre si un relief cache le soleil ; un peu plus claire sur les pentes qui lui font face.
+            float[] lit = new float[n * 3];
+            for (int gz = 0; gz < GRID; gz++) for (int gx = 0; gx < GRID; gx++) {
+                int i = gz * GRID + gx;
+                if (!known[i]) continue;
+                boolean shadow = false;
+                for (int d = 1; d < 40 && !shadow; d++) {
+                    int sz = gz + (int) Math.round(d * SUN_Z), sx = gx + (int) Math.round(d * SUN_X);
+                    if (sz < 0 || sx < 0 || sz >= GRID || sx >= GRID) break;
+                    int j = sz * GRID + sx;
+                    if (known[j] && h[j] - d * step * SUN_SLOPE > h[i] + 0.6) shadow = true;
+                }
+                double light;
+                if (shadow) light = SHADE * (deep[i] > 0 ? 1.25 : 1);
+                else {
+                    int j = gz > 0 && gx > 0 ? i - GRID - 1 : i;
+                    light = known[j] ? Math.max(0.88, Math.min(1.08, 1 + 0.025 * (h[i] - h[j]))) : 1;
+                }
+                int c = tops[i];
+                lit[i * 3] = (float) (((c >> 16) & 255) * light);
+                lit[i * 3 + 1] = (float) (((c >> 8) & 255) * light);
+                lit[i * 3 + 2] = (float) ((c & 255) * light);
+            }
+
+            // Le fond : les nuages.
+            float[] img = new float[n * 3];
+            for (int i = 0; i < n; i++) {
+                double t = Math.max(0, Math.min(1, (CLOUDS[i] - 0.3) * 2.2));
+                for (int c = 0; c < 3; c++) img[i * 3 + c] = (float) (CLOUD_DEEP[c] + (CLOUD[c] - CLOUD_DEEP[c]) * t);
+            }
+            float[] fog = img.clone();
+            // La maquette, du nord au sud : chaque colonne est un petit pilier, son dessus eclaire, son flanc sud dans
+            // une demi-ombre ; le devant cache le fond.
+            int[] seen = new int[n];
+            java.util.Arrays.fill(seen, -1);
+            for (int gz = 0; gz < GRID; gz++) {
+                double base = OFFSET + gz * TILT;
+                for (int gx = 0; gx < GRID; gx++) {
+                    int i = gz * GRID + gx;
+                    if (!known[i]) continue;
+                    double ytop = base - pic.lift[i];
+                    int y0 = (int) Math.floor(ytop), y1 = Math.max(y0, (int) Math.floor(ytop + TILT));
+                    boolean last = gz + 1 >= GRID || !known[i + GRID];
+                    // Le flanc descend jusqu'ou la rangee suivante le cachera ; au bord sud, jusqu'au sol de la rangee.
+                    int yb = last ? (int) Math.floor(base + TILT - (ground[i] - SEA) * RELIEF) + 1
+                            : (int) Math.floor(base + TILT - Math.min(pic.lift[i + GRID], pic.lift[i]) + 2);
+                    for (int y = Math.max(0, y0); y <= y1 && y < GRID; y++) {
+                        int o = y * GRID + gx;
+                        img[o * 3] = lit[i * 3]; img[o * 3 + 1] = lit[i * 3 + 1]; img[o * 3 + 2] = lit[i * 3 + 2];
+                        seen[o] = i;
+                    }
+                    int c = sides[i];
+                    double k = deep[i] > 0 ? 0.7 : SIDE;
+                    float r = (float) (((c >> 16) & 255) * k), g = (float) (((c >> 8) & 255) * k), bl = (float) ((c & 255) * k);
+                    for (int y = Math.max(0, y1 + 1); y <= yb && y < GRID; y++) {
+                        int o = y * GRID + gx;
+                        img[o * 3] = r; img[o * 3 + 1] = g; img[o * 3 + 2] = bl;
+                        seen[o] = i;
+                    }
+                }
+            }
+            // Le bord de la maquette se perd un peu dans le brouillard.
+            int low = SUB * MARGIN, high = SUB * (SIZE - MARGIN) - 1;
+            for (int o = 0; o < n; o++) {
+                if (seen[o] < 0) continue;
+                int gx = seen[o] % GRID, gz = seen[o] / GRID;
+                int edge = Math.min(Math.min(gx - low, high - gx), Math.min(gz - low, high - gz));
+                double veil = Math.max(0, Math.min(1, 1 - edge / (SUB * 1.5))) * (0.4 + 0.6 * CLOUDS[o]);
+                if (veil <= 0) continue;
+                for (int c = 0; c < 3; c++) img[o * 3 + c] = (float) (img[o * 3 + c] * (1 - veil) + fog[o * 3 + c] * veil);
+            }
+            // Ramenee a la taille de la carte : chaque pixel est la moyenne de ce qu'il couvre, un peu plus saturee.
+            for (int py = 0; py < SIZE; py++) for (int px = 0; px < SIZE; px++) {
+                double r = 0, g = 0, bl = 0;
+                for (int dy = 0; dy < SUB; dy++) for (int dx = 0; dx < SUB; dx++) {
+                    int o = (py * SUB + dy) * GRID + px * SUB + dx;
+                    r += img[o * 3]; g += img[o * 3 + 1]; bl += img[o * 3 + 2];
+                }
+                int m = SUB * SUB;
+                r /= m; g /= m; bl /= m;
+                double grey = (r + g + bl) / 3;
+                r = grey + (r - grey) * SATURATION; g = grey + (g - grey) * SATURATION; bl = grey + (bl - grey) * SATURATION;
+                pic.px[py * SIZE + px] = new Color(clamp(r), clamp(g), clamp(bl));
+                pic.pick[py * SIZE + px] = seen[(py * SUB + SUB / 2) * GRID + px * SUB + SUB / 2];
+            }
+            return pic;
+        }
+    }
+
+    private static int clamp(double v) {
+        return (int) Math.max(0, Math.min(255, Math.round(v)));
     }
 
     private Terrain terrain;
@@ -559,6 +838,11 @@ public final class WorldMap implements Listener {
         terrain = null;
     }
 
+    /** Le dessin de la carte d'a present (pour la visee et les marques), ou null si personne ne l'a encore regardee. */
+    private Picture picture() {
+        return terrain != null ? terrain.picture : null;
+    }
+
     /** Dessine la carte pour chaque joueur qui la tient : le fond quand il change, les marques a chaque fois. */
     private final class Painter extends MapRenderer {
         /** Par joueur : ce que montrait le fond la derniere fois qu'on l'a dessine. */
@@ -576,21 +860,23 @@ public final class WorldMap implements Listener {
             Location middle = w.getWorldBorder().getCenter();
             double now = Math.min(w.getWorldBorder().getSize() / 2, border * 1.05);
             Terrain ground = terrain(w, border, places);
+            Picture pic = ground.picture();
             long stamp = 31L * border + w.getName().hashCode();
-            stamp = stamp * 31 + ground.progress();
+            stamp = stamp * 31 + pic.version;
             for (Structures.Placed pl : places) stamp = stamp * 31 + pl.hashCode();
             stamp = stamp * 31 + arena.getBlockX() * 7919L + arena.getBlockZ();
-            stamp = stamp * 31 + Math.round(now * scale) * 977L + Math.round(middle.getX() * scale) * 131L + Math.round(middle.getZ() * scale);
-            if (!Long.valueOf(stamp).equals(drawn.put(p.getUniqueId(), stamp))) paint(canvas, ground, border, scale, places, arena, middle, now);
+            stamp = stamp * 31 + Math.round(now * scale * SUB) * 977L + Math.round(middle.getX() * scale) * 131L + Math.round(middle.getZ() * scale);
+            if (!Long.valueOf(stamp).equals(drawn.put(p.getUniqueId(), stamp))) paint(canvas, pic, scale, places, middle, now);
 
             MapCursorCollection cursors = canvas.getCursors();
             while (cursors.size() > 0) cursors.removeCursor(cursors.getCursor(0));
             for (int i = 0; i < places.size(); i++) {
                 Structures.Placed pl = places.get(i);
-                cursors.addCursor(new MapCursor(at(pl.x() + pl.sx() / 2.0, scale), at(pl.z() + pl.sz() / 2.0, scale), (byte) 8, MapCursor.Type.PLAYER_OFF_MAP, true,
-                        Component.text(plugin.structures().title(pl.name()))));
+                byte[] at = mark(pic, pl.x() + pl.sx() / 2.0, pl.z() + pl.sz() / 2.0, scale);
+                cursors.addCursor(new MapCursor(at[0], at[1], (byte) 8, MapCursor.Type.PLAYER_OFF_MAP, true, Component.text(plugin.structures().title(pl.name()))));
             }
-            cursors.addCursor(new MapCursor(at(arena.getX(), scale), at(arena.getZ(), scale), (byte) 8, MapCursor.Type.PLAYER_OFF_MAP, true, Component.text("Arene de Ferox")));
+            byte[] ring = mark(pic, arena.getX(), arena.getZ(), scale);
+            cursors.addCursor(new MapCursor(ring[0], ring[1], (byte) 8, MapCursor.Type.PLAYER_OFF_MAP, true, Component.text("Arene de Ferox")));
             Aim aim = aims.get(p.getUniqueId());
             if (!p.getWorld().equals(w)) {
                 if (aim != null) cursors.addCursor(new MapCursor((byte) aim.u, (byte) aim.v, (byte) 8, MapCursor.Type.RED_X, true));
@@ -600,64 +886,62 @@ public final class WorldMap implements Listener {
             Team team = plugin.teams().teamOf(p);
             if (team != null) for (Player mate : team.onlineMembers()) {
                 if (mate.equals(p) || !mate.getWorld().equals(w) || mate.isDead()) continue;
-                cursors.addCursor(new MapCursor(at(mate.getLocation().getX(), scale), at(mate.getLocation().getZ(), scale), (byte) 8, MapCursor.Type.BLUE_MARKER, true,
-                        Component.text(mate.getName())));
+                byte[] at = mark(pic, mate.getLocation().getX(), mate.getLocation().getZ(), scale);
+                cursors.addCursor(new MapCursor(at[0], at[1], (byte) 8, MapCursor.Type.BLUE_MARKER, true, Component.text(mate.getName())));
             }
             // Au quartier general, pour l'equipe qui le tient : tous les autres joueurs en vie, en rouge, avec leur nom.
-            if (plugin.headquarters().seesAll(p)) for (Player t : plugin.headquarters().targets(p))
-                cursors.addCursor(new MapCursor(at(t.getLocation().getX(), scale), at(t.getLocation().getZ(), scale), (byte) 8, MapCursor.Type.RED_MARKER, true, Component.text(t.getName())));
+            if (plugin.headquarters().seesAll(p)) for (Player t : plugin.headquarters().targets(p)) {
+                byte[] at = mark(pic, t.getLocation().getX(), t.getLocation().getZ(), scale);
+                cursors.addCursor(new MapCursor(at[0], at[1], (byte) 8, MapCursor.Type.RED_MARKER, true, Component.text(t.getName())));
+            }
             float yaw = p.getLocation().getYaw();
             yaw += yaw < 0 ? -8 : 8;
-            cursors.addCursor(new MapCursor(at(p.getLocation().getX(), scale), at(p.getLocation().getZ(), scale), (byte) ((int) (yaw * 16 / 360) & 15), MapCursor.Type.PLAYER, true));
+            byte[] me = mark(pic, p.getLocation().getX(), p.getLocation().getZ(), scale);
+            cursors.addCursor(new MapCursor(me[0], me[1], (byte) ((int) (yaw * 16 / 360) & 15), MapCursor.Type.PLAYER, true));
             // La croix de visee d'un admin, par-dessus tout le reste.
             if (aim != null) cursors.addCursor(new MapCursor((byte) aim.u, (byte) aim.v, (byte) 8, MapCursor.Type.RED_X, true));
-        }
-
-        /** Une coordonnee du monde, en position de marque sur la carte (de -128 a 127, deux par pixel). */
-        private byte at(double block, double scale) {
-            return (byte) Math.max(-128, Math.min(127, Math.round((SIZE / 2.0 + block * scale) * 2 - 128)));
-        }
-
-        private int px(double block, double scale) {
-            return (int) Math.round(SIZE / 2.0 + block * scale);
         }
 
         private void dot(MapCanvas canvas, int x, int y, Color c) {
             if (x >= 0 && y >= 0 && x < SIZE && y < SIZE) canvas.setPixelColor(x, y, c);
         }
 
-        private void paint(MapCanvas canvas, Terrain ground, int border, double scale, List<Structures.Placed> places, Location arena, Location middle, double now) {
-            int low = px(-border, scale), high = px(border, scale);
-            // Le terrain vu du ciel : la couleur du sol, eclaircie ou assombrie par le relief (la lumiere vient du nord) ;
-            // l'eau fonce avec la profondeur. Ce qui n'est pas encore releve reste couleur de papier.
-            for (int x = 0; x < SIZE; x++) for (int y = 0; y < SIZE; y++) {
-                if (x < low || y < low || x > high || y > high) { canvas.setPixelColor(x, y, FRAME); continue; }
-                int at = y * SIZE + x;
-                if (ground.kind[at] == 0) { canvas.setPixelColor(x, y, PAPER); continue; }
-                double light;
-                if (ground.kind[at] == 2) light = ground.level[at] <= 2 ? 1.0 : ground.level[at] <= 6 ? 0.86 : 0.72;
-                else {
-                    int north = y > 0 && ground.kind[at - SIZE] == 1 ? ground.level[at - SIZE] : ground.level[at];
-                    light = Math.max(0.62, Math.min(1.0, 0.86 + 0.035 * (ground.level[at] - north)));
-                }
-                int c = ground.rgb[at];
-                canvas.setPixelColor(x, y, new Color((int) (((c >> 16) & 255) * light), (int) (((c >> 8) & 255) * light), (int) ((c & 255) * light)));
-            }
-            // Les lieux : leur contour, a leur couleur (le lieu lui-meme se voit, il est bati sur le terrain).
+        private void dot(MapCanvas canvas, Picture pic, double x, double z, double scale, Color c) {
+            double[] at = pic.at(x, z, scale, pic.ground);
+            dot(canvas, (int) Math.floor(at[0]), (int) Math.floor(at[1]), c);
+        }
+
+        private void paint(MapCanvas canvas, Picture pic, double scale, List<Structures.Placed> places, Location middle, double now) {
+            for (int y = 0; y < SIZE; y++) for (int x = 0; x < SIZE; x++) canvas.setPixelColor(x, y, pic.px[y * SIZE + x]);
+            // Les lieux : un cadre a leur couleur, pose sur le relief (le lieu lui-meme se voit, il est bati sur le terrain).
             for (int i = 0; i < places.size(); i++) {
                 Structures.Placed pl = places.get(i);
                 Color edge = TINTS[i % TINTS.length];
-                int x1 = px(pl.x(), scale), x2 = Math.max(x1 + 2, px(pl.x() + pl.sx(), scale)), z1 = px(pl.z(), scale), z2 = Math.max(z1 + 2, px(pl.z() + pl.sz(), scale));
+                double[] c = pic.at(pl.x() + pl.sx() / 2.0, pl.z() + pl.sz() / 2.0, scale);
+                double hx = Math.max(1.5, pl.sx() * scale / 2), hz = Math.max(1.5, pl.sz() * scale * TILT / 2);
+                int x1 = (int) Math.round(c[0] - hx), x2 = (int) Math.round(c[0] + hx), z1 = (int) Math.round(c[1] - hz), z2 = (int) Math.round(c[1] + hz);
                 for (int x = x1; x <= x2; x++) { dot(canvas, x, z1, edge); dot(canvas, x, z2, edge); }
                 for (int z = z1; z <= z2; z++) { dot(canvas, x1, z, edge); dot(canvas, x2, z, edge); }
             }
-            // La bordure du moment : un cadre rouge.
-            int bx1 = px(middle.getX() - now, scale), bx2 = px(middle.getX() + now, scale), bz1 = px(middle.getZ() - now, scale), bz2 = px(middle.getZ() + now, scale);
-            for (int i = bx1; i <= bx2; i++) { dot(canvas, i, bz1, BORDER); dot(canvas, i, bz2, BORDER); }
-            for (int i = bz1; i <= bz2; i++) { dot(canvas, bx1, i, BORDER); dot(canvas, bx2, i, BORDER); }
+            // La bordure du moment : un cadre rouge, pose sur le relief (lisse : il ne grimpe pas a chaque arbre).
+            double step = 1 / (scale * SUB);
+            for (double t = -now; t <= now; t += step) {
+                dot(canvas, pic, middle.getX() + t, middle.getZ() - now, scale, BORDER);
+                dot(canvas, pic, middle.getX() + t, middle.getZ() + now, scale, BORDER);
+                dot(canvas, pic, middle.getX() - now, middle.getZ() + t, scale, BORDER);
+                dot(canvas, pic, middle.getX() + now, middle.getZ() + t, scale, BORDER);
+            }
             // Le nord, en haut.
-            for (int x = SIZE / 2 - 4; x <= SIZE / 2 + 4; x++) for (int y = 0; y < MARGIN + 3 && y < 9; y++) dot(canvas, x, y, FRAME);
+            for (int x = SIZE / 2 - 4; x <= SIZE / 2 + 4; x++) for (int y = 0; y < 9; y++) dot(canvas, x, y, FRAME);
             canvas.drawText(SIZE / 2 - 2, 0, MinecraftFont.Font, "§" + org.bukkit.map.MapPalette.matchColor(INK) + ";N");
         }
+    }
+
+    /** Une marque sur la carte, pour cet endroit du monde : {u, v} de -128 a 127, deux par pixel, sur le relief. */
+    private static byte[] mark(Picture pic, double x, double z, double scale) {
+        double px, py;
+        if (pic != null) { double[] at = pic.at(x, z, scale); px = at[0]; py = at[1]; }
+        else { px = SIZE / 2.0 + x * scale; py = (OFFSET + (SIZE / 2.0 + z * scale) * SUB * TILT) / SUB; }
+        return new byte[]{(byte) Math.max(-128, Math.min(127, Math.round(px * 2 - 128))), (byte) Math.max(-128, Math.min(127, Math.round(py * 2 - 128)))};
     }
 }
