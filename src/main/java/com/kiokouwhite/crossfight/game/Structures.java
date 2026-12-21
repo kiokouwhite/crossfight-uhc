@@ -1093,19 +1093,29 @@ public final class Structures implements Listener {
 
     /**
      * La faille d'un lieu dans cette colonne : ou l'on est dans sa largeur, de 0 (son milieu) a 1 (son bord), ou -1 si
-     * elle n'y passe pas. Elle longe le contour du lieu, large de 9 a 18 blocs, et s'interrompt par endroits.
+     * elle n'y passe pas. Elle longe le contour du lieu, large de 27 a 54 blocs, et s'interrompt par endroits.
      */
     private double rift(World w, Placed box, int x, int z) {
-        if (x < box.x() - REACH || z < box.z() - REACH || x >= box.x() + box.sx() + REACH || z >= box.z() + box.sz() + REACH) return -1;
+        return rift(w, box, x, z, 0);
+    }
+
+    /** Vrai si la faille de ce lieu passe par cette colonne, la faille etant epaissie a au moins tant de blocs : pour la carte, ou un pixel couvre des dizaines de blocs. */
+    public boolean riftOnMap(World w, Placed box, int x, int z, double thick) {
+        return plugin.getConfig().getBoolean("structures.dechirure", true) && rift(w, box, x, z, thick) >= 0;
+    }
+
+    private double rift(World w, Placed box, int x, int z, double thick) {
+        int reach = (int) Math.max(REACH, Math.ceil(thick) + 1);
+        if (x < box.x() - reach || z < box.z() - reach || x >= box.x() + box.sx() + reach || z >= box.z() + box.sz() + reach) return -1;
         double e = edge(w, box, x, z);
         if (e > 0) return -1;
         double d = 1 - e;
-        if (d > REACH - 1) return -1;
+        if (d > reach - 1) return -1;
         double seed = (w.getSeed() ^ box.name().hashCode()) % 1000 / 7.0;
         double t = x * 0.9 + z * 1.1;
         // Des passages restent : la faille s'efface sur un quart du tour.
         if (Math.sin(t * 0.021 + seed) + 0.5 * Math.sin(t * 0.057 + seed * 2) < -0.55) return -1;
-        double width = 9 + 9 * (0.5 + 0.5 * Math.sin(t * 0.07 + seed * 3));
+        double width = Math.max(thick, 27 + 27 * (0.5 + 0.5 * Math.sin(t * 0.023 + seed * 3)));
         if (d > width) return -1;
         Location arena = plugin.ferox().centre();
         if (Math.hypot(x - arena.getX(), z - arena.getZ()) < 110) return -1;
@@ -1113,7 +1123,7 @@ public final class Structures implements Listener {
     }
 
     /** Jusqu'ou la faille s'ecarte du bord d'un lieu, en blocs. */
-    private static final int REACH = 20;
+    private static final int REACH = 60;
     private static final Material[] GLASS = {Material.MAGENTA_STAINED_GLASS, Material.PURPLE_STAINED_GLASS, Material.BLUE_STAINED_GLASS, Material.LIGHT_BLUE_STAINED_GLASS,
             Material.CYAN_STAINED_GLASS, Material.LIME_STAINED_GLASS, Material.YELLOW_STAINED_GLASS, Material.ORANGE_STAINED_GLASS, Material.RED_STAINED_GLASS,
             Material.PINK_STAINED_GLASS, Material.WHITE_STAINED_GLASS, Material.GREEN_STAINED_GLASS};
@@ -1156,6 +1166,8 @@ public final class Structures implements Listener {
                     // Une colonne deja creusee par l'ancienne faille : on repart de la hauteur du terrain alentour.
                     int around = fresh ? top : rim(w, box, x, z);
                     int s = top < around - 8 ? around : top;
+                    // Refaite par-dessus une faille d'avant, plus etroite et en creux : son verre remonte a fleur de terrain.
+                    if (!fresh && s == top && GLASS_SET.contains(w.getBlockAt(x, top, z).getType())) s = top + 2;
                     Location at = new Location(w, x, s, z);
                     if (s <= w.getMinHeight() + 8 || held(at)) continue;
                     // Ce qui depasse (arbres, herbes) est retire.
@@ -1169,7 +1181,7 @@ public final class Structures implements Listener {
                     double in = 1 - c / 0.8;
                     // Le vide : au milieu de la faille, par taches.
                     boolean hole = in > 0.45 && Math.sin(x * 0.19 + seed) * Math.sin(z * 0.23 + seed * 1.3) + 0.4 * Math.sin((x - z) * 0.11) > 0.55;
-                    int bottom = hole ? Math.max(w.getMinHeight() + 2, s - 50) : s - 2 - (int) Math.round(4 * in);
+                    int bottom = hole ? Math.max(w.getMinHeight() + 2, s - 50) : s - 3 - (int) Math.round(3 * in);
                     for (int y = s; y > bottom; y--) {
                         at.setY(y);
                         if (held(at)) break;
@@ -1177,10 +1189,10 @@ public final class Structures implements Listener {
                         if (!b.getType().isAir()) b.setType(Material.AIR, false);
                     }
                     if (hole) continue;
-                    // Le lit de verre : une lumiere au fond, du verre par-dessus, en creux vers le milieu. Les couleurs
-                    // vont par taches de quelques blocs.
+                    // Le lit de verre : une lumiere au fond, du verre par-dessus, a fleur de terrain (jamais en creux :
+                    // la faille se voit de loin, du sol comme du ciel). Les couleurs vont par taches de quelques blocs.
                     w.getBlockAt(x, bottom, z).setType(shine ? light : Material.OBSIDIAN, false);
-                    int surface = s - 1 - (int) Math.round(2 * in);
+                    int surface = s;
                     int tone = Math.floorMod((int) Math.floor(3 * Math.sin(x * 0.31 + seed) + 3 * Math.sin(z * 0.27 + seed * 2) + (x + z) * 0.08) + r.nextInt(2), GLASS.length);
                     int high = Math.max(bottom + 1, surface);
                     for (int y = bottom + 1; y <= high; y++) w.getBlockAt(x, y, z).setType(GLASS[tone], false);
@@ -1189,7 +1201,7 @@ public final class Structures implements Listener {
                 }
                 if (i >= columns.size()) {
                     cancel();
-                    plugin.getConfig().set(key(w, box.name()) + ".lueur", 6);
+                    plugin.getConfig().set(key(w, box.name()) + ".lueur", 7);
                     plugin.saveConfig();
                     if (after != null) after.run();
                 }
@@ -1209,7 +1221,7 @@ public final class Structures implements Listener {
     public void shine(World w) {
         if (!enabled()) return;
         // L'une apres l'autre : refaire une faille charge des chunks, et le serveur ne doit pas en patir.
-        for (Placed p : finished(w)) if (plugin.getConfig().getInt(key(w, p.name()) + ".lueur", 0) < 6) { tear(w, p, false, () -> shine(w)); return; }
+        for (Placed p : finished(w)) if (plugin.getConfig().getInt(key(w, p.name()) + ".lueur", 0) < 7) { tear(w, p, false, () -> shine(w)); return; }
     }
 
     /** Le lieu dont la faille passe par cette colonne, ou null. */
