@@ -960,9 +960,9 @@ def images_carillon(source: Path):
 # front de flammes passe sur la cendre, laisse les lettres brûlantes (orangé blanc) puis à leurs couleurs en
 # refroidissant, et jette des braises qui montent ; le halo rouge s'allume derrière lui. Les chaînes de devant sont tirées en place, les
 # guirlandes de dessous tombent et se balancent, les roses éclosent en tournant, les chauves-souris sortent de derrière
-# le château et vont se poser en battant des ailes, la toile se déroule sous l'aile, le cercle de runes se trace des
-# deux côtés jusqu'à ses runes, et un éclat rouge brille au bout de la plus haute flèche du château.
-# Les calques attendus dans couches/ : cercle, cs_0..3 (les chauves-souris), toile, aile_g, aile_d, guirlande_0..2,
+# le château et vont se poser en battant des ailes, la toile se déroule sous l'aile, le cercle se trace des
+# deux côtés jusqu'en bas, où son mot (« XP D'ARMES », en blanc, à la place des runes) se pose, et un éclat rouge brille au bout de la plus haute flèche du château.
+# Les calques attendus dans couches/ : cercle, mot_cercle (tout en haut de la pile), cs_0..3 (les chauves-souris), toile, aile_g, aile_d, guirlande_0..2,
 # chateau, halo_1, halo_2 et halo_rose_0..4 (le halo, partagé entre les lignes du titre et les roses), contour_1,
 # contour_2 et contour_rose_0..4 (le contour blanc, partagé de même), rose_0..4, chaine_0, chaine_1, fond_1, fond_2,
 # blanc_1, blanc_2, degrade_1, degrade_2, rouge_1, rouge_2 (chaque ligne : 1 « SANCTUAIRE DE », 2 « LIGE-FEU »), et,
@@ -1067,6 +1067,8 @@ def images_braise(source: Path):
     # Le cercle de runes se trace depuis le haut (caché derrière le titre), des deux côtés, jusqu'aux runes en bas.
     x, y, w, h = place["cercle"]
     ccx, ccy, rx, ry = x + w / 2, y + .415 * h, w / 2 - 3 * k2, .40 * h
+    if "mot_cercle" in place:                 # le calque ne porte plus de runes sous l'ellipse : elle l'occupe en entier
+        ccy, ry = y + h / 2, h / 2 - 3 * k2
     angle_cercle = np.abs(np.arctan2(X - ccx, -(Y - ccy) * rx / ry))      # 0 en haut, pi en bas
     for t in range(B_CERCLE, B_CERCLE + 8):
         a = math.pi * min(1.0, (t - B_CERCLE + 1) / 7)
@@ -1170,6 +1172,13 @@ def images_braise(source: Path):
                 return None
             a = math.pi * min(1.0, (t - B_CERCLE + 1) / 7) * 1.04
             return ident, 1.0, (None if t >= B_CERCLE + 8 else np.clip((a - angle_cercle) / .08, 0, 1))
+        if n == "mot_cercle":                       # le mot sous le cercle se pose quand le tracé arrive en bas
+            t0 = B_CERCLE + 5
+            if t < t0:
+                return None
+            u = (t - t0) / 4
+            px, py = centre(n, .5, 0)
+            return _s(*(1.35 - .35 * _rebond(u),) * 2, px, py), min(1.0, (t - t0 + 1) / 3), None
         return ident, 1.0, None
 
     return _monte(c, B_IMAGES, mouvement, etincelles), sons
