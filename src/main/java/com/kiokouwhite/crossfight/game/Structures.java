@@ -1124,11 +1124,15 @@ public final class Structures implements Listener {
 
     /** Jusqu'ou la faille s'ecarte du bord d'un lieu, en blocs. */
     private static final int REACH = 60;
-    private static final Material[] GLASS = {Material.MAGENTA_STAINED_GLASS, Material.PURPLE_STAINED_GLASS, Material.BLUE_STAINED_GLASS, Material.LIGHT_BLUE_STAINED_GLASS,
-            Material.CYAN_STAINED_GLASS, Material.LIME_STAINED_GLASS, Material.YELLOW_STAINED_GLASS, Material.ORANGE_STAINED_GLASS, Material.RED_STAINED_GLASS,
-            Material.PINK_STAINED_GLASS, Material.WHITE_STAINED_GLASS, Material.GREEN_STAINED_GLASS};
+    /** Le verre de la faille : une faille spatio-temporelle, du bleu au rouge en passant par le violet (les voisins dans la liste se suivent en degrade). */
+    private static final Material[] GLASS = {Material.BLUE_STAINED_GLASS, Material.LIGHT_BLUE_STAINED_GLASS, Material.CYAN_STAINED_GLASS, Material.BLUE_STAINED_GLASS,
+            Material.PURPLE_STAINED_GLASS, Material.MAGENTA_STAINED_GLASS, Material.RED_STAINED_GLASS, Material.RED_STAINED_GLASS, Material.MAGENTA_STAINED_GLASS,
+            Material.PURPLE_STAINED_GLASS};
     private static final Material[] CRUST = {Material.OBSIDIAN, Material.OBSIDIAN, Material.CRYING_OBSIDIAN, Material.BLACKSTONE, Material.CRYING_OBSIDIAN};
-    private static final Set<Material> GLASS_SET = Set.of(GLASS);
+    /** Tous les verres qu'une faille a pu avoir (ceux d'avant aussi, de toutes les couleurs) : ils restent proteges et sont refaits. */
+    private static final Set<Material> GLASS_SET = Set.of(Material.MAGENTA_STAINED_GLASS, Material.PURPLE_STAINED_GLASS, Material.BLUE_STAINED_GLASS, Material.LIGHT_BLUE_STAINED_GLASS,
+            Material.CYAN_STAINED_GLASS, Material.LIME_STAINED_GLASS, Material.YELLOW_STAINED_GLASS, Material.ORANGE_STAINED_GLASS, Material.RED_STAINED_GLASS,
+            Material.PINK_STAINED_GLASS, Material.WHITE_STAINED_GLASS, Material.GREEN_STAINED_GLASS);
 
     /**
      * Fend le monde autour d'un lieu (structures.dechirure) : le lieu a ete arrache a son monde et enfonce dans celui-ci,
@@ -1146,6 +1150,8 @@ public final class Structures implements Listener {
         final boolean shine = plugin.getConfig().getBoolean("structures.lueur", true);
         final Material light = glow(box);
         final double seed = (w.getSeed() ^ box.name().hashCode()) % 1000 / 7.0;
+        // La version de la faille deja en place (7 et plus : deja a fleur de terrain).
+        final int was = plugin.getConfig().getInt(key(w, box.name()) + ".lueur", 0);
         final List<int[]> columns = new ArrayList<>();
         for (int x = box.x() - REACH; x < box.x() + box.sx() + REACH; x++) for (int z = box.z() - REACH; z < box.z() + box.sz() + REACH; z++) {
             double c = rift(w, box, x, z);
@@ -1167,7 +1173,7 @@ public final class Structures implements Listener {
                     int around = fresh ? top : rim(w, box, x, z);
                     int s = top < around - 8 ? around : top;
                     // Refaite par-dessus une faille d'avant, plus etroite et en creux : son verre remonte a fleur de terrain.
-                    if (!fresh && s == top && GLASS_SET.contains(w.getBlockAt(x, top, z).getType())) s = top + 2;
+                    if (!fresh && was < 7 && s == top && GLASS_SET.contains(w.getBlockAt(x, top, z).getType())) s = top + 2;
                     Location at = new Location(w, x, s, z);
                     if (s <= w.getMinHeight() + 8 || held(at)) continue;
                     // Ce qui depasse (arbres, herbes) est retire.
@@ -1179,21 +1185,19 @@ public final class Structures implements Listener {
                         continue;
                     }
                     double in = 1 - c / 0.8;
-                    // Le vide : au milieu de la faille, par taches.
-                    boolean hole = in > 0.45 && Math.sin(x * 0.19 + seed) * Math.sin(z * 0.23 + seed * 1.3) + 0.4 * Math.sin((x - z) * 0.11) > 0.55;
-                    int bottom = hole ? Math.max(w.getMinHeight() + 2, s - 50) : s - 3 - (int) Math.round(3 * in);
+                    // Pas de trou dans le verre : la faille est pleine d'un bord a l'autre.
+                    int bottom = s - 3 - (int) Math.round(3 * in);
                     for (int y = s; y > bottom; y--) {
                         at.setY(y);
                         if (held(at)) break;
                         Block b = w.getBlockAt(x, y, z);
                         if (!b.getType().isAir()) b.setType(Material.AIR, false);
                     }
-                    if (hole) continue;
                     // Le lit de verre : une lumiere au fond, du verre par-dessus, a fleur de terrain (jamais en creux :
                     // la faille se voit de loin, du sol comme du ciel). Les couleurs vont par taches de quelques blocs.
                     w.getBlockAt(x, bottom, z).setType(shine ? light : Material.OBSIDIAN, false);
                     int surface = s;
-                    int tone = Math.floorMod((int) Math.floor(3 * Math.sin(x * 0.31 + seed) + 3 * Math.sin(z * 0.27 + seed * 2) + (x + z) * 0.08) + r.nextInt(2), GLASS.length);
+                    int tone = Math.floorMod((int) Math.floor(3 * Math.sin(x * 0.11 + seed) + 3 * Math.sin(z * 0.09 + seed * 2) + (x + z) * 0.05) + r.nextInt(2), GLASS.length);
                     int high = Math.max(bottom + 1, surface);
                     for (int y = bottom + 1; y <= high; y++) w.getBlockAt(x, y, z).setType(GLASS[tone], false);
                     // Une lumiere invisible juste au-dessus du verre : il brille de jour comme de nuit, et la neige ne s'y pose pas.
@@ -1201,7 +1205,7 @@ public final class Structures implements Listener {
                 }
                 if (i >= columns.size()) {
                     cancel();
-                    plugin.getConfig().set(key(w, box.name()) + ".lueur", 7);
+                    plugin.getConfig().set(key(w, box.name()) + ".lueur", 8);
                     plugin.saveConfig();
                     if (after != null) after.run();
                 }
@@ -1221,7 +1225,7 @@ public final class Structures implements Listener {
     public void shine(World w) {
         if (!enabled()) return;
         // L'une apres l'autre : refaire une faille charge des chunks, et le serveur ne doit pas en patir.
-        for (Placed p : finished(w)) if (plugin.getConfig().getInt(key(w, p.name()) + ".lueur", 0) < 7) { tear(w, p, false, () -> shine(w)); return; }
+        for (Placed p : finished(w)) if (plugin.getConfig().getInt(key(w, p.name()) + ".lueur", 0) < 8) { tear(w, p, false, () -> shine(w)); return; }
     }
 
     /** Le lieu dont la faille passe par cette colonne, ou null. */
