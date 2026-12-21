@@ -1,6 +1,6 @@
 # Hannah Fedorava
 
-Voie de la Destruction
+Voie de l'Harmonie
 
 ## Arme
 

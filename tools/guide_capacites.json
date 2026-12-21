@@ -290,7 +290,7 @@
   {"id":"kaze_risque","name":"Gout du risque","type":"Actif","description":"Pendant 5 secondes, Kaze a Force III mais ne frappe plus qu'a 2 blocs.","cooldown":30,"weapon":false,"item":true,"icon":"netherite_sword"},
   {"id":"duo_synergie","name":"Synergie","type":"Actif","description":"Second ultime commun au duo : se charge avec les degats infliges par les deux partenaires (200 %). L'effet depend de la paire.","cooldown":0,"weapon":false,"item":true,"icon":"netherite_scrap"},
   {"id":"kaze_ult","name":"Amour du danger","type":"Ultime","description":"Un coup enorme sur l'adversaire le plus proche (10 blocs) : 1 coeur a 10 blocs, jusqu'a 9 coeurs a 1 bloc.","cooldown":0,"weapon":false,"item":true,"icon":"anvil"}]},
- {"id":"hannah","name":"Hannah Fedorava","voie":"Voie de la Destruction","weapon":"Aldifae Blade","weaponNote":"","weaponIcon":"iron_sword","abilities":[
+ {"id":"hannah","name":"Hannah Fedorava","voie":"Voie de l'Harmonie","weapon":"Aldifae Blade","weaponNote":"","weaponIcon":"iron_sword","abilities":[
   {"id":"hannah_blade","name":"Aldifae Blade","type":"Passif","description":"Tant qu'Hannah tient son arme, elle a Resistance II.","cooldown":0,"weapon":true,"item":false,"icon":"iron_sword"},
   {"id":"hannah_resister","name":"Resister pour mieux regner","type":"Passif","description":"Chaque coup recu par Hannah charge sa barre de resistance (10 coups max), qui alimente ses pouvoirs.","cooldown":0,"weapon":false,"item":false,"icon":"shield"},
   {"id":"hannah_protection","name":"Protection chevaleresque","type":"Actif","description":"Hannah vide sa barre de resistance : elle et son partenaire gagnent autant de coeurs d'absorption.","cooldown":5,"weapon":false,"item":true,"icon":"golden_chestplate"},

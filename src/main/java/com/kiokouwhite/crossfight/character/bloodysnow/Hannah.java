@@ -39,7 +39,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Hannah Fedorava - Voie de la Destruction. Elle encaisse, et transforme les coups recus en protection ou en rage.
+ * Hannah Fedorava - Voie de l'Harmonie. Elle encaisse, et transforme les coups recus en protection (pour elle et sa
+ * partenaire) ou en rage.
  */
 public final class Hannah extends Character implements Listener {
 
@@ -47,7 +48,7 @@ public final class Hannah extends Character implements Listener {
     static final Map<UUID, Object[]> TAUNTED = new HashMap<>();
 
     public Hannah() {
-        super("hannah", "Hannah Fedorava", Voie.DESTRUCTION, Material.SHIELD);
+        super("hannah", "Hannah Fedorava", Voie.HARMONIE, Material.SHIELD);
         addAbility(new AldifaeBlade().bindToWeapon());
         addAbility(new ResisterPourRegner());
         addAbility(new ProtectionChevaleresque());
