@@ -1180,6 +1180,7 @@ public final class Structures implements Listener {
                     int[] col = columns.get(i);
                     int x = col[0], z = col[1];
                     double c = col[2] / 1000.0;
+                    settle(w, x, z);
                     int top = w.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
                     // Une colonne deja creusee par l'ancienne faille : on repart de la hauteur du terrain alentour.
                     int around = fresh ? top : rim(w, box, x, z);
@@ -1242,6 +1243,251 @@ public final class Structures implements Listener {
         if (!enabled()) return;
         // L'une apres l'autre : refaire une faille charge des chunks, et le serveur ne doit pas en patir.
         for (Placed p : finished(w)) if (plugin.getConfig().getInt(key(w, p.name()) + ".lueur", 0) < 13) { tear(w, p, false, () -> shine(w)); return; }
+        // Tous les lieux sont la : les fissures qui les relient, et la faille du bord du monde.
+        if (!working) weave(w);
+    }
+
+    // ------------------------------------------------------------------ la toile de fissures et la faille du bord
+
+    /** La version de la toile (a monter quand son trace ou son aspect change : elle est refaite). */
+    private static final int WEB = 1;
+    /** Les troncons de la toile : {x1, z1, x2, z2, demi-largeur}, ranges par mailles de 32 blocs. Refaits quand les lieux changent. */
+    private List<double[]> webLines;
+    private Map<Long, List<double[]>> webGrid;
+    private String webOf;
+
+    /** Change quand le trace de la toile change : la carte s'y fie pour se redessiner. */
+    public int webStamp() { return webOf == null ? 0 : webOf.hashCode(); }
+
+    /**
+     * Le trace de la toile (structures.toile) : chaque lieu est relie a ses voisins directs (deux lieux sont voisins
+     * si aucun autre ne se trouve entre eux), et ceux qui n'ont personne plus loin dans leur direction, au bord du
+     * monde. Des fissures fines (4 a 8 blocs) qui zigzaguent ; le meme trace pour une meme map et les memes lieux.
+     */
+    private List<double[]> web(World w) {
+        List<Placed> all = finished(w);
+        String id = w.getName() + "/" + all.size() + "/" + plugin.disc().born();
+        if (webLines != null && id.equals(webOf)) return webLines;
+        List<double[]> lines = new ArrayList<>();
+        Map<Long, List<double[]>> grid = new HashMap<>();
+        if (plugin.getConfig().getBoolean("structures.toile", true)) {
+            all.sort(java.util.Comparator.comparing(Placed::name));
+            int n = all.size();
+            double[] cx = new double[n], cz = new double[n];
+            for (int i = 0; i < n; i++) { cx[i] = all.get(i).x() + all.get(i).sx() / 2.0; cz[i] = all.get(i).z() + all.get(i).sz() / 2.0; }
+            for (int a = 0; a < n; a++) for (int b = a + 1; b < n; b++) {
+                double mx = (cx[a] + cx[b]) / 2, mz = (cz[a] + cz[b]) / 2, half = Math.hypot(cx[a] - cx[b], cz[a] - cz[b]) / 2;
+                boolean free = true;
+                for (int c = 0; c < n && free; c++) if (c != a && c != b && Math.hypot(cx[c] - mx, cz[c] - mz) <= half) free = false;
+                if (free) crack(lines, new Random(w.getSeed() ^ (all.get(a).name() + "/" + all.get(b).name()).hashCode()), cx[a], cz[a], cx[b], cz[b]);
+            }
+            int born = plugin.disc().born();
+            if (born > 0) for (int a = 0; a < n; a++) {
+                double far = Math.hypot(cx[a], cz[a]), angle = Math.atan2(cz[a], cx[a]);
+                if (far < born * 0.25) continue;
+                boolean last = true;
+                for (int c = 0; c < n && last; c++) {
+                    if (c == a || Math.hypot(cx[c], cz[c]) <= far) continue;
+                    double turn = Math.abs(Math.atan2(cz[c], cx[c]) - angle);
+                    if (Math.min(turn, Math.PI * 2 - turn) < 0.45) last = false;
+                }
+                double end = born * Disc.shape(w.getSeed(), angle);
+                if (last) crack(lines, new Random(w.getSeed() ^ (all.get(a).name() + "/bord").hashCode()), cx[a], cz[a], Math.cos(angle) * end, Math.sin(angle) * end);
+            }
+            for (double[] l : lines) {
+                int x0 = (int) Math.floor((Math.min(l[0], l[2]) - 6) / 32), x1 = (int) Math.floor((Math.max(l[0], l[2]) + 6) / 32);
+                int z0 = (int) Math.floor((Math.min(l[1], l[3]) - 6) / 32), z1 = (int) Math.floor((Math.max(l[1], l[3]) + 6) / 32);
+                for (int gx = x0; gx <= x1; gx++) for (int gz = z0; gz <= z1; gz++) grid.computeIfAbsent(((long) gx << 32) ^ (gz & 0xFFFFFFFFL), k -> new ArrayList<>()).add(l);
+            }
+        }
+        webLines = lines; webGrid = grid; webOf = id;
+        return lines;
+    }
+
+    /** Une fissure d'un point a l'autre : la ligne est brisee quatre fois de suite en son milieu, chaque moitie a son tour. */
+    private static void crack(List<double[]> out, Random r, double x1, double z1, double x2, double z2) {
+        List<double[]> pts = new ArrayList<>(List.of(new double[]{x1, z1}, new double[]{x2, z2}));
+        for (int depth = 0; depth < 4; depth++) {
+            List<double[]> next = new ArrayList<>();
+            for (int i = 0; i + 1 < pts.size(); i++) {
+                double[] a = pts.get(i), b = pts.get(i + 1);
+                double len = Math.hypot(b[0] - a[0], b[1] - a[1]), off = (r.nextDouble() * 2 - 1) * 0.16 * len;
+                next.add(a);
+                next.add(len < 1 ? a : new double[]{(a[0] + b[0]) / 2 - (b[1] - a[1]) / len * off, (a[1] + b[1]) / 2 + (b[0] - a[0]) / len * off});
+            }
+            next.add(pts.get(pts.size() - 1));
+            pts = next;
+        }
+        double half = 2 + r.nextDouble();
+        for (int i = 0; i + 1 < pts.size(); i++) {
+            half = Math.max(2, Math.min(4, half + r.nextDouble() - 0.5));
+            out.add(new double[]{pts.get(i)[0], pts.get(i)[1], pts.get(i + 1)[0], pts.get(i + 1)[1], half});
+        }
+    }
+
+    /** Vrai si cette colonne appartient a un lieu ou a sa faille, a l'arene de Ferox, ou n'est pas sur le disque : la toile n'y passe pas. */
+    private boolean taken(World w, int x, int z) {
+        if (plugin.disc().on() && Disc.reach(w.getSeed(), plugin.disc().born(), x, z) >= 1) return true;
+        Location arena = plugin.ferox().centre();
+        if (Math.hypot(x - arena.getX(), z - arena.getZ()) < 110) return true;
+        for (Placed p : placed) {
+            if (!p.world().equals(w.getName()) || x < p.x() - REACH || z < p.z() - REACH || x >= p.x() + p.sx() + REACH || z >= p.z() + p.sz() + REACH) continue;
+            if (edge(w, p, x, z) > 0 || band(w, p, x, z, 0) != null) return true;
+        }
+        return false;
+    }
+
+    /** La toile dans cette colonne : de 0 (le milieu d'une fissure) a 1 (son bord), ou -1 si aucune n'y passe. Sans regarder les lieux ({@link #taken}). */
+    private double webAt(World w, int x, int z) {
+        web(w);
+        List<double[]> near = webGrid.get(((long) Math.floorDiv(x, 32) << 32) ^ (Math.floorDiv(z, 32) & 0xFFFFFFFFL));
+        if (near == null) return -1;
+        double best = -1;
+        for (double[] l : near) {
+            double dx = l[2] - l[0], dz = l[3] - l[1], len = dx * dx + dz * dz;
+            double t = len < 1e-9 ? 0 : Math.max(0, Math.min(1, ((x + 0.5 - l[0]) * dx + (z + 0.5 - l[1]) * dz) / len));
+            double d = Math.hypot(x + 0.5 - l[0] - dx * t, z + 0.5 - l[1] - dz * t);
+            if (d < l[4] && (best < 0 || d / l[4] < best)) best = d / l[4];
+        }
+        return best;
+    }
+
+    /**
+     * La faille du bord du monde (structures.faille-du-bord, sur un disque) dans cette colonne : de 0 (au bord du vide)
+     * a 1 (sa croute, du cote des terres), ou -1 hors d'elle. Une bande de 10 a 20 blocs qui suit tout le bord de
+     * depart du disque, entailles comprises ; quand le bord s'effondre, elle tombe avec lui.
+     */
+    public static double rimAt(long seed, int born, int x, int z) {
+        double far = Math.hypot(x, z);
+        if (born <= 0 || far < born * Disc.MIN - 24 || Disc.reach(seed, born, x, z) >= 1) return -1;
+        double wide = 15 + 5 * Math.sin(Math.atan2(z, x) * 9 + seed % 7);
+        for (int k = 1; k <= 6; k++) for (int a = 0; a < 8; a++) {
+            double px = x + Math.cos(a * Math.PI / 4) * wide * k / 6, pz = z + Math.sin(a * Math.PI / 4) * wide * k / 6;
+            if (Disc.reach(seed, born, px, pz) >= 1) return k / 6.0;
+        }
+        return -1;
+    }
+
+    private boolean rimOn() { return plugin.disc().on() && plugin.getConfig().getBoolean("structures.faille-du-bord", true); }
+
+    /** Vrai si une fissure de la toile ou la faille du bord passe par cette colonne. */
+    private boolean fissure(World w, int x, int z) {
+        if (!plugin.getConfig().getBoolean("structures.dechirure", true) || !w.equals(plugin.game().world())) return false;
+        if (rimOn() && rimAt(w.getSeed(), plugin.disc().born(), x, z) >= 0) return true;
+        return webAt(w, x, z) >= 0 && !taken(w, x, z);
+    }
+
+    /** Pour la carte : des points de la toile et de la faille du bord, tous les {@code step} blocs ({x, z}). */
+    public List<double[]> fissureDots(World w, double step) {
+        List<double[]> out = new ArrayList<>();
+        if (!enabled() || !plugin.getConfig().getBoolean("structures.dechirure", true)) return out;
+        for (double[] l : web(w)) {
+            double len = Math.hypot(l[2] - l[0], l[3] - l[1]);
+            for (double t = 0; t <= len; t += step) {
+                double x = l[0] + (l[2] - l[0]) * t / Math.max(len, 1e-9), z = l[1] + (l[3] - l[1]) * t / Math.max(len, 1e-9);
+                if (!taken(w, (int) Math.floor(x), (int) Math.floor(z))) out.add(new double[]{x, z});
+            }
+        }
+        if (rimOn()) {
+            int born = plugin.disc().born();
+            double turn = step / born;
+            for (double a = 0; a < Math.PI * 2; a += turn) {
+                // Aux entailles, le bord plonge vers le centre : les points suivent leurs flancs.
+                double r0 = born * Disc.shape(w.getSeed(), a), r1 = born * Disc.shape(w.getSeed(), a + turn);
+                for (double r = Math.min(r0, r1); r <= Math.max(r0, r1); r += step) out.add(new double[]{Math.cos(a) * (r - 9), Math.sin(a) * (r - 9)});
+            }
+        }
+        return out;
+    }
+
+    private boolean weaving;
+    private long settled = Long.MIN_VALUE;
+
+    /** Les ruches, les coffres d'un troncon tout juste charge prennent leur place avant qu'on remplace leur bloc (sinon le serveur s'en plaint). */
+    private void settle(World w, int x, int z) {
+        long key = org.bukkit.Chunk.getChunkKey(x >> 4, z >> 4);
+        if (key == settled) return;
+        settled = key;
+        w.getChunkAt(x >> 4, z >> 4).getTileEntities();
+    }
+
+    /** Pose la toile et la faille du bord si elles ne le sont pas encore pour ces lieux (structures.toiles.<monde>). */
+    private void weave(World w) {
+        if (weaving || !plugin.getConfig().getBoolean("structures.dechirure", true) || !w.equals(plugin.game().world())) return;
+        final String mark = "structures.toiles." + w.getName();
+        final int want = finished(w).size() * 100 + WEB;
+        if (plugin.getConfig().getInt(mark, 0) == want) return;
+        weaving = true;
+        final long seed = w.getSeed();
+        final int born = rimOn() ? plugin.disc().born() : 0;
+        final List<double[]> lines = new ArrayList<>(web(w));
+        final int mine = run;
+        // Le releve des colonnes se fait a part (des millions de points a regarder) ; la pose, elle, dans le monde.
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            final List<int[]> columns = new ArrayList<>();
+            Set<Long> seen = new HashSet<>();
+            for (double[] l : lines) {
+                int x0 = (int) Math.floor(Math.min(l[0], l[2]) - l[4]), x1 = (int) Math.ceil(Math.max(l[0], l[2]) + l[4]);
+                int z0 = (int) Math.floor(Math.min(l[1], l[3]) - l[4]), z1 = (int) Math.ceil(Math.max(l[1], l[3]) + l[4]);
+                double dx = l[2] - l[0], dz = l[3] - l[1], len = dx * dx + dz * dz;
+                for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
+                    double t = len < 1e-9 ? 0 : Math.max(0, Math.min(1, ((x + 0.5 - l[0]) * dx + (z + 0.5 - l[1]) * dz) / len));
+                    if (Math.hypot(x + 0.5 - l[0] - dx * t, z + 0.5 - l[1] - dz * t) < l[4] && seen.add(((long) x << 32) ^ (z & 0xFFFFFFFFL))) columns.add(new int[]{x, z, 0});
+                }
+            }
+            // Le bord, chunk par chunk, pour que la pose ne saute pas d'un bout du monde a l'autre.
+            if (born > 0) for (int cx = -born / 16 - 1; cx <= born / 16; cx++) for (int cz = -born / 16 - 1; cz <= born / 16; cz++) {
+                double fx = Math.max(Math.abs(cx * 16), Math.abs(cx * 16 + 15)), fz = Math.max(Math.abs(cz * 16), Math.abs(cz * 16 + 15));
+                if (Math.hypot(fx, fz) < born * Disc.MIN - 24) continue;
+                for (int x = cx * 16; x < cx * 16 + 16; x++) for (int z = cz * 16; z < cz * 16 + 16; z++) {
+                    double c = rimAt(seed, born, x, z);
+                    if (c >= 0) columns.add(new int[]{x, z, 1, (int) (c * 1000)});
+                }
+            }
+            Bukkit.getScheduler().runTask(plugin, () -> lay(w, columns, mine, mark, want));
+        });
+    }
+
+    /** Pose les colonnes relevees par {@link #weave}, peu a la fois : du verre a fleur de terrain, borde de croute, eclaire par-dessous. */
+    private void lay(World w, List<int[]> columns, int mine, String mark, int want) {
+        final boolean shine = plugin.getConfig().getBoolean("structures.lueur", true);
+        final double seed = w.getSeed() % 1000 / 7.0;
+        new BukkitRunnable() {
+            int i = 0;
+            final Random r = new Random(w.getSeed() ^ 0x70117E);
+            @Override public void run() {
+                if (mine != Structures.this.run) { weaving = false; cancel(); return; }
+                for (int n = 0; n < 90 && i < columns.size(); n++, i++) {
+                    int[] col = columns.get(i);
+                    int x = col[0], z = col[1];
+                    double c;
+                    if (col[2] == 1) c = col[3] / 1000.0;
+                    else {
+                        // La faille du bord et celles des lieux passent devant la toile.
+                        c = webAt(w, x, z);
+                        if (c < 0 || taken(w, x, z) || (rimOn() && rimAt(w.getSeed(), plugin.disc().born(), x, z) >= 0)) continue;
+                    }
+                    settle(w, x, z);
+                    int s = w.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
+                    Location at = new Location(w, x, s, z);
+                    if (s <= w.getMinHeight() + 8 || held(at)) continue;
+                    for (int y = w.getHighestBlockYAt(x, z, HeightMap.WORLD_SURFACE); y > s; y--) { at.setY(y); if (held(at)) break; w.getBlockAt(x, y, z).setType(Material.AIR, false); }
+                    // La croute : le bord de la fissure (des deux cotes), ou le cote des terres pour la faille du bord.
+                    if (col[2] == 1 ? c > 0.9 : c > 0.62) { w.getBlockAt(x, s, z).setType(CRUST[r.nextInt(CRUST.length)], false); continue; }
+                    int bottom = s - 3;
+                    w.getBlockAt(x, bottom, z).setType(shine ? Material.SEA_LANTERN : Material.OBSIDIAN, false);
+                    int tone = Math.floorMod((int) Math.floor(3 * Math.sin(x * 0.11 + seed) + 3 * Math.sin(z * 0.09 + seed * 2) + (x + z) * 0.05) + r.nextInt(2), GLASS.length);
+                    for (int y = bottom + 1; y <= s; y++) w.getBlockAt(x, y, z).setType(GLASS[tone], false);
+                    if (shine) w.getBlockAt(x, s + 1, z).setType(Material.LIGHT, false);
+                }
+                if (i >= columns.size()) {
+                    cancel();
+                    weaving = false;
+                    plugin.getConfig().set(mark, want);
+                    plugin.saveConfig();
+                }
+            }
+        }.runTaskTimer(plugin, 20L, 1L);
     }
 
     /** Le lieu dont la faille passe par cette colonne, ou null. */
@@ -1264,14 +1510,11 @@ public final class Structures implements Listener {
         for (org.bukkit.entity.Player pl : Bukkit.getOnlinePlayers()) {
             World w = pl.getWorld();
             Location at = pl.getLocation();
-            boolean near = false;
-            for (Placed p : placed) if (p.world().equals(w.getName()) && at.getX() > p.x() - 60 && at.getX() < p.x() + p.sx() + 60 && at.getZ() > p.z() - 60 && at.getZ() < p.z() + p.sz() + 60) { near = true; break; }
-            if (!near) continue;
             Map<Location, BlockData> change = new HashMap<>();
             double closest = Double.MAX_VALUE;
             for (int n = 0; n < 260; n++) {
                 int x = at.getBlockX() + r.nextInt(-40, 41), z = at.getBlockZ() + r.nextInt(-40, 41);
-                if (!w.isChunkLoaded(x >> 4, z >> 4) || riftOf(w, x, z) == null) continue;
+                if (!w.isChunkLoaded(x >> 4, z >> 4) || (riftOf(w, x, z) == null && !fissure(w, x, z))) continue;
                 int y = w.getHighestBlockYAt(x, z);
                 if (w.getBlockAt(x, y, z).getType() == Material.LIGHT) y--;
                 if (!GLASS_SET.contains(w.getBlockAt(x, y, z).getType())) continue;
@@ -1346,6 +1589,8 @@ public final class Structures implements Listener {
             }
             skipped.add(s.name());
         }
+        // Plus rien a poser : les fissures relient les lieux.
+        shine(w);
     }
 
     /** Les lieux qui n'ont pas pu etre poses depuis le demarrage : {@link #scatter} ne les retente pas a chaque passage. */
@@ -1673,7 +1918,7 @@ public final class Structures implements Listener {
 
     /** Vrai si ce bloc est le fond lumineux d'une faille (sa lumiere ou son verre) : il ne se ramasse pas, quel que soit le reglage. */
     private boolean riftGlow(Block b) {
-        return (GLOW_SET.contains(b.getType()) || GLASS_SET.contains(b.getType())) && riftOf(b.getWorld(), b.getX(), b.getZ()) != null;
+        return (GLOW_SET.contains(b.getType()) || GLASS_SET.contains(b.getType())) && (riftOf(b.getWorld(), b.getX(), b.getZ()) != null || fissure(b.getWorld(), b.getX(), b.getZ()));
     }
 
     /**
@@ -1720,7 +1965,7 @@ public final class Structures implements Listener {
         if (guarded(e.getBlock().getLocation())) { e.setCancelled(true); return; }
         // Une lumiere ou un verre de couleur pose dans une faille serait pris pour son fond, qui ne se ramasse pas.
         Material m = e.getBlockPlaced().getType();
-        if ((GLOW_SET.contains(m) || GLASS_SET.contains(m)) && riftOf(e.getBlock().getWorld(), e.getBlock().getX(), e.getBlock().getZ()) != null) {
+        if ((GLOW_SET.contains(m) || GLASS_SET.contains(m)) && (riftOf(e.getBlock().getWorld(), e.getBlock().getX(), e.getBlock().getZ()) != null || fissure(e.getBlock().getWorld(), e.getBlock().getX(), e.getBlock().getZ()))) {
             e.setCancelled(true);
             Msg.actionBar(e.getPlayer(), "<red>Ce bloc ne se pose pas dans la faille : on le prendrait pour son fond.");
         }

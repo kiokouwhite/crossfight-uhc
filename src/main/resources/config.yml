@@ -197,6 +197,10 @@ structures:
   centre: jouki
   # Le sol se fend autour de chaque lieu pose, comme un bout de monde enfonce la de force
   dechirure: true
+  # Des fissures fines (4 a 8 blocs) relient chaque lieu a ses voisins, et au bord du monde : une toile sur toute la map
+  toile: true
+  # Sur un monde en disque : une faille de 10 a 20 blocs suit tout le bord du monde
+  faille-du-bord: true
   # De combien de blocs un lieu depasse du terrain (0 : pose au niveau du terrain). Sa faille monte avec lui, en plateau,
   # et redescend en marches vers le terrain. Decide a la pose : il faut une nouvelle map pour le voir.
   surelevation: 10
