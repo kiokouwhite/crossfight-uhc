@@ -1244,16 +1244,22 @@ public final class WorldMap implements Listener {
         }
 
         private Picture riftOf;
-        private int riftCount;
+        private int riftCount, riftWeb;
         private byte[] riftMask;
 
         /** Ou passent les failles des lieux sur la carte : 1 le verre, 2 la croute d'obsidienne qui le borde. Refait quand le releve ou les lieux changent. */
         private byte[] rifts(Picture pic, List<Structures.Placed> places, double scale) {
-            if (riftMask != null && riftOf == pic && riftCount == places.size()) return riftMask;
+            if (riftMask != null && riftOf == pic && riftCount == places.size() && riftWeb == plugin.structures().webStamp()) return riftMask;
             World w = plugin.game().world();
             byte[] mask = new byte[SIZE * SIZE];
             // Par le monde, pas par les pixels : chaque colonne de faille est projetee sur le relief, le tour reste continu.
             double thick = 1.0 / scale, step = 0.5 / scale;
+            // La toile de fissures entre les lieux et la faille du bord du monde : un trait fin, sans ourlet.
+            for (double[] dot : plugin.structures().fissureDots(w, step)) {
+                double[] at = pic.at(dot[0], dot[1], scale, pic.ground);
+                int px = (int) Math.round(at[0]), py = (int) Math.round(at[1]);
+                if (px >= 0 && py >= 0 && px < SIZE && py < SIZE) mask[py * SIZE + px] = 3;
+            }
             int reach = (int) Math.ceil(Math.max(60, thick)) + 2;
             for (Structures.Placed pl : places) for (double wx = pl.x() - reach; wx < pl.x() + pl.sx() + reach; wx += step) for (double wz = pl.z() - reach; wz < pl.z() + pl.sz() + reach; wz += step) {
                 if (!plugin.structures().riftOnMap(w, pl, (int) Math.floor(wx), (int) Math.floor(wz), thick)) continue;
@@ -1266,7 +1272,7 @@ public final class WorldMap implements Listener {
                 int q = y * SIZE + x;
                 if (mask[q] == 0 && ((x > 0 && mask[q - 1] == 1) || (x < SIZE - 1 && mask[q + 1] == 1) || (y > 0 && mask[q - SIZE] == 1) || (y < SIZE - 1 && mask[q + SIZE] == 1))) mask[q] = 2;
             }
-            riftOf = pic; riftCount = places.size(); riftMask = mask;
+            riftOf = pic; riftCount = places.size(); riftWeb = plugin.structures().webStamp(); riftMask = mask;
             return mask;
         }
 
@@ -1283,7 +1289,7 @@ public final class WorldMap implements Listener {
                 if (rift[q] == 0) continue;
                 // Ce qui s'est effondre n'a plus de faille.
                 if (holo) { double[] at = pic.world(x, y, scale); if (Disc.reach(plugin.game().world().getSeed(), now, at[0], at[1]) >= 1) continue; }
-                if (rift[q] == 1) dot(canvas, x, y, RAINBOW[Math.floorMod((x * 7 + y * 13 + (x / 2) * (y / 2 + 3)) * 31, RAINBOW.length)]);
+                if (rift[q] == 1 || rift[q] == 3) dot(canvas, x, y, RAINBOW[Math.floorMod((x * 7 + y * 13 + (x / 2) * (y / 2 + 3)) * 31, RAINBOW.length)]);
                 else if (rift[q] == 2) dot(canvas, x, y, CRUST);
             }
             // L'arene de Ferox n'a pas de faille : un cercle blanc qui ondule et se brise, ourle de sombre.
