@@ -45,6 +45,11 @@ Usage : python3 -I tools/atelier_sonore.py <dossier> --sceaux
         python3 -I tools/atelier_sonore.py <dossier> --sons-reels [--pack]
         Seulement les 79 sons qui avaient une couche synthetisee (SONS_REELS), refaits avec de vrais enregistrements
         (REELS, COURSE) ; les autres sons de leurs licences ne sont pas touches.
+        python3 -I tools/atelier_sonore.py <dossier> --<licence> --seulement=<son>,<son> [--pack]
+        Seulement ces sons de la licence (leurs variantes <son>_<n>) : la licence est refaite en entier, puis triee ;
+        ses autres sons ne changent pas. Par exemple, les sons d'Hannah passee dans l'Harmonie :
+        --bloody_snow --seulement=hannah_resister,hannah_protection,hannah_protection_recu,hannah_abnegation,hannah_ult,
+        syn_hannah_netsu,syn_hannah_kaze,syn_eirika_hannah (sans espace ni retour a la ligne).
         python3 -I tools/atelier_sonore.py --voix-ultimes
         Les repliques des ultimes (et des ultimes en duo, Synergies, Bursts) avec une reverberation legere, dans le pack
         prive ; les originaux restent dans prive/sons/originaux/voice.
@@ -4388,7 +4393,7 @@ def unordinary():
 
 # ============================================================ Bloody Snow
 # Netsu (Destruction : papillons, la lance Crawnatus), Kaze (Chasse : la batte Home Run, le risque), Hannah
-# (Destruction : le bouclier, la rage), Eirika (Nihilite : le sang) et leurs six Synergies.
+# (Harmonie : le bouclier, la rage), Eirika (Nihilite : le sang) et leurs six Synergies.
 
 BS = {
     "baton": f"{S26}/344 Audio - Historical Weapons Vol. 2/WEAPBlnt_Spear And Stick Impact, Wooden MKH 2_344 Audio_Medieval Weapons Vol 2.flac",
@@ -4659,7 +4664,7 @@ def kaze_ult_impact(variante):
     return p
 
 
-# Hannah (Destruction) -------------------------------------------------------------
+# Hannah (Harmonie) ---------------------------------------------------------------
 
 def bouclier(p, t, g, k=0):
     """Un coup sur le bouclier d'Hannah : le metal qui encaisse et resonne."""
@@ -4679,10 +4684,10 @@ def hannah_resister(variante):
 
 
 def hannah_protection(variante):
-    """Protection chevaleresque (actif, Destruction) : Hannah leve le bouclier, la barre devient des coeurs d'absorption
+    """Protection chevaleresque (actif, Harmonie) : Hannah leve le bouclier, la barre devient des coeurs d'absorption
     pour elle et sa partenaire (le bouclier qui sonne, une lumiere d'or en la)."""
     p = piste(1.8)
-    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF * 0.5)
     bouclier(p, 0.08, 1.0, variante)
     poser_crete(p, coupe(piece(EPEE["cotte"]), 0.15), 0.06, 0.35)
     poser(p, fondu(montee(accorde(piece(VALO["lumiere"], 0.0, 1.6), 294.0, 440.0), 0.1), 1.4), 0.1, 0.4)
@@ -4700,10 +4705,10 @@ def hannah_protection_recu(variante):
 
 
 def hannah_abnegation(variante):
-    """Abnegation Enrageante (actif, Destruction) : Hannah frappe trois fois son bouclier de son epee pour provoquer, et
+    """Abnegation Enrageante (actif, Harmonie) : Hannah frappe trois fois son bouclier de son epee pour provoquer, et
     un cor de guerre sombre repond."""
     p = piste(2.2)
-    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
+    poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF * 0.5)
     for k, t0 in enumerate((0.05, 0.3, 0.55)):
         bouclier(p, t0, 0.8 + 0.1 * k, k + variante)
     poser(p, fondu(montee(piece(BS["braam_lent"], 0.6, 3.0), 0.15), 1.6), 0.5, 0.45)
@@ -4712,10 +4717,10 @@ def hannah_abnegation(variante):
 
 
 def hannah_ult(variante):
-    """Le Relachement de Rage (ultime, Destruction) : toute la resistance encaissee devient de la Force (le coeur qui
+    """Le Relachement de Rage (ultime, Harmonie) : toute la resistance encaissee devient de la Force (le coeur qui
     cogne, la rage qui monte en flammes, un grand coup sur le bouclier, le braam)."""
     p = piste(3.0)
-    poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
+    poser(p, sceau("harmonie"), 0.0, SCEAU_ACTIF)
     coeur = piece(BS["coeur_panique"], (40.0, 42.0)[variante], (41.4, 43.4)[variante])
     poser(p, fondu(filtre(coeur, "lowpass", 1100), 1.2), 0.0, 0.6)
     poser_fin(p, montee(piece(TAKUMI["flamme_monte"]), 0.2), 0.6, 0.45)
@@ -4832,7 +4837,7 @@ def syn_kaze_netsu(variante):
 def syn_hannah_netsu(variante):
     """Invincibles ensemble (Netsu et Hannah) : le bouclier qui sonne, la nuee qui l'entoure, une lumiere d'or en la."""
     p = piste(2.0)
-    sceau_duo(p, "destruction", "destruction")
+    sceau_duo(p, "destruction", "harmonie")
     bouclier(p, 0.1, 1.0, variante)
     poser(p, papillons(1.4, n=8, g=0.7), 0.1, 0.4)
     poser(p, fondu(montee(accorde(piece(VALO["lumiere"], 0.0, 1.6), 294.0, 440.0), 0.1), 1.4), 0.12, 0.35)
@@ -4856,7 +4861,7 @@ def syn_eirika_netsu(variante):
 def syn_hannah_kaze(variante):
     """Defense et Attaque (Kaze et Hannah) : la batte frappe le bouclier, l'absorption et la Force arrivent ensemble."""
     p = piste(2.0)
-    sceau_duo(p, "chasse", "destruction")
+    sceau_duo(p, "chasse", "harmonie")
     batte(p, 0.1, 0.8, variante)
     bouclier(p, 0.11, 0.9, variante + 2)
     poser(p, fondu(montee(accorde(piece(VALO["lumiere"], 0.0, 1.6), 294.0, 440.0), 0.1), 1.3), 0.15, 0.3)
@@ -4879,7 +4884,7 @@ def syn_eirika_hannah(variante):
     """Defense Aceree (Hannah et Eirika) : le bouclier se herisse de sang (le metal qui sonne, des lames de sang qui
     sortent)."""
     p = piste(2.0)
-    sceau_duo(p, "destruction", "nihilite")
+    sceau_duo(p, "harmonie", "nihilite")
     bouclier(p, 0.08, 1.0, variante + 1)
     for k, t0 in enumerate((0.25, 0.38, 0.5)):
         poser_crete(p, coupe(piece(BS["estoc"], 0.05, 0.4), 0.15), t0, 0.4 - 0.05 * k)
@@ -4904,10 +4909,10 @@ def bloody_snow():
         ("kaze_homerun", kaze_homerun, "actif", "chasse"), ("kaze_powerhit", kaze_powerhit, "passif", "chasse"),
         ("kaze_prise", kaze_prise, "actif", "chasse"), ("kaze_risque", kaze_risque, "actif", "chasse"),
         ("kaze_ult", kaze_ult, "ultime", "chasse"), ("kaze_ult_impact", kaze_ult_impact, "ultime", "chasse"),
-        ("hannah_resister", hannah_resister, "passif", "destruction"),
-        ("hannah_protection", hannah_protection, "actif", "destruction"),
-        ("hannah_protection_recu", hannah_protection_recu, "interface", "destruction"),
-        ("hannah_abnegation", hannah_abnegation, "actif", "destruction"), ("hannah_ult", hannah_ult, "ultime", "destruction"),
+        ("hannah_resister", hannah_resister, "passif", "harmonie"),
+        ("hannah_protection", hannah_protection, "actif", "harmonie"),
+        ("hannah_protection_recu", hannah_protection_recu, "interface", "harmonie"),
+        ("hannah_abnegation", hannah_abnegation, "actif", "harmonie"), ("hannah_ult", hannah_ult, "ultime", "harmonie"),
         ("eirika_rain", eirika_rain, "actif", "nihilite"), ("eirika_marque", eirika_marque, "passif", "nihilite"),
         ("eirika_absorption", eirika_absorption, "actif", "nihilite"), ("eirika_effroi", eirika_effroi, "actif", "nihilite"),
         ("eirika_ult", eirika_ult, "ultime", "nihilite"), ("eirika_ult_impact", eirika_ult_impact, "actif", "nihilite"),
@@ -8078,6 +8083,14 @@ def main():
         infos = json.loads((out / "sons.json").read_text(encoding="utf-8")) if (out / "sons.json").exists() else {}
         recette, exceptions = PERSOS[perso]
         sons = recette()
+        seulement = [a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--seulement=")]
+        if seulement:                 # la licence est refaite en entier (le meme ordre, le meme hasard), puis triee
+            garde = set(seulement[0])
+            sons = {n: x for n, x in sons.items() if n in garde or n.rsplit("_", 1)[0] in garde}
+            manquants = [b for b in garde if not any(n == b or n.rsplit("_", 1)[0] == b for n in sons)]
+            if manquants:
+                raise SystemExit(f"sons introuvables : {manquants}")
+            exceptions = {n: r for n, r in exceptions.items() if n in sons}
         if "--pack" in sys.argv:
             exporter(sons)
             au_rang(exceptions)
