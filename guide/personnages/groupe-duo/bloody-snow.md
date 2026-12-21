@@ -54,5 +54,5 @@ Pendant 30 secondes, chaque ennemi qui touche Hannah ou Eirika perd 1 cœur par 
 
 * [Netsu Lewis](bloody-snow/netsu-lewis.md) : Voie de la Destruction
 * [Kaze Lewis](bloody-snow/kaze-lewis.md) : Voie de la Chasse
-* [Hannah Fedorava](bloody-snow/hannah-fedorava.md) : Voie de la Destruction
+* [Hannah Fedorava](bloody-snow/hannah-fedorava.md) : Voie de l'Harmonie
 * [Eirika Fischer](bloody-snow/eirika-fischer.md) : Voie de la Nihilité
