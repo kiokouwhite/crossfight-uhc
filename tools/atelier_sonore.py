@@ -4608,19 +4608,55 @@ def netsu_jetee_impact(variante):
     return p
 
 
+# La Vision Trigonometrique : l'espace qui se brise (des bris de verre et de glace, ralentis et etouffes).
+BRISURE = {
+    "vitre": "sonniss_gdc2015/Soundopolis - Glass Smash Full/Glass_Break_Pane_702T_Fienup_005.flac",
+    "plaque": f"{S19}/Airborne Sound - Elements Glass/Glass,Plate Glass,Thick,Break,Topple,Schoeps.flac",
+    "iceberg": f"{S17}/Mattia Cellotto - Glacier Ice/Iceberg,Designed,Impact,Crack,Shatter,Huge_08.flac",
+    "espace": f"{S18}/Glitchedtones - Impact/Impact - Large Space 02.flac",
+    "verre_grave": f"{S17}/Raconteur Sound - Crystal Glasses- Tones and Drones/"
+                   "Crystal, Glass, Huge, Tone, Rubbing, Musical_04.flac",
+    "presence": f"{S26}/SoundBits - Vox Bestiae - Source Elements/CREAEthr_Ethereal Entity Grim Pain Long 4_SNDBTS_VB-SE.flac",
+    "glace_seche": f"{S18}/Alexander Kopeikin - The Dry Ice Library/"
+                   "dry ice shriek - block of dry ice on thin metal plate 002.flac",
+}
+BRISE = 0.55      # l'instant ou l'espace cede
+
+
+def sourd(x, coupure):
+    """x entendu a travers une paroi : deux passes de filtre, plus rien de cristallin."""
+    return filtre(filtre(x, "lowpass", coupure), "lowpass", coupure * 1.4)
+
+
 def netsu_ult(variante):
-    """La Vision Trigonometrique (ultime, Destruction) : le regard de Netsu se fixe et mesure (un battement de coeur
-    lent, des bips de visee qui montent en la mineur, un ton clair qui tient) ; 30 s de traque."""
+    """La Vision Trigonometrique (ultime, Destruction) : l'espace lui-meme se brise pour obeir a la volonte de Netsu.
+    Tout est aspire, un bref vide, puis la brisure, soudaine : des eclats ralentis de moitie et etouffes (on n'entend
+    plus du verre, mais quelque chose d'immense qui cede), un iceberg et une pression grave dessous ; un grand verre
+    grave qui descend (l'espace-temps a change), les fragments qui retombent tres lentement, une presence etheree, la
+    glace seche qui crie de loin et un coeur lent qui reste a la fin ; 30 s de traque."""
     p = piste(3.0)
+    t = BRISE
     poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
-    coeur = filtre(piece(TAKUMI["coeur"], 2.0 + 2.0 * variante, 4.6 + 2.0 * variante), "lowpass", 1000)
-    poser(p, fondu(montee(coeur, 0.1), 2.4), 0.0, 0.5)
-    for k, st in enumerate((0, 3, 7, 12)):
-        ping = accorde(piece(VALO["ping_bas"], 0.0, 0.5), 370.0, 440.0 * 2 ** (st / 12))
-        poser(p, fondu(ping, 0.35), 0.35 + 0.22 * k, 0.25)
-    poser(p, fondu(montee(piece(UNO["ton_la"], 0.5, 3.0), 0.4), 2.2), 0.3, 0.12)
-    poser(p, papillons(2.2, n=6, g=0.6), 0.2, 0.35)
-    poser_crete(p, fondu(piece(TAKUMI["eclat_puissance"]), 1.4), 1.2, 0.35)
+    papillons(2.2, n=6, g=0.6)      # plus entendus ici ; tires quand meme, pour que le hasard des sons suivants reste le meme
+    poser_fin(p, montee(filtre(piece(FROID["aspiration"], 1.2, 2.35), "highpass", 300), 0.35), t - 0.12, 0.5)
+    i, j, f = n_(t - 0.14), n_(t), n_(0.012)      # le vide : tout se tait d'un coup, le sceau revient en retrait
+    p[i:i + f] *= np.linspace(1, 0, f)
+    p[i + f:j] = 0.0
+    p[j:] *= 0.45
+    poser_crete(p, fondu(filtre(vitesse(piece(FROID["choc"], 0.0, 2.4), 0.6), "lowpass", 220), 2.2), t, 1.3)
+    poser_crete(p, fondu(filtre(vitesse(piece(BRISURE["espace"]), 0.7), "lowpass", 900), 2.4), t, 0.5)
+    verre = vitesse(piece(BRISURE["verre_grave"], 20.0, 24.0), (1.0, 2 ** (-2 / 12))[variante])
+    poser(p, fondu(montee(glisse(verre, 1.0, 0.8), 0.25), 2.4), t, 0.4)
+    poser(p, fondu(montee(glisse(vitesse(verre, 1.06), 1.0, 0.86), 0.4), 2.2), t + 0.1, 0.28)
+    vitre = piece(BRISURE["vitre"], depuis_crete=True)
+    poser_crete(p, fondu(sourd(vitesse(vitre, 0.5), 1300), 2.2), t, 1.0)
+    poser_crete(p, fondu(sourd(vitesse(piece(BRISURE["plaque"], depuis_crete=True), (0.45, 0.42)[variante]), 1100), 2.4), t + 0.02, 0.9)
+    poser_crete(p, fondu(sourd(vitesse(piece(BRISURE["iceberg"], depuis_crete=True), 0.55), 900), 2.4), t, 0.9)
+    poser(p, fondu(montee(sourd(vitesse(vitre, 0.3), 1800), 0.2), 2.2), t + 0.3, 0.3)
+    poser(p, fondu(montee(filtre(vitesse(piece(BRISURE["presence"]), 0.45), "lowpass", 3000), 0.3), 2.2), t + 0.25, 0.35)
+    poser(p, fondu(montee(filtre(vitesse(piece(BRISURE["glace_seche"], 2.0, 4.5), 0.7), "highpass", 1500), 0.8), 2.2), t + 0.3, 0.1)
+    coeur = filtre(piece(TAKUMI["coeur"], 2.0 + 2.0 * variante, 4.6 + 2.0 * variante), "lowpass", 700)
+    poser(p, fondu(montee(coeur, 0.6), 2.2), t + 0.5, 0.35)
     return p
 
 
