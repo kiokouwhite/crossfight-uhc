@@ -4472,14 +4472,39 @@ def netsu_crawnatus(variante):
     return p
 
 
+# Le depart froid de la Nuee de Papillons : des enregistrements de verre, de gel et d'energie, loin de sa voix mignonne.
+FROID = {
+    "verre": f"{S17}/Raconteur Sound - Crystal Glasses- Tones and Drones/"
+             "Crystal, Glass, Tall Narrow, Tone, Rubbing, Musical_01.flac",
+    "aspiration": f"{S17}/Sergey Eybog - Artificial Life/Articulations - Reverses - Energy 01.flac",
+    "choc": f"{S17}/Sergey Eybog - Artificial Life/Impacts and Hits - Sub Zero 02.flac",
+    "gel": f"{S18}/Soundrangers - Foley Elements Ice and Snow/ice_freeze_crack_04.flac",
+    "cloches": f"{S17}/MatiasMacSD - REVERSE_PRODUCTION ELEMENTS/Reverse_Production Element_Bells-001.flac",
+}
+DEDOUBLE = 0.62      # l'instant ou Netsu existe deux fois
+
+
+def double(p, x, t, g, ecart=0.13, desaccord=0.94):
+    """Le meme son deux fois : l'original, puis sa copie un rien plus grave et plus faible (l'autre version d'elle)."""
+    poser_crete(p, x, t, g)
+    poser_crete(p, vitesse(x, desaccord), t + ecart, g * 0.7)
+
+
 def netsu_papillons(variante):
-    """La Nuee de Papillons (actif, Destruction) : un clone de 4 coeurs prend forme dans une nuee rose (les ailes qui se
-    rassemblent, une poussiere claire en la, un souffle qui se referme)."""
+    """La Nuee de Papillons (actif, Destruction) : Netsu cree une autre version d'elle, comme un dedoublement quantique.
+    Un son froid, presque cosmique, a l'oppose de sa voix : un cristal frotte qui monte, une energie aspiree, puis le
+    choc et le gel entendus deux fois (elle, et sa copie), le cristal qui se fend en deux notes voisines, des cloches a
+    l'envers en traine."""
     p = piste(2.0)
     poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
-    poser(p, papillons(1.7, n=10, g=0.8), 0.0, 0.6)
-    poussiere_rose(p, 0.1, 1.0, variante, d=1.5)
-    poser_fin(p, montee(piece(RUBY["fantome"], 0.4, 1.6), 0.3), 0.8, 0.35)
+    papillons(1.7, n=10, g=0.8)      # plus entendus ici ; tires quand meme, pour que le hasard des sons suivants reste le meme
+    verre = vitesse(piece(FROID["verre"], 1.0, 4.2), (1.0, 2 ** (3 / 12))[variante])
+    poser(p, fondu(montee(verre, 0.5), 1.8), 0.0, 0.42)
+    poser(p, fondu(montee(vitesse(verre, 0.965), 0.2), 1.3), DEDOUBLE, 0.4)
+    poser_fin(p, montee(filtre(piece(FROID["aspiration"], 1.5, 2.35), "highpass", 400), 0.3), DEDOUBLE + 0.02, 0.38)
+    double(p, coupe(filtre(piece(FROID["choc"], 0.0, 1.0), "highpass", 250), 0.4), DEDOUBLE, 0.45, ecart=0.15, desaccord=0.9)
+    double(p, coupe(filtre(piece(FROID["gel"], 0.6, 1.2), "highpass", 1500), 0.18), DEDOUBLE + 0.02, 0.4)
+    poser(p, fondu(filtre(piece(FROID["cloches"], 2.2, 3.5), "highpass", 4000)[::-1].copy(), 1.2), DEDOUBLE + 0.05, 0.2)
     return p
 
 
