@@ -4472,14 +4472,41 @@ def netsu_crawnatus(variante):
     return p
 
 
+# Le depart froid de la Nuee de Papillons : des enregistrements de verre, de gel et d'energie, loin de sa voix mignonne.
+FROID = {
+    "verre": f"{S17}/Raconteur Sound - Crystal Glasses- Tones and Drones/"
+             "Crystal, Glass, Tall Narrow, Tone, Rubbing, Musical_01.flac",
+    "aspiration": f"{S17}/Sergey Eybog - Artificial Life/Articulations - Reverses - Energy 01.flac",
+    "choc": f"{S17}/Sergey Eybog - Artificial Life/Impacts and Hits - Sub Zero 02.flac",
+    "gel": f"{S18}/Soundrangers - Foley Elements Ice and Snow/ice_freeze_crack_04.flac",
+    "cloches": f"{S17}/MatiasMacSD - REVERSE_PRODUCTION ELEMENTS/Reverse_Production Element_Bells-001.flac",
+    "brise": f"{S26}/Epic Stock Media - Tower Defense Game/"
+             "ICEBrk_Skill Freeze Whoosh Break Impact Layered Movement Shatter 03_ESM_TDG.flac",
+}
+DEDOUBLE = 0.62      # l'instant ou Netsu existe deux fois
+
+
+def double(p, x, t, g, ecart=0.13, desaccord=0.94):
+    """Le meme son deux fois : l'original, puis sa copie un rien plus grave et plus faible (l'autre version d'elle)."""
+    poser_crete(p, x, t, g)
+    poser_crete(p, vitesse(x, desaccord), t + ecart, g * 0.7)
+
+
 def netsu_papillons(variante):
-    """La Nuee de Papillons (actif, Destruction) : un clone de 4 coeurs prend forme dans une nuee rose (les ailes qui se
-    rassemblent, une poussiere claire en la, un souffle qui se referme)."""
+    """La Nuee de Papillons (actif, Destruction) : Netsu cree une autre version d'elle, comme un dedoublement quantique.
+    Un son froid, presque cosmique, a l'oppose de sa voix : un cristal frotte qui monte, une energie aspiree, puis le
+    choc et le gel entendus deux fois (elle, et sa copie), le cristal qui se fend en deux notes voisines, des cloches a
+    l'envers en traine."""
     p = piste(2.0)
     poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
-    poser(p, papillons(1.7, n=10, g=0.8), 0.0, 0.6)
-    poussiere_rose(p, 0.1, 1.0, variante, d=1.5)
-    poser_fin(p, montee(piece(RUBY["fantome"], 0.4, 1.6), 0.3), 0.8, 0.35)
+    papillons(1.7, n=10, g=0.8)      # plus entendus ici ; tires quand meme, pour que le hasard des sons suivants reste le meme
+    verre = vitesse(piece(FROID["verre"], 1.0, 4.2), (1.0, 2 ** (3 / 12))[variante])
+    poser(p, fondu(montee(verre, 0.5), 1.8), 0.0, 0.42)
+    poser(p, fondu(montee(vitesse(verre, 0.965), 0.2), 1.3), DEDOUBLE, 0.4)
+    poser_fin(p, montee(filtre(piece(FROID["aspiration"], 1.5, 2.35), "highpass", 400), 0.3), DEDOUBLE + 0.02, 0.38)
+    double(p, coupe(filtre(piece(FROID["choc"], 0.0, 1.0), "highpass", 250), 0.4), DEDOUBLE, 0.45, ecart=0.15, desaccord=0.9)
+    double(p, coupe(filtre(piece(FROID["gel"], 0.6, 1.2), "highpass", 1500), 0.18), DEDOUBLE + 0.02, 0.4)
+    poser(p, fondu(filtre(piece(FROID["cloches"], 2.2, 3.5), "highpass", 4000)[::-1].copy(), 1.2), DEDOUBLE + 0.05, 0.2)
     return p
 
 
@@ -4493,13 +4520,19 @@ def netsu_clone_coup(variante):
 
 
 def netsu_papillons_fin(variante):
-    """Le clone tombe : Netsu s'envole en papillons (la nuee qui eclate et monte, un souffle, la poussiere en la qui
-    s'envole)."""
+    """Le clone tombe : Netsu s'envole en papillons, et la realite s'effondre devant celui qui vient de tuer un clone
+    incomprehensible. Froid, presque mystique : le clone se brise comme une vitre de glace, la note de cristal
+    s'affaisse (deux notes voisines qui cedent), les papillons s'envolent, clairs et froids, des cloches a l'envers
+    les emportent."""
     p = piste(2.0)
-    poser(p, papillons(1.8, n=14, g=1.0, f0=17.0), 0.0, 0.7)
-    poser_crete(p, fondu(piece(RUBY["souffle_air"]), 0.9), 0.04, 0.45)
-    poussiere_rose(p, 0.05, 1.2, variante, d=1.6)
-    poser(p, fondu(glisse(piece(RUBY["sifflement"], 0.1, 1.0), 0.9, 1.3), 0.8), 0.05, 0.25)
+    nuee = papillons(1.8, n=14, g=1.0, f0=17.0)
+    poser_crete(p, coupe(filtre(piece(FROID["brise"], 0.0, 1.6), "highpass", 200), 0.7), 0.06, 0.6)
+    double(p, coupe(filtre(piece(FROID["gel"], 0.6, 1.2), "highpass", 1500), 0.18), 0.08, 0.4)
+    verre = vitesse(piece(FROID["verre"], 1.0, 4.6), (1.0, 2 ** (3 / 12))[variante])
+    poser(p, fondu(glisse(verre, 1.0, 0.62), 1.5), 0.05, 0.42)
+    poser(p, fondu(glisse(vitesse(verre, 0.965), 1.0, 0.55), 1.5), 0.12, 0.3)
+    poser(p, montee(filtre(nuee, "highpass", 2200), 0.25), 0.2, 0.5)
+    poser(p, fondu(filtre(piece(FROID["cloches"], 2.2, 3.7), "highpass", 4000)[::-1].copy(), 1.5), 0.3, 0.22)
     return p
 
 
@@ -4529,16 +4562,40 @@ JETEE = 1.0            # Jetee Eclatante : Crawnatus file 20 ticks (10 blocs) et
 JETEE_TOURS = 2.2      # il tourne de 40 degres par tick
 
 
+SAUT = f"{S18}/Glitchedtones - Data Disruption/Quick Glitch 26.flac"      # un accroc numerique : la lame saute
+
+
+def hache(x, f, plein=0.45):
+    """x decoupe en battements identiques, f par seconde, aux bords nets : une machine, pas une main."""
+    ph = (np.arange(len(x)) / SR * f) % 1.0
+    return x * np.clip(np.minimum(ph, plein - ph) / 0.06, 0, 1) * (ph < plein)
+
+
+def jetee_vol(ton):
+    """Le vol de Crawnatus : la lame qui glisse, hachee 16 fois par seconde, toujours pareille, sans s'eloigner."""
+    lame = filtre(vitesse(piece(VALO["lame_glisse"], 0.3, 0.9), ton), "highpass", 900)
+    return hache(boucle(lame, JETEE + 0.2, 0.1)[:n_(JETEE - 0.07)], 16)
+
+
+def jetee_saut(p, t, ton):
+    """La lame disparait et reparait : un accroc numerique, un eclat de gel, une note de cristal breve."""
+    poser_crete(p, coupe(vitesse(piece(SAUT), ton), 0.12), t, 0.5)
+    poser_crete(p, coupe(filtre(piece(FROID["gel"], 0.6, 1.2), "highpass", 2500), 0.1), t, 0.3)
+    poser(p, fondu(vitesse(piece(FROID["verre"], 2.0, 2.6), 2.0 * ton), 0.35), t, 0.22)
+
+
 def netsu_jetee(variante):
-    """Jetee Eclatante (actif, Destruction) : Netsu lance Crawnatus (le bras qui jette), la lance file 10 blocs en
-    tournoyant (2,2 tours par seconde, un vrombissement qui s'eloigne) et revient vers elle (qui se rapproche)."""
+    """Jetee Eclatante (actif, Destruction) : Netsu jette Crawnatus (un pied de biche) a une vitesse inhumaine et
+    parfaitement reguliere. Un lancer sec, un vol hache 16 fois par seconde, sans s'eloigner ; au bout de l'aller (1 s)
+    le son se coupe net et la lame saute, comme teleportee ; le meme vol au retour, un ton plus haut, et un second saut
+    au bout du retour (2 s)."""
     p = piste(2.3)
     poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
-    poser_crete(p, coupe(vitesse(piece(RUBY["faux_longue"]), (1.0, 1.08)[variante]), 0.15), 0.05, 0.5)
-    moulinet = tourne(boucle(filtre(piece(VALO["lame_glisse"], 0.3, 0.9), "highpass", 600), 2.2, 0.1), f=JETEE_TOURS * 2, fond=0.15)
-    loin = np.concatenate([np.linspace(1, 0.25, n_(JETEE)), np.linspace(0.25, 1, len(moulinet) - n_(JETEE))])
-    poser(p, fondu(montee(moulinet * loin, 0.05), 2.1), 0.05, 0.45)
-    poser(p, fondu(montee(glisse(piece(RUBY["sifflement"], 0.1, 1.1), 1.0, 0.85), 0.05), 1.0), 0.05, 0.2)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux_longue"]), (1.5, 1.6)[variante]), 0.08), 0.04, 0.5)
+    poser(p, jetee_vol(1.5), 0.05, 0.5)
+    jetee_saut(p, JETEE, 1.0)
+    poser(p, jetee_vol(1.5 * 2 ** (2 / 12)), JETEE + 0.06, 0.5)
+    jetee_saut(p, 2 * JETEE, 2 ** (5 / 12))
     return p
 
 
@@ -4551,19 +4608,55 @@ def netsu_jetee_impact(variante):
     return p
 
 
+# La Vision Trigonometrique : l'espace qui se brise (des bris de verre et de glace, ralentis et etouffes).
+BRISURE = {
+    "vitre": "sonniss_gdc2015/Soundopolis - Glass Smash Full/Glass_Break_Pane_702T_Fienup_005.flac",
+    "plaque": f"{S19}/Airborne Sound - Elements Glass/Glass,Plate Glass,Thick,Break,Topple,Schoeps.flac",
+    "iceberg": f"{S17}/Mattia Cellotto - Glacier Ice/Iceberg,Designed,Impact,Crack,Shatter,Huge_08.flac",
+    "espace": f"{S18}/Glitchedtones - Impact/Impact - Large Space 02.flac",
+    "verre_grave": f"{S17}/Raconteur Sound - Crystal Glasses- Tones and Drones/"
+                   "Crystal, Glass, Huge, Tone, Rubbing, Musical_04.flac",
+    "presence": f"{S26}/SoundBits - Vox Bestiae - Source Elements/CREAEthr_Ethereal Entity Grim Pain Long 4_SNDBTS_VB-SE.flac",
+    "glace_seche": f"{S18}/Alexander Kopeikin - The Dry Ice Library/"
+                   "dry ice shriek - block of dry ice on thin metal plate 002.flac",
+}
+BRISE = 0.55      # l'instant ou l'espace cede
+
+
+def sourd(x, coupure):
+    """x entendu a travers une paroi : deux passes de filtre, plus rien de cristallin."""
+    return filtre(filtre(x, "lowpass", coupure), "lowpass", coupure * 1.4)
+
+
 def netsu_ult(variante):
-    """La Vision Trigonometrique (ultime, Destruction) : le regard de Netsu se fixe et mesure (un battement de coeur
-    lent, des bips de visee qui montent en la mineur, un ton clair qui tient) ; 30 s de traque."""
+    """La Vision Trigonometrique (ultime, Destruction) : l'espace lui-meme se brise pour obeir a la volonte de Netsu.
+    Tout est aspire, un bref vide, puis la brisure, soudaine : des eclats ralentis de moitie et etouffes (on n'entend
+    plus du verre, mais quelque chose d'immense qui cede), un iceberg et une pression grave dessous ; un grand verre
+    grave qui descend (l'espace-temps a change), les fragments qui retombent tres lentement, une presence etheree, la
+    glace seche qui crie de loin et un coeur lent qui reste a la fin ; 30 s de traque."""
     p = piste(3.0)
+    t = BRISE
     poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF)
-    coeur = filtre(piece(TAKUMI["coeur"], 2.0 + 2.0 * variante, 4.6 + 2.0 * variante), "lowpass", 1000)
-    poser(p, fondu(montee(coeur, 0.1), 2.4), 0.0, 0.5)
-    for k, st in enumerate((0, 3, 7, 12)):
-        ping = accorde(piece(VALO["ping_bas"], 0.0, 0.5), 370.0, 440.0 * 2 ** (st / 12))
-        poser(p, fondu(ping, 0.35), 0.35 + 0.22 * k, 0.25)
-    poser(p, fondu(montee(piece(UNO["ton_la"], 0.5, 3.0), 0.4), 2.2), 0.3, 0.12)
-    poser(p, papillons(2.2, n=6, g=0.6), 0.2, 0.35)
-    poser_crete(p, fondu(piece(TAKUMI["eclat_puissance"]), 1.4), 1.2, 0.35)
+    papillons(2.2, n=6, g=0.6)      # plus entendus ici ; tires quand meme, pour que le hasard des sons suivants reste le meme
+    poser_fin(p, montee(filtre(piece(FROID["aspiration"], 1.2, 2.35), "highpass", 300), 0.35), t - 0.12, 0.5)
+    i, j, f = n_(t - 0.14), n_(t), n_(0.012)      # le vide : tout se tait d'un coup, le sceau revient en retrait
+    p[i:i + f] *= np.linspace(1, 0, f)
+    p[i + f:j] = 0.0
+    p[j:] *= 0.45
+    poser_crete(p, fondu(filtre(vitesse(piece(FROID["choc"], 0.0, 2.4), 0.6), "lowpass", 220), 2.2), t, 1.3)
+    poser_crete(p, fondu(filtre(vitesse(piece(BRISURE["espace"]), 0.7), "lowpass", 900), 2.4), t, 0.5)
+    verre = vitesse(piece(BRISURE["verre_grave"], 20.0, 24.0), (1.0, 2 ** (-2 / 12))[variante])
+    poser(p, fondu(montee(glisse(verre, 1.0, 0.8), 0.25), 2.4), t, 0.4)
+    poser(p, fondu(montee(glisse(vitesse(verre, 1.06), 1.0, 0.86), 0.4), 2.2), t + 0.1, 0.28)
+    vitre = piece(BRISURE["vitre"], depuis_crete=True)
+    poser_crete(p, fondu(sourd(vitesse(vitre, 0.5), 1300), 2.2), t, 1.0)
+    poser_crete(p, fondu(sourd(vitesse(piece(BRISURE["plaque"], depuis_crete=True), (0.45, 0.42)[variante]), 1100), 2.4), t + 0.02, 0.9)
+    poser_crete(p, fondu(sourd(vitesse(piece(BRISURE["iceberg"], depuis_crete=True), 0.55), 900), 2.4), t, 0.9)
+    poser(p, fondu(montee(sourd(vitesse(vitre, 0.3), 1800), 0.2), 2.2), t + 0.3, 0.3)
+    poser(p, fondu(montee(filtre(vitesse(piece(BRISURE["presence"]), 0.45), "lowpass", 3000), 0.3), 2.2), t + 0.25, 0.35)
+    poser(p, fondu(montee(filtre(vitesse(piece(BRISURE["glace_seche"], 2.0, 4.5), 0.7), "highpass", 1500), 0.8), 2.2), t + 0.3, 0.1)
+    coeur = filtre(piece(TAKUMI["coeur"], 2.0 + 2.0 * variante, 4.6 + 2.0 * variante), "lowpass", 700)
+    poser(p, fondu(montee(coeur, 0.6), 2.2), t + 0.5, 0.35)
     return p
 
 
