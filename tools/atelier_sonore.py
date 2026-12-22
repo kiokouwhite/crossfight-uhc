@@ -4480,6 +4480,8 @@ FROID = {
     "choc": f"{S17}/Sergey Eybog - Artificial Life/Impacts and Hits - Sub Zero 02.flac",
     "gel": f"{S18}/Soundrangers - Foley Elements Ice and Snow/ice_freeze_crack_04.flac",
     "cloches": f"{S17}/MatiasMacSD - REVERSE_PRODUCTION ELEMENTS/Reverse_Production Element_Bells-001.flac",
+    "brise": f"{S26}/Epic Stock Media - Tower Defense Game/"
+             "ICEBrk_Skill Freeze Whoosh Break Impact Layered Movement Shatter 03_ESM_TDG.flac",
 }
 DEDOUBLE = 0.62      # l'instant ou Netsu existe deux fois
 
@@ -4518,13 +4520,19 @@ def netsu_clone_coup(variante):
 
 
 def netsu_papillons_fin(variante):
-    """Le clone tombe : Netsu s'envole en papillons (la nuee qui eclate et monte, un souffle, la poussiere en la qui
-    s'envole)."""
+    """Le clone tombe : Netsu s'envole en papillons, et la realite s'effondre devant celui qui vient de tuer un clone
+    incomprehensible. Froid, presque mystique : le clone se brise comme une vitre de glace, la note de cristal
+    s'affaisse (deux notes voisines qui cedent), les papillons s'envolent, clairs et froids, des cloches a l'envers
+    les emportent."""
     p = piste(2.0)
-    poser(p, papillons(1.8, n=14, g=1.0, f0=17.0), 0.0, 0.7)
-    poser_crete(p, fondu(piece(RUBY["souffle_air"]), 0.9), 0.04, 0.45)
-    poussiere_rose(p, 0.05, 1.2, variante, d=1.6)
-    poser(p, fondu(glisse(piece(RUBY["sifflement"], 0.1, 1.0), 0.9, 1.3), 0.8), 0.05, 0.25)
+    nuee = papillons(1.8, n=14, g=1.0, f0=17.0)
+    poser_crete(p, coupe(filtre(piece(FROID["brise"], 0.0, 1.6), "highpass", 200), 0.7), 0.06, 0.6)
+    double(p, coupe(filtre(piece(FROID["gel"], 0.6, 1.2), "highpass", 1500), 0.18), 0.08, 0.4)
+    verre = vitesse(piece(FROID["verre"], 1.0, 4.6), (1.0, 2 ** (3 / 12))[variante])
+    poser(p, fondu(glisse(verre, 1.0, 0.62), 1.5), 0.05, 0.42)
+    poser(p, fondu(glisse(vitesse(verre, 0.965), 1.0, 0.55), 1.5), 0.12, 0.3)
+    poser(p, montee(filtre(nuee, "highpass", 2200), 0.25), 0.2, 0.5)
+    poser(p, fondu(filtre(piece(FROID["cloches"], 2.2, 3.7), "highpass", 4000)[::-1].copy(), 1.5), 0.3, 0.22)
     return p
 
 
