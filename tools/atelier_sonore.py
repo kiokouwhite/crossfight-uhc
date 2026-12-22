@@ -4562,16 +4562,40 @@ JETEE = 1.0            # Jetee Eclatante : Crawnatus file 20 ticks (10 blocs) et
 JETEE_TOURS = 2.2      # il tourne de 40 degres par tick
 
 
+SAUT = f"{S18}/Glitchedtones - Data Disruption/Quick Glitch 26.flac"      # un accroc numerique : la lame saute
+
+
+def hache(x, f, plein=0.45):
+    """x decoupe en battements identiques, f par seconde, aux bords nets : une machine, pas une main."""
+    ph = (np.arange(len(x)) / SR * f) % 1.0
+    return x * np.clip(np.minimum(ph, plein - ph) / 0.06, 0, 1) * (ph < plein)
+
+
+def jetee_vol(ton):
+    """Le vol de Crawnatus : la lame qui glisse, hachee 16 fois par seconde, toujours pareille, sans s'eloigner."""
+    lame = filtre(vitesse(piece(VALO["lame_glisse"], 0.3, 0.9), ton), "highpass", 900)
+    return hache(boucle(lame, JETEE + 0.2, 0.1)[:n_(JETEE - 0.07)], 16)
+
+
+def jetee_saut(p, t, ton):
+    """La lame disparait et reparait : un accroc numerique, un eclat de gel, une note de cristal breve."""
+    poser_crete(p, coupe(vitesse(piece(SAUT), ton), 0.12), t, 0.5)
+    poser_crete(p, coupe(filtre(piece(FROID["gel"], 0.6, 1.2), "highpass", 2500), 0.1), t, 0.3)
+    poser(p, fondu(vitesse(piece(FROID["verre"], 2.0, 2.6), 2.0 * ton), 0.35), t, 0.22)
+
+
 def netsu_jetee(variante):
-    """Jetee Eclatante (actif, Destruction) : Netsu lance Crawnatus (le bras qui jette), la lance file 10 blocs en
-    tournoyant (2,2 tours par seconde, un vrombissement qui s'eloigne) et revient vers elle (qui se rapproche)."""
+    """Jetee Eclatante (actif, Destruction) : Netsu jette Crawnatus (un pied de biche) a une vitesse inhumaine et
+    parfaitement reguliere. Un lancer sec, un vol hache 16 fois par seconde, sans s'eloigner ; au bout de l'aller (1 s)
+    le son se coupe net et la lame saute, comme teleportee ; le meme vol au retour, un ton plus haut, et un second saut
+    au bout du retour (2 s)."""
     p = piste(2.3)
     poser(p, sceau("destruction"), 0.0, SCEAU_ACTIF * 0.5)
-    poser_crete(p, coupe(vitesse(piece(RUBY["faux_longue"]), (1.0, 1.08)[variante]), 0.15), 0.05, 0.5)
-    moulinet = tourne(boucle(filtre(piece(VALO["lame_glisse"], 0.3, 0.9), "highpass", 600), 2.2, 0.1), f=JETEE_TOURS * 2, fond=0.15)
-    loin = np.concatenate([np.linspace(1, 0.25, n_(JETEE)), np.linspace(0.25, 1, len(moulinet) - n_(JETEE))])
-    poser(p, fondu(montee(moulinet * loin, 0.05), 2.1), 0.05, 0.45)
-    poser(p, fondu(montee(glisse(piece(RUBY["sifflement"], 0.1, 1.1), 1.0, 0.85), 0.05), 1.0), 0.05, 0.2)
+    poser_crete(p, coupe(vitesse(piece(RUBY["faux_longue"]), (1.5, 1.6)[variante]), 0.08), 0.04, 0.5)
+    poser(p, jetee_vol(1.5), 0.05, 0.5)
+    jetee_saut(p, JETEE, 1.0)
+    poser(p, jetee_vol(1.5 * 2 ** (2 / 12)), JETEE + 0.06, 0.5)
+    jetee_saut(p, 2 * JETEE, 2 ** (5 / 12))
     return p
 
 
