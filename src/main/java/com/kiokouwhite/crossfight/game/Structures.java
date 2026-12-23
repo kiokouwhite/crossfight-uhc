@@ -1250,14 +1250,14 @@ public final class Structures implements Listener {
     // ------------------------------------------------------------------ la toile de fissures et la faille du bord
 
     /** La version de la toile (a monter quand son trace ou son aspect change : elle est refaite). */
-    private static final int WEB = 2;
+    private static final int WEB = 3;
     /** Les troncons de la toile : {x1, z1, x2, z2, demi-largeur}, ranges par mailles de 32 blocs. Refaits quand les lieux changent. */
     private List<double[]> webLines;
     private Map<Long, List<double[]>> webGrid;
     /** Les croisees : la ou une fissure de la toile rejoint la faille d'un lieu ou celle du bord ({x, z}), par mailles de 32 blocs. La fissure s'y evase. */
     private Map<Long, List<double[]>> webFlares;
     /** Sur combien de blocs une fissure s'evase avant une croisee, et jusqu'a combien de fois sa largeur. */
-    private static final double FLARE = 26, FLARE_GAIN = 2.2;
+    private static final double FLARE = 40, FLARE_GAIN = 4;
     private String webOf;
 
     /** Change quand le trace de la toile change : la carte s'y fie pour se redessiner. */
@@ -1299,8 +1299,8 @@ public final class Structures implements Listener {
                 if (last) trace(w, lines, flares, new Random(w.getSeed() ^ (all.get(a).name() + "/bord").hashCode()), cx[a], cz[a], Math.cos(angle) * end, Math.sin(angle) * end);
             }
             for (double[] l : lines) {
-                int x0 = (int) Math.floor((Math.min(l[0], l[2]) - 14) / 32), x1 = (int) Math.floor((Math.max(l[0], l[2]) + 14) / 32);
-                int z0 = (int) Math.floor((Math.min(l[1], l[3]) - 14) / 32), z1 = (int) Math.floor((Math.max(l[1], l[3]) + 14) / 32);
+                int x0 = (int) Math.floor((Math.min(l[0], l[2]) - 22) / 32), x1 = (int) Math.floor((Math.max(l[0], l[2]) + 22) / 32);
+                int z0 = (int) Math.floor((Math.min(l[1], l[3]) - 22) / 32), z1 = (int) Math.floor((Math.max(l[1], l[3]) + 22) / 32);
                 for (int gx = x0; gx <= x1; gx++) for (int gz = z0; gz <= z1; gz++) grid.computeIfAbsent(((long) gx << 32) ^ (gz & 0xFFFFFFFFL), k -> new ArrayList<>()).add(l);
             }
         }
@@ -1324,7 +1324,7 @@ public final class Structures implements Listener {
                 boolean in = walled(w, (int) Math.floor(x), (int) Math.floor(z));
                 if (was != null && was != in) {
                     double[] at = {x, z};
-                    int reach = (int) FLARE + 14;
+                    int reach = (int) FLARE + 22;
                     for (int gx = (int) Math.floor((x - reach) / 32); gx <= (int) Math.floor((x + reach) / 32); gx++)
                         for (int gz = (int) Math.floor((z - reach) / 32); gz <= (int) Math.floor((z + reach) / 32); gz++)
                             flares.computeIfAbsent(((long) gx << 32) ^ (gz & 0xFFFFFFFFL), k -> new ArrayList<>()).add(at);
@@ -1414,7 +1414,7 @@ public final class Structures implements Listener {
         if (ends != null) {
             double far = FLARE;
             for (double[] e : ends) far = Math.min(far, Math.hypot(x + 0.5 - e[0], z + 0.5 - e[1]));
-            wide = 1 + FLARE_GAIN * Math.pow(1 - far / FLARE, 2);
+            wide = 1 + FLARE_GAIN * Math.pow(1 - far / FLARE, 1.6);
         }
         double best = -1, half = 0;
         for (double[] l : near) {
