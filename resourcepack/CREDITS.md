@@ -42,3 +42,7 @@ by Elhiot (https://sketchfab.com/elhiot) licensed under CC-BY-4.0 (http://creati
 This work is based on "Legend of Zelda Ocarina of Time - Pot"
 (https://sketchfab.com/3d-models/legend-of-zelda-ocarina-of-time-pot-5667b24a35914837a013a70316e1a6a6)
 by marvelmaster (https://sketchfab.com/marvelmaster) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Le papillon de l'ecran de la Nuee de Papillons (pack complet) est rendu d'apres "Low poly butterfly"
+(https://www.printables.com/model/1418245-low-poly-butterfly)
+by LowPolyFigures, licensed under CC-BY (recolore en bleu, ailes animees).

@@ -115,7 +115,7 @@ public final class EffectHud implements Listener {
             // Le voile de la Nuee de Papillons (veil) : sous les autres images, donc dans la case des bottes quand l'orbe
             // n'y est pas (custom HUD 2), sinon dans la main gauche si elle est vide et libre.
             if (pack && veiled(p)) {
-                String veil = "overlay_ult/nuee/voile_" + (tick / 3 % 8);
+                String veil = "overlay_ult/nuee/voile_" + (tick / 2 % 12);
                 if (st.ultImage == null) st.ultImage = veil;
                 else if (st.active2 == null && p.getInventory().getItemInOffHand().getType().isAir()) st.active2 = veil;
             }

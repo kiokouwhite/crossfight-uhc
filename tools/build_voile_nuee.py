@@ -3,23 +3,29 @@
 
 Tant que son clone est en jeu, Netsu regarde le monde depuis une autre dimension, comme à travers un écran : des
 lignes de balayage, une teinte froide, des coins assombris, et des papillons bleu clair posés sur l'écran qui battent
-des ailes. Huit images de plein écran (camera_overlay) que le plugin fait tourner : overlay_ult/nuee/voile_0..7.png,
-dans le pack complet (« overlay.nuee »).
+des ailes. Douze images de plein écran en 1920 x 1080 (camera_overlay) que le plugin fait tourner :
+overlay_ult/nuee/voile_0..11.png, dans le pack complet (« overlay.nuee »).
 
-Le papillon est dessiné ici (un machaon : ailes sombres, bande lumineuse, queues aux ailes du bas).
+Le papillon est le modèle low poly de LowPolyFigures (Printables, CC-BY), s'il est là : prive/modeles/
+papillon_printables/papillon.stl, rendu ici en bleu (bord des ailes sombre, intérieur clair, corps sombre), les ailes
+battant autour du corps sans que le papillon tourne. Sans ce fichier, un papillon dessiné ici le remplace (un
+machaon : ailes sombres, bande lumineuse, queues aux ailes du bas).
 
     python3 tools/build_voile_nuee.py [--apercu dossier]
 """
 import math
 import random
+import struct
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "resourcepack-prive" / "assets" / "crossfight" / "textures" / "overlay_ult" / "nuee"
-W, H, IMAGES = 960, 540, 8
+W, H, IMAGES = 1920, 1080, 12
+MODELE = ROOT / "prive" / "modeles" / "papillon_printables" / "papillon.stl"
 
 SOMBRE, BORD = (14, 22, 46, 255), (40, 70, 120, 255)
 BANDE, COEUR, TACHE = (120, 200, 255, 255), (214, 240, 255, 255), (170, 225, 255, 255)
@@ -53,41 +59,78 @@ def papillon(ouverture):
     return im
 
 
+def modele():
+    """Les douze poses du papillon low poly (un battement d'ailes complet), en 480 px, ou None sans le modèle."""
+    if not MODELE.exists():
+        return None
+    b = MODELE.read_bytes(); n = struct.unpack("<I", b[80:84])[0]
+    V = np.frombuffer(b, dtype=np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]), count=n, offset=84)["v"].astype(float)
+    C = V.mean(1)
+    corps = np.abs(V[:, :, 0]).max(1) < 0.05
+    loin = np.clip(np.hypot(C[:, 0], C[:, 1]) / 0.6, 0, 1)
+    sombre, clair, moyen, vif = np.array([20, 26, 48.]), np.array([226, 246, 255.]), np.array([120, 200, 250.]), np.array([52, 140, 232.])
+    t = loin[:, None]
+    teinte = np.where(t < 0.5, clair + (moyen - clair) * (t / 0.5), moyen + (vif - moyen) * ((t - 0.5) / 0.5))
+    teinte[corps] = sombre
+    S, out = 960, []
+    for i in range(IMAGES):
+        flap = 0.12 + 1.0 * (0.5 - 0.5 * math.cos(2 * math.pi * i / IMAGES))
+        Wv = V.copy()
+        x, z = Wv[:, :, 0], Wv[:, :, 2]; r = np.maximum(0, np.abs(x) - 0.03)
+        Wv[:, :, 0] = np.sign(x) * (np.minimum(np.abs(x), 0.03) + r * math.cos(flap)); Wv[:, :, 2] = z + r * math.sin(flap)
+        ci, si = math.cos(-0.3), math.sin(-0.3)
+        T = Wv @ np.array([[1, 0, 0], [0, ci, -si], [0, si, ci]]).T
+        nr = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); nr /= np.linalg.norm(nr, axis=1)[:, None] + 1e-12
+        sh = 0.62 + 0.38 * np.abs(nr @ np.array([0.3, 0.45, 0.84]))
+        im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im); k = S * 0.92
+        for j in np.argsort(T[:, :, 2].mean(1)):
+            c = teinte[j] * sh[j]
+            d.polygon([(S / 2 + T[j, q, 0] * k, S / 2 - T[j, q, 1] * k) for q in range(3)], fill=(int(c[0]), int(c[1]), int(c[2]), 255))
+        # Le bord sombre des ailes : une bande reguliere le long de la silhouette.
+        alpha = im.getchannel("A"); dedans = alpha.filter(ImageFilter.MinFilter(25))
+        bord = Image.new("RGBA", (S, S), (24, 34, 66, 255))
+        im.paste(bord, (0, 0), Image.composite(alpha, Image.new("L", (S, S), 0), dedans.point(lambda v: 255 - v)))
+        out.append(im.resize((S // 2, S // 2), Image.LANCZOS))
+    return out
+
+
 def voile():
     """Le fond commun : la teinte froide, le balayage, les coins sombres."""
-    im = Image.new("RGBA", (W, H)); px = im.load()
-    for y in range(H):
-        ligne = 0.30 if y % 2 == 0 else 0.10
-        for x in range(W):
-            d = math.hypot((x - W / 2) / (W / 2), (y - H / 2) / (H / 2))
-            coin = min(1.0, max(0.0, (d - 0.55) / 0.75)) ** 1.5
-            a = 1 - (1 - ligne) * (1 - 0.92 * coin)
-            px[x, y] = (22 + int(20 * (1 - coin)), 10, 52 + int(30 * (1 - coin)), int(255 * a))
-    return im
+    yy, xx = np.mgrid[0:H, 0:W]
+    d = np.hypot((xx - W / 2) / (W / 2), (yy - H / 2) / (H / 2))
+    coin = np.clip((d - 0.55) / 0.75, 0, 1) ** 1.5
+    ligne = np.where(yy % 4 < 2, 0.30, 0.10)
+    a = 1 - (1 - ligne) * (1 - 0.92 * coin)
+    px = np.stack([22 + 20 * (1 - coin), np.full(d.shape, 10.0), 52 + 30 * (1 - coin), 255 * a], axis=-1)
+    return Image.fromarray(px.astype(np.uint8), "RGBA")
 
 
 def places(graine=7, n=10):
     """Où les papillons se posent : sur les bords, loin du viseur, du HUD du bas et des cartes des coins du haut."""
     r = random.Random(graine); out = []
-    zones = [(340, 50, 800, 110), (30, 120, 140, 400), (840, 40, 930, 105), (50, 380, 280, 480), (680, 400, 900, 480)]
+    zones = [(680, 100, 1600, 220), (60, 240, 280, 800), (1680, 80, 1860, 210), (100, 760, 560, 960), (1360, 800, 1800, 960)]
     essais = 0
     while len(out) < n:
         x0, y0, x1, y1 = zones[len(out) % len(zones)]
         x, y = r.uniform(x0, x1), r.uniform(y0, y1)
         essais += 1          # l'ecart demande se relache si une zone est trop petite pour deux papillons
-        if all(math.hypot(x - o[0], y - o[1]) > max(40, 90 - essais // 20) for o in out):
-            out.append((x, y, r.choice([2, 2, 2, 3, 3]), r.uniform(-40, 40), r.randrange(IMAGES), r.uniform(2, 5)))
+        if all(math.hypot(x - o[0], y - o[1]) > max(80, 180 - essais // 10) for o in out):
+            out.append((x, y, r.choice([2, 2, 2, 3, 3]), r.uniform(-40, 40), r.randrange(IMAGES), r.uniform(4, 10)))
     return out
 
 
 def images():
-    fond, pl, out = voile(), places(), []
+    fond, pl, out, poses = voile(), places(), [], modele()
     for i in range(IMAGES):
         im = fond.copy()
         for x, y, taille, angle, phase, vol in pl:
-            t = (i + phase) % IMAGES / IMAGES
-            p = papillon(0.3 + 0.7 * abs(math.cos(2 * math.pi * t)))        # deux battements par boucle
-            p = p.resize((p.width * taille, p.height * taille), Image.NEAREST).rotate(angle, expand=True, resample=Image.NEAREST)
+            k = (i + phase) % IMAGES; t = k / IMAGES
+            if poses:       # le modele low poly : 130 ou 190 px de large, net a l'ecran
+                cote = 150 if taille == 2 else 215
+                p = poses[k].resize((cote, cote), Image.LANCZOS).rotate(angle, expand=True, resample=Image.BICUBIC)
+            else:
+                p = papillon(0.3 + 0.7 * abs(math.cos(math.pi * t)))
+                p = p.resize((p.width * taille * 2, p.height * taille * 2), Image.NEAREST).rotate(angle, expand=True, resample=Image.NEAREST)
             yy = y + vol * math.sin(2 * math.pi * t)
             im.alpha_composite(p, (int(x - p.width / 2), int(yy - p.height / 2)))
         out.append(im)
@@ -103,13 +146,11 @@ def main():
     if "--apercu" in sys.argv:
         d = Path(sys.argv[sys.argv.index("--apercu") + 1]); d.mkdir(parents=True, exist_ok=True)
         ims[0].save(d / "voile_0.png")
-        g = [papillon(0.3 + 0.7 * abs(math.cos(2 * math.pi * i / IMAGES))) for i in range(IMAGES)]
-        w = max(x.width for x in g) * 12
+        g = modele() or [papillon(0.3 + 0.7 * abs(math.cos(math.pi * i / IMAGES))).resize((36 * 8, 27 * 8), Image.NEAREST) for i in range(IMAGES)]
         fr = []
         for x in g:
-            c = Image.new("RGBA", (w, x.height * 12), (30, 16, 60, 255)); x = x.resize((x.width * 12, x.height * 12), Image.NEAREST)
-            c.alpha_composite(x, ((w - x.width) // 2, 0)); fr.append(c.convert("P", palette=Image.ADAPTIVE))
-        fr[0].save(d / "papillon.gif", save_all=True, append_images=fr[1:], duration=150, loop=0)
+            c = Image.new("RGBA", x.size, (30, 16, 60, 255)); c.alpha_composite(x); fr.append(c.convert("P", palette=Image.ADAPTIVE))
+        fr[0].save(d / "papillon.gif", save_all=True, append_images=fr[1:], duration=100, loop=0)
 
 
 if __name__ == "__main__":
