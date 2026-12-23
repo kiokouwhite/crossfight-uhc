@@ -74,6 +74,8 @@ def badge(im, x, y, seconds, small, edge=None):
 # Falchion de Marth devenue Sainte-Falchion (character/fireemblem/Marth.hudActiveVariant). Seulement avec le texte.
 ACTIVE_VARIANTS = {
     "marth_falchion": {"h": {"id": "marth_falchion_sainte", "name": "Sainte-Falchion", "icon": "diamond_sword"}},
+    # Crawnatus : la carte ne dit que le mode en cours (character/bloodysnow/Netsu.hudActiveVariant).
+    "netsu_crawnatus": {"o": {"id": "netsu_crawnatus_offensif"}, "d": {"id": "netsu_crawnatus_defensif"}},
 }
 
 

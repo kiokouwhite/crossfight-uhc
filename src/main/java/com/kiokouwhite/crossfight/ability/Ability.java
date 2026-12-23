@@ -81,6 +81,15 @@ public abstract class Ability {
      */
     public int itemActive(Player player, CfPlayer cf, AbilityState state) { return 0; }
 
+    /**
+     * Pour une capacite a charges qui les montre sur son icone (les dashs de Netsu) : le nombre de charges, ecrit en
+     * haut a gauche ; -1 : rien. Tant qu'il en reste, l'icone est en couleurs et {@link #itemReload} s'ecrit en bas a droite.
+     */
+    public int itemCharges(Player player, CfPlayer cf, AbilityState state) { return -1; }
+
+    /** Les secondes avant la prochaine charge d'une capacite qui montre ses charges (0 : elles y sont toutes). */
+    public int itemReload(Player player, CfPlayer cf, AbilityState state) { return 0; }
+
     /** Pour une capacite a charges : 0 tant qu'il en reste, sinon les secondes avant la prochaine (rendue a {@code backAtMillis}). */
     protected static int chargeWait(int charges, long backAtMillis) {
         if (charges > 0) return 0;

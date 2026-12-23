@@ -138,6 +138,13 @@ public final class InfluenceHud {
         return inf;
     }
 
+    /** Retire sur-le-champ les cartes de cet actif (Crawnatus change de mode : la carte de l'autre mode prend la place). */
+    public static void selfDrop(Player p, Ability a) {
+        if (p == null || a == null) return;
+        var map = SELF.get(p.getUniqueId());
+        if (map != null) map.values().removeIf(inf -> inf.ability.equals(a.id()));
+    }
+
     /** L'actif annonce par {@link #self} s'arrete plus tot que prevu : sa carte s'en va. */
     public static void selfEnd(Player p, Ability a) {
         if (p == null || a == null) return;

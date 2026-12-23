@@ -13,6 +13,7 @@ tools/build_icones.py, ou a defaut de l'objet du jeu (client.jar, jamais version
 """
 import io
 import json
+import os
 import sys
 import zipfile
 from pathlib import Path
@@ -27,6 +28,13 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "tools" / "guide_capacites.json"
 OUT = ROOT / "resourcepack-prive" / "assets" / "crossfight" / "textures" / "passif"
 CLIENT = Path("/home/user/mcclient/client.jar")
+# Ailleurs (le dossier de travail d'une session) : --jeu <client.jar> ou la variable CROSSFIGHT_CLIENT_JAR.
+if "--jeu" in sys.argv:
+    CLIENT = Path(sys.argv[sys.argv.index("--jeu") + 1])
+elif os.environ.get("CROSSFIGHT_CLIENT_JAR"):
+    CLIENT = Path(os.environ["CROSSFIGHT_CLIENT_JAR"])
+# Les icones deja baties dans le pack prive (tools/build_icones.py) : reprises quand les packs achetes ne sont plus la.
+BATIES = Path(__file__).resolve().parent.parent / "resourcepack-prive" / "assets" / "crossfight" / "textures" / "item" / "icone"
 W, H = 960, 540
 MARGIN = 8
 CELL = 40                         # la case de l'icone (32 x 32 au milieu)
@@ -70,7 +78,12 @@ def item_texture(name):
 
 def icon_for(a, rec):
     if a["id"] in rec:
-        return build_icones.icon(rec[a["id"]])
+        try:
+            return build_icones.icon(rec[a["id"]])
+        except FileNotFoundError:
+            batie = BATIES / f"{a['id']}.png"
+            if not batie.is_file(): raise
+            return Image.open(batie).convert("RGBA").resize((32, 32), Image.NEAREST)
     return item_texture(a.get("icon") or "paper")
 
 
