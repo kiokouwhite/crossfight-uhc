@@ -1561,6 +1561,7 @@ overlay.eren_m6
 overlay.eren_m7
 overlay.eren_m8
 overlay.eren_m9
+overlay.nuee
 overlay.temps
 overlay.ultime
 overlay.yato_l0
