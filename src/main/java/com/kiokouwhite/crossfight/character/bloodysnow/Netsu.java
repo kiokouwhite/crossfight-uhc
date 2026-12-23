@@ -62,6 +62,24 @@ public final class Netsu extends Character implements Listener {
         setUltimate(new VisionTrigonometrique());
     }
 
+    /** Revenue en jeu (les cartes sont oubliees au depart) : la carte du mode de Crawnatus se rouvre. */
+    @org.bukkit.event.EventHandler
+    public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) {
+        Player p = e.getPlayer();
+        org.bukkit.Bukkit.getScheduler().runTaskLater(BloodySnow.plugin(), () -> {
+            CfPlayer cf = BloodySnow.plugin().players().get(p);
+            if (!p.isOnline() || cf == null || cf.character() != this) return;
+            if (ability("netsu_crawnatus") instanceof Crawnatus c) c.apply(p, BloodySnow.plugin().abilities().state(p, c).mode());
+        }, 20L);
+    }
+
+    /** La carte de Crawnatus ne dit que le mode en cours : "o" offensif, "d" defensif (tools/build_actifs.py). */
+    @Override
+    public String hudActiveVariant(Player p, String abilityId) {
+        if (!"netsu_crawnatus".equals(abilityId) || !com.kiokouwhite.crossfight.util.Sounds.has("actif.netsu.o")) return "";
+        return BloodySnow.plugin().abilities().state(p, ability(abilityId)).mode() == 0 ? "o" : "d";
+    }
+
     @Override
     public ItemStack createWeapon() {
         return Weapons.melee(Material.DIAMOND_SWORD, 9.0, "<light_purple><bold>Crawnatus", List.of("<gray>9 dmg."));
@@ -89,9 +107,15 @@ public final class Netsu extends Character implements Listener {
         Crawnatus() { super("netsu_crawnatus", "Crawnatus", "Clic droit : alterne entre le mode offensif (Speed II) et le mode defensif (portee de frappe de 3.5 blocs).", Material.DIAMOND_SWORD, List.of("Offensif", "Defensif")); }
         @Override public List<String> weaponLore() { return List.of("<light_purple>Clic droit : <gray>mode offensif (Speed II) / defensif (portee 3.5)"); }
         @Override public void onEquip(Player p, CfPlayer cf) { apply(p, BloodySnow.plugin().abilities().state(p, this).mode()); }
-        @Override public void onUnequip(Player p, CfPlayer cf) { Boosts.remove(p, "netsu_mode"); BloodySnow.setReach(p, "netsu_mode", null); }
+        @Override public void onUnequip(Player p, CfPlayer cf) { Boosts.remove(p, "netsu_mode"); BloodySnow.setReach(p, "netsu_mode", null); com.kiokouwhite.crossfight.hud.InfluenceHud.selfDrop(p, this); }
         @Override public void onSwitch(Player p, CfPlayer cf, AbilityState st, int oldMode, int newMode) { apply(p, newMode); }
-        static void apply(Player p, int mode) {
+        void apply(Player p, int mode) {
+            // Sa carte, en haut a gauche, dit le mode en cours : celle de l'autre mode s'en va, la nouvelle reste tant
+            // que le mode ne change pas.
+            com.kiokouwhite.crossfight.hud.InfluenceHud.selfDrop(p, this);
+            final AbilityState state = BloodySnow.plugin().abilities().state(p, this);
+            final CfPlayer owner = BloodySnow.plugin().players().get(p);
+            showWhile(p, () -> state.mode() == mode && owner != null && owner.character() instanceof Netsu);
             if (mode == 0) { Boosts.set(p, "netsu_mode", new Boosts.Boost(0, 2, 0, 0)); BloodySnow.setReach(p, "netsu_mode", null); }
             else { Boosts.remove(p, "netsu_mode"); BloodySnow.setReach(p, "netsu_mode", 3.5); }
             if (!BloodySnow.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_CHAIN, 1f, mode == 0 ? 1.6f : 0.8f);
@@ -201,6 +225,11 @@ public final class Netsu extends Character implements Listener {
         }
         @Override public String barText(Player p, CfPlayer cf, AbilityState st) { int b = count(st); return "<light_purple>Ailes " + "●".repeat(b) + "<dark_gray>" + "●".repeat(MAX - b); }
         @Override public int itemWait(Player p, CfPlayer cf, AbilityState st) { int b = count(st); return chargeWait(b, st.get("reloadAt", 0L) + RELOAD_MS); }
+        /** Sur son icone : les dashs qu'il reste, en haut a gauche, et le temps avant le prochain, en bas a droite. */
+        @Override public int itemCharges(Player p, CfPlayer cf, AbilityState st) { return count(st); }
+        @Override public int itemReload(Player p, CfPlayer cf, AbilityState st) {
+            return count(st) >= MAX ? 0 : (int) Math.max(1, Math.ceil((st.get("reloadAt", 0L) + RELOAD_MS - System.currentTimeMillis()) / 1000.0));
+        }
         @Override public boolean activate(Player p, CfPlayer cf, AbilityState st) { return false; }
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             int b = count(st);
@@ -209,9 +238,70 @@ public final class Netsu extends Character implements Listener {
             st.set("n", b - 1);
             Vector dir = p.getLocation().getDirection().setY(0);
             if (dir.lengthSquared() < 0.01) dir = new Vector(1, 0, 0);
+            Location from = p.getLocation();
             Effects.rush(p, p.getLocation().add(dir.normalize().multiply(4)), 2, Particle.CHERRY_LEAVES);
+            trail(from, dir.clone().normalize());
             if (!BloodySnow.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ALLAY_AMBIENT_WITH_ITEM, 0.8f, 1.6f);
             return true;
+        }
+    }
+
+    /**
+     * La trainee des Ailes Ephemeres : des papillons low poly en trois dimensions naissent le long du dash, battent des
+     * ailes en s'elevant, puis s'effacent. Chacun est fait de deux ItemDisplay, un par aile, qui tournent autour du
+     * corps (tools/build_papillon_3d.py, "modele.papillon" du pack complet). Sans le pack, rien de plus.
+     */
+    static void trail(Location from, Vector dir) {
+        if (!com.kiokouwhite.crossfight.util.Sounds.has("modele.papillon")) return;
+        World w = from.getWorld();
+        java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
+        for (int k = 0; k < 7; k++) {
+            final int delay = k / 2;                                    // ils naissent derriere elle, l'un apres l'autre
+            Vector side = new Vector(-dir.getZ(), 0, dir.getX()).multiply(r.nextDouble(-0.7, 0.7));
+            Location at = from.clone().add(dir.clone().multiply(0.3 + k * 0.6)).add(side).add(0, r.nextDouble(0.5, 1.7), 0);
+            at.setDirection(dir.clone().rotateAroundY(Math.toRadians(r.nextDouble(-50, 50))));
+            at.setPitch(0);
+            final float size = (float) r.nextDouble(0.32, 0.55), tilt = (float) Math.toRadians(r.nextDouble(-25, 25));
+            final Vector drift = at.getDirection().multiply(0.05).setY(r.nextDouble(0.03, 0.07));
+            new BukkitRunnable() {
+                int t = -delay;
+                ItemDisplay left, right;
+                ItemDisplay wing(String model) {
+                    ItemStack it = new ItemStack(Material.PAPER);
+                    it.setData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL, net.kyori.adventure.key.Key.key(com.kiokouwhite.crossfight.util.Sounds.NS, model));
+                    return w.spawn(at, ItemDisplay.class, d -> {
+                        d.setItemStack(it);
+                        d.setBrightness(new Display.Brightness(15, 15));
+                        d.setPersistent(false);
+                        d.setTeleportDuration(3);
+                        d.setTransformation(pose(0f, 1, 0f));
+                    });
+                }
+                /** Une aile : inclinee de {@code angle} autour du corps (vers le haut si positif), a la taille {@code s}. */
+                Transformation pose(float angle, int sign, float s) {
+                    Quaternionf q = new Quaternionf().rotateX(tilt).rotateZ(sign * angle);
+                    return new Transformation(new Vector3f(), q, new Vector3f(s, s, s), new Quaternionf());
+                }
+                void flap(float angle, float s, int ticks) {
+                    for (ItemDisplay d : new ItemDisplay[]{left, right}) {
+                        d.setInterpolationDelay(0); d.setInterpolationDuration(ticks);
+                        d.setTransformation(pose(angle, d == right ? 1 : -1, s));
+                    }
+                }
+                @Override public void run() {
+                    if (t++ < 0) return;
+                    if (t == 1) { left = wing("papillon_aile_g"); right = wing("papillon_aile_d"); return; }
+                    if (!left.isValid() || !right.isValid() || t > 34) { left.remove(); right.remove(); cancel(); return; }
+                    // Un battement toutes les 6 ticks : ailes levees, puis rabattues ; a la fin il rapetisse et s'efface.
+                    if (t % 3 == 2) {
+                        boolean up = t / 3 % 2 == 0;
+                        float s = t < 5 ? size : t > 28 ? 0f : size;
+                        flap((float) Math.toRadians(up ? 62 : -18), s, 3);
+                        at.add(drift.clone().multiply(3));
+                        left.teleport(at); right.teleport(at);
+                    }
+                }
+            }.runTaskTimer(BloodySnow.plugin(), 0L, 1L);
         }
     }
 

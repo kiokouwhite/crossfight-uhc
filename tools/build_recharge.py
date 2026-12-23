@@ -15,6 +15,8 @@ Le plugin (hud/CooldownIcons) pose deux nombres dans custom_model_data sur l'obj
   floats[1] = le temps : 1 a 99 en bas a droite, 101 a 199 au milieu (100 + secondes), 0 : pas de nombre.
 Une capacite en cours (le clone de Netsu...) : floats[0] = 3, l'icone reste en couleurs et floats[1] est le temps qu'il
 lui reste, ecrit en bleu clair (textures et modeles recharge/d<a|b>_<n>).
+Une capacite a charges (les dashs de Netsu) : floats[2] = ses charges + 1, ecrites en or en haut a gauche (recharge/c_<n>,
+0 a 9), que l'icone soit grise (plus de charge) ou en couleurs (floats[0] = 3, floats[1] = le temps avant la prochaine).
 Sans custom_model_data, l'objet garde son icone en couleurs. "hand_animation_on_swap": false : l'objet tenu ne
 s'abaisse pas a chaque seconde quand le nombre change. Le nombre deborde d'un pixel de la case en bas a droite (son
 cerne), d'ou "oversized_in_gui" et un modele a part, un pixel plus large que la case de chaque cote.
@@ -64,6 +66,8 @@ NS = ASSETS / "crossfight"
 
 # la charte : contour, blanc eclat (l'interieur des chiffres ; ECLAT, plus bas, est le nombre d'images de l'eclat)
 CONTOUR, ENCRE = (0x18, 0x16, 0x28, 255), (0xFA, 0xFA, 0xFF, 255)
+ENCRE_CHARGES = (0xFF, 0xC8, 0x57, 255)    # le nombre de charges, en haut a gauche : or
+CHARGES = 9
 ENCRE_DUREE = (0x8C, 0xE0, 0xFF, 255)      # le temps qu'il reste a une capacite en cours : bleu clair
 GRIS = (156, 158, 182)          # un gris froid ; la lumiere de l'icone le module
 CASE = 16                       # une case d'objet, en pixels d'interface
@@ -204,6 +208,8 @@ def nombre(text: str, place: str, glyphs, encre=ENCRE) -> Image.Image:
     h, w = len(m), len(m[0])
     if place == "a":                                   # au milieu
         gx, gy = (CASE - w) // 2, (CASE - h) // 2
+    elif place == "c":                                 # en haut a gauche : les charges
+        gx, gy = 0, 0
     else:                                              # en bas a droite, comme une quantite
         gx, gy = CASE - w, CASE - h
     im = Image.new("RGBA", (FEUILLE, FEUILLE), (0, 0, 0, 0))
@@ -574,12 +580,20 @@ def armes(numbers, jeu=None):
           + (f" ; sans case prete : {', '.join(sans_anim)}" if sans_anim else ""))
 
 
+def charges_dispatch():
+    """Le nombre de charges (floats[2] = charges + 1), en haut a gauche ; rien quand l'objet n'en porte pas."""
+    return {"type": "minecraft:range_dispatch", "property": "minecraft:custom_model_data", "index": 2,
+            "entries": [{"threshold": n + 1, "model": {"type": "minecraft:model", "model": f"crossfight:item/recharge/c_{n}"}} for n in range(CHARGES + 1)],
+            "fallback": {"type": "minecraft:empty"}}
+
+
 def definition(ident: str, numbers, anim=None):
     """La definition d'objet d'une icone : en couleurs, ou grise avec son nombre, ou la case de nouveau prete, selon
     custom_model_data."""
     entries = [{"threshold": 1, "model": {"type": "minecraft:composite", "models": [
         {"type": "minecraft:model", "model": f"crossfight:item/icone_gris/{ident}"},
         nombres_dispatch(numbers),
+        charges_dispatch(),
     ]}}]
     if anim is not None:
         entries.append({"threshold": 2, "model": anim})
@@ -587,6 +601,7 @@ def definition(ident: str, numbers, anim=None):
     entries.append({"threshold": 3, "model": {"type": "minecraft:composite", "models": [
         {"type": "minecraft:model", "model": f"crossfight:item/icone/{ident}"},
         nombres_dispatch(entrees_nombres("d")),
+        charges_dispatch(),
     ]}})
     return {
         "hand_animation_on_swap": False,
@@ -639,6 +654,9 @@ def build(jeu=None, planche=None):
             ecrire(mod_nb / f"{name}.json", {"parent": "crossfight:item/recharge/base", "textures": {"nombre": f"crossfight:item/recharge/{name}"}})
             nombre(str(n), place, glyphs, ENCRE_DUREE).save(tex_nb / f"d{name}.png")
             ecrire(mod_nb / f"d{name}.json", {"parent": "crossfight:item/recharge/base", "textures": {"nombre": f"crossfight:item/recharge/d{name}"}})
+    for n in range(CHARGES + 1):
+        nombre(str(n), "c", glyphs, ENCRE_CHARGES).save(tex_nb / f"c_{n}.png")
+        ecrire(mod_nb / f"c_{n}.json", {"parent": "crossfight:item/recharge/base", "textures": {"nombre": f"crossfight:item/recharge/c_{n}"}})
     numbers = entrees_nombres()
 
     items = NS / "items" / "icone"

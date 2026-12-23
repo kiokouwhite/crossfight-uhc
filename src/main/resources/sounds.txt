@@ -645,6 +645,8 @@ actif.netsu
 actif.netsu.0.s
 actif.netsu.1.s
 actif.netsu.5.s
+actif.netsu.d
+actif.netsu.o
 actif.pinkou
 actif.pinkou.0.s
 actif.pinkou.4.s
@@ -1567,6 +1569,7 @@ model.yuki_aile_sang
 model.yumi_fujin
 model.zelda_pot
 model.zelda_rubis
+modele.papillon
 music.forge_aegleseeker
 music.forge_anemone
 music.forge_censored
@@ -1666,6 +1669,7 @@ recharge.arme.wooden_axe
 recharge.arme.wooden_hoe
 recharge.arme.wooden_spear
 recharge.arme.wooden_sword
+recharge.charges
 recharge.durees
 recharge.eclat
 recharge.icones

@@ -161,6 +161,10 @@ def icons(base: Path):
     if (base / "assets" / NS / "models" / "item" / "eclat" / "derriere_0.json").is_file(): names.add("recharge.eclat")
     # Le temps qu'il reste a une capacite en cours, ecrit en bleu sur son icone en couleurs (meme outil) : "recharge.durees".
     if (base / "assets" / NS / "models" / "item" / "recharge" / "db_1.json").is_file(): names.add("recharge.durees")
+    # Le papillon low poly en trois dimensions (tools/build_papillon_3d.py) : "modele.papillon".
+    if (base / "assets" / NS / "models" / "item" / "papillon" / "aile_d.json").is_file(): names.add("modele.papillon")
+    # Le nombre de charges d'une capacite, en haut a gauche de son icone (meme outil) : "recharge.charges".
+    if (base / "assets" / NS / "models" / "item" / "recharge" / "c_0.json").is_file(): names.add("recharge.charges")
     font = base / "assets" / NS / "font" / "icones.json"
     if font.is_file():
         for prov in json.loads(font.read_text(encoding="utf-8")).get("providers", []):
