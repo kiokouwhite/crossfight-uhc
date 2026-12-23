@@ -75,6 +75,10 @@ public final class CooldownIcons implements Listener {
     private static final String SPARKLES = "assets/" + Sounds.NS + "/models/item/eclat/derriere_0.json";
     /** Dans les nombres poses sur les objets (shown) : une image de l'animation, plutot qu'un temps de recharge. */
     private static final int ANIM = 1000;
+    /** Dans les memes nombres : le temps qu'il reste a une capacite en cours (Ability.itemActive), icone en couleurs. */
+    private static final int ACTIVE = 2000;
+    /** Le fichier du pack complet qui dit que ces temps-la y sont. */
+    private static final String DURATIONS = "assets/" + Sounds.NS + "/models/item/recharge/db_1.json";
     /** Les images de l'animation (tools/build_recharge.py : MONTEE + ECLAT + DESCENTE), et celle ou l'eclat part avec son son. */
     private static final int FRAMES = 22, BURST = 5;
     /** Ajoute a l'image pour la grande taille (x1,5). */
@@ -82,7 +86,7 @@ public final class CooldownIcons implements Listener {
 
     /** Le pack servi deja regarde, et ce qu'on y a trouve. */
     private static String checkedPack;
-    private static boolean packOk = true, packSparkles = true;
+    private static boolean packOk = true, packSparkles = true, packDurations = true;
     /** Les objets d'arme que le pack servi montre gris (null : pas de pack servi par le plugin, on s'en tient au jar). */
     private static java.util.Set<String> servedWeapons;
 
@@ -109,6 +113,7 @@ public final class CooldownIcons implements Listener {
             checkedPack = pack;
             packOk = PackHost.entry(MARKER) != null;
             packSparkles = PackHost.entry(SPARKLES) != null;
+            packDurations = PackHost.entry(DURATIONS) != null;
             String list = PackHost.entry(WEAPONS);
             java.util.Set<String> weapons = new java.util.HashSet<>();
             if (list != null) for (String line : list.split("\n")) if (!line.isBlank()) weapons.add(line.strip());
@@ -121,6 +126,12 @@ public final class CooldownIcons implements Listener {
     public static boolean sparkles() {
         if (!available() || !Sounds.has("recharge.eclat")) return false;
         return !PackHost.active() || packSparkles;
+    }
+
+    /** Vrai quand le pack complet de ce jar, et le pack servi, savent ecrire le temps qu'il reste a une capacite en cours. */
+    private static boolean durations() {
+        if (!available() || !Sounds.has("recharge.durees")) return false;
+        return !PackHost.active() || packDurations;
     }
 
     /** Vrai si le pack complet de ce jar, et le pack servi, montrent gris cet objet de Minecraft quand il est une arme. */
@@ -258,9 +269,15 @@ public final class CooldownIcons implements Listener {
         List<Ability> abilities = ch.allAbilities(p);
         Map<String, Integer> out = new HashMap<>();
         boolean centred = HudPrefs.cooldownCentred(p);
+        boolean durations = durations();
         for (Ability a : abilities) {
             int wait;
-            try { wait = a.itemWait(p, cf, plugin.abilities().state(p, a)); } catch (RuntimeException ex) { continue; }
+            try {
+                // En cours : le temps qu'il lui reste passe avant sa recharge (l'icone des armes n'a pas ce nombre-la).
+                int left = durations && a.hasItem() ? a.itemActive(p, cf, plugin.abilities().state(p, a)) : 0;
+                if (left > 0) { out.put(a.id(), ACTIVE + Math.min(left, MAX_SECONDS) + (centred ? CENTRED : 0)); continue; }
+                wait = a.itemWait(p, cf, plugin.abilities().state(p, a));
+            } catch (RuntimeException ex) { continue; }
             if (wait <= 0) { ready.add(a.id()); continue; }
             out.put(a.id(), Math.min(wait, MAX_SECONDS) + (centred ? CENTRED : 0));
         }
@@ -330,7 +347,7 @@ public final class CooldownIcons implements Listener {
     private static int code(ItemStack it) {
         CustomModelData data = it.getData(DataComponentTypes.CUSTOM_MODEL_DATA);
         if (data == null || data.floats().size() < 2 || data.floats().get(0) < 1f) return 0;
-        return Math.round(data.floats().get(1)) + (data.floats().get(0) >= 2f ? ANIM : 0);
+        return Math.round(data.floats().get(1)) + (data.floats().get(0) >= 3f ? ACTIVE : data.floats().get(0) >= 2f ? ANIM : 0);
     }
 
     /** Le temps de recharge ecrit sur cet objet (0 : aucun). */
@@ -348,7 +365,8 @@ public final class CooldownIcons implements Listener {
         boolean others = old != null && !(old.strings().isEmpty() && old.flags().isEmpty() && old.colors().isEmpty());
         if (code <= 0 && !others) { it.resetData(DataComponentTypes.CUSTOM_MODEL_DATA); return; }
         CustomModelData.Builder data = CustomModelData.customModelData();
-        if (code >= ANIM) data.addFloat(2f).addFloat(code - ANIM);
+        if (code >= ACTIVE) data.addFloat(3f).addFloat(code - ACTIVE);
+        else if (code >= ANIM) data.addFloat(2f).addFloat(code - ANIM);
         else if (code > 0) data.addFloat(1f).addFloat(code);
         if (others) data.addStrings(old.strings()).addFlags(old.flags()).addColors(old.colors());
         it.setData(DataComponentTypes.CUSTOM_MODEL_DATA, data.build());

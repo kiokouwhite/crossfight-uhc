@@ -114,8 +114,8 @@ public final class EffectHud implements Listener {
             st.active2 = pack && self != null && p.getInventory().getItemInOffHand().getType().isAir() ? InfluenceHud.selfImage2(p) : null;
             // Le voile de la Nuee de Papillons (veil) : sous les autres images, donc dans la case des bottes quand l'orbe
             // n'y est pas (custom HUD 2), sinon dans la main gauche si elle est vide et libre.
-            if (pack && veiled(p)) {
-                String veil = "overlay_ult/nuee/voile_" + (tick / 2 % 12);
+            String veil = pack ? veilImage(p) : null;
+            if (veil != null) {
                 if (st.ultImage == null) st.ultImage = veil;
                 else if (st.active2 == null && p.getInventory().getItemInOffHand().getType().isAir()) st.active2 = veil;
             }
@@ -212,24 +212,39 @@ public final class EffectHud implements Listener {
     }
 
     /** Les joueurs qui regardent le monde a travers le voile de la Nuee de Papillons, et jusqu'a quand. */
-    private static final Map<UUID, Long> VEIL = new HashMap<>();
+    /** Le voile de chaque joueur : {pose a, jusqu'a, retire a (0 : pas encore)}, en millisecondes. */
+    private static final Map<UUID, long[]> VEIL = new HashMap<>();
+    /** Une image du voile dure tant (2 ticks) ; son apparition et sa disparition en comptent huit chacune. */
+    private static final long VEIL_FRAME = 100L;
+    private static final int VEIL_TURN = 12, VEIL_FADE = 8;
 
     /**
      * Pose le voile de la Nuee de Papillons sur l'ecran d'un joueur pendant {@code ticks} (0 : le retire) : des lignes
-     * de balayage, une teinte froide et des papillons qui battent des ailes, huit images de plein ecran qui tournent
-     * ("overlay.nuee" du pack complet, tools/build_voile_nuee.py). Sans le pack, rien.
+     * de balayage, une teinte froide et des papillons qui battent des ailes, douze images de plein ecran qui tournent
+     * ("overlay.nuee" du pack complet, tools/build_voile_nuee.py). L'ecran s'allume (entree_0..7) et s'eteint
+     * (sortie_0..7), qu'il soit retire ou arrive a son terme. Sans le pack, rien.
      */
     public static void veil(Player p, int ticks) {
-        if (ticks <= 0) VEIL.remove(p.getUniqueId());
-        else VEIL.put(p.getUniqueId(), System.currentTimeMillis() + ticks * 50L);
+        long now = System.currentTimeMillis();
+        if (ticks > 0) { VEIL.put(p.getUniqueId(), new long[]{now, now + ticks * 50L, 0}); return; }
+        long[] v = VEIL.get(p.getUniqueId());
+        if (v != null && v[2] == 0) v[2] = now;
     }
 
-    private static boolean veiled(Player p) {
-        Long until = VEIL.get(p.getUniqueId());
-        if (until == null || !com.kiokouwhite.crossfight.util.Sounds.has("overlay.nuee")) return false;
-        if (until > System.currentTimeMillis()) return true;
-        VEIL.remove(p.getUniqueId());
-        return false;
+    /** L'image du voile a montrer a ce joueur maintenant, ou null. */
+    private static String veilImage(Player p) {
+        long[] v = VEIL.get(p.getUniqueId());
+        if (v == null) return null;
+        if (!com.kiokouwhite.crossfight.util.Sounds.has("overlay.nuee")) { VEIL.remove(p.getUniqueId()); return null; }
+        long now = System.currentTimeMillis();
+        if (v[2] == 0 && now >= v[1]) v[2] = now;
+        if (v[2] > 0) {
+            long f = (now - v[2]) / VEIL_FRAME;
+            if (f >= VEIL_FADE) { VEIL.remove(p.getUniqueId()); return null; }
+            return "overlay_ult/nuee/sortie_" + f;
+        }
+        long f = (now - v[0]) / VEIL_FRAME;
+        return f < VEIL_FADE ? "overlay_ult/nuee/entree_" + f : "overlay_ult/nuee/voile_" + (now / VEIL_FRAME % VEIL_TURN);
     }
 
     private final Map<String, ItemStack> items = new HashMap<>();

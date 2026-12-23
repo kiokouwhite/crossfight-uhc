@@ -13,6 +13,8 @@ Part des icones deja dans resourcepack-prive/ (tools/build_icones.py, qui appell
 Le plugin (hud/CooldownIcons) pose deux nombres dans custom_model_data sur l'objet d'une capacite en recharge :
   floats[0] = 1 : l'icone grise ;
   floats[1] = le temps : 1 a 99 en bas a droite, 101 a 199 au milieu (100 + secondes), 0 : pas de nombre.
+Une capacite en cours (le clone de Netsu...) : floats[0] = 3, l'icone reste en couleurs et floats[1] est le temps qu'il
+lui reste, ecrit en bleu clair (textures et modeles recharge/d<a|b>_<n>).
 Sans custom_model_data, l'objet garde son icone en couleurs. "hand_animation_on_swap": false : l'objet tenu ne
 s'abaisse pas a chaque seconde quand le nombre change. Le nombre deborde d'un pixel de la case en bas a droite (son
 cerne), d'ou "oversized_in_gui" et un modele a part, un pixel plus large que la case de chaque cote.
@@ -62,6 +64,7 @@ NS = ASSETS / "crossfight"
 
 # la charte : contour, blanc eclat (l'interieur des chiffres ; ECLAT, plus bas, est le nombre d'images de l'eclat)
 CONTOUR, ENCRE = (0x18, 0x16, 0x28, 255), (0xFA, 0xFA, 0xFF, 255)
+ENCRE_DUREE = (0x8C, 0xE0, 0xFF, 255)      # le temps qu'il reste a une capacite en cours : bleu clair
 GRIS = (156, 158, 182)          # un gris froid ; la lumiere de l'icone le module
 CASE = 16                       # une case d'objet, en pixels d'interface
 BORD = 1                        # ce que le nombre peut depasser de la case, de chaque cote
@@ -195,7 +198,7 @@ def masque(text: str, glyphs):
     return lines[used[0]:used[-1] + 1]
 
 
-def nombre(text: str, place: str, glyphs) -> Image.Image:
+def nombre(text: str, place: str, glyphs, encre=ENCRE) -> Image.Image:
     """La texture d'un nombre : la case commence a (BORD, BORD), le reste est transparent."""
     m = masque(text, glyphs)
     h, w = len(m), len(m[0])
@@ -212,7 +215,7 @@ def nombre(text: str, place: str, glyphs) -> Image.Image:
                 assert 0 <= x + dx < CASE + 2 * BORD and 0 <= y + dy < CASE + 2 * BORD, (text, place)
                 px[x + dx, y + dy] = CONTOUR
     for x, y in ink:
-        px[x, y] = ENCRE
+        px[x, y] = encre
     return im
 
 
@@ -495,9 +498,10 @@ def nombres_dispatch(numbers):
             "entries": numbers, "fallback": {"type": "minecraft:empty"}}
 
 
-def entrees_nombres():
-    """Les nombres, tels que les definitions d'objets les choisissent (les modeles sont faits par build())."""
-    return [{"threshold": offset + n, "model": {"type": "minecraft:model", "model": f"crossfight:item/recharge/{place}_{n}"}}
+def entrees_nombres(prefixe=""):
+    """Les nombres, tels que les definitions d'objets les choisissent (les modeles sont faits par build()). Prefixe "d" :
+    ceux du temps qu'il reste a une capacite en cours."""
+    return [{"threshold": offset + n, "model": {"type": "minecraft:model", "model": f"crossfight:item/recharge/{prefixe}{place}_{n}"}}
             for place, offset in (("b", 0), ("a", 100)) for n in range(1, MAXI + 1)]
 
 
@@ -579,6 +583,11 @@ def definition(ident: str, numbers, anim=None):
     ]}}]
     if anim is not None:
         entries.append({"threshold": 2, "model": anim})
+    # Une capacite en cours : l'icone en couleurs, et le temps qu'il lui reste.
+    entries.append({"threshold": 3, "model": {"type": "minecraft:composite", "models": [
+        {"type": "minecraft:model", "model": f"crossfight:item/icone/{ident}"},
+        nombres_dispatch(entrees_nombres("d")),
+    ]}})
     return {
         "hand_animation_on_swap": False,
         "oversized_in_gui": True,
@@ -628,6 +637,8 @@ def build(jeu=None, planche=None):
             name = f"{place}_{n}"
             nombre(str(n), place, glyphs).save(tex_nb / f"{name}.png")
             ecrire(mod_nb / f"{name}.json", {"parent": "crossfight:item/recharge/base", "textures": {"nombre": f"crossfight:item/recharge/{name}"}})
+            nombre(str(n), place, glyphs, ENCRE_DUREE).save(tex_nb / f"d{name}.png")
+            ecrire(mod_nb / f"d{name}.json", {"parent": "crossfight:item/recharge/base", "textures": {"nombre": f"crossfight:item/recharge/d{name}"}})
     numbers = entrees_nombres()
 
     items = NS / "items" / "icone"

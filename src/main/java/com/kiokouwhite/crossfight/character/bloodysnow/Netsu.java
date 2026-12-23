@@ -122,6 +122,11 @@ public final class Netsu extends Character implements Listener {
             if (System.currentTimeMillis() < st.get("cloneUntil", 0L)) return "<light_purple>Clone <white>" + String.format(java.util.Locale.US, "%.1f", st.get("cloneHp", 0.0) / 2) + " coeur(s)";
             return null;
         }
+        /** Sur son icone : les secondes qu'elle peut encore rester dans le clone. */
+        @Override public int itemActive(Player p, CfPlayer cf, AbilityState st) {
+            long until = st.get("cloneUntil", 0L);
+            return (int) Math.max(0, Math.ceil((until - System.currentTimeMillis()) / 1000.0));
+        }
         /** Le clic qui la fait reapparaitre : son son est joue a l'arrivee (land). */
         @Override public String useSoundKey(Player p, AbilityState st) { return BloodySnow.reworked() ? "" : null; }
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {

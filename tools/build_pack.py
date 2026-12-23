@@ -159,6 +159,8 @@ def icons(base: Path):
         names |= {"recharge.arme." + line.strip() for line in armes.read_text(encoding="utf-8").splitlines() if line.strip()}
     # La case de nouveau prete, ses etincelles (meme outil) : "recharge.eclat".
     if (base / "assets" / NS / "models" / "item" / "eclat" / "derriere_0.json").is_file(): names.add("recharge.eclat")
+    # Le temps qu'il reste a une capacite en cours, ecrit en bleu sur son icone en couleurs (meme outil) : "recharge.durees".
+    if (base / "assets" / NS / "models" / "item" / "recharge" / "db_1.json").is_file(): names.add("recharge.durees")
     font = base / "assets" / NS / "font" / "icones.json"
     if font.is_file():
         for prov in json.loads(font.read_text(encoding="utf-8")).get("providers", []):

@@ -5,6 +5,8 @@ Tant que son clone est en jeu, Netsu regarde le monde depuis une autre dimension
 lignes de balayage, une teinte froide, des coins assombris, et des papillons bleu clair posés sur l'écran qui battent
 des ailes. Douze images de plein écran en 1920 x 1080 (camera_overlay) que le plugin fait tourner :
 overlay_ult/nuee/voile_0..11.png, dans le pack complet (« overlay.nuee »).
+L'écran s'allume et s'éteint : huit images d'apparition (entree_0..7) et huit de disparition (sortie_0..7), où le voile
+s'ouvre en bande depuis le milieu entre deux traits de lumière pendant que les papillons arrivent du dehors.
 
 Le papillon est le modèle low poly de LowPolyFigures (Printables, CC-BY), s'il est là : prive/modeles/
 papillon_printables/papillon.stl, rendu ici en bleu (bord des ailes sombre, intérieur clair, corps sombre), les ailes
@@ -119,33 +121,63 @@ def places(graine=7, n=10):
     return out
 
 
+TRANSITION = 8      # images de l'apparition, et autant pour la disparition (2 ticks chacune)
+
+
+def compose(fond, pl, poses, i, t=1.0):
+    """Une image du voile. `t` < 1 : l'ecran s'allume (ou s'eteint) : le voile s'ouvre en bande depuis le milieu, entre
+    deux traits de lumiere, et les papillons arrivent du dehors."""
+    im = fond.copy()
+    if t < 1:
+        demi = int(H / 2 * t ** 1.6)
+        a = np.array(im); haut, bas = H // 2 - demi, H // 2 + demi
+        a[:haut, :, 3] = 0; a[bas:, :, 3] = 0
+        for y0 in (haut, bas):                      # les deux traits de lumiere qui ouvrent l'ecran
+            for dy in range(-10, 11):
+                y = y0 + dy
+                if 0 <= y < H:
+                    f = (1 - abs(dy) / 11) ** 2 * (1 - t) ** 0.5
+                    a[y, :, :3] = (a[y, :, :3] * (1 - f) + np.array([170, 230, 255]) * f).astype(np.uint8)
+                    a[y, :, 3] = np.maximum(a[y, :, 3], int(230 * f))
+        im = Image.fromarray(a, "RGBA")
+    for x, y, taille, angle, phase, vol in pl:
+        k = (i + phase) % IMAGES; u = k / IMAGES
+        if poses:       # le modele low poly : 150 ou 215 px de cote, net a l'ecran
+            cote = 150 if taille == 2 else 215
+            p = poses[k].resize((cote, cote), Image.LANCZOS).rotate(angle, expand=True, resample=Image.BICUBIC)
+        else:
+            p = papillon(0.3 + 0.7 * abs(math.cos(math.pi * u)))
+            p = p.resize((p.width * taille * 2, p.height * taille * 2), Image.NEAREST).rotate(angle, expand=True, resample=Image.NEAREST)
+        yy = y + vol * math.sin(2 * math.pi * u)
+        if t < 1:       # il arrive du dehors de l'ecran, dans l'axe du centre, et se dessine peu a peu
+            dx, dy = x - W / 2, yy - H / 2; n = math.hypot(dx, dy) or 1; loin = (1 - t) ** 1.5 * 900
+            x, yy = x + dx / n * loin, yy + dy / n * loin
+            p.putalpha(p.getchannel("A").point(lambda v: int(v * min(1, t * 1.6))))
+        im.alpha_composite(p, (int(x - p.width / 2), int(yy - p.height / 2))) if -p.width < x - p.width / 2 < W and -p.height < yy - p.height / 2 < H else None
+    return im
+
+
 def images():
-    fond, pl, out, poses = voile(), places(), [], modele()
-    for i in range(IMAGES):
-        im = fond.copy()
-        for x, y, taille, angle, phase, vol in pl:
-            k = (i + phase) % IMAGES; t = k / IMAGES
-            if poses:       # le modele low poly : 130 ou 190 px de large, net a l'ecran
-                cote = 150 if taille == 2 else 215
-                p = poses[k].resize((cote, cote), Image.LANCZOS).rotate(angle, expand=True, resample=Image.BICUBIC)
-            else:
-                p = papillon(0.3 + 0.7 * abs(math.cos(math.pi * t)))
-                p = p.resize((p.width * taille * 2, p.height * taille * 2), Image.NEAREST).rotate(angle, expand=True, resample=Image.NEAREST)
-            yy = y + vol * math.sin(2 * math.pi * t)
-            im.alpha_composite(p, (int(x - p.width / 2), int(yy - p.height / 2)))
-        out.append(im)
+    """Les images qui tournent (voile_i), celles de l'apparition (entree_i) et de la disparition (sortie_i)."""
+    fond, pl, poses = voile(), places(), modele()
+    out = {f"voile_{i}": compose(fond, pl, poses, i) for i in range(IMAGES)}
+    for k in range(TRANSITION):
+        t = (k + 1) / (TRANSITION + 1)
+        out[f"entree_{k}"] = compose(fond, pl, poses, k, t)
+        out[f"sortie_{k}"] = compose(fond, pl, poses, k, 1 - t)
     return out
 
 
 def main():
     ims = images()
     OUT.mkdir(parents=True, exist_ok=True)
-    for i, im in enumerate(ims):
-        im.save(OUT / f"voile_{i}.png", optimize=True)
+    for nom, im in ims.items():
+        im.save(OUT / f"{nom}.png", optimize=True)
     print(f"{len(ims)} images -> {OUT.relative_to(ROOT)}")
     if "--apercu" in sys.argv:
         d = Path(sys.argv[sys.argv.index("--apercu") + 1]); d.mkdir(parents=True, exist_ok=True)
-        ims[0].save(d / "voile_0.png")
+        ims["voile_0"].save(d / "voile_0.png")
+        for k in range(TRANSITION): ims[f"entree_{k}"].save(d / f"entree_{k}.png")
         g = modele() or [papillon(0.3 + 0.7 * abs(math.cos(math.pi * i / IMAGES))).resize((36 * 8, 27 * 8), Image.NEAREST) for i in range(IMAGES)]
         fr = []
         for x in g:

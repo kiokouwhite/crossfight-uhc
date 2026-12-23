@@ -75,6 +75,12 @@ public abstract class Ability {
      */
     public int itemWait(Player player, CfPlayer cf, AbilityState state) { return state.cooldownLeftSeconds(); }
 
+    /**
+     * Les secondes qu'il reste a cette capacite tant qu'elle est en cours (le clone de Netsu...), ecrites en bleu sur son
+     * icone en couleurs a la place du temps de recharge ; 0 : rien en cours.
+     */
+    public int itemActive(Player player, CfPlayer cf, AbilityState state) { return 0; }
+
     /** Pour une capacite a charges : 0 tant qu'il en reste, sinon les secondes avant la prochaine (rendue a {@code backAtMillis}). */
     protected static int chargeWait(int charges, long backAtMillis) {
         if (charges > 0) return 0;
