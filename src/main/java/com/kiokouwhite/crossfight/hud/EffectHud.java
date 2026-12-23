@@ -112,6 +112,13 @@ public final class EffectHud implements Listener {
             st.influence1 = self != null ? self : inf.size() > 1 ? inf.get(1) : null;
             // Une cinquieme image, portee par la main gauche quand elle est vide : le second actif en cours.
             st.active2 = pack && self != null && p.getInventory().getItemInOffHand().getType().isAir() ? InfluenceHud.selfImage2(p) : null;
+            // Le voile de la Nuee de Papillons (veil) : sous les autres images, donc dans la case des bottes quand l'orbe
+            // n'y est pas (custom HUD 2), sinon dans la main gauche si elle est vide et libre.
+            if (pack && veiled(p)) {
+                String veil = "overlay_ult/nuee/voile_" + (tick / 2 % 12);
+                if (st.ultImage == null) st.ultImage = veil;
+                else if (st.active2 == null && p.getInventory().getItemInOffHand().getType().isAir()) st.active2 = veil;
+            }
             if (st.active2 == null && st.offhandShown) {
                 st.offhandShown = false;
                 ClientSlots.pin(p, new int[]{OFFHAND}, new ItemStack[]{null});
@@ -201,6 +208,27 @@ public final class EffectHud implements Listener {
         if (until == null) return false;
         if (until > System.currentTimeMillis()) return true;
         BLIND.remove(p.getUniqueId());
+        return false;
+    }
+
+    /** Les joueurs qui regardent le monde a travers le voile de la Nuee de Papillons, et jusqu'a quand. */
+    private static final Map<UUID, Long> VEIL = new HashMap<>();
+
+    /**
+     * Pose le voile de la Nuee de Papillons sur l'ecran d'un joueur pendant {@code ticks} (0 : le retire) : des lignes
+     * de balayage, une teinte froide et des papillons qui battent des ailes, huit images de plein ecran qui tournent
+     * ("overlay.nuee" du pack complet, tools/build_voile_nuee.py). Sans le pack, rien.
+     */
+    public static void veil(Player p, int ticks) {
+        if (ticks <= 0) VEIL.remove(p.getUniqueId());
+        else VEIL.put(p.getUniqueId(), System.currentTimeMillis() + ticks * 50L);
+    }
+
+    private static boolean veiled(Player p) {
+        Long until = VEIL.get(p.getUniqueId());
+        if (until == null || !com.kiokouwhite.crossfight.util.Sounds.has("overlay.nuee")) return false;
+        if (until > System.currentTimeMillis()) return true;
+        VEIL.remove(p.getUniqueId());
         return false;
     }
 

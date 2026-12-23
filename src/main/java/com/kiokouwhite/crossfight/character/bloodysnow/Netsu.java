@@ -110,6 +110,7 @@ public final class Netsu extends Character implements Listener {
             st.set("cloneHp", 8.0);
             st.set("cloneUntil", System.currentTimeMillis() + 30000L);
             st.set("swarm", false);
+            com.kiokouwhite.crossfight.hud.EffectHud.veil(p, 600);      // elle regarde le monde depuis ailleurs, a travers un ecran
             World w = p.getWorld();
             butterflies(w, p.getLocation().add(0, 1, 0), 40);
             if (!BloodySnow.reworked()) w.playSound(p.getLocation(), Sound.ENTITY_ALLAY_AMBIENT_WITHOUT_ITEM, 1f, 1.5f);
@@ -144,6 +145,7 @@ public final class Netsu extends Character implements Listener {
             }
             // Le clone meurt : Netsu s'envole.
             st.set("cloneUntil", 0L);
+            com.kiokouwhite.crossfight.hud.EffectHud.veil(victim, 0);
             st.set("swarm", true);
             st.set("swarmUntil", System.currentTimeMillis() + 10000L);
             Effects.give(victim, PotionEffectType.INVISIBILITY, 0, 220);
@@ -180,6 +182,7 @@ public final class Netsu extends Character implements Listener {
             AbilityState st = BloodySnow.plugin().abilities().state(p, this);
             if (st.get("swarm", false)) { st.set("swarm", false); p.removePotionEffect(PotionEffectType.INVISIBILITY); if (p.getGameMode() == org.bukkit.GameMode.SURVIVAL) { p.setFlying(false); p.setAllowFlight(false); } }
             st.set("cloneUntil", 0L);
+            com.kiokouwhite.crossfight.hud.EffectHud.veil(p, 0);
         }
     }
 
