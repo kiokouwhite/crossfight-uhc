@@ -4463,12 +4463,20 @@ def poussiere_rose(p, t, g, variante, d=1.2):
 
 # Netsu (Destruction) --------------------------------------------------------------
 
+TORDU = f"{S18}/Phil Michalski - SCI-FI Mechanics/PM_SFE_WARPED_15.flac"      # une texture tordue
+
+
 def netsu_crawnatus(variante):
-    """Crawnatus change de mode : la lance tourne dans sa main et se rearme (un moulinet, le fer qui claque)."""
-    p = piste(0.9)
-    poser(p, fondu(tourne(filtre(piece(VALO["lame_glisse"], 0.3, 0.9), "highpass", 900), f=7.0, fond=0.3), 0.5), 0.0, 0.45)
-    poser_crete(p, coupe(piece(BS["parade"]), 0.15), 0.35, 0.45)
-    poser_crete(p, coupe(piece(EPEE["cotte"]), 0.12), 0.37, 0.3)
+    """Crawnatus change de mode : l'arme s'allonge ou se retrecit sans aucun mecanisme, Netsu tord l'espace. Grave et
+    mystique, rien d'aigu ni de metallique : un grand verre grave qui se courbe (il descend puis remonte), des cloches
+    a l'envers ralenties et assourdies qui l'amenent, une texture tordue sourde, une pression grave tres douce a la fin."""
+    p = piste(1.1)
+    verre = vitesse(piece(BRISURE["verre_grave"], 20.0, 21.3), (0.8, 0.7)[variante])
+    courbe = np.concatenate([glisse(verre[:len(verre) // 2], 1.0, 0.72), glisse(verre[len(verre) // 2:], 0.72, 1.25)])
+    poser(p, fondu(montee(filtre(courbe, "lowpass", 1200), 0.12), 1.0), 0.0, 0.6)
+    poser_fin(p, montee(sourd(vitesse(piece(FROID["cloches"], 2.6, 3.0), 0.35), 900), 0.3), 0.62, 0.3)
+    poser(p, fondu(montee(sourd(vitesse(piece(TORDU, 1.0, 1.6), 0.5), 700), 0.15), 0.9), 0.05, 0.3)
+    poser_crete(p, coupe(sourd(vitesse(piece(FROID["choc"], 0.0, 0.8), 0.7), 300), 0.25), 0.62, 0.4)
     return p
 
 
