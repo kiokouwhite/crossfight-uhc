@@ -725,6 +725,24 @@ def strategies():
     return out
 
 
+def histoires():
+    """Onglet « Histoire » : tools/histoires.txt, <id><TAB>histoire<TAB>personnalité<TAB>dans Crossfight UHC."""
+    out, f = {}, ROOT / "tools" / "histoires.txt"
+    for line in f.read_text(encoding="utf-8").splitlines() if f.exists() else []:
+        if "\t" in line and not line.startswith("#"):
+            key, *parts = line.split("\t")
+            out[key.strip()] = [t.replace("\\n", "\n").strip() for t in parts]
+    return out
+
+
+def lore_html(cid):
+    parts = histoires().get(cid)
+    if not parts:
+        return '<p class="none">Histoire à venir.</p>'
+    return "".join(f"<h4>{titre}</h4>" + "".join(f"<p>{esc(t)}</p>" for t in texte.split("\n"))
+                   for titre, texte in zip(("Histoire", "Personnalité", "Dans Crossfight UHC"), parts) if texte)
+
+
 def roster_colors():
     out = {}
     for line in (ROOT / "resourcepack" / "selection.txt").read_text(encoding="utf-8").splitlines():
@@ -904,7 +922,8 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     elif c.get("wip"):
         groups.append('<p class="none">Personnage en préparation : ses capacités ne sont pas encore écrites.</p>')
     mates = "".join(tile(o, colors, thumbs) for o in lic["characters"] if o["id"] != c["id"])
-    # Trois onglets : Vue d'ensemble (tous les coups), Stratégie (tools/strategies.txt, un paragraphe par « \n »),
+    # Quatre onglets : Vue d'ensemble (tous les coups), Stratégie (tools/strategies.txt, un paragraphe par « \n »),
+    # Histoire (tools/histoires.txt : histoire, personnalité, lien avec le jeu),
     # Video (site/videos/<id>.mp4 quand le fichier existe).
     strat = strategies().get(c["id"])
     strategy = "".join(f"<p>{esc(t)}</p>" for t in strat.split("\n")) if strat else '<p class="none">Stratégie à venir.</p>'
@@ -921,12 +940,13 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
         video = '<p class="none">Vidéo à venir.</p>'
     tabs = ('<div class="tabs" role="tablist">' + "".join(
         f'<button type="button" role="tab" data-tab="{k}" aria-selected="{"true" if k == "overview" else "false"}">{label}</button>'
-        for k, label in (("overview", "Vue d'ensemble"), ("strategy", "Stratégie"), ("video", "Video"))) + "</div>")
+        for k, label in (("overview", "Vue d'ensemble"), ("strategy", "Stratégie"), ("lore", "Histoire"), ("video", "Video"))) + "</div>")
     return (f'<section class="view" id="p-{c["id"]}" data-title="{esc(c["name"])}" hidden style="--c:{color}">'
             f'<nav class="crumbs"><a href="#accueil">Accueil</a> › <a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a> › {esc(c["name"])}</nav>'
             f'<div class="char"><aside class="infobox"><div class="portrait">{picture}</div><h2>{esc(c["name"])}{(SOON_TAG if c.get("soon") else APRES_TAG) + maj_tag(c.get("maj")) if c.get("soon") or c.get("apres") else WIP_TAG if c.get("wip") else ""}</h2><table>{box}</table></aside>'
             f'<div class="moves">{tabs}<div class="tabpane" data-pane="overview">{note}{"".join(groups)}</div>'
             f'<div class="tabpane panel strat" data-pane="strategy" hidden>{strategy}</div>'
+            f'<div class="tabpane panel strat lore" data-pane="lore" hidden>{lore_html(c["id"])}</div>'
             f'<div class="tabpane" data-pane="video" hidden>{video}</div>'
             f'<h3>Même licence</h3><div class="grid">{mates}</div></div></div></section>')
 
@@ -1142,11 +1162,13 @@ a.voie:hover{text-decoration:underline}
 h2 .voie{font:inherit}
 .voie-box{margin:14px 0;border-left:5px solid var(--v);max-width:none}.voie-box h3{margin-top:0}.voie-box .voie{font:700 1.35rem var(--display)}
 .moves{min-width:0}.tabpane>h3:first-child{margin-top:0}
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+@media(max-width:620px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tabs button{padding:13px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--dim);font:700 1.05rem var(--body);cursor:pointer}
 .tabs button:hover{color:var(--fg)}
 .tabs button[aria-selected=true]{background:var(--panel2);color:var(--fg);border-color:var(--c)}
 .strat p{margin:0 0 10px;max-width:75ch}.strat p:last-child{margin-bottom:0}
+.lore h4{margin:18px 0 6px;font-size:1.05em;letter-spacing:.06em;text-transform:uppercase;color:var(--c);filter:brightness(1.6)}.lore h4:first-child{margin-top:0}
 .tabpane iframe.xpost{width:100%;max-width:560px;height:640px;border:0;border-radius:10px;display:block;margin:0 auto}
 .tabpane video{width:100%;border-radius:10px;border:1px solid var(--line);background:#000;display:block}
 .move{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;padding:14px 16px;margin-bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
