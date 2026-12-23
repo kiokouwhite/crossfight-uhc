@@ -1250,14 +1250,21 @@ public final class Structures implements Listener {
     // ------------------------------------------------------------------ la toile de fissures et la faille du bord
 
     /** La version de la toile (a monter quand son trace ou son aspect change : elle est refaite). */
-    private static final int WEB = 3;
+    private static final int WEB = 4;
     /** Les troncons de la toile : {x1, z1, x2, z2, demi-largeur}, ranges par mailles de 32 blocs. Refaits quand les lieux changent. */
     private List<double[]> webLines;
     private Map<Long, List<double[]>> webGrid;
     /** Les croisees : la ou une fissure de la toile rejoint la faille d'un lieu ou celle du bord ({x, z}), par mailles de 32 blocs. La fissure s'y evase. */
     private Map<Long, List<double[]>> webFlares;
     /** Sur combien de blocs une fissure s'evase avant une croisee, et jusqu'a combien de fois sa largeur. */
-    private static final double FLARE = 40, FLARE_GAIN = 4;
+    private static final double FLARE = 30, FLARE_GAIN = 0.4;
+    /**
+     * Les conges des croisees : les colonnes du raccord arrondi entre le bord d'une fissure et celui de la grande faille
+     * qu'elle rejoint (colonne -> a combien de blocs de l'arc du raccord, vers l'interieur). La fissure s'ouvre en pavillon.
+     */
+    private Map<Long, Double> webFillets;
+    /** Le rayon du raccord arrondi d'une croisee, en blocs. */
+    private static final double FILLET = 16;
     private String webOf;
 
     /** Change quand le trace de la toile change : la carte s'y fie pour se redessiner. */
@@ -1274,6 +1281,7 @@ public final class Structures implements Listener {
         if (webLines != null && id.equals(webOf)) return webLines;
         List<double[]> lines = new ArrayList<>();
         Map<Long, List<double[]>> grid = new HashMap<>(), flares = new HashMap<>();
+        Map<Long, Double> fillets = new HashMap<>();
         if (plugin.getConfig().getBoolean("structures.toile", true)) {
             all.sort(java.util.Comparator.comparing(Placed::name));
             int n = all.size();
@@ -1283,7 +1291,7 @@ public final class Structures implements Listener {
                 double mx = (cx[a] + cx[b]) / 2, mz = (cz[a] + cz[b]) / 2, half = Math.hypot(cx[a] - cx[b], cz[a] - cz[b]) / 2;
                 boolean free = true;
                 for (int c = 0; c < n && free; c++) if (c != a && c != b && Math.hypot(cx[c] - mx, cz[c] - mz) <= half) free = false;
-                if (free) trace(w, lines, flares, new Random(w.getSeed() ^ (all.get(a).name() + "/" + all.get(b).name()).hashCode()), cx[a], cz[a], cx[b], cz[b]);
+                if (free) trace(w, lines, flares, fillets, new Random(w.getSeed() ^ (all.get(a).name() + "/" + all.get(b).name()).hashCode()), cx[a], cz[a], cx[b], cz[b]);
             }
             int born = plugin.disc().born();
             if (born > 0) for (int a = 0; a < n; a++) {
@@ -1296,7 +1304,7 @@ public final class Structures implements Listener {
                     if (Math.min(turn, Math.PI * 2 - turn) < 0.45) last = false;
                 }
                 double end = born * Disc.shape(w.getSeed(), angle);
-                if (last) trace(w, lines, flares, new Random(w.getSeed() ^ (all.get(a).name() + "/bord").hashCode()), cx[a], cz[a], Math.cos(angle) * end, Math.sin(angle) * end);
+                if (last) trace(w, lines, flares, fillets, new Random(w.getSeed() ^ (all.get(a).name() + "/bord").hashCode()), cx[a], cz[a], Math.cos(angle) * end, Math.sin(angle) * end);
             }
             for (double[] l : lines) {
                 int x0 = (int) Math.floor((Math.min(l[0], l[2]) - 22) / 32), x1 = (int) Math.floor((Math.max(l[0], l[2]) + 22) / 32);
@@ -1304,7 +1312,7 @@ public final class Structures implements Listener {
                 for (int gx = x0; gx <= x1; gx++) for (int gz = z0; gz <= z1; gz++) grid.computeIfAbsent(((long) gx << 32) ^ (gz & 0xFFFFFFFFL), k -> new ArrayList<>()).add(l);
             }
         }
-        webLines = lines; webGrid = grid; webFlares = flares; webOf = id;
+        webLines = lines; webGrid = grid; webFlares = flares; webFillets = fillets; webOf = id;
         return lines;
     }
 
@@ -1312,7 +1320,7 @@ public final class Structures implements Listener {
      * Trace une fissure ({@link #crack}) et releve ses croisees : les points ou elle entre dans la faille d'un lieu ou
      * dans celle du bord, ou en sort. Pres d'eux la fissure s'evase, comme une vraie fissure a sa base.
      */
-    private void trace(World w, List<double[]> lines, Map<Long, List<double[]>> flares, Random r, double x1, double z1, double x2, double z2) {
+    private void trace(World w, List<double[]> lines, Map<Long, List<double[]>> flares, Map<Long, Double> fillets, Random r, double x1, double z1, double x2, double z2) {
         int from = lines.size();
         crack(lines, r, x1, z1, x2, z2);
         Boolean was = null;
@@ -1328,9 +1336,45 @@ public final class Structures implements Listener {
                     for (int gx = (int) Math.floor((x - reach) / 32); gx <= (int) Math.floor((x + reach) / 32); gx++)
                         for (int gz = (int) Math.floor((z - reach) / 32); gz <= (int) Math.floor((z + reach) / 32); gz++)
                             flares.computeIfAbsent(((long) gx << 32) ^ (gz & 0xFFFFFFFFL), k -> new ArrayList<>()).add(at);
+                    fillet(w, lines, from, fillets, x, z);
                 }
                 was = in;
             }
+        }
+    }
+
+    /**
+     * Le raccord arrondi d'une croisee, autour du point ou la fissure (les troncons a partir de {@code from}) entre dans
+     * une grande faille : entre le bord de la fissure et celui de la faille, un conge de rayon {@link #FILLET}, comme le
+     * pied evase d'une vraie fissure. Une colonne a {@code a} blocs du bord de la fissure et {@code b} blocs de la faille
+     * en fait partie si elle est hors du cercle de ce rayon tangent aux deux bords.
+     */
+    private void fillet(World w, List<double[]> lines, int from, Map<Long, Double> fillets, double cx, double cz) {
+        int span = (int) FILLET + 12, x0 = (int) Math.floor(cx) - span, z0 = (int) Math.floor(cz) - span, n = span * 2 + 1;
+        boolean[] wall = new boolean[n * n];
+        List<int[]> walls = new ArrayList<>();
+        for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) if (wall[i * n + j] = walled(w, x0 + i, z0 + j)) walls.add(new int[]{i, j});
+        for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) {
+            int x = x0 + i, z = z0 + j;
+            // A combien de blocs du bord du verre de la fissure (0 : dedans ou sur sa croute).
+            double a = Double.MAX_VALUE;
+            for (int k = from; k < lines.size(); k++) {
+                double[] l = lines.get(k);
+                double dx = l[2] - l[0], dz = l[3] - l[1], len = dx * dx + dz * dz;
+                double t = len < 1e-9 ? 0 : Math.max(0, Math.min(1, ((x + 0.5 - l[0]) * dx + (z + 0.5 - l[1]) * dz) / len));
+                a = Math.min(a, Math.hypot(x + 0.5 - l[0] - dx * t, z + 0.5 - l[1] - dz * t) - (l[4] * (1 + FLARE_GAIN) - 1.5));
+            }
+            a = Math.max(0, a);
+            if (a >= FILLET) continue;
+            double b = 0;
+            if (!wall[i * n + j]) {
+                double best = FILLET * FILLET;
+                for (int[] o : walls) { double d = (o[0] - i) * (o[0] - i) + (o[1] - j) * (o[1] - j); if (d < best) best = d; }
+                b = Math.sqrt(best) - 0.5;
+                if (b >= FILLET) continue;
+            }
+            double deep = Math.hypot(FILLET - a, FILLET - b) - FILLET;
+            if (deep > 0) fillets.merge(((long) x << 32) ^ (z & 0xFFFFFFFFL), deep, Math::max);
         }
     }
 
@@ -1396,7 +1440,7 @@ public final class Structures implements Listener {
     /** La toile dans cette colonne : {de 0 (le milieu) a 1 (le bord), la demi-largeur de la fissure ici, evasement compris}, ou null. */
     private double[] webCol(World w, int x, int z) {
         web(w);
-        return webCol(webGrid, webFlares, x, z);
+        return webCol(webGrid, webFlares, webFillets, x, z);
     }
 
     /** Vrai si cette colonne est au bord d'une fissure de la toile (sa croute), d'apres {@link #webCol}. */
@@ -1404,7 +1448,15 @@ public final class Structures implements Listener {
         return (1 - c[0]) * c[1] < Math.min(1.5, Math.max(0.8, 0.38 * c[1]));
     }
 
-    private static double[] webCol(Map<Long, List<double[]>> grid, Map<Long, List<double[]>> flares, int x, int z) {
+    private static double[] webCol(Map<Long, List<double[]>> grid, Map<Long, List<double[]>> flares, Map<Long, Double> fillets, int x, int z) {
+        double[] c = webLine(grid, flares, x, z);
+        if (c != null && !webCrust(c)) return c;
+        // Le raccord arrondi d'une croisee : du verre, borde de croute le long de son arc.
+        Double deep = fillets.get(((long) x << 32) ^ (z & 0xFFFFFFFFL));
+        return deep == null ? c : new double[]{deep < 1.3 ? 1 : 0, 4};
+    }
+
+    private static double[] webLine(Map<Long, List<double[]>> grid, Map<Long, List<double[]>> flares, int x, int z) {
         long cell = ((long) Math.floorDiv(x, 32) << 32) ^ (Math.floorDiv(z, 32) & 0xFFFFFFFFL);
         List<double[]> near = grid.get(cell);
         if (near == null) return null;
@@ -1496,6 +1548,7 @@ public final class Structures implements Listener {
         final int born = rimOn() ? plugin.disc().born() : 0;
         final List<double[]> lines = new ArrayList<>(web(w));
         final Map<Long, List<double[]>> grid = webGrid, flares = webFlares;
+        final Map<Long, Double> fillets = webFillets;
         final int mine = run;
         // Le releve des colonnes se fait a part (des millions de points a regarder) ; la pose, elle, dans le monde.
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
@@ -1507,8 +1560,9 @@ public final class Structures implements Listener {
                 int x0 = (int) Math.floor(Math.min(l[0], l[2]) - m), x1 = (int) Math.ceil(Math.max(l[0], l[2]) + m);
                 int z0 = (int) Math.floor(Math.min(l[1], l[3]) - m), z1 = (int) Math.ceil(Math.max(l[1], l[3]) + m);
                 for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++)
-                    if (!seen.contains(((long) x << 32) ^ (z & 0xFFFFFFFFL)) && webCol(grid, flares, x, z) != null && seen.add(((long) x << 32) ^ (z & 0xFFFFFFFFL))) columns.add(new int[]{x, z, 0});
+                    if (!seen.contains(((long) x << 32) ^ (z & 0xFFFFFFFFL)) && webCol(grid, flares, fillets, x, z) != null && seen.add(((long) x << 32) ^ (z & 0xFFFFFFFFL))) columns.add(new int[]{x, z, 0});
             }
+            for (long k : fillets.keySet()) if (seen.add(k)) columns.add(new int[]{(int) (k >> 32), (int) k, 0});
             // Le bord, chunk par chunk, pour que la pose ne saute pas d'un bout du monde a l'autre.
             if (born > 0) for (int cx = -born / 16 - 1; cx <= born / 16; cx++) for (int cz = -born / 16 - 1; cz <= born / 16; cz++) {
                 double fx = Math.max(Math.abs(cx * 16), Math.abs(cx * 16 + 15)), fz = Math.max(Math.abs(cz * 16), Math.abs(cz * 16 + 15));
