@@ -291,7 +291,10 @@ public final class Netsu extends Character implements Listener {
     }
 
     /** La meme, sur {@code length} blocs, avec {@code n} papillons. */
-    static void trail(Location from, Vector dir, double length, int n) {
+    static void trail(Location from, Vector dir, double length, int n) { trail(from, dir, length, n, 1f); }
+
+    /** La meme, les papillons grossis {@code scale} fois (ceux de la Vision, vus de loin). */
+    static void trail(Location from, Vector dir, double length, int n, float scale) {
         if (!com.kiokouwhite.crossfight.util.Sounds.has("modele.papillon")) return;
         World w = from.getWorld();
         java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
@@ -301,7 +304,7 @@ public final class Netsu extends Character implements Listener {
             Location at = from.clone().add(dir.clone().multiply(length * (k + 0.5) / n)).add(side).add(0, r.nextDouble(0.5, 1.7), 0);
             at.setDirection(dir.clone().rotateAroundY(Math.toRadians(r.nextDouble(-50, 50))));
             at.setPitch(0);
-            final float size = (float) r.nextDouble(0.32, 0.55), tilt = (float) Math.toRadians(r.nextDouble(-25, 25));
+            final float size = scale * (float) r.nextDouble(0.32, 0.55), tilt = (float) Math.toRadians(r.nextDouble(-25, 25));
             final Vector drift = at.getDirection().multiply(0.05).setY(r.nextDouble(0.03, 0.07));
             new BukkitRunnable() {
                 int t = -delay;
@@ -500,6 +503,8 @@ public final class Netsu extends Character implements Listener {
             private final List<Formula> formulas = new java.util.ArrayList<>();
             private final java.util.Random random = new java.util.Random();
             private int ox, oy, oz, n;
+            /** Les deux cibles posees devant ses yeux : les autres les voient, pas elle (elles lui boucheraient la vue). */
+            private final TextDisplay[] eyes = new TextDisplay[2];
 
             /** Une formule posee quelque part dans la zone : elle ne bouge plus, et s'efface a la fin de sa vie. */
             private record Formula(TextDisplay text, int born, int life) {}
@@ -521,6 +526,29 @@ public final class Netsu extends Character implements Listener {
                 for (int x = -HALF; x <= HALF; x += STEP) for (int z = -HALF; z <= HALF; z += STEP)
                     if (Math.floorMod((ox + x) * 31 + (oz + z) * 17, 5) < 2) line(w, x, 0, z, thin, 2 * STEP, thin, Material.PURPLE_STAINED_GLASS);
                 for (int i = 0; i < FORMULAS / 2; i++) spawn(p, -random.nextInt(FADE + 20));
+                for (int i = 0; i < 2; i++) {
+                    eyes[i] = w.spawn(eye(p, i), TextDisplay.class, d -> {
+                        d.setBillboard(Display.Billboard.FIXED);
+                        d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+                        d.setBrightness(new Display.Brightness(15, 15));
+                        // Le texte nait au-dessus de son point d'attache : on le redescend pour le centrer sur l'oeil.
+                        d.setTransformation(new Transformation(new Vector3f(0f, -0.075f, 0f), new Quaternionf(), new Vector3f(0.55f, 0.55f, 0.55f), new Quaternionf()));
+                        d.setTeleportDuration(2);
+                        d.setPersistent(false);
+                        d.text(Msg.mm("<#ff3b5c>◎"));
+                    });
+                    p.hideEntity(BloodySnow.plugin(), eyes[i]);
+                }
+            }
+
+            /** Juste devant un oeil (0 : le gauche, 1 : le droit), tourne comme sa tete. */
+            private static Location eye(Player p, int i) {
+                Location l = p.getLocation();
+                double h = p.isSneaking() ? 1.27 : 1.62, yaw = Math.toRadians(l.getYaw());
+                Vector side = new Vector(Math.cos(yaw), 0, Math.sin(yaw)).multiply(i == 0 ? 0.125 : -0.125);
+                Location at = l.clone().add(0, h, 0).add(l.getDirection().multiply(0.27)).add(side);
+                at.setYaw(l.getYaw()); at.setPitch(l.getPitch());
+                return at;
             }
 
             private void line(World w, float x, float y, float z, float sx, float sy, float sz, Material block) {
@@ -544,6 +572,7 @@ public final class Netsu extends Character implements Listener {
                     for (Display part : parts) if (part.isValid()) part.teleport(part.getLocation().add(d));
                     ox = nx; oy = ny; oz = nz;
                 }
+                for (int i = 0; i < 2; i++) if (eyes[i] != null && eyes[i].isValid()) eyes[i].teleport(eye(p, i));
                 n++;
                 for (java.util.Iterator<Formula> it = formulas.iterator(); it.hasNext(); ) {
                     Formula f = it.next();
@@ -552,6 +581,12 @@ public final class Netsu extends Character implements Listener {
                     f.text().setTextOpacity((byte) opacity(Math.min(age, left)));
                 }
                 if (formulas.size() < FORMULAS && n % 2 == 0) spawn(p, n);
+                // Des papillons 3D naissent un peu partout dans la zone (pack complet) : une quarantaine a la fois.
+                for (int k = n % 2 == 0 ? 3 : 2; k > 0; k--) {
+                    double a = random.nextDouble() * Math.PI * 2;
+                    Location at = new Location(p.getWorld(), l.getX() + (random.nextDouble() * 2 - 1) * HALF, oy + random.nextDouble() * 7, l.getZ() + (random.nextDouble() * 2 - 1) * HALF);
+                    trail(at, new Vector(Math.cos(a), 0, Math.sin(a)), 0.6, 1, 2.4f);
+                }
             }
 
             /** De presque rien a plein en FADE passages (sous 26, le jeu ne dessine plus le texte). */
@@ -609,6 +644,7 @@ public final class Netsu extends Character implements Listener {
                 for (Display part : parts) part.remove();
                 parts.clear();
                 for (Formula f : formulas) f.text().remove();
+                for (TextDisplay e : eyes) if (e != null) e.remove();
                 formulas.clear();
             }
         }
