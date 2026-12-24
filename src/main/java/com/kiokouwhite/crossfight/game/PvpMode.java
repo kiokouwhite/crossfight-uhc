@@ -83,6 +83,8 @@ public final class PvpMode implements Listener {
     private final PvpRules rules;
     private final Team[] sides = new Team[2];
     private final Map<UUID, Character> picks = new HashMap<>();
+    /** La licence qu'un hote a attribuee a un joueur : il ne choisit son personnage que dans celle-la. */
+    private final Map<UUID, Licence> licences = new HashMap<>();
     private final Set<UUID> fighters = new HashSet<>(), down = new HashSet<>(), watchers = new HashSet<>();
     private final List<LivingEntity> dummies = new ArrayList<>();
     private final int[] score = new int[2];
@@ -239,7 +241,7 @@ public final class PvpMode implements Listener {
         sides[0] = plugin.teams().create(TeamSize.TRIO);
         sides[1] = plugin.teams().create(TeamSize.TRIO);
         phase = Phase.ATTENTE;
-        picks.clear(); fighters.clear(); down.clear(); watchers.clear();
+        picks.clear(); licences.clear(); fighters.clear(); down.clear(); watchers.clear();
         score[0] = score[1] = 0;
         // La fosse de Ferox se batit par tranches : autant commencer tout de suite.
         if (arena(map) == null) map = "ferox";
@@ -255,7 +257,7 @@ public final class PvpMode implements Listener {
         if (inMatch()) endMatch(-2);
         for (Player p : Bukkit.getOnlinePlayers()) if (member(p)) release(p);
         for (UUID u : new ArrayList<>(watchers)) { Player p = Bukkit.getPlayer(u); if (p != null) toLobby(p); }
-        watchers.clear(); picks.clear();
+        watchers.clear(); picks.clear(); licences.clear();
         for (Map.Entry<World, Boolean> e : saved.entrySet()) e.getKey().setAutoSave(e.getValue());
         saved.clear();
         sides[0] = sides[1] = null;
@@ -266,18 +268,64 @@ public final class PvpMode implements Listener {
 
     // ------------------------------------------------------------------ equipes et personnages
 
-    public void join(Player p, String which) {
-        if (!isOpen()) { Msg.send(p, "<red>Le mode PvP n'est pas ouvert."); return; }
-        if (inMatch()) { Msg.send(p, "<red>Un match est en cours : attends sa fin (<white>/cf pvp regarder<red> pour le suivre)."); return; }
+    public void join(Player p, String which) { place(p, p, which); }
+
+    /** Met un joueur dans une equipe : lui-meme (/cf pvp rejoindre) ou un hote qui compose les equipes (/cf pvp equipe). */
+    private void place(CommandSender by, Player p, String which) {
+        boolean self = by == p;
+        if (!isOpen()) { Msg.send(by, "<red>Le mode PvP n'est pas ouvert."); return; }
+        if (inMatch()) { Msg.send(by, self ? "<red>Un match est en cours : attends sa fin (<white>/cf pvp regarder<red> pour le suivre)." : "<red>Les equipes ne changent pas en cours de match."); return; }
         int s = which == null ? (sides[0].size() <= sides[1].size() ? 0 : 1) : which.startsWith("r") ? 0 : which.startsWith("b") ? 1 : -1;
-        if (s < 0) { Msg.send(p, "<yellow>/cf pvp rejoindre [rouge|bleu]"); return; }
-        if (side(p) == s) { Msg.send(p, "<gray>Tu es deja dans l'equipe " + COLOR[s] + SIDE[s] + "<gray>."); return; }
-        if (sides[s].size() >= size()) { Msg.send(p, "<red>L'equipe " + SIDE[s] + " est complete (" + rules.pick("format") + ")."); return; }
+        if (s < 0) { Msg.send(by, self ? "<yellow>/cf pvp rejoindre [rouge|bleu]" : "<yellow>/cf pvp equipe <joueur> rouge|bleu|aucune"); return; }
+        if (side(p) == s) { Msg.send(by, "<gray>" + (self ? "Tu es" : p.getName() + " est") + " deja dans l'equipe " + COLOR[s] + SIDE[s] + "<gray>."); return; }
+        if (sides[s].size() >= size()) { Msg.send(by, "<red>L'equipe " + SIDE[s] + " est complete (" + rules.pick("format") + ")."); return; }
         unwatch(p);
         plugin.teams().forceJoin(p, sides[s]);
         plugin.players().get(p).setLives(1);
-        for (Player o : Bukkit.getOnlinePlayers()) if (member(o) || o == p) Msg.send(o, "<white>" + p.getName() + " <gray>rejoint l'equipe " + COLOR[s] + SIDE[s] + "<gray>.");
-        if (!picks.containsKey(p.getUniqueId())) characterMenu(p);
+        for (Player o : Bukkit.getOnlinePlayers()) if (member(o) || o == p || o == by) Msg.send(o, "<white>" + p.getName() + " <gray>rejoint l'equipe " + COLOR[s] + SIDE[s] + (self ? "<gray>." : " <gray>(place par " + by.getName() + ")."));
+        if (self && !picks.containsKey(p.getUniqueId())) characterMenu(p);
+        refreshAll();
+    }
+
+    /** Un hote retire un joueur de son equipe. */
+    private void remove(CommandSender by, Player p) {
+        if (!member(p)) { Msg.send(by, "<gray>" + p.getName() + " n'est dans aucune equipe."); return; }
+        if (inMatch()) { Msg.send(by, "<red>Les equipes ne changent pas en cours de match."); return; }
+        Licence kept = licences.get(p.getUniqueId());
+        release(p);
+        if (kept != null) licences.put(p.getUniqueId(), kept);
+        Msg.send(p, "<gray>" + by.getName() + " t'a retire de ton equipe.");
+        Msg.send(by, "<gray>" + p.getName() + " n'est plus dans une equipe.");
+        refreshAll();
+    }
+
+    /** Un hote attribue une licence a un joueur (null : choix libre). Un personnage deja choisi hors d'elle est oublie. */
+    private void assign(CommandSender by, Player p, Licence l) {
+        if (!isOpen()) { Msg.send(by, "<red>Le mode PvP n'est pas ouvert."); return; }
+        if (l == null) {
+            licences.remove(p.getUniqueId());
+            Msg.send(by, "<gray>" + p.getName() + " choisit librement son personnage.");
+            Msg.send(p, "<gray>Tu choisis de nouveau librement ton personnage.");
+        } else {
+            if (ComingSoon.hidden(l) || l.characters().isEmpty()) { Msg.send(by, "<red>Cette licence n'est pas disponible."); return; }
+            licences.put(p.getUniqueId(), l);
+            Character c = picks.get(p.getUniqueId());
+            if (c != null && c.licence() != l) picks.remove(p.getUniqueId());
+            Msg.send(by, "<gray>" + p.getName() + " jouera un personnage de <gold>" + l.name() + "<gray>.");
+            Msg.send(p, "<gray>" + by.getName() + " t'attribue la licence <gold>" + l.name() + "<gray> : choisis ton personnage avec <white>/cf pvp perso<gray>.");
+        }
+        refreshAll();
+    }
+
+    /** Un hote attribue directement un personnage a un joueur, quelle que soit sa licence. */
+    private void give(CommandSender by, Player p, Character c) {
+        if (!isOpen()) { Msg.send(by, "<red>Le mode PvP n'est pas ouvert."); return; }
+        if (ComingSoon.hidden(c.licence())) { Msg.send(by, "<red>Ce personnage n'est pas encore disponible."); return; }
+        if (phase == Phase.COMBAT || phase == Phase.PREPARATION) { Msg.send(by, "<red>Pas pendant une manche."); return; }
+        picks.put(p.getUniqueId(), c);
+        if (licences.containsKey(p.getUniqueId())) licences.put(p.getUniqueId(), c.licence());
+        Msg.send(by, "<gray>" + p.getName() + " jouera <gold>" + c.name() + "<gray>.");
+        Msg.send(p, "<gray>" + by.getName() + " t'attribue <gold><bold>" + c.name() + "</bold></gold> <gray>(" + c.licence().name() + ").");
         refreshAll();
     }
 
@@ -299,6 +347,7 @@ public final class PvpMode implements Listener {
         plugin.teams().leave(p);
         cf.resetForNewGame(plugin.getConfig().getInt("game.lives", 3));
         picks.remove(p.getUniqueId());
+        licences.remove(p.getUniqueId());
         toLobby(p);
     }
 
@@ -334,6 +383,8 @@ public final class PvpMode implements Listener {
     public void pick(Player p, Character c) {
         if (!member(p)) { Msg.send(p, "<red>Rejoins d'abord une equipe : <white>/cf pvp rejoindre<red>."); return; }
         if (ComingSoon.hidden(c.licence())) { Msg.send(p, "<red>Ce personnage n'est pas encore disponible."); return; }
+        Licence mine = licences.get(p.getUniqueId());
+        if (mine != null && c.licence() != mine) { Msg.send(p, "<red>Ta licence est <gold>" + mine.name() + "<red> : choisis un de ses personnages."); return; }
         if (inMatch() && fighters.contains(p.getUniqueId())) {
             if (!rules.on("changer-perso")) { Msg.send(p, "<red>Le changement de personnage en cours de match est coupe (reglage « changer-perso »)."); return; }
             if (phase == Phase.COMBAT && !down.contains(p.getUniqueId())) { Msg.send(p, "<red>Pas en plein combat : ton choix vaudra a la manche suivante si tu le fais entre deux manches."); return; }
@@ -369,7 +420,11 @@ public final class PvpMode implements Listener {
         java.util.Random rnd = new java.util.Random();
         for (int s = 0; s < 2; s++) for (Player p : sides[s].onlineMembers()) {
             fighters.add(p.getUniqueId());
-            picks.computeIfAbsent(p.getUniqueId(), u -> all.get(rnd.nextInt(all.size())));
+            picks.computeIfAbsent(p.getUniqueId(), u -> {
+                Licence l = licences.get(u);
+                List<Character> from = l == null ? all : l.characters();
+                return from.get(rnd.nextInt(from.size()));
+            });
             CfPlayer cf = plugin.players().get(p);
             cf.setKills(0);
             cf.setUltimateCharge(rules.value("ultime-depart"));
@@ -685,6 +740,8 @@ public final class PvpMode implements Listener {
         if (s >= 0) {
             Character c = picks.get(p.getUniqueId());
             l.add("<white>Ton equipe : " + COLOR[s] + SIDE[s]);
+            Licence lic = licences.get(p.getUniqueId());
+            if (lic != null) l.add("<white>Licence : <gold>" + lic.name());
             l.add("<white>Personnage : <yellow>" + (c == null ? "au hasard" : c.name()));
         }
         return l;
@@ -713,6 +770,7 @@ public final class PvpMode implements Listener {
         if (host) {
             Arena a = arena(map);
             o.add(new ChoiceMenu.Option(Material.FILLED_MAP, "<yellow>Map", List.of("<gray>" + (a == null ? map : a.title())), () -> mapMenu(p)));
+            o.add(new ChoiceMenu.Option(Material.PLAYER_HEAD, "<yellow>Joueurs", List.of("<gray>Equipe, licence et personnage de chacun"), () -> playersMenu(p)));
             o.add(new ChoiceMenu.Option(Material.COMPARATOR, "<yellow>Reglages", List.of("<gray>Format, manches, armure, recharges..."), () -> rulesMenu(p)));
             if (!inMatch()) o.add(new ChoiceMenu.Option(Material.LIME_CONCRETE, "<green>Lancer le match", List.of("<gray>" + rules.pick("format") + ", " + rules.value("manches") + " manche(s) gagnante(s)"), () -> start(p)));
             else o.add(new ChoiceMenu.Option(Material.ORANGE_CONCRETE, "<gold>Arreter le match", List.of(), () -> stop(p)));
@@ -741,9 +799,63 @@ public final class PvpMode implements Listener {
         ChoiceMenu.open(p, "Reglages du mode PvP", o);
     }
 
-    /** Le choix du personnage : les licences d'abord, puis leurs personnages. */
+    /** Les joueurs en ligne (hote) : un clic ouvre la fiche de l'un d'eux. */
+    private void playersMenu(Player host) {
+        List<ChoiceMenu.Option> o = new ArrayList<>();
+        for (Player t : Bukkit.getOnlinePlayers()) {
+            if (o.size() >= 53) break;
+            int s = side(t);
+            Licence l = licences.get(t.getUniqueId());
+            Character c = picks.get(t.getUniqueId());
+            o.add(new ChoiceMenu.Option(s == 0 ? Material.RED_CONCRETE : s == 1 ? Material.BLUE_CONCRETE : Material.LIGHT_GRAY_CONCRETE, (s >= 0 ? COLOR[s] : "<white>") + t.getName(),
+                    List.of("<gray>Equipe : " + (s >= 0 ? COLOR[s] + SIDE[s] : "<white>aucune"), "<gray>Licence : <white>" + (l == null ? "libre" : l.name()), "<gray>Personnage : <white>" + (c == null ? "au hasard" : c.name())),
+                    () -> playerMenu(host, t.getUniqueId())));
+        }
+        o.add(new ChoiceMenu.Option(Material.ARROW, "<gray>Retour", List.of(), () -> menu(host)));
+        ChoiceMenu.open(host, "Joueurs du mode PvP", o);
+    }
+
+    /** La fiche d'un joueur (hote) : son equipe, sa licence, son personnage. */
+    private void playerMenu(Player host, UUID id) {
+        Player t = Bukkit.getPlayer(id);
+        if (t == null) { Msg.send(host, "<red>Ce joueur est parti."); playersMenu(host); return; }
+        Licence l = licences.get(id);
+        Character c = picks.get(id);
+        List<ChoiceMenu.Option> o = new ArrayList<>();
+        o.add(new ChoiceMenu.Option(Material.RED_BANNER, "<red>Mettre chez les rouges", List.of("<gray>" + sides[0].size() + "/" + size()), () -> { place(host, t, "rouge"); playerMenu(host, id); }));
+        o.add(new ChoiceMenu.Option(Material.BLUE_BANNER, "<blue>Mettre chez les bleus", List.of("<gray>" + sides[1].size() + "/" + size()), () -> { place(host, t, "bleu"); playerMenu(host, id); }));
+        if (member(t)) o.add(new ChoiceMenu.Option(Material.OAK_DOOR, "<gray>Retirer de son equipe", List.of(), () -> { remove(host, t); playerMenu(host, id); }));
+        o.add(new ChoiceMenu.Option(Material.BOOK, "<yellow>Licence", List.of("<gray>" + (l == null ? "Libre" : l.name()), "<dark_gray>Il ne choisira que dans cette licence"), () -> {
+            List<ChoiceMenu.Option> in = new ArrayList<>();
+            in.add(new ChoiceMenu.Option(Material.BARRIER, "<white>Libre", List.of("<gray>N'importe quel personnage"), () -> { assign(host, t, null); playerMenu(host, id); }));
+            for (Licence each : plugin.characters().licences()) {
+                if (ComingSoon.hidden(each) || each.characters().isEmpty()) continue;
+                in.add(new ChoiceMenu.Option(each.characters().get(0).icon(), "<gold>" + each.name(), List.of("<gray>" + each.characters().size() + " personnage(s)"), () -> { assign(host, t, each); playerMenu(host, id); }));
+            }
+            ChoiceMenu.open(host, "Licence de " + t.getName(), in);
+        }));
+        o.add(new ChoiceMenu.Option(Material.ARMOR_STAND, "<yellow>Personnage", List.of("<gray>" + (c == null ? "Au hasard" : c.name()), "<dark_gray>Le lui attribuer directement"), () -> {
+            List<ChoiceMenu.Option> in = new ArrayList<>();
+            Licence only = licences.get(id);
+            for (Licence each : plugin.characters().licences()) {
+                if (ComingSoon.hidden(each) || (only != null && each != only)) continue;
+                for (Character ch : each.characters()) if (in.size() < 54) in.add(new ChoiceMenu.Option(ch.icon(), "<yellow>" + ch.name(), List.of("<gray>" + each.name()), () -> { give(host, t, ch); playerMenu(host, id); }).withCard(ch.id()));
+            }
+            ChoiceMenu.open(host, "Personnage de " + t.getName(), in);
+        }));
+        o.add(new ChoiceMenu.Option(Material.ARROW, "<gray>Retour", List.of(), () -> playersMenu(host)));
+        ChoiceMenu.open(host, t.getName(), o);
+    }
+
+    /** Le choix du personnage : les licences d'abord, puis leurs personnages ; ceux de sa licence seule si on lui en a attribue une. */
     public void characterMenu(Player p) {
         List<ChoiceMenu.Option> o = new ArrayList<>();
+        Licence mine = licences.get(p.getUniqueId());
+        if (mine != null) {
+            for (Character c : mine.characters()) o.add(new ChoiceMenu.Option(c.icon(), "<yellow>" + c.name(), List.of("<gray>" + mine.name()), () -> pick(p, c)).withCard(c.id()));
+            ChoiceMenu.open(p, mine.name(), o);
+            return;
+        }
         for (Licence l : plugin.characters().licences()) {
             if (ComingSoon.hidden(l) || l.characters().isEmpty()) continue;
             o.add(new ChoiceMenu.Option(l.characters().get(0).icon(), "<gold>" + l.name(), List.of("<gray>" + l.characters().size() + " personnage(s)"), () -> {
@@ -764,6 +876,12 @@ public final class PvpMode implements Listener {
         map = a.id();
         Msg.send(by, "<gray>Map du mode PvP : <white>" + a.title() + "<gray>.");
         refreshAll();
+    }
+
+    private List<String> licenceIds() {
+        List<String> out = new ArrayList<>();
+        for (Licence l : plugin.characters().licences()) if (!ComingSoon.hidden(l) && !l.characters().isEmpty()) out.add(l.id());
+        return out;
     }
 
     private List<String> ids() {
@@ -790,7 +908,7 @@ public final class PvpMode implements Listener {
         boolean host = sender.hasPermission("crossfight.admin") || (sp != null && plugin.hostTools().canHost(sp));
         String what = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
         String arg = args.length > 2 ? args[2] : null;
-        Set<String> hostOnly = Set.of("ouvrir", "fermer", "lancer", "arreter", "map", "regle", "regles", "format");
+        Set<String> hostOnly = Set.of("ouvrir", "fermer", "lancer", "arreter", "map", "regle", "regles", "format", "equipe", "licence", "attribuer", "joueurs");
         if (hostOnly.contains(what) && !host) { Msg.send(sender, "<red>Tu n'as pas la permission."); return; }
         if (sp == null && !hostOnly.contains(what)) { Msg.send(sender, "<yellow>/cf pvp ouvrir|fermer|lancer|arreter|map|regle"); return; }
         switch (what) {
@@ -804,6 +922,23 @@ public final class PvpMode implements Listener {
                 if (arg == null) { if (member(sp)) characterMenu(sp); else Msg.send(sp, "<red>Rejoins d'abord une equipe : <white>/cf pvp rejoindre<red>."); return; }
                 Character c = plugin.characters().character(arg.toLowerCase(Locale.ROOT));
                 if (c == null) Msg.send(sp, "<red>Personnage inconnu."); else pick(sp, c);
+            }
+            case "joueurs" -> { if (sp != null && isOpen()) playersMenu(sp); else Msg.send(sender, "<yellow>/cf pvp equipe|licence|attribuer <joueur> ..."); }
+            case "equipe", "licence", "attribuer" -> {
+                Player t = arg == null ? null : Bukkit.getPlayerExact(arg);
+                String v = args.length > 3 ? args[3].toLowerCase(Locale.ROOT) : null;
+                String usage = what.equals("equipe") ? "<yellow>/cf pvp equipe <joueur> rouge|bleu|aucune" : what.equals("licence") ? "<yellow>/cf pvp licence <joueur> <licence>|libre" : "<yellow>/cf pvp attribuer <joueur> <personnage>";
+                if (t == null || v == null) { Msg.send(sender, t == null && arg != null ? "<red>Joueur introuvable." : usage); return; }
+                if (what.equals("equipe")) {
+                    if (v.startsWith("a")) remove(sender, t); else place(sender, t, v);
+                } else if (what.equals("licence")) {
+                    Licence l = v.equals("libre") ? null : plugin.characters().licence(v);
+                    if (l == null && !v.equals("libre")) Msg.send(sender, "<red>Licence inconnue. <gray>" + String.join(", ", licenceIds()) + ", libre.");
+                    else assign(sender, t, l);
+                } else {
+                    Character c = plugin.characters().character(v);
+                    if (c == null) Msg.send(sender, "<red>Personnage inconnu."); else give(sender, t, c);
+                }
             }
             case "lancer" -> start(sender);
             case "arreter" -> stop(sender);
@@ -825,7 +960,7 @@ public final class PvpMode implements Listener {
                 if (args.length < 4) Msg.send(sender, "<yellow>" + r.name() + " <gray>= <white>" + rules.shown(r) + " <dark_gray>(" + r.help() + " " + PvpRules.expected(r) + ")");
                 else change(sender, r, args[3]);
             }
-            default -> Msg.send(sender, "<yellow>/cf pvp [rejoindre|quitter|perso|regarder" + (host ? "|ouvrir|fermer|lancer|arreter|format|map|regle" : "") + "]");
+            default -> Msg.send(sender, "<yellow>/cf pvp [rejoindre|quitter|perso|regarder" + (host ? "|ouvrir|fermer|lancer|arreter|format|map|regle|joueurs|equipe|licence|attribuer" : "") + "]");
         }
     }
 
@@ -834,20 +969,24 @@ public final class PvpMode implements Listener {
         List<String> out = new ArrayList<>();
         String last = args[args.length - 1].toLowerCase(Locale.ROOT);
         List<String> from = List.of();
-        if (args.length == 2) from = List.of("rejoindre", "quitter", "perso", "regarder", "ouvrir", "fermer", "lancer", "arreter", "format", "map", "regle");
+        if (args.length == 2) from = List.of("rejoindre", "quitter", "perso", "regarder", "ouvrir", "fermer", "lancer", "arreter", "format", "map", "regle", "joueurs", "equipe", "licence", "attribuer");
         else if (args.length == 3) from = switch (args[1].toLowerCase(Locale.ROOT)) {
             case "rejoindre" -> List.of("rouge", "bleu");
             case "format" -> List.of("1v1", "2v2", "3v3");
             case "map" -> { List<String> m = ids(); m.add("hasard"); yield m; }
             case "regle", "regles" -> { List<String> m = new ArrayList<>(); for (PvpRules.Rule r : PvpRules.all()) m.add(r.name()); yield m; }
             case "perso" -> { List<String> m = new ArrayList<>(); for (Character c : pickable()) m.add(c.id()); yield m; }
+            case "equipe", "licence", "attribuer" -> { List<String> m = new ArrayList<>(); for (Player o : Bukkit.getOnlinePlayers()) m.add(o.getName()); yield m; }
             default -> List.of();
         };
+        else if (args.length == 4 && args[1].equalsIgnoreCase("equipe")) from = List.of("rouge", "bleu", "aucune");
+        else if (args.length == 4 && args[1].equalsIgnoreCase("licence")) { List<String> m = licenceIds(); m.add("libre"); from = m; }
+        else if (args.length == 4 && args[1].equalsIgnoreCase("attribuer")) { List<String> m = new ArrayList<>(); for (Character c : pickable()) m.add(c.id()); from = m; }
         else if (args.length == 4 && args[1].toLowerCase(Locale.ROOT).startsWith("regle")) {
             PvpRules.Rule r = PvpRules.rule(args[2]);
             if (r != null) from = r.toggle() ? List.of("oui", "non") : r.choice() ? r.choices() : List.of(String.valueOf(r.def()));
         }
-        for (String s : from) if (s.startsWith(last)) out.add(s);
+        for (String s : from) if (s.toLowerCase(Locale.ROOT).startsWith(last)) out.add(s);
         return out;
     }
 

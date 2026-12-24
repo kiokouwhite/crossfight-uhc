@@ -35,6 +35,15 @@ let bad = 0; const ok = (what, cond, seen) => { if (!cond) bad++; log((cond ? 'O
   ok('/kill pendant la manche vaut une mise a terre', a.has(/Victoire des rouges 2 . 0/), last(a, /Victoire|Score/));
   ok('retour au lobby, en aventure, inventaire vide', a.game.gameMode === 'adventure' && b.game.gameMode === 'adventure' && a.inv() === '', where(a) + ' / ' + where(b) + ' | ' + a.inv());
   ok('mises a terre comptees', a.has(/Rouge : 1 mise/) || a.has(/Rouge : 2 mise/), last(a, /mise\(s\)/));
+  // L'hote compose : equipe, licence et personnage de chacun.
+  b.chat('/cf pvp equipe Rouge bleu'); await sleep(500); ok('composer les equipes refuse sans droits', b.msgs.filter(m => /pas la permission/.test(m)).length >= 2);
+  a.chat('/cf pvp equipe Bleu aucune'); await sleep(600); ok('hote : retirer Bleu de son equipe', a.has(/Bleu n'est plus dans une/), last(a, /Bleu/));
+  a.chat('/cf pvp equipe Bleu rouge'); await sleep(600); ok('hote : equipe pleine refusee (1v1)', a.has(/quipe rouge est compl/), last(a, /compl/));
+  a.chat('/cf pvp equipe Bleu bleu'); await sleep(600); ok('hote : Bleu remis chez les bleus', b.has(/Bleu rejoint l'.quipe bleu \(plac. par Rouge\)/), last(b, /rejoint/));
+  a.chat('/cf pvp licence Bleu valorant'); await sleep(600); ok('hote : licence attribuee', b.has(/t'attribue la licence VALORANT/i), last(b, /licence/));
+  b.chat('/cf pvp perso marth'); await sleep(600); ok('personnage hors licence refuse', b.has(/Ta licence est/), last(b, /licence/));
+  a.chat('/cf pvp attribuer Bleu corrin'); await sleep(600); ok('hote : personnage attribue', b.has(/t'attribue Corrin/), last(b, /attribue/));
+  a.chat('/cf pvp licence Bleu libre'); await sleep(600); ok('hote : licence libre', b.has(/librement ton personnage/));
   // Seul contre des mannequins, sur la plateforme.
   b.chat('/cf pvp quitter'); await sleep(600); con('cf pvp map plateforme'); con('cf pvp regle manches 1'); await sleep(500);
   a.chat('/cf pvp lancer'); await sleep(4500);
