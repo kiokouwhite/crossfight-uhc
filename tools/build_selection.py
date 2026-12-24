@@ -339,7 +339,7 @@ PORTAL_FRAMES = 24
 # Toutes les cartes illustrees font le zoom ; ANIMATED donne une autre maniere a un personnage ("calques", ou "" :
 # une carte fixe). 12 images suffisent a un zoom aussi doux, et gardent des textures raisonnables.
 ANIMATED = {}
-CARD_FRAMES, CARD_FRAMETIME = 12, 7
+CARD_FRAMES, CARD_FRAMETIME = 6, 14      # 6 images fondues par le jeu : 12 pesaient 4 Mo par carte
 ZOOM_AMOUNT = 0.035
 
 
