@@ -84,6 +84,8 @@ public final class Backpack implements Listener {
     /** La cle du sac d'un joueur : son equipe en partie, lui seul en mode test ; null s'il n'en a pas. */
     private String keyOf(Player p) {
         if (!plugin.game().isRunning() || p.getGameMode() == GameMode.SPECTATOR) return null;
+        // Mode PvP : pas de sac d'equipe, le kit de la manche suffit.
+        if (plugin.pvp().isOpen()) return null;
         if (plugin.testMode().isTester(p)) return "test:" + p.getUniqueId();
         if (plugin.game().isTest()) return null;
         CfPlayer cf = plugin.players().get(p);

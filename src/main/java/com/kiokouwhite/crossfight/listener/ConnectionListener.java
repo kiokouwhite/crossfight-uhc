@@ -77,7 +77,8 @@ public final class ConnectionListener implements Listener {
             plugin.selection().open(p);
             return;
         }
-        if (plugin.game().isLobby()) {
+        // Mode PvP ouvert : l'arrivant attend au lobby, comme avant une partie.
+        if (plugin.game().isLobby() || plugin.pvp().isOpen()) {
             p.setGameMode(GameMode.ADVENTURE);
             p.getInventory().clear();
             // En attendant le lancement : la plateforme de verre dans les airs.

@@ -28,6 +28,13 @@ public final class DeathListener implements Listener {
             p.setHealth(20);
             return;
         }
+        // Mode PvP : personne ne meurt, une vraie mort (/kill, le vide) vaut une mise a terre.
+        if (plugin.pvp().isOpen()) {
+            e.setCancelled(true);
+            p.setHealth(20);
+            plugin.pvp().onRealDeath(p);
+            return;
+        }
         // Les items de capacite et l'arme ne tombent jamais au sol.
         e.getDrops().removeIf(it -> AbilityEngine.isAbilityItem(it) || AbilityEngine.isWeaponItem(it));
         if (plugin.game().isTest()) e.getDrops().clear();
