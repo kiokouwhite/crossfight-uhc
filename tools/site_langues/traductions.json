@@ -263,6 +263,18 @@
 "en": "1 pt",
 "es": "1 pt"
 },
+"1 tir par seconde": {
+"en": "1 shot per second",
+"es": "1 disparo por segundo"
+},
+"1 tir toutes les 2 s": {
+"en": "1 shot every 2 s",
+"es": "1 disparo cada 2 s"
+},
+"1 tir toutes les 3 s": {
+"en": "1 shot every 3 s",
+"es": "1 disparo cada 3 s"
+},
 "1 élimination de Corrin": {
 "en": "1 elimination by Corrin",
 "es": "1 eliminación de Corrin"
@@ -311,6 +323,10 @@
 "en": "11.75 (cleaver: 13)",
 "es": "11,75 (cuchilla: 13)"
 },
+"1100 crédits": {
+"en": "1100 credits",
+"es": "1100 créditos"
+},
 "13,25, plus 0,5 par cône (15,75 au plus)": {
 "en": "13.25, plus 0.5 per cone (15.75 at most)",
 "es": "13,25, más 0,5 por cono (15,75 como máximo)"
@@ -323,6 +339,18 @@
 "en": "15 Puissance: a grenade thrown 5 blocks that sets its path on fire, 4-block explosion. 40: grenade thrown 10 blocks, explosion of 10. 70: explosion of 12 with lava. 100: a ball that explodes every 2 blocks over 20 blocks, then an explosion of 20.",
 "es": "15 de Puissance: granada a 5 bloques que prende fuego a su paso, explosión de 4 bloques. 40: granada a 10 bloques, explosión de 10. 70: explosión de 12 con lava. 100: una bola que explota cada 2 bloques a lo largo de 20 bloques, y luego una explosión de 20."
 },
+"1600 crédits": {
+"en": "1600 credits",
+"es": "1600 créditos"
+},
+"1850 crédits": {
+"en": "1850 credits",
+"es": "1850 créditos"
+},
+"1re personne": {
+"en": "1st person",
+"es": "1.ª persona"
+},
 "2 Pikmin seulement par dépouille donnée à l'Oignon": {
 "en": "Only 2 Pikmin per carcass given to the Onion",
 "es": "Solo 2 Pikmin por cada cadáver entregado a la Cebolla"
@@ -334,6 +362,10 @@
 "2 en bois, 2,5 en pierre ou cuivre, 3 en fer, 3,5 en or, diamant et netherite": {
 "en": "2 for wood, 2.5 for stone or copper, 3 for iron, 3.5 for gold, diamond and netherite",
 "es": "2 de madera, 2,5 de piedra o cobre, 3 de hierro, 3,5 de oro, diamante y netherita"
+},
+"2 tirs par seconde": {
+"en": "2 shots per second",
+"es": "2 disparos por segundo"
 },
 "2 éliminations d'équipe": {
 "en": "2 team eliminations",
@@ -355,6 +387,18 @@
 "en": "20 min",
 "es": "20 min"
 },
+"2050 crédits": {
+"en": "2050 credits",
+"es": "2050 créditos"
+},
+"2250 crédits": {
+"en": "2250 credits",
+"es": "2250 créditos"
+},
+"2900 crédits": {
+"en": "2900 credits",
+"es": "2900 créditos"
+},
 "3 blocs": {
 "en": "3 blocks",
 "es": "3 bloques"
@@ -375,13 +419,37 @@
 "en": "3.5 blocks",
 "es": "3,5 bloques"
 },
+"3200 crédits": {
+"en": "3200 credits",
+"es": "3200 créditos"
+},
+"350 crédits": {
+"en": "350 credits",
+"es": "350 créditos"
+},
+"3e personne": {
+"en": "3rd person",
+"es": "3.ª persona"
+},
 "4 adversaires sont choisis au hasard au debut de la partie : chaque fois qu'Eren en tue un, il vole les pouvoirs d'un des 7 titans primordiaux. Sous forme de Titan, chaque pouvoir vole devient un item dans la barre.": {
 "en": "4 opponents are picked at random at the start of the game: each time Eren kills one, he steals the powers of one of the 7 Titans primordiaux. In Titan form, each stolen power becomes an item in the hotbar.",
 "es": "Al inicio de la partida se eligen 4 adversarios al azar: cada vez que Eren mata a uno, roba los poderes de uno de los 7 Titans primordiaux. En forma de Titán, cada poder robado se convierte en un objeto en la barra."
 },
+"450 crédits": {
+"en": "450 credits",
+"es": "450 créditos"
+},
+"4700 crédits": {
+"en": "4700 credits",
+"es": "4700 créditos"
+},
 "5 Pikmin par dépouille donnée à l'Oignon": {
 "en": "5 Pikmin per carcass given to the Onion",
 "es": "5 Pikmin por cada cadáver entregado a la Cebolla"
+},
+"5 balles en gerbe, portée 5 blocs": {
+"en": "5 bullets in a spread, 5-block range",
+"es": "5 balas en abanico, alcance de 5 bloques"
 },
 "5 éliminations d'équipe": {
 "en": "5 team eliminations",
@@ -395,6 +463,10 @@
 "en": "500 blocks",
 "es": "500 bloques"
 },
+"500 crédits": {
+"en": "500 credits",
+"es": "500 créditos"
+},
 "60 min": {
 "en": "60 min",
 "es": "60 min"
@@ -407,6 +479,10 @@
 "en": "800 blocks",
 "es": "800 bloques"
 },
+"800 crédits": {
+"en": "800 credits",
+"es": "800 créditos"
+},
 "9 dégâts": {
 "en": "9 damage",
 "es": "9 de daño"
@@ -414,6 +490,10 @@
 "9,5 dégâts": {
 "en": "9.5 damage",
 "es": "9,5 de daño"
+},
+"950 crédits": {
+"en": "950 credits",
+"es": "950 créditos"
 },
 "<a class=\"voie\" href=\"#v-harmonie\" style=\"--v:#45b5c9\">Voie de l'Harmonie</a> · <a class=\"voie\" href=\"#v-chasse\" style=\"--v:#4fb86a\">Voie de la Chasse</a> · <a class=\"voie\" href=\"#v-destruction\" style=\"--v:#e0564f\">Voie de la Destruction</a>": {
 "en": "<a class=\"voie\" href=\"#v-harmonie\" style=\"--v:#45b5c9\">Path of Harmony</a> · <a class=\"voie\" href=\"#v-chasse\" style=\"--v:#4fb86a\">Path of the Hunt</a> · <a class=\"voie\" href=\"#v-destruction\" style=\"--v:#e0564f\">Path of Destruction</a>",
@@ -1287,6 +1367,10 @@
 "en": "Buy a firearm with your credits: 500 at the start, +100 every 10 minutes, +100 per kill (max 400), +400 per team eliminated (max 900).",
 "es": "Compra un arma de fuego con tus créditos: 500 al inicio, +100 cada 10 minutos, +100 por baja (máx. 400), +400 por equipo eliminado (máx. 900)."
 },
+"Achetées à la Boutique avec des crédits : 500 au départ, +100 toutes les 10 minutes, +100 par élimination, +400 par équipe éliminée.": {
+"en": "Bought at the Shop with credits: 500 at the start, +100 every 10 minutes, +100 per kill, +400 per team eliminated.",
+"es": "Se compran en la Tienda con créditos: 500 al empezar, +100 cada 10 minutos, +100 por eliminación, +400 por equipo eliminado."
+},
 "Actif": {
 "en": "Active",
 "es": "Activa"
@@ -1494,6 +1578,14 @@
 "Arme a feu": {
 "en": "Arme a feu",
 "es": "Arme a feu"
+},
+"Armes blanches": {
+"en": "Melee weapons",
+"es": "Armas blancas"
+},
+"Armes à feu": {
+"en": "Firearms",
+"es": "Armas de fuego"
 },
 "Armes, capacités et ultimes": {
 "en": "Weapons, abilities and ultimates",
@@ -1815,6 +1907,10 @@
 "en": "Hide or bring back the board on the right, for yourself (<code>/cf tableau</code> works too; with no argument, toggles). The choice is kept from one game to the next (<code>HudPrefs</code>, \"Board on the right\" line of the <code>/cf hud</code> menu)",
 "es": "Ocultar o volver a mostrar el marcador de la derecha, para ti (<code>/cf tableau</code> también funciona; sin argumento, alterna). La elección se conserva de una partida a otra (<code>HudPrefs</code>, línea «Marcador de la derecha» del menú <code>/cf hud</code>)"
 },
+"Cadence": {
+"en": "Fire rate",
+"es": "Cadencia"
+},
 "Capacités": {
 "en": "Abilities",
 "es": "Habilidades"
@@ -1946,6 +2042,10 @@
 "Charge tridimensionnelle": {
 "en": "Charge tridimensionnelle",
 "es": "Charge tridimensionnelle"
+},
+"Chargeur": {
+"en": "Magazine",
+"es": "Cargador"
 },
 "Charisme": {
 "en": "Charisme",
@@ -2815,6 +2915,10 @@
 "en": "Furie",
 "es": "Furie"
 },
+"Fusil": {
+"en": "Rifle",
+"es": "Fusil"
+},
 "Gambol Shroud": {
 "en": "Gambol Shroud",
 "es": "Gambol Shroud"
@@ -2862,6 +2966,10 @@
 "Gout du risque": {
 "en": "Gout du risque",
 "es": "Gout du risque"
+},
+"Gratuit": {
+"en": "Free",
+"es": "Gratis"
 },
 "Grenade Enflammee": {
 "en": "Grenade Enflammee",
@@ -4151,6 +4259,10 @@
 "en": "Minute at which PvP turns on (0, the default: from the start)",
 "es": "Minuto en que se activa el PvP (0, por defecto: desde el inicio)"
 },
+"Mitrailleuse": {
+"en": "Machine gun",
+"es": "Ametralladora"
+},
 "Mondstadt": {
 "en": "Mondstadt",
 "es": "Mondstadt"
@@ -4607,6 +4719,10 @@
 "en": "Pickaxe or hoe",
 "es": "Pico o azada"
 },
+"Pistolet": {
+"en": "Pistol",
+"es": "Pistola"
+},
 "Pistolets": {
 "en": "Pistolets",
 "es": "Pistolets"
@@ -4682,6 +4798,10 @@
 "Prise en traitre": {
 "en": "Prise en traitre",
 "es": "Prise en traitre"
+},
+"Prix": {
+"en": "Price",
+"es": "Precio"
 },
 "Pro de l'equipement tridimensionnel": {
 "en": "Pro de l'equipement tridimensionnel",
@@ -4775,6 +4895,10 @@
 "en": "RWBY",
 "es": "RWBY"
 },
+"Rafale complète sans bouger, puis Lenteur II 5 s": {
+"en": "Full burst while standing still, then Slowness II for 5 s",
+"es": "Ráfaga completa sin moverse, luego Lentitud II 5 s"
+},
 "Ramène tous les joueurs sur la plateforme": {
 "en": "Brings all players back to the platform",
 "es": "Lleva a todos los jugadores de vuelta a la plataforma"
@@ -4810,6 +4934,10 @@
 "Recevoir une épée d'Aura sans la crafter (test)": {
 "en": "Get an Aura sword without crafting it (test)",
 "es": "Recibir una espada de Aura sin fabricarla (prueba)"
+},
+"Rechargement": {
+"en": "Reload",
+"es": "Recarga"
 },
 "Recherche": {
 "en": "Search",
@@ -5175,6 +5303,10 @@
 "en": "Shoja's Memories",
 "es": "Shoja's Memories"
 },
+"Shotgun": {
+"en": "Shotgun",
+"es": "Escopeta"
+},
 "Si Eren a moins de 5 coeurs, Mikasa gagne Force, Vitesse et Resistance, et ses capacites sont ameliorees.": {
 "en": "If Eren has fewer than 5 hearts, Mikasa gains Strength, Speed and Resistance, and her abilities are improved.",
 "es": "Si Eren tiene menos de 5 corazones, Mikasa obtiene Fuerza, Velocidad y Resistencia, y sus habilidades mejoran."
@@ -5190,6 +5322,10 @@
 "Smite Knife": {
 "en": "Smite Knife",
 "es": "Smite Knife"
+},
+"Sniper": {
+"en": "Sniper",
+"es": "Francotirador"
 },
 "Solitaire": {
 "en": "Solo",
@@ -5531,6 +5667,14 @@
 "en": "Tir Curatif",
 "es": "Tir Curatif"
 },
+"Tir à la tête : dégâts doublés": {
+"en": "Headshot: double damage",
+"es": "Disparo a la cabeza: daño doble"
+},
+"Tire 3 balles à la suite": {
+"en": "Fires 3 bullets in a row",
+"es": "Dispara 3 balas seguidas"
+},
 "Titan Assaillant": {
 "en": "Titan Assaillant",
 "es": "Titan Assaillant"
@@ -5762,6 +5906,10 @@
 "Une barre de sante de 100 : -1 par minute apres 30 min, -3 apres 1 h, -10 apres 1 h 30. 90+ Force III, 80+ Force II, 70+ Force, 60+ Speed, 50+ normal ; en dessous, toux, hallucinations puis Judgement. Se regagne : kill +10, equipe eliminee +15, Pomme Doree +3, lootbox +30.": {
 "en": "A health bar of 100: -1 per minute after 30 min, -3 after 1 h, -10 after 1 h 30. 90+ Strength III, 80+ Strength II, 70+ Strength, 60+ Speed, 50+ normal; below that, coughing, hallucinations then Judgement. It can be regained: kill +10, team eliminated +15, Golden Apple +3, lootbox +30.",
 "es": "Una barra de salud de 100: -1 por minuto después de 30 min, -3 después de 1 h, -10 después de 1 h 30. 90+ Fuerza III, 80+ Fuerza II, 70+ Fuerza, 60+ Velocidad, 50+ normal; por debajo, tos, alucinaciones y luego Judgement. Se recupera: baja +10, equipo eliminado +15, Manzana Dorada +3, lootbox +30."
+},
+"Une catégorie choisie en début de partie ; l'arme monte d'un palier tous les 2 niveaux d'arme.": {
+"en": "A category chosen at the start of the game; the weapon goes up one tier every 2 weapon levels.",
+"es": "Una categoría elegida al inicio de la partida; el arma sube un rango cada 2 niveles de arma."
 },
 "Une fois sa confiance gagnée, il devient un allié sur qui on peut compter jusqu'au bout.": {
 "en": "Once his trust is earned, he becomes an ally you can count on to the very end.",
