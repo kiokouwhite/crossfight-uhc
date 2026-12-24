@@ -16,4 +16,7 @@ arlo      destruction  0.516     0.235      1.05
 john      destruction  0.51      0.27     1.05
 remi      nihilite     0.445      0.225      1.05
 seraphina nihilite     0.52     0.29     1.17
-eirika    nihilite     0.525     0.25      0.97
+eirika    nihilite     0.531     0.235     0.94
+kaze      chasse       0.485     0.267     0.91
+netsu     destruction  0.514     0.294     1.04
+yuki      chasse       0.487     0.232     0.84
