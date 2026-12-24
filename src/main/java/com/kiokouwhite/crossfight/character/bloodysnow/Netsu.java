@@ -23,6 +23,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -217,6 +218,8 @@ public final class Netsu extends Character implements Listener {
 
     static final class AilesEphemeres extends ActiveAbility implements CustomUse {
         static final int MAX = 3; static final long RELOAD_MS = 5000L;
+        /** Ses poses pendant le dash (poses.txt, "netsu_ailes_<nom>"). */
+        static final String[] POSES = {"arabesque", "reverence", "pirouette", "baiser", "victoire"};
         AilesEphemeres() { super("netsu_ailes", "Ailes Ephemeres", "3 dashs de 4 blocs, un dash revient toutes les 5 secondes.", Material.FEATHER, 0); }
         int count(AbilityState st) {
             int b = st.get("n", MAX); long last = st.get("reloadAt", 0L); long now = System.currentTimeMillis();
@@ -236,11 +239,22 @@ public final class Netsu extends Character implements Listener {
             if (b <= 0) { Msg.actionBar(p, "<red>Plus de dash."); return true; }
             if (b == MAX) st.set("reloadAt", System.currentTimeMillis());
             st.set("n", b - 1);
-            Vector dir = p.getLocation().getDirection().setY(0);
-            if (dir.lengthSquared() < 0.01) dir = new Vector(1, 0, 0);
+            // Le dash part du cote des touches tenues (gauche, droite, arriere, les diagonales) ; sans touche, devant elle.
+            double yaw = Math.toRadians(p.getLocation().getYaw());
+            Vector front = new Vector(-Math.sin(yaw), 0, Math.cos(yaw)), left = new Vector(front.getZ(), 0, -front.getX());
+            org.bukkit.Input in = p.getCurrentInput();
+            Vector dir = front.clone().multiply((in.isForward() ? 1 : 0) - (in.isBackward() ? 1 : 0)).add(left.clone().multiply((in.isLeft() ? 1 : 0) - (in.isRight() ? 1 : 0)));
+            if (dir.lengthSquared() < 0.01) dir = front;
             Location from = p.getLocation();
             Effects.rush(p, p.getLocation().add(dir.normalize().multiply(4)), 2, Particle.CHERRY_LEAVES);
             trail(from, dir.clone().normalize());
+            com.kiokouwhite.crossfight.hud.EffectHud.rush(p);          // l'espace se tord et file sur son ecran
+            // Elle prend la pose le temps du dash : une des cinq, jamais deux fois la meme de suite.
+            int pose = java.util.concurrent.ThreadLocalRandom.current().nextInt(POSES.length - 1);
+            if (pose >= st.get("pose", -1)) pose++;
+            st.set("pose", pose);
+            com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "netsu", null, "netsu_ailes_" + POSES[pose]);
+            if (pu != null) pu.endAfter(12, 4);
             if (!BloodySnow.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ALLAY_AMBIENT_WITH_ITEM, 0.8f, 1.6f);
             return true;
         }
@@ -251,14 +265,17 @@ public final class Netsu extends Character implements Listener {
      * ailes en s'elevant, puis s'effacent. Chacun est fait de deux ItemDisplay, un par aile, qui tournent autour du
      * corps (tools/build_papillon_3d.py, "modele.papillon" du pack complet). Sans le pack, rien de plus.
      */
-    static void trail(Location from, Vector dir) {
+    static void trail(Location from, Vector dir) { trail(from, dir, 4.2, 7); }
+
+    /** La meme, sur {@code length} blocs, avec {@code n} papillons. */
+    static void trail(Location from, Vector dir, double length, int n) {
         if (!com.kiokouwhite.crossfight.util.Sounds.has("modele.papillon")) return;
         World w = from.getWorld();
         java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
-        for (int k = 0; k < 7; k++) {
+        for (int k = 0; k < n; k++) {
             final int delay = k / 2;                                    // ils naissent derriere elle, l'un apres l'autre
             Vector side = new Vector(-dir.getZ(), 0, dir.getX()).multiply(r.nextDouble(-0.7, 0.7));
-            Location at = from.clone().add(dir.clone().multiply(0.3 + k * 0.6)).add(side).add(0, r.nextDouble(0.5, 1.7), 0);
+            Location at = from.clone().add(dir.clone().multiply(length * (k + 0.5) / n)).add(side).add(0, r.nextDouble(0.5, 1.7), 0);
             at.setDirection(dir.clone().rotateAroundY(Math.toRadians(r.nextDouble(-50, 50))));
             at.setPitch(0);
             final float size = (float) r.nextDouble(0.32, 0.55), tilt = (float) Math.toRadians(r.nextDouble(-25, 25));
@@ -306,45 +323,65 @@ public final class Netsu extends Character implements Listener {
     }
 
     static final class JeteeEclatante extends ActiveAbility {
-        JeteeEclatante() { super("netsu_jetee", "Jetee Eclatante", "Netsu lance Crawnatus en avant (10 blocs) : l'adversaire touche subit les degats de l'arme et Cecite 3 secondes, et la recharge tombe a 5 secondes.", Material.DIAMOND_SWORD, 15); }
+        JeteeEclatante() { super("netsu_jetee", "Jetee Eclatante", "Netsu lance Crawnatus en avant (10 blocs), a travers les blocs : chaque adversaire sur l'aller ou le retour subit les degats de l'arme et Cecite 3 secondes, et la recharge tombe a 5 secondes.", Material.DIAMOND_SWORD, 15); }
+        /** L'aller et le retour, en ticks : les deux sauts du son (tools/atelier_sonore.py, netsu_jetee : 1 s et 2 s). */
+        static final int JUMP = 20;
+        static final double REACH = 10;
+        /**
+         * Crawnatus n'a pas encore son dessin : c'est une barre. Elle reste sur place devant Netsu, saute d'un coup au
+         * bout de l'aller (10 blocs) au premier saut du son, y reste, puis saute d'un coup jusqu'a elle au second. Des
+         * papillons suivent l'aller, puis le retour. Elle traverse les blocs et ne disparait pas quand elle touche :
+         * chaque adversaire sur un trajet est frappe, une fois par lancer.
+         */
         @Override public boolean activate(Player p, CfPlayer cf, AbilityState st) {
             World w = p.getWorld();
             Location start = p.getEyeLocation().add(0, -0.3, 0);
             Vector dir = start.getDirection().normalize();
-            ItemDisplay sword = w.spawn(start, ItemDisplay.class, d -> {
-                d.setItemStack(new ItemStack(Material.DIAMOND_SWORD));
-                d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(1.1f, 1.1f, 1.1f), new Quaternionf()));
+            Location far = start.clone().add(dir.clone().multiply(REACH));
+            final float thick = 0.09f, len = 1.5f;
+            BlockDisplay bar = w.spawn(start.clone().add(dir.clone().multiply(0.9)), BlockDisplay.class, d -> {
+                d.setBlock(Material.IRON_BLOCK.createBlockData());
+                d.setTransformation(new Transformation(new Vector3f(-thick / 2, -thick / 2, -len / 2), new Quaternionf(), new Vector3f(thick, thick, len), new Quaternionf()));
                 d.setBrightness(new Display.Brightness(15, 15));
+                d.setGlowing(true);
+                d.setGlowColorOverride(Color.fromRGB(255, 170, 220));
                 d.setPersistent(false);
             });
             final boolean reworked = BloodySnow.reworked();
             if (!reworked) w.playSound(start, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.4f);
+            final java.util.Set<java.util.UUID> hit = new java.util.HashSet<>();
             new BukkitRunnable() {
                 int t = 0;
+                /** La barre saute de {@code a} a {@code b} : les papillons suivent, les adversaires sur le trajet sont frappes. */
+                void jump(Location a, Location b) {
+                    Vector way = b.toVector().subtract(a.toVector());
+                    double length = way.length();
+                    if (length < 0.1) return;
+                    Vector unit = way.clone().multiply(1 / length);
+                    Location to = b.clone(); to.setDirection(unit);
+                    bar.teleport(to);
+                    trail(a, unit, length, (int) Math.max(4, Math.round(length * 1.2)));
+                    w.spawnParticle(Particle.DUST, b, 12, 0.2, 0.2, 0.2, 0, PINK);
+                    for (double d = 0; d <= length; d += 1.0) {
+                        Location l = a.clone().add(unit.clone().multiply(d));
+                        for (LivingEntity e : Effects.enemiesWithin(p, l, 1.3)) {
+                            if (!hit.add(e.getUniqueId())) continue;
+                            e.setNoDamageTicks(0);
+                            Effects.damage(e, 9.0, p);
+                            Effects.give(e, PotionEffectType.BLINDNESS, 0, 60);
+                            st.startCooldown(5);
+                            w.spawnParticle(Particle.SWEEP_ATTACK, e.getLocation().add(0, 1, 0), 2, 0.3, 0.3, 0.3, 0);
+                            if (reworked) com.kiokouwhite.crossfight.util.Sounds.at(e.getLocation().add(0, 1, 0), "ability.netsu_jetee_impact");
+                            else w.playSound(e.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1f);
+                            Msg.actionBar(p, "<light_purple>Jetee Eclatante : touche ! Recharge 5 s.");
+                        }
+                    }
+                }
                 @Override public void run() {
                     t++;
-                    if (!p.isOnline() || t > 40) { sword.remove(); cancel(); return; }
-                    double d = t <= 20 ? t * 0.5 : (40 - t) * 0.5;
-                    Location l = (t <= 20 ? start : p.getEyeLocation().add(0, -0.3, 0)).clone().add(dir.clone().multiply(d));
-                    // Crawnatus s'arrete (un mur, une cible) : son vol tournoyant aussi.
-                    if (!l.getBlock().isPassable()) { sword.remove(); if (reworked) com.kiokouwhite.crossfight.util.Sounds.stop(p.getLocation(), 40, "ability.netsu_jetee"); cancel(); return; }
-                    l.setDirection(dir);
-                    l.setYaw(l.getYaw() + t * 40);
-                    sword.teleport(l);
-                    w.spawnParticle(Particle.DUST, l, 2, 0.1, 0.1, 0.1, 0, PINK);
-                    for (LivingEntity e : Effects.enemiesWithin(p, l, 1.3)) {
-                        e.setNoDamageTicks(0);
-                        Effects.damage(e, 9.0, p);
-                        Effects.give(e, PotionEffectType.BLINDNESS, 0, 60);
-                        st.startCooldown(5);
-                        w.spawnParticle(Particle.SWEEP_ATTACK, e.getLocation().add(0, 1, 0), 2, 0.3, 0.3, 0.3, 0);
-                        if (reworked) {
-                            com.kiokouwhite.crossfight.util.Sounds.stop(p.getLocation(), 40, "ability.netsu_jetee");
-                            com.kiokouwhite.crossfight.util.Sounds.at(e.getLocation().add(0, 1, 0), "ability.netsu_jetee_impact");
-                        } else w.playSound(e.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 1f);
-                        Msg.actionBar(p, "<light_purple>Jetee Eclatante : touche ! Recharge 5 s.");
-                        sword.remove(); cancel(); return;
-                    }
+                    if (!p.isOnline() || !bar.isValid() || t > 2 * JUMP + 6) { bar.remove(); cancel(); return; }
+                    if (t == JUMP) jump(start, far);
+                    else if (t == 2 * JUMP) jump(far, p.getEyeLocation().add(0, -0.3, 0).add(p.getLocation().getDirection().multiply(0.9)));
                 }
             }.runTaskTimer(BloodySnow.plugin(), 0L, 1L);
             return true;

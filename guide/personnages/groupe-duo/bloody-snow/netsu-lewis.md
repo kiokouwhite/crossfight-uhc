@@ -22,7 +22,7 @@ Temps de chargement : 1 minute
 
 ### Jetée Éclatante
 
-(Actif) Netsu lance Crawnatus en avant (10 blocs) : l'adversaire touche subit les dégâts de l'arme et Cécité 3 secondes, et la recharge tombe à 5 secondes.
+(Actif) Netsu lance Crawnatus en avant (10 blocs), à travers les blocs : chaque adversaire sur l'aller ou le retour subit les dégâts de l'arme et Cécité 3 secondes, et la recharge tombe à 5 secondes.
 
 Temps de chargement : 15 secondes
 

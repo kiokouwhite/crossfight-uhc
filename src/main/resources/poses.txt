@@ -1363,3 +1363,48 @@ pose hiro_charge
   leg_r -10 0 -5
   leg_l 12 0 5
   item_world 0 90 0
+
+# Les Ailes Ephemeres de Netsu : a chaque dash elle prend une pose, elegante et un peu drole, tiree au hasard parmi cinq.
+# L'arabesque : penchee en avant sur une jambe, l'autre tendue haut derriere, un bras devant, l'autre en arriere.
+pose netsu_ailes_arabesque
+  root  28 0 0   0 -1 0
+  head  -26 0 0
+  arm_r -70 0 -20
+  arm_l 60 0 30
+  leg_r -28 0 0
+  leg_l 62 0 4
+
+# La reverence : les jambes croisees, flechie, les bras ecartes comme pour tenir une jupe, la tete inclinee.
+pose netsu_ailes_reverence
+  root  14 0 0   0 -2 0
+  head  10 0 -12
+  arm_r 10 0 -58
+  arm_l 10 0 58
+  leg_r -30 0 12
+  leg_l 24 0 -8
+
+# La pirouette : un bras au-dessus de la tete, l'autre sur la hanche, une jambe levee, le corps tourne.
+pose netsu_ailes_pirouette
+  root  -4 30 0
+  head  -8 -30 10
+  arm_r -172 0 -14
+  arm_l 20 0 34
+  leg_l -70 0 18
+
+# Le baiser : une main a la bouche, l'autre bras jete en arriere, un pied qui se leve derriere elle.
+pose netsu_ailes_baiser
+  root  6 -18 0
+  head  -10 18 -8
+  arm_r -118 0 28
+  arm_l 30 0 62
+  leg_r 0 0 -2
+  leg_l 58 0 6
+
+# La victoire : un saut, les deux bras en V, les talons aux fesses, la tete penchee.
+pose netsu_ailes_victoire
+  root  -10 0 0   0 2 0
+  head  -18 0 10
+  arm_r -150 0 -30
+  arm_l -150 0 30
+  leg_r 48 0 -10
+  leg_l 30 0 10
