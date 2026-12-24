@@ -255,7 +255,8 @@ public final class Netsu extends Character implements Listener {
             double yaw = Math.toRadians(p.getLocation().getYaw());
             Vector front = new Vector(-Math.sin(yaw), 0, Math.cos(yaw)), left = new Vector(front.getZ(), 0, -front.getX());
             org.bukkit.Input in = p.getCurrentInput();
-            Vector dir = front.clone().multiply((in.isForward() ? 1 : 0) - (in.isBackward() ? 1 : 0)).add(left.clone().multiply((in.isLeft() ? 1 : 0) - (in.isRight() ? 1 : 0)));
+            // Pas de touches a lire (un mannequin sans testeur) : droit devant.
+            Vector dir = in == null ? front : front.clone().multiply((in.isForward() ? 1 : 0) - (in.isBackward() ? 1 : 0)).add(left.clone().multiply((in.isLeft() ? 1 : 0) - (in.isRight() ? 1 : 0)));
             if (dir.lengthSquared() < 0.01) dir = front;
             Location from = p.getLocation();
             Effects.rush(p, p.getLocation().add(dir.normalize().multiply(4)), 2, Particle.CHERRY_LEAVES);
@@ -449,14 +450,19 @@ public final class Netsu extends Character implements Listener {
             if (!BloodySnow.reworked()) w.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.8f);
             new BukkitRunnable() {
                 int t = 0;
+                final Grid grid = new Grid(p);
                 @Override public void run() {
                     t++;
                     if (!p.isOnline() || !active(st) || t > 600) {
+                        grid.remove();
                         for (TextDisplay d : labels.values()) d.remove();
                         labels.clear();
                         Boosts.remove(p, "netsu_vision"); BloodySnow.setReach(p, "netsu_vision", null);
                         cancel(); return;
                     }
+                    grid.follow(p, t);
+                    // L'espace calcule est noir et froid pour tous ceux qui s'y trouvent, elle comprise.
+                    for (Player o : w.getPlayers()) if (o.getLocation().distanceSquared(p.getLocation()) <= Grid.RADIUS * Grid.RADIUS) com.kiokouwhite.crossfight.hud.EffectHud.cold(o);
                     Set<UUID> seen = new HashSet<>();
                     for (LivingEntity e : Effects.enemiesWithin(p, 100)) {
                         seen.add(e.getUniqueId());
@@ -480,6 +486,86 @@ public final class Netsu extends Character implements Listener {
             }.runTaskTimer(BloodySnow.plugin(), 0L, 2L);
             Msg.send(p, "<light_purple><bold>Vision Trigonometrique :</bold> <gray>clic droit sur l'ultime en visant un ennemi pour te teleporter a 4 blocs de lui.");
             return true;
+        }
+        /**
+         * L'espace que Netsu calcule, rendu visible : une grille de traits fins dans les airs (trois plans, des
+         * verticales) et des formules qui flottent, avec ses vraies valeurs. La grille est calee sur le monde (un trait
+         * tous les 4 blocs) et se recentre sur elle par sauts de 4 : on ne la voit pas bouger. Tout le monde la voit.
+         */
+        static final class Grid {
+            static final int STEP = 4, HALF = 16, RADIUS = 24;
+            private final List<Display> parts = new java.util.ArrayList<>();
+            private final TextDisplay[] formulas = new TextDisplay[5];
+            private int ox, oy, oz;
+
+            Grid(Player p) {
+                World w = p.getWorld();
+                Location l = p.getLocation();
+                ox = Math.floorDiv(l.getBlockX(), STEP) * STEP; oy = l.getBlockY(); oz = Math.floorDiv(l.getBlockZ(), STEP) * STEP;
+                float len = 2 * HALF, thin = 0.05f;
+                for (int plane = 0; plane < 3; plane++) {
+                    float y = plane * STEP + 0.03f, th = plane == 0 ? 0.07f : thin;
+                    for (int k = -HALF; k <= HALF; k += STEP) {
+                        line(w, -HALF, y, k, len, th, th, Material.SEA_LANTERN);
+                        line(w, k, y, -HALF, th, th, len, Material.SEA_LANTERN);
+                    }
+                }
+                // Des verticales sur une partie des croisements, toujours les memes pour un meme endroit du monde.
+                for (int x = -HALF; x <= HALF; x += STEP) for (int z = -HALF; z <= HALF; z += STEP)
+                    if (Math.floorMod((ox + x) * 31 + (oz + z) * 17, 5) < 2) line(w, x, 0, z, thin, 2 * STEP, thin, Material.AMETHYST_BLOCK);
+                double[][] at = {{-6, 5, 9}, {5, 6.5, 12}, {8, 3, -8}, {-10, 8.5, -13}, {-3, 9, 15}};
+                for (int i = 0; i < formulas.length; i++) {
+                    formulas[i] = w.spawn(new Location(w, ox + at[i][0], oy + at[i][1], oz + at[i][2]), TextDisplay.class, td -> {
+                        td.setBillboard(Display.Billboard.CENTER);
+                        td.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+                        td.setBrightness(new Display.Brightness(15, 15));
+                        td.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(3f, 3f, 3f), new Quaternionf()));
+                        td.setViewRange(1.5f);
+                        td.setPersistent(false);
+                    });
+                    parts.add(formulas[i]);
+                }
+                write(p);
+            }
+
+            private void line(World w, float x, float y, float z, float sx, float sy, float sz, Material block) {
+                parts.add(w.spawn(new Location(w, ox + x, oy + y, oz + z), BlockDisplay.class, d -> {
+                    d.setBlock(block.createBlockData());
+                    d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(sx, sy, sz), new Quaternionf()));
+                    d.setBrightness(new Display.Brightness(15, 15));
+                    d.setViewRange(1.5f);
+                    d.setPersistent(false);
+                }));
+            }
+
+            /** Suit Netsu par sauts d'une maille, et remet ses valeurs dans les formules (toutes les 10 ticks). */
+            void follow(Player p, int t) {
+                Location l = p.getLocation();
+                int nx = Math.floorDiv(l.getBlockX(), STEP) * STEP, nz = Math.floorDiv(l.getBlockZ(), STEP) * STEP;
+                int ny = Math.abs(l.getBlockY() - oy) >= STEP && p.isOnGround() ? l.getBlockY() : oy;
+                if (nx != ox || ny != oy || nz != oz) {
+                    Vector d = new Vector(nx - ox, ny - oy, nz - oz);
+                    for (Display part : parts) if (part.isValid()) part.teleport(part.getLocation().add(d));
+                    ox = nx; oy = ny; oz = nz;
+                }
+                if (t % 5 == 0) write(p);
+            }
+
+            private void write(Player p) {
+                Location l = p.getLocation();
+                double th = Math.toRadians(l.getYaw());
+                double near = -1;
+                for (LivingEntity e : Effects.enemiesWithin(p, 100)) { double d = e.getLocation().distance(l); if (near < 0 || d < near) near = d; }
+                String[] text = {
+                        String.format(java.util.Locale.FRANCE, "sin θ = %.2f", Math.sin(th)),
+                        "d = √(Δx² + Δz²)",
+                        String.format(java.util.Locale.FRANCE, "θ = %.1f°", Math.floorMod((int) (l.getYaw() * 10), 3600) / 10.0),
+                        "x = " + l.getBlockX() + "   z = " + l.getBlockZ(),
+                        near < 0 ? String.format(java.util.Locale.FRANCE, "cos θ = %.2f", Math.cos(th)) : String.format(java.util.Locale.FRANCE, "d = %.2f", near)};
+                for (int i = 0; i < formulas.length; i++) if (formulas[i].isValid()) formulas[i].text(Msg.mm("<#c8f0ff>" + text[i]));
+            }
+
+            void remove() { for (Display part : parts) part.remove(); parts.clear(); }
         }
         @Override public String barText(Player p, CfPlayer cf, AbilityState st) { return active(st) ? "<light_purple><bold>VISION</bold> <white>" + ((st.get("until", 0L) - System.currentTimeMillis()) / 1000 + 1) + "s" : null; }
     }

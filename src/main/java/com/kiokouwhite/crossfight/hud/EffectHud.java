@@ -244,7 +244,42 @@ public final class EffectHud implements Listener {
     }
 
     /** L'image du voile a montrer a ce joueur maintenant, ou null. */
+    /** Vision Trigonometrique : {debut, dernier rappel} pour chaque joueur pris dans l'espace calcule de Netsu. */
+    private static final Map<UUID, long[]> COLD = new HashMap<>();
+    private static final int COLD_FADE = 4;
+
+    /**
+     * Le monde devient noir et froid sur l'ecran de ce joueur ("overlay.vision" du pack complet,
+     * tools/build_vision_netsu.py). A rappeler tant qu'il est dans l'espace : sans rappel pendant 0,4 seconde,
+     * l'ecran s'eclaircit (sortie_0..3) et revient a la normale.
+     */
+    public static void cold(Player p) {
+        if (!com.kiokouwhite.crossfight.util.Sounds.has("overlay.vision")) return;
+        long now = System.currentTimeMillis();
+        long[] c = COLD.get(p.getUniqueId());
+        if (c == null || now - c[1] > 400 + COLD_FADE * VEIL_FRAME) COLD.put(p.getUniqueId(), new long[]{now, now});
+        else c[1] = now;
+    }
+
+    private static String coldImage(Player p) {
+        long[] c = COLD.get(p.getUniqueId());
+        if (c == null) return null;
+        long now = System.currentTimeMillis();
+        if (now - c[1] > 400) {
+            int f = (int) ((now - c[1] - 400) / VEIL_FRAME);
+            if (f >= COLD_FADE) { COLD.remove(p.getUniqueId()); return null; }
+            return "overlay_ult/vision/sortie_" + f;
+        }
+        int f = (int) ((now - c[0]) / VEIL_FRAME);
+        return f < COLD_FADE ? "overlay_ult/vision/entree_" + f : "overlay_ult/vision/froid";
+    }
+
     private static String veilImage(Player p) {
+        String veil = veilOrRush(p);
+        return veil != null ? veil : coldImage(p);
+    }
+
+    private static String veilOrRush(Player p) {
         Long rush = RUSH.get(p.getUniqueId());
         if (rush != null) {
             long f = (System.currentTimeMillis() - rush) / VEIL_FRAME;

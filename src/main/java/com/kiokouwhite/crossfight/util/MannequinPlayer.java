@@ -264,6 +264,8 @@ public final class MannequinPlayer implements InvocationHandler {
             case "isOnline", "isConnected" -> { return body.isValid() && tester != null; }
             case "getPlayer" -> { return self; }
             case "isSneaking" -> { return tester != null && tester.isSneaking(); }
+            // Les touches tenues sont celles du testeur : le dash dirige de Netsu se pilote depuis la troisieme personne.
+            case "getCurrentInput" -> { return tester != null ? tester.getCurrentInput() : null; }
             case "isSprinting", "isBlocking", "isHandRaised", "isSleeping", "isDeeplySleeping", "isOp", "isBanned", "isFlyingFallDamage",
                  "isWhitelisted", "isHealthScaled" -> { if (argc == 0) return false; }
             case "getGameMode" -> { return GameMode.SURVIVAL; }
