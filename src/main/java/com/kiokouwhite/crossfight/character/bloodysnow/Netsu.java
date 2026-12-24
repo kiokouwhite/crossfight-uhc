@@ -466,7 +466,7 @@ public final class Netsu extends Character implements Listener {
                     Set<UUID> seen = new HashSet<>();
                     for (LivingEntity e : Effects.enemiesWithin(p, 100)) {
                         seen.add(e.getUniqueId());
-                        int dist = (int) e.getLocation().distance(p.getLocation());
+                        String dist = String.format(java.util.Locale.ROOT, "%.3f", e.getLocation().distance(p.getLocation()));
                         TextDisplay d = labels.get(e.getUniqueId());
                         if (d == null || !d.isValid()) {
                             d = w.spawn(e.getLocation().add(0, 2.6, 0), TextDisplay.class, td -> {
@@ -494,38 +494,33 @@ public final class Netsu extends Character implements Listener {
          */
         static final class Grid {
             static final int STEP = 4, HALF = 16, RADIUS = 24;
+            /** Les formules : combien a la fois, et le nombre de passages (un tous les 2 ticks) pour apparaitre ou s'effacer. */
+            static final int FORMULAS = 16, FADE = 6;
             private final List<Display> parts = new java.util.ArrayList<>();
-            private final TextDisplay[] formulas = new TextDisplay[5];
-            private int ox, oy, oz;
+            private final List<Formula> formulas = new java.util.ArrayList<>();
+            private final java.util.Random random = new java.util.Random();
+            private int ox, oy, oz, n;
+
+            /** Une formule posee quelque part dans la zone : elle ne bouge plus, et s'efface a la fin de sa vie. */
+            private record Formula(TextDisplay text, int born, int life) {}
 
             Grid(Player p) {
                 World w = p.getWorld();
                 Location l = p.getLocation();
                 ox = Math.floorDiv(l.getBlockX(), STEP) * STEP; oy = l.getBlockY(); oz = Math.floorDiv(l.getBlockZ(), STEP) * STEP;
-                float len = 2 * HALF, thin = 0.05f;
+                // Des traits de verre teinte, tres fins : on voit le monde a travers.
+                float len = 2 * HALF, thin = 0.035f;
                 for (int plane = 0; plane < 3; plane++) {
-                    float y = plane * STEP + 0.03f, th = plane == 0 ? 0.07f : thin;
+                    float y = plane * STEP + 0.03f, th = plane == 0 ? 0.05f : thin;
                     for (int k = -HALF; k <= HALF; k += STEP) {
-                        line(w, -HALF, y, k, len, th, th, Material.SEA_LANTERN);
-                        line(w, k, y, -HALF, th, th, len, Material.SEA_LANTERN);
+                        line(w, -HALF, y, k, len, th, th, Material.WHITE_STAINED_GLASS);
+                        line(w, k, y, -HALF, th, th, len, Material.WHITE_STAINED_GLASS);
                     }
                 }
                 // Des verticales sur une partie des croisements, toujours les memes pour un meme endroit du monde.
                 for (int x = -HALF; x <= HALF; x += STEP) for (int z = -HALF; z <= HALF; z += STEP)
-                    if (Math.floorMod((ox + x) * 31 + (oz + z) * 17, 5) < 2) line(w, x, 0, z, thin, 2 * STEP, thin, Material.AMETHYST_BLOCK);
-                double[][] at = {{-6, 5, 9}, {5, 6.5, 12}, {8, 3, -8}, {-10, 8.5, -13}, {-3, 9, 15}};
-                for (int i = 0; i < formulas.length; i++) {
-                    formulas[i] = w.spawn(new Location(w, ox + at[i][0], oy + at[i][1], oz + at[i][2]), TextDisplay.class, td -> {
-                        td.setBillboard(Display.Billboard.CENTER);
-                        td.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
-                        td.setBrightness(new Display.Brightness(15, 15));
-                        td.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(3f, 3f, 3f), new Quaternionf()));
-                        td.setViewRange(1.5f);
-                        td.setPersistent(false);
-                    });
-                    parts.add(formulas[i]);
-                }
-                write(p);
+                    if (Math.floorMod((ox + x) * 31 + (oz + z) * 17, 5) < 2) line(w, x, 0, z, thin, 2 * STEP, thin, Material.PURPLE_STAINED_GLASS);
+                for (int i = 0; i < FORMULAS / 2; i++) spawn(p, -random.nextInt(FADE + 20));
             }
 
             private void line(World w, float x, float y, float z, float sx, float sy, float sz, Material block) {
@@ -538,7 +533,8 @@ public final class Netsu extends Character implements Listener {
                 }));
             }
 
-            /** Suit Netsu par sauts d'une maille, et remet ses valeurs dans les formules (toutes les 10 ticks). */
+            /** La grille suit Netsu par sauts d'une maille ; les formules, elles, restent ou elles sont nees, apparaissent
+             *  et s'effacent un peu partout autour d'elle. */
             void follow(Player p, int t) {
                 Location l = p.getLocation();
                 int nx = Math.floorDiv(l.getBlockX(), STEP) * STEP, nz = Math.floorDiv(l.getBlockZ(), STEP) * STEP;
@@ -548,24 +544,73 @@ public final class Netsu extends Character implements Listener {
                     for (Display part : parts) if (part.isValid()) part.teleport(part.getLocation().add(d));
                     ox = nx; oy = ny; oz = nz;
                 }
-                if (t % 5 == 0) write(p);
+                n++;
+                for (java.util.Iterator<Formula> it = formulas.iterator(); it.hasNext(); ) {
+                    Formula f = it.next();
+                    int age = n - f.born(), left = f.life() - age;
+                    if (left <= 0 || !f.text().isValid()) { f.text().remove(); it.remove(); continue; }
+                    f.text().setTextOpacity((byte) opacity(Math.min(age, left)));
+                }
+                if (formulas.size() < FORMULAS && n % 2 == 0) spawn(p, n);
             }
 
-            private void write(Player p) {
+            /** De presque rien a plein en FADE passages (sous 26, le jeu ne dessine plus le texte). */
+            private static int opacity(int step) { return step >= FADE ? 255 : 30 + 225 * Math.max(0, step) / FADE; }
+
+            private void spawn(Player p, int born) {
                 Location l = p.getLocation();
-                double th = Math.toRadians(l.getYaw());
+                World w = p.getWorld();
+                Location at = new Location(w, l.getX() + (random.nextDouble() * 2 - 1) * HALF, oy + 1.2 + random.nextDouble() * 8, l.getZ() + (random.nextDouble() * 2 - 1) * HALF);
+                // Pas dans son visage : une formule nee tout contre elle est poussee plus loin.
+                if (at.distanceSquared(l.clone().add(0, 1.6, 0)) < 9) at.add(3, 0, 3);
+                float scale = 2.2f + random.nextFloat() * 2.6f;
+                String text = formula(p, at);
+                TextDisplay td = w.spawn(at, TextDisplay.class, d -> {
+                    d.setBillboard(Display.Billboard.CENTER);
+                    d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+                    d.setBrightness(new Display.Brightness(15, 15));
+                    d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(scale, scale, scale), new Quaternionf()));
+                    d.setViewRange(1.5f);
+                    d.setPersistent(false);
+                    d.setTextOpacity((byte) opacity(0));
+                    d.text(Msg.mm("<#c8f0ff>" + text));
+                });
+                formulas.add(new Formula(td, born, 2 * FADE + 15 + random.nextInt(35)));
+            }
+
+            /** Une formule ou un signe, avec les vraies valeurs de l'instant ou elle nait (elle ne change plus ensuite). */
+            private String formula(Player p, Location at) {
+                Location l = p.getLocation();
+                java.util.Locale fr = java.util.Locale.FRANCE;
+                double th = Math.toRadians(l.getYaw()), dx = at.getX() - l.getX(), dz = at.getZ() - l.getZ();
                 double near = -1;
                 for (LivingEntity e : Effects.enemiesWithin(p, 100)) { double d = e.getLocation().distance(l); if (near < 0 || d < near) near = d; }
-                String[] text = {
-                        String.format(java.util.Locale.FRANCE, "sin θ = %.2f", Math.sin(th)),
-                        "d = √(Δx² + Δz²)",
-                        String.format(java.util.Locale.FRANCE, "θ = %.1f°", Math.floorMod((int) (l.getYaw() * 10), 3600) / 10.0),
-                        "x = " + l.getBlockX() + "   z = " + l.getBlockZ(),
-                        near < 0 ? String.format(java.util.Locale.FRANCE, "cos θ = %.2f", Math.cos(th)) : String.format(java.util.Locale.FRANCE, "d = %.2f", near)};
-                for (int i = 0; i < formulas.length; i++) if (formulas[i].isValid()) formulas[i].text(Msg.mm("<#c8f0ff>" + text[i]));
+                return switch (random.nextInt(16)) {
+                    case 0 -> String.format(fr, "sin θ = %.3f", Math.sin(th));
+                    case 1 -> String.format(fr, "cos θ = %.3f", Math.cos(th));
+                    case 2 -> String.format(fr, "θ = %.1f°", Math.floorMod((int) (l.getYaw() * 10), 3600) / 10.0);
+                    case 3 -> "d = √(Δx² + Δz²)";
+                    case 4 -> String.format(fr, "√(%.1f² + %.1f²) = %.3f", Math.abs(dx), Math.abs(dz), Math.hypot(dx, dz));
+                    case 5 -> "x = " + l.getBlockX() + "   z = " + l.getBlockZ();
+                    case 6 -> near < 0 ? "sin² θ + cos² θ = 1" : String.format(fr, "d = %.3f", near);
+                    case 7 -> String.format(fr, "tan θ = %.3f", Math.tan(th));
+                    case 8 -> String.format(fr, "Δx = %.2f   Δz = %.2f", dx, dz);
+                    case 9 -> "π";
+                    case 10 -> "∑";
+                    case 11 -> "∫";
+                    case 12 -> "θ";
+                    case 13 -> "√";
+                    case 14 -> "∞";
+                    default -> "Δ";
+                };
             }
 
-            void remove() { for (Display part : parts) part.remove(); parts.clear(); }
+            void remove() {
+                for (Display part : parts) part.remove();
+                parts.clear();
+                for (Formula f : formulas) f.text().remove();
+                formulas.clear();
+            }
         }
         @Override public String barText(Player p, CfPlayer cf, AbilityState st) { return active(st) ? "<light_purple><bold>VISION</bold> <white>" + ((st.get("until", 0L) - System.currentTimeMillis()) / 1000 + 1) + "s" : null; }
     }
