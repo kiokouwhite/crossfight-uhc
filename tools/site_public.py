@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SOON = 'class="tag soon"'
 # pas dans la 1.0 non plus, mais marqué WIP sur le site complet (APRES et "apres" dans tools/build_site.py)
 APRES = 'class="tag wip apres"'
+# annoncé sur le site public avec la mention Coming soon, au lieu d'être retiré (demande du 24 décembre : le quartier général)
+ANNONCES = {"lieu-quartier-general"}
 SECTION = re.compile(r'<section class="view[^"]*" id="([^"]+)"[^>]*>.*?</section>\n?', re.S)
 # le titre d'une licence et la grille de ses personnages, sur l'accueil
 LICENCE = re.compile(r'<div class="lic"><a href="#([^"]+)">(?:(?!</div>).)*</div><div class="grid mid">(?:(?!<div|</div>).)*</div>', re.S)
@@ -30,12 +32,25 @@ LIEN = re.compile(r'<a class="(?:btn|tile|place-link)[^"]*" href="#([^"]+)"[^>]*
 COMPTE = re.compile(r'(<h3>[^<(]*\()(\d+)(\)</h3><div class="grid[^"]*">)((?:(?!</div>).)*)(?=</div>)', re.S)
 
 
+def annonce(morceau):
+    """Une page ou une tuile annoncée : sa mention WIP devient Coming soon, sa mise à jour reste à côté."""
+    return morceau.replace('class="tag wip apres">WIP<', 'class="tag soon">Coming soon<').replace('class="wip apres">WIP<', 'class="soon">Coming soon<')
+
+
+def sans_annonces(page):
+    """La page sans ses pages et tuiles annoncées, pour vérifier le reste."""
+    page = SECTION.sub(lambda m: "" if m.group(1) in ANNONCES else m.group(0), page)
+    return LIEN.sub(lambda m: "" if m.group(1) in ANNONCES else m.group(0), page)
+
+
 def public(page):
     """La page du site public : la page complète sans ce qui n'est pas dans la 1.0."""
     retirees = set()
 
     def section(m):
         assert "<section" not in m.group(0)[1:], m.group(1)
+        if m.group(1) in ANNONCES:
+            return annonce(m.group(0))
         h2 = re.search(r"<h2>.*?</h2>", m.group(0), re.S)
         if h2 and (SOON in h2.group(0) or APRES in h2.group(0)):
             retirees.add(m.group(1))
@@ -55,7 +70,7 @@ def public(page):
     assert retirees, "aucune page Coming soon : est-ce bien la page complète ?"
     page = LICENCE.sub(lambda m: "" if m.group(1) in retirees else m.group(0), page)
     page = DUO.sub(duo, page)
-    page = LIEN.sub(lambda m: "" if m.group(1) in retirees else m.group(0), page)
+    page = LIEN.sub(lambda m: "" if m.group(1) in retirees else annonce(m.group(0)) if m.group(1) in ANNONCES else m.group(0), page)
     # le nombre annoncé au-dessus d'une grille suit les tuiles qu'il y reste
     page = COMPTE.sub(lambda m: f'{m.group(1)}{m.group(4).count("<a class=")}{m.group(3)}{m.group(4)}', page)
     # les titres restés sans rien dessous (« Même licence » d'un personnage dont les autres étaient tous à venir)
@@ -70,9 +85,10 @@ def verifier(page, retirees):
     for i in sorted(retirees):
         k = page.find(f'href="#{i}"')
         assert k < 0, f"un lien vers #{i} reste : {page[max(0, k - 200):k + 100]}"
+    reste = sans_annonces(page)
     for marque in (SOON, 'class="soon"', 'soon"', 'apres"', 'class="tag maj"', 'class="maj"'):
-        k = page.find(marque)
-        assert k < 0, f"une mention Coming soon reste : {page[max(0, k - 200):k + 100]}"
+        k = reste.find(marque)
+        assert k < 0, f"une mention Coming soon reste : {reste[max(0, k - 200):k + 100]}"
     for m in COMPTE.finditer(page):
         assert int(m.group(2)) == m.group(4).count("<a class="), f"un nombre ne suit pas sa grille : {m.group(0)[:120]}"
     vides = re.findall(r'<div class="(?:grid|btns|places)[^"]*"></div>|<div class="fmt">[^<]*</div>(?=<div class="fmt">|</div>)', page)
