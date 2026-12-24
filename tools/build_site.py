@@ -43,6 +43,7 @@ LOGOS = ROOT / "prive" / "logos"
 # Les pages de mécaniques : (groupe, titre du bouton, titre de la partie du README).
 PAGES = [
     ("Concept", "Le concept du jeu", "Concept"),
+    ("Concept", "Le Lore", "Lore"),
     ("Voies", "Les voies des personnages", "Les voies des personnages"),
     ("Mécaniques", "Armes, capacités et ultimes", "Armes, capacités et ultimes"),
     ("Mécaniques", "Effets de potion", "Effets de potion"),
