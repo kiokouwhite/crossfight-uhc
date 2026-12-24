@@ -138,6 +138,14 @@ public final class Netsu extends Character implements Listener {
             com.kiokouwhite.crossfight.hud.EffectHud.veil(p, 600);      // elle regarde le monde depuis ailleurs, a travers un ecran
             World w = p.getWorld();
             butterflies(w, p.getLocation().add(0, 1, 0), 40);
+            flock(p.getLocation(), 10);
+            // Tant qu'elle incarne le clone, des papillons 3D volettent autour d'elle.
+            new BukkitRunnable() {
+                @Override public void run() {
+                    if (!p.isOnline() || System.currentTimeMillis() > st.get("cloneUntil", 0L)) { cancel(); return; }
+                    flock(p.getLocation(), 2);
+                }
+            }.runTaskTimer(BloodySnow.plugin(), 10L, 10L);
             if (!BloodySnow.reworked()) w.playSound(p.getLocation(), Sound.ENTITY_ALLAY_AMBIENT_WITHOUT_ITEM, 1f, 1.5f);
             Msg.actionBar(p, "<light_purple>Nuee de Papillons : clone de 4 coeurs (30 s)");
             return true;
@@ -168,6 +176,7 @@ public final class Netsu extends Character implements Listener {
             double hp = st.get("cloneHp", 0.0) - e.getFinalDamage();
             e.setCancelled(true);
             butterflies(victim.getWorld(), victim.getLocation().add(0, 1, 0), 6);
+            flock(victim.getLocation(), 3);
             if (hp > 0) {
                 st.set("cloneHp", hp);
                 if (BloodySnow.reworked()) com.kiokouwhite.crossfight.util.Sounds.on(victim, "ability.netsu_clone_coup");
@@ -185,6 +194,7 @@ public final class Netsu extends Character implements Listener {
             World w = victim.getWorld();
             if (!BloodySnow.reworked()) w.playSound(victim.getLocation(), Sound.ENTITY_ALLAY_DEATH, 1f, 1.4f);
             butterflies(w, victim.getLocation().add(0, 1, 0), 80);
+            flock(victim.getLocation(), 14);
             Msg.actionBar(victim, "<light_purple>Le clone est tombe : tu voles en papillons ! Clic droit pour reapparaitre.");
             com.kiokouwhite.crossfight.util.Sounds.ability(victim, "netsu_papillons_fin");
             new BukkitRunnable() {
@@ -193,6 +203,7 @@ public final class Netsu extends Character implements Listener {
                     t++;
                     if (!victim.isOnline() || !st.get("swarm", false)) { cancel(); return; }
                     butterflies(w, victim.getLocation().add(0, 1, 0), 4);
+                    if (t % 4 == 0) flock(victim.getLocation(), 2);      // la nuee qu'elle est devenue
                     if (t >= 200) { land(victim, st, victim.getLocation()); cancel(); }
                 }
             }.runTaskTimer(BloodySnow.plugin(), 1L, 1L);
@@ -204,6 +215,7 @@ public final class Netsu extends Character implements Listener {
             Effects.noFallUntil(p, 5000);
             p.teleport(to);
             butterflies(p.getWorld(), to.clone().add(0, 1, 0), 50);
+            flock(to, 10);
             if (BloodySnow.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(to.clone().add(0, 1, 0), "ability.netsu_papillons_retour");
             else p.getWorld().playSound(to, Sound.ENTITY_ALLAY_ITEM_GIVEN, 1f, 1.2f);
             Msg.actionBar(p, "<light_purple>Netsu reapparait !");
@@ -266,6 +278,16 @@ public final class Netsu extends Character implements Listener {
      * corps (tools/build_papillon_3d.py, "modele.papillon" du pack complet). Sans le pack, rien de plus.
      */
     static void trail(Location from, Vector dir) { trail(from, dir, 4.2, 7); }
+
+    /** {@code n} papillons 3D qui s'envolent autour d'un point (les pieds de Netsu), chacun de son cote. */
+    static void flock(Location feet, int n) {
+        java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
+        for (int k = 0; k < n; k++) {
+            double a = r.nextDouble(Math.PI * 2);
+            Vector dir = new Vector(Math.cos(a), 0, Math.sin(a));
+            trail(feet.clone().add(dir.clone().multiply(r.nextDouble(0.2, 0.9))), dir, 0.6, 1);
+        }
+    }
 
     /** La meme, sur {@code length} blocs, avec {@code n} papillons. */
     static void trail(Location from, Vector dir, double length, int n) {
