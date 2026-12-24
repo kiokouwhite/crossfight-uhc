@@ -11,6 +11,8 @@ Le site a deux versions :
 
 `python3 tools/site_public.py [page]` tire aussi le site public d'un site complet déjà fait (par défaut `prive/site/page.html`).
 
+**Le site en trois langues.** Un sélecteur FR / EN / ES, en haut à droite, traduit la page sur place et retient le choix. Le site reste écrit en français : `python3 tools/site_langues.py` (à relancer après toute régénération du site, puis `tools/site_chiffre.py`) greffe le sélecteur dans `site/` et `prive/site/` et écrit `site/lang-en.json` et `site/lang-es.json` d'après `tools/site_langues/traductions.json` (`{texte français: {en, es}}`). Ce que seul le site complet contient est traduit dans `prive/site_langues.json`, hors du dépôt, et voyage dans la page chiffrée. Un texte sans traduction reste en français ; `node tools/site_langues/manquants.js` les liste. Les noms de personnages, de licences, de lieux, d'armes et de capacités ne sont pas traduits (le jeu les affiche en français), et la recherche se fait toujours sur les mots français.
+
 Le site complet est en ligne derrière un lien secret : `https://kiokouwhite.github.io/crossfight-uhc/<code>`, où le code est celui de `prive/site_complet.json` (« code »). Le dépôt étant public, le site complet n'y va que chiffré :
 
 - `python3 tools/site_chiffre.py` (il faut le module `cryptography`) chiffre `prive/site/index.html` dans `site/complet.bin`, avec une clé tirée du code. Sans le code, ce fichier est illisible, même dans le dépôt. Si le site complet n'a pas changé, il reste tel quel : à relancer après chaque `build_site.py --prive`.

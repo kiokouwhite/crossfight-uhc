@@ -340,5 +340,55 @@ find.addEventListener('input',()=>{const q=find.value.trim().toLowerCase();const
  res.innerHTML=hits.length?hits.slice(0,60).map(h=>'<a class="btn" href="'+h[1]+'">'+h[0].replace(/</g,'&lt;')+'</a>').join(''):'<p class="none">Rien ne correspond.</p>';
  if(location.hash!=='#recherche')location.hash='#recherche';});
 </script>
+<!--cf-lang--><style>
+.lang{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin-left:auto;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
+.lang+#find{margin-left:0}
+.lang button{position:relative;z-index:1;min-width:38px;padding:4px 8px;border:0;border-radius:999px;background:none;color:var(--dim);font:700 .8rem/1.2 var(--display);letter-spacing:.06em;cursor:pointer}
+.lang button[aria-pressed="true"]{color:#10131a}
+.lang button:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+.lang i{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);border-radius:999px;background:var(--accent);transition:transform .18s ease}
+.lang[data-lang="en"] i{transform:translateX(100%)}
+.lang[data-lang="es"] i{transform:translateX(200%)}
+@media (prefers-reduced-motion:reduce){.lang i{transition:none}}
+@media(max-width:620px){.lang{margin-left:auto}}
+</style>
+<script>
+(function(){
+// Partagé entre l'extraction (hors ligne) et le site : les unités de texte d'une page et leur clé.
+function cfUnits(root){
+  const INLINE=new Set(['B','I','EM','STRONG','CODE','SPAN','A','SMALL','BR','KBD','SUP','SUB','U','S','MARK']);
+  const out=[];
+  const unit=el=>{let d=false;for(const n of el.childNodes)if(n.nodeType===3&&n.nodeValue.trim()){d=true;break}
+    if(!d)return false;for(const x of el.querySelectorAll('*'))if(!INLINE.has(x.tagName))return false;return true};
+  (function walk(el){if(el.tagName==='SCRIPT'||el.tagName==='STYLE'||el.id==='cf-lang')return;
+    if(unit(el)){out.push(el);return}
+    for(const n of el.childNodes){if(n.nodeType===1)walk(n);else if(n.nodeType===3&&n.nodeValue.trim())out.push(n)}})(root);
+  return out}
+function cfKey(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return (h>>>0).toString(36)}
+const top=document.querySelector('.top .in'),find=document.getElementById('find');if(!top||!find)return;
+const box=document.createElement('div');box.className='lang';box.id='cf-lang';box.setAttribute('role','group');box.setAttribute('aria-label','Langue');box.dataset.lang='fr';
+box.innerHTML='<i></i>'+[['fr','FR','Français'],['en','EN','English'],['es','ES','Español']].map(l=>'<button type="button" data-l="'+l[0]+'" title="'+l[2]+'" aria-pressed="'+(l[0]==='fr')+'">'+l[1]+'</button>').join('');
+top.insertBefore(box,find);
+const ATTRS=['placeholder','data-title','aria-label','title'];
+// Les unités de la page, relevées une fois, avec leur texte français.
+const units=cfUnits(document.body).map(u=>{const raw=u.nodeType===3?u.nodeValue:u.innerHTML;return [u,raw,raw.trim()]});
+const attrs=[];document.querySelectorAll('[placeholder],[data-title],[aria-label],[title]').forEach(e=>{if(e.closest('#cf-lang'))return;ATTRS.forEach(a=>{const v=e.getAttribute(a);if(v&&v.trim())attrs.push([e,a,v])})});
+const extra=(()=>{try{return JSON.parse(document.getElementById('cf-lang-plus').textContent)}catch(e){return {}}})();
+const dict={},DIVERS={en:{'Rien ne correspond.':'Nothing matches.'},es:{'Rien ne correspond.':'No hay resultados.'}};
+async function load(l){if(l==='fr'||dict[l])return;const r=await fetch('lang-'+l+'.json?v=ebc279062e');if(!r.ok)throw new Error(l);dict[l]=Object.assign(await r.json(),extra[l]||{})}
+function apply(l){const d=dict[l]||{};
+ for(const [u,raw,s] of units){const t=l==='fr'?null:d[cfKey(s)];
+  if(u.nodeType===3)u.nodeValue=t==null?raw:raw.replace(s,()=>t);else u.innerHTML=t==null?raw:t}
+ for(const [e,a,v] of attrs){const t=l==='fr'?null:d[cfKey(v)];e.setAttribute(a,t==null?v:t)}
+ document.documentElement.lang=l;box.dataset.lang=l;box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));
+ const v=document.querySelector('.view:not([hidden])');document.title=(v&&v.dataset.title?v.dataset.title+' · ':'')+'Crossfight UHC'}
+let cur='fr';
+async function set(l){try{await load(l)}catch(e){return}cur=l;apply(l);try{localStorage.setItem('cf-lang',l)}catch(e){}}
+box.addEventListener('click',e=>{const b=e.target.closest('button');if(b)set(b.dataset.l)});
+new MutationObserver(()=>{const p=document.querySelector('#resultats .none');if(p&&cur!=='fr'&&DIVERS[cur][p.textContent])p.textContent=DIVERS[cur][p.textContent]}).observe(document.getElementById('resultats')||document.body,{childList:true});
+let l='fr';try{l=localStorage.getItem('cf-lang')||'fr'}catch(e){}
+if(l==='en'||l==='es')set(l);
+})();
+</script><!--/cf-lang-->
 </body>
 </html>
