@@ -128,6 +128,8 @@ resource-pack:
   # Le plus simple pour le pack complet : deposer CrossfightPackComplet.zip dans plugins/CrossfightUHC/. Le plugin le
   # distribue alors lui-meme (un petit serveur web sur le port ci-dessous, qui doit etre ouvert comme le port du jeu),
   # calcule son empreinte, et "url" et "sha1" ne servent plus. Remplacer le fichier suffit pour le mettre a jour.
+  # Le client refuse de telecharger un pack de plus de 250 Mio : si CrossfightPackAuto.zip (le pack allege, fait par
+  # tools/build_pack_auto.py) est dans le meme dossier, c'est lui qui est distribue.
   fichier: "CrossfightPackComplet.zip"
   port: 8765
   # L'adresse que les joueurs utilisent pour ce port. Vide : celle par laquelle chacun a joint le serveur.
