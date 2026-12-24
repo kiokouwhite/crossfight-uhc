@@ -38,7 +38,13 @@ public final class PackHost {
         stop();
         String name = plugin.getConfig().getString("resource-pack.fichier", "CrossfightPackComplet.zip");
         file = new File(plugin.getDataFolder(), name == null || name.isBlank() ? "CrossfightPackComplet.zip" : name);
+        // Le pack allege (tools/build_pack_auto.py) passe devant le pack complet : le client refuse plus de 250 Mio.
+        File light = new File(plugin.getDataFolder(), "CrossfightPackAuto.zip");
+        if (file.getName().equals("CrossfightPackComplet.zip") && light.isFile()) file = light;
         if (!plugin.getConfig().getBoolean("resource-pack.enabled", true) || !file.isFile()) { file = null; return; }
+        if (file.length() > 250L * 1024 * 1024)
+            plugin.getLogger().warning(file.getName() + " fait " + file.length() / 1048576 + " Mio : le client de Minecraft refuse de telecharger"
+                    + " un pack de plus de 250 Mio. Deposer CrossfightPackAuto.zip (le pack allege) a cote.");
         port = plugin.getConfig().getInt("resource-pack.port", 8765);
         try {
             server = HttpServer.create(new InetSocketAddress(port), 0);

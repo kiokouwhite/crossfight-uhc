@@ -172,6 +172,9 @@ def main():
     ims = images()
     OUT.mkdir(parents=True, exist_ok=True)
     for nom, im in ims.items():
+        # L'apparition et la disparition passent en un dixième de seconde par image : demi-définition, pour le poids du
+        # pack complet (le client refuse un pack de plus de 250 Mio).
+        if not nom.startswith("voile_"): im = im.resize((W // 2, H // 2), Image.LANCZOS)
         im.save(OUT / f"{nom}.png", optimize=True)
     print(f"{len(ims)} images -> {OUT.relative_to(ROOT)}")
     if "--apercu" in sys.argv:

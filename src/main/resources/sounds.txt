@@ -1583,6 +1583,7 @@ music.omori_calme
 music.omori_calme_boucle
 music.omori_violent
 music.omori_violent_boucle
+overlay.ailes
 overlay.eren_m0
 overlay.eren_m1
 overlay.eren_m10

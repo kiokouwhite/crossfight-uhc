@@ -472,6 +472,11 @@ def main() -> int:
         absent = sorted({t for _, _, t in missing})
         print(f"musiques : {len(all_tracks)} piste(s), {len(pairs)} affrontement(s) couverts, {len(absent)} piste(s) attendue(s) mais absente(s)")
     for z in (public_zip, complete_zip):
+        # Le client de Minecraft refuse de telecharger un pack de plus de 250 Mio : tout s'affiche alors en damier rose et noir.
+        if z and z.stat().st_size > 250 * 1024 * 1024:
+            print(f"ERREUR : {z.name} fait {z.stat().st_size / 1048576:.1f} Mio, plus que les 250 Mio que le client accepte : il ne se chargera pas.")
+        elif z and z.stat().st_size > 240 * 1024 * 1024:
+            print(f"ATTENTION : {z.name} fait {z.stat().st_size / 1048576:.1f} Mio, tout pres des 250 Mio que le client accepte.")
         if z and z.stat().st_size > 100 * 1024 * 1024:
             print(f"ATTENTION : {z.name} depasse 100 Mo (limite d'un fichier sur GitHub, et lourd a telecharger).")
     return 0

@@ -231,8 +231,26 @@ public final class EffectHud implements Listener {
         if (v != null && v[2] == 0) v[2] = now;
     }
 
+    /** L'ecran des Ailes Ephemeres : quand le dash de chaque joueur est parti (millisecondes). */
+    private static final Map<UUID, Long> RUSH = new HashMap<>();
+    private static final int RUSH_FRAMES = 6;
+
+    /**
+     * L'espace qui se tord et file sur l'ecran d'un joueur, le temps d'un dash : six images de plein ecran, deux ticks
+     * chacune ("overlay.ailes" du pack complet, tools/build_vitesse_ailes.py), a la place du voile s'il est la.
+     */
+    public static void rush(Player p) {
+        if (com.kiokouwhite.crossfight.util.Sounds.has("overlay.ailes")) RUSH.put(p.getUniqueId(), System.currentTimeMillis());
+    }
+
     /** L'image du voile a montrer a ce joueur maintenant, ou null. */
     private static String veilImage(Player p) {
+        Long rush = RUSH.get(p.getUniqueId());
+        if (rush != null) {
+            long f = (System.currentTimeMillis() - rush) / VEIL_FRAME;
+            if (f < RUSH_FRAMES) return "overlay_ult/ailes/vitesse_" + f;
+            RUSH.remove(p.getUniqueId());
+        }
         long[] v = VEIL.get(p.getUniqueId());
         if (v == null) return null;
         if (!com.kiokouwhite.crossfight.util.Sounds.has("overlay.nuee")) { VEIL.remove(p.getUniqueId()); return null; }

@@ -2,6 +2,7 @@
 
 * [Crossfight UHC](README.md)
 * [Concept](concept.md)
+* [Lore](lore.md)
 * [Prérequis](prerequis.md)
 * [Compiler](compiler.md)
 * [Commandes](commandes.md)
