@@ -206,7 +206,7 @@
   "netsu_crawnatus_offensif": {"vous": "Mode offensif : vous avez Speed II. Clic droit : passer en mode défensif.", "court": "Mode offensif : Speed II"},
   "netsu_crawnatus_defensif": {"vous": "Mode défensif : votre portée de frappe est de 3,5 blocs. Clic droit : passer en mode offensif.", "court": "Mode défensif : portée 3,5"},
   "netsu_crawnatus": {"vous": "Vous alternez entre le mode offensif (Speed II) et le mode défensif (portée de frappe de 3,5 blocs).", "court": "Offensif Speed II / défensif portée 3,5"},
-  "netsu_papillons": {"vous": "Vous incarnez un clone de 4 cœurs pendant 30 secondes : les coups reçus frappent le clone. Quand il est tué, vous vous envolez en nuée de papillons (10 s) et un clic droit vous fait réapparaître là où vous visez.", "court": "Clone 4 PV 30 s, puis nuée 10 s"},
+  "netsu_papillons": {"vous": "Vous incarnez un clone de 4 cœurs pendant 30 secondes : les coups reçus frappent le clone. Quand il est tué, vous vous envolez en nuée de papillons (10 s) et un clic droit vous fait réapparaître là où vous êtes.", "court": "Clone 4 PV 30 s, puis nuée 10 s"},
   "netsu_papillons_vol": {"vous": "Faites un clic droit pour retourner dans le monde réel.", "court": "Clic droit : retour au monde réel"},
   "netsu_ailes": {"vous": "3 dashs de 4 blocs, un dash revient toutes les 5 secondes.", "court": "3 dashs de 4 blocs"},
   "netsu_jetee": {"vous": "Vous lancez Crawnatus en avant (10 blocs), à travers les blocs : chaque adversaire sur l'aller ou le retour subit les dégâts de l'arme et Cécité 3 secondes, et la recharge tombe à 5 secondes.", "court": "Lancer 10 blocs, Cécité 3 s"},
