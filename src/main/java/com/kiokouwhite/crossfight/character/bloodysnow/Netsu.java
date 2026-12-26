@@ -536,7 +536,7 @@ public final class Netsu extends Character implements Listener {
         /**
          * La cote entre Netsu et un ennemi, comme sur une figure de geometrie : un trait fin au sol de ses pieds a ceux de
          * l'ennemi, une petite barre en travers a chaque bout, et la distance ecrite a plat au milieu, lisible depuis elle.
-         * Elle seule la voit, comme les distances au-dessus des tetes. {@code old} : la cote deja posee, qu'on deplace.
+         * Tout le monde la voit (les distances au-dessus des tetes, elles, restent pour elle seule). {@code old} : la cote deja posee, qu'on deplace.
          */
         private static Display[] cote(Player p, LivingEntity e, Display[] old, String dist) {
             World w = p.getWorld();
@@ -563,7 +563,6 @@ public final class Netsu extends Character implements Listener {
                     d.setTeleportDuration(2);
                     d.setPersistent(false);
                 });
-                for (Display d : c) for (Player o : Bukkit.getOnlinePlayers()) if (o != p) o.hideEntity(BloodySnow.plugin(), d);
             }
             a.setYaw(0); a.setPitch(0); b.setYaw(0); b.setPitch(0);
             Quaternionf rot = new Quaternionf().rotationTo(new Vector3f(1, 0, 0), dir);
