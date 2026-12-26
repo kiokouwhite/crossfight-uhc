@@ -317,6 +317,7 @@ public final class Netsu extends Character implements Listener {
                         d.setBrightness(new Display.Brightness(15, 15));
                         d.setPersistent(false);
                         d.setTeleportDuration(3);
+                        if (scale > 1f) d.setViewRange(Math.min(6f, scale));     // les gros, ceux de la Vision, se voient de loin
                         d.setTransformation(pose(0f, 1, 0f));
                     });
                 }
@@ -500,10 +501,10 @@ public final class Netsu extends Character implements Listener {
          * tous les 4 blocs) et se recentre sur elle par sauts de 4 : on ne la voit pas bouger. Tout le monde la voit.
          */
         static final class Grid {
-            /** RADIUS : le rayon de l'espace, un disque centre sur elle. HALF : la zone proche, ou naissent formules et papillons. */
+            /** RADIUS : le rayon de l'espace, un disque centre sur elle. HALF : la zone proche, ou formules et papillons sont plus serres. */
             static final int STEP = 4, HALF = 16, RADIUS = 100;
             /** Les formules : combien a la fois, et le nombre de passages (un tous les 2 ticks) pour apparaitre ou s'effacer. */
-            static final int FORMULAS = 16, FADE = 6;
+            static final int FORMULAS = 64, FADE = 6;
             /** Le deploiement : l'espace part d'elle et atteint son bord en WAVE passages, chaque trait s'etirant en GROW ticks. */
             static final int WAVE = 5, GROW = 6;
             private final List<Display> parts = new java.util.ArrayList<>();
@@ -547,7 +548,7 @@ public final class Netsu extends Character implements Listener {
                     if (d2 <= 24 * 24 ? Math.floorMod(h, 5) < 2 : Math.floorMod(h, 23) == 0)
                         line(w, x, STEP, z, thin, 2 * STEP, thin, Material.PURPLE_STAINED_GLASS, wave(Math.sqrt(d2)));
                 }
-                for (int i = 0; i < FORMULAS / 2; i++) spawn(p, -random.nextInt(FADE + 20));
+                for (int i = 0; i < FORMULAS / 2; i++) spawn(p, -random.nextInt(FADE + 20), i % 4 != 0);
                 for (int i = 0; i < 2; i++) {
                     eyes[i] = w.spawn(eye(p, i), TextDisplay.class, d -> {
                         d.setBillboard(Display.Billboard.FIXED);
@@ -657,32 +658,47 @@ public final class Netsu extends Character implements Listener {
                     if (left <= 0 || !f.text().isValid()) { f.text().remove(); it.remove(); continue; }
                     f.text().setTextOpacity((byte) opacity(Math.min(age, left)));
                 }
-                if (formulas.size() < FORMULAS && n % 2 == 0) spawn(p, n);
-                // Des papillons 3D naissent un peu partout dans la zone (pack complet) : une quarantaine a la fois.
-                for (int k = n % 2 == 0 ? 3 : 2; k > 0; k--) {
+                // Deux formules par passage : une pres d'elle (une fois sur deux), une n'importe ou dans le disque.
+                if (formulas.size() < FORMULAS && n % 2 == 0) spawn(p, n, false);
+                if (formulas.size() < FORMULAS) spawn(p, n, true);
+                // Des papillons 3D naissent dans tout le disque (pack complet) : une quarantaine a la fois pres d'elle,
+                // une centaine dans le reste de l'espace, plus gros a mesure qu'ils sont loin pour rester visibles.
+                for (int k = n % 2 == 0 ? 9 : 8; k > 0; k--) {
                     double a = random.nextDouble() * Math.PI * 2;
-                    Location at = new Location(p.getWorld(), l.getX() + (random.nextDouble() * 2 - 1) * HALF, oy + random.nextDouble() * 7, l.getZ() + (random.nextDouble() * 2 - 1) * HALF);
-                    trail(at, new Vector(Math.cos(a), 0, Math.sin(a)), 0.6, 1, 2.4f);
+                    Location at = spot(p, k > 3).add(0, random.nextDouble() * 7, 0);
+                    float far = (float) (Math.hypot(at.getX() - l.getX(), at.getZ() - l.getZ()) / 30);
+                    trail(at, new Vector(Math.cos(a), 0, Math.sin(a)), 0.6, 1, 2.4f * (1 + far));
                 }
             }
 
             /** De presque rien a plein en FADE passages (sous 26, le jeu ne dessine plus le texte). */
             private static int opacity(int step) { return step >= FADE ? 255 : 30 + 225 * Math.max(0, step) / FADE; }
 
-            private void spawn(Player p, int born) {
+            /** Un point au niveau du sol de l'espace : dans la zone proche, ou ({@code far}) n'importe ou dans le disque. */
+            private Location spot(Player p, boolean far) {
+                Location l = p.getLocation();
+                if (!far) return new Location(p.getWorld(), l.getX() + (random.nextDouble() * 2 - 1) * HALF, oy, l.getZ() + (random.nextDouble() * 2 - 1) * HALF);
+                double a = random.nextDouble() * Math.PI * 2, r = (RADIUS - 2) * Math.sqrt(random.nextDouble());
+                return new Location(p.getWorld(), l.getX() + Math.cos(a) * r, oy, l.getZ() + Math.sin(a) * r);
+            }
+
+            private void spawn(Player p, int born, boolean anywhere) {
                 Location l = p.getLocation();
                 World w = p.getWorld();
-                Location at = new Location(w, l.getX() + (random.nextDouble() * 2 - 1) * HALF, oy + 1.2 + random.nextDouble() * 8, l.getZ() + (random.nextDouble() * 2 - 1) * HALF);
+                Location at = spot(p, anywhere);
+                // Au loin, les formules sont plus grandes et montent plus haut, pour se lire d'ou elle est.
+                float far = (float) (Math.hypot(at.getX() - l.getX(), at.getZ() - l.getZ()) / 25);
+                at.add(0, 1.2 + random.nextDouble() * 8 * (1 + far / 2), 0);
                 // Pas dans son visage : une formule nee tout contre elle est poussee plus loin.
                 if (at.distanceSquared(l.clone().add(0, 1.6, 0)) < 9) at.add(3, 0, 3);
-                float scale = 2.2f + random.nextFloat() * 2.6f;
+                float scale = (2.2f + random.nextFloat() * 2.6f) * (1 + far);
                 String text = formula(p, at);
                 TextDisplay td = w.spawn(at, TextDisplay.class, d -> {
                     d.setBillboard(Display.Billboard.CENTER);
                     d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
                     d.setBrightness(new Display.Brightness(15, 15));
                     d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(scale, scale, scale), new Quaternionf()));
-                    d.setViewRange(1.5f);
+                    d.setViewRange(1.5f + far);
                     d.setPersistent(false);
                     d.setTextOpacity((byte) opacity(0));
                     d.text(Msg.mm("<#c8f0ff>" + text));
