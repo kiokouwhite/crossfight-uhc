@@ -5,7 +5,8 @@ Usage :  python3 tools/build_vitesse_ailes.py [--apercu dossier]
 
 Six images de plein écran (960 x 540, étirées par le client), deux ticks chacune, montrées par hud/EffectHud.rush à la place du voile :
 des traits de vitesse qui fuient du centre vers les bords, et des anneaux déformés qui s'élargissent, comme si
-l'espace se pliait autour d'elle. Le centre reste dégagé. Une image posée sur l'écran ne peut pas déformer le monde
+l'espace se pliait autour d'elle. Le milieu de l'écran reste dégagé (la zone de tools/build_craque_netsu.py) : l'effet
+ne tient que sur le pourtour, pour voir où l'on file. Une image posée sur l'écran ne peut pas déformer le monde
 lui-même : la torsion est dessinée, pas réfractée.
   -> resourcepack-prive/assets/crossfight/textures/overlay_ult/ailes/vitesse_0..5.png (« overlay.ailes »).
 Tout est tiré d'une graine fixe : deux passages donnent les mêmes images.
@@ -15,6 +16,9 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_craque_netsu as craque  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "resourcepack-prive" / "assets" / "crossfight" / "textures" / "overlay_ult" / "ailes"
@@ -36,6 +40,8 @@ def images():
     depart, longueur = rng.uniform(0.35, 0.95, n), rng.uniform(0.25, 0.7, n)
     fin = rng.uniform(0.12, 0.5, n)                                     # la finesse du trait dans son secteur
     teinte = np.where(rng.random(n)[:, None] < 0.5, ROSE, np.where(rng.random(n)[:, None] < 0.6, CYAN, BLANC))
+    # Le milieu reste dégagé, sur la même zone que l'écran craqué de la Nuée : l'effet ne tient que sur le pourtour.
+    libre = np.clip((craque.zone(W, H) - 0.9) / 0.3, 0, 1) ** 1.3
     out = []
     for i in range(IMAGES):
         a0 = depart[sect] + 0.16 * i                                   # ils filent vers les bords
@@ -49,7 +55,7 @@ def images():
         anneau = np.clip((onde - 0.93) / 0.07, 0, 1) * np.clip((r - 0.42) / 0.5, 0, 1) * 0.55
         bord = np.clip((r - 0.75) / 0.9, 0, 1) ** 1.6                   # les bords s'assombrissent : le tunnel
         f = FORCE[i]
-        alpha = np.clip(trait * 0.85 + anneau + bord * 0.6, 0, 1) * f
+        alpha = np.clip(trait * 0.85 + anneau + bord * 0.6, 0, 1) * f * libre
         poids = np.stack([trait, anneau, bord * 0.6], -1) + 1e-6
         rgb = (teinte[sect] * poids[..., :1] + ((ROSE + CYAN) / 2) * poids[..., 1:2] + NUIT * poids[..., 2:3]) / poids.sum(-1, keepdims=True)
         out.append(Image.fromarray(np.dstack([rgb, alpha * 255]).astype(np.uint8), "RGBA"))

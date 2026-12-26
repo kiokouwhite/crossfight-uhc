@@ -5,8 +5,9 @@ Usage :  python3 tools/build_craque_netsu.py [--apercu image.png]
 
 Tant que le clone vit, Netsu regarde le monde à travers un écran (le voile, tools/build_voile_nuee.py). À sa mort,
 c'est cet écran-là qui se brise : le même fond (teinte froide, lignes de balayage, coins sombres), fendu par des
-fêlures de lumière bleue qui partent d'un point d'impact, les éclats entre elles décalés, plus sombres ou plus
-clairs, quelques-uns éteints. Montré par hud/EffectHud.crack pendant le vol en papillons : les fêlures gagnent l'écran
+fêlures de lumière bleue, les éclats entre elles plus sombres ou plus clairs, quelques-uns éteints. Le milieu de
+l'écran est tombé : une grande zone y reste dégagée (ZONE) pour voir où l'on va, les fêlures ne tiennent que sur le
+pourtour. Montré par hud/EffectHud.crack pendant le vol en papillons : les fêlures gagnent l'écran
 en quatre images (entree_0..3), l'écran reste brisé (plein), puis s'efface en trois images (sortie_0..2) quand elle
 réapparaît. La consigne du clic droit et les secondes sont sur la carte de la capacité, en haut à gauche
 (tools/build_actifs.py, variante « v » de netsu_papillons).
@@ -26,7 +27,27 @@ import build_voile_nuee as voile_nuee  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "resourcepack-prive" / "assets" / "crossfight" / "textures" / "overlay_ult" / "craque"
 W, H = voile_nuee.W, voile_nuee.H       # 1920 x 1080, comme le voile
-IMPACT = (0.57 * W, 0.43 * H)
+# La zone du milieu qui reste dégagée, pour voir où l'on va : un rectangle arrondi, en parts de l'écran (centre, demi-
+# largeur, demi-hauteur). Les fêlures ne tiennent que sur le pourtour ; l'écran des Ailes Éphémères
+# (tools/build_vitesse_ailes.py) laisse la même zone libre.
+ZONE = (0.525, 0.505, 0.385, 0.375)
+IMPACT = (ZONE[0] * W, ZONE[1] * H)
+
+
+def zone(w, h, dents=0, graine=3):
+    """Pour chaque pixel d'une image w x h, sa place par rapport à la zone dégagée : moins de 1 dedans, 1 sur son bord,
+    plus au-delà. Avec `dents`, le bord est brisé en autant de pans irréguliers (du verre cassé, pas un hublot)."""
+    yy, xx = np.mgrid[0:h, 0:w]
+    dx, dy = (xx / w - ZONE[0]) / ZONE[2], (yy / h - ZONE[1]) / ZONE[3]
+    s = (np.abs(dx) ** 4 + np.abs(dy) ** 4) ** 0.25
+    if dents:
+        r = random.Random(graine)
+        ecarts = np.array([r.uniform(-0.09, 0.07) for _ in range(dents)])
+        u = (np.arctan2(dy, dx) + np.pi) / (2 * np.pi) * dents
+        k = u.astype(int) % dents
+        f = u - np.floor(u)
+        s = s / (1 + ecarts[k] * (1 - f) + ecarts[(k + 1) % dents] * f)
+    return s
 # Les couleurs du voile : la lumière de ses papillons pour les fêlures, sa nuit pour les éclats.
 LUEUR, COEUR, NUIT = voile_nuee.BANDE[:3], voile_nuee.COEUR[:3], (10, 8, 34)
 
@@ -103,13 +124,29 @@ def couche(fond, rayons, traits, part):
     return im
 
 
+def ouvre(im, s, portee=None):
+    """Ne garde de l'écran brisé que le pourtour : le milieu est tombé (la zone dégagée, au bord en dents de verre,
+    souligné d'un trait de lumière). `portee` : jusqu'où les fêlures ont gagné depuis ce bord (None : tout l'écran)."""
+    a = np.array(im).astype(float)
+    bord = np.clip(1 - np.abs(s - 1.012) / 0.012, 0, 1)                # le trait de lumière le long de la cassure
+    a[..., :3] = a[..., :3] * (1 - bord[..., None]) + np.array(COEUR) * bord[..., None]
+    a[..., 3] = np.maximum(a[..., 3], 255 * bord)
+    garde = np.clip((s - 1) / 0.012, 0, 1)
+    if portee is not None:
+        garde = garde * np.clip((1 + portee - s) / 0.06, 0, 1)
+    a[..., 3] *= garde
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
 def images():
     fond = voile_nuee.voile()
     rayons, traits = felures()
-    pleine = couche(fond, rayons, traits, 1.0)
+    brise = couche(fond, rayons, traits, 1.0)
+    s = zone(W, H, dents=46)
+    pleine = ouvre(brise, s)
     out = {"plein": pleine}
-    for i, part in enumerate((0.22, 0.5, 0.8, 1.0)):
-        im = couche(fond, rayons, traits, part)
+    for i, portee in enumerate((0.10, 0.24, 0.45, None)):             # les fêlures gagnent les bords depuis la cassure
+        im = ouvre(brise, s, portee)
         if i == 0:                                                     # le choc : un éclair bleu pâle, bref
             im = Image.alpha_composite(im, Image.new("RGBA", (W, H), (*COEUR, 80)))
         out[f"entree_{i}"] = im
