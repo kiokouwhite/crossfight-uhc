@@ -533,11 +533,65 @@ public final class Netsu extends Character implements Listener {
             if (!BloodySnow.reworked()) p.getWorld().playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.6f);
             return true;
         }
+        /**
+         * La cote entre Netsu et un ennemi, comme sur une figure de geometrie : un trait fin au sol de ses pieds a ceux de
+         * l'ennemi, une petite barre en travers a chaque bout, et la distance ecrite a plat au milieu, lisible depuis elle.
+         * Elle seule la voit, comme les distances au-dessus des tetes. {@code old} : la cote deja posee, qu'on deplace.
+         */
+        private static Display[] cote(Player p, LivingEntity e, Display[] old, String dist) {
+            World w = p.getWorld();
+            Location a = p.getLocation().add(0, 0.06, 0), b = e.getLocation().add(0, 0.06, 0);
+            Vector3f dir = new Vector3f((float) (b.getX() - a.getX()), (float) (b.getY() - a.getY()), (float) (b.getZ() - a.getZ()));
+            float len = dir.length();
+            if (len < 0.05f) dir.set(1, 0, 0); else dir.div(len);
+            Display[] c = old;
+            if (c == null || !c[0].isValid() || !c[3].isValid()) {
+                if (c != null) for (Display d : c) d.remove();
+                c = new Display[4];
+                for (int i = 0; i < 3; i++) c[i] = w.spawn(i == 2 ? b : a, BlockDisplay.class, d -> {
+                    d.setBlock(Material.PINK_STAINED_GLASS.createBlockData());
+                    d.setBrightness(new Display.Brightness(15, 15));
+                    d.setViewRange(4f);
+                    d.setTeleportDuration(2);
+                    d.setPersistent(false);
+                });
+                c[3] = w.spawn(a, TextDisplay.class, d -> {
+                    d.setBillboard(Display.Billboard.FIXED);
+                    d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+                    d.setBrightness(new Display.Brightness(15, 15));
+                    d.setViewRange(4f);
+                    d.setTeleportDuration(2);
+                    d.setPersistent(false);
+                });
+                for (Display d : c) for (Player o : Bukkit.getOnlinePlayers()) if (o != p) o.hideEntity(BloodySnow.plugin(), d);
+            }
+            a.setYaw(0); a.setPitch(0); b.setYaw(0); b.setPitch(0);
+            Quaternionf rot = new Quaternionf().rotationTo(new Vector3f(1, 0, 0), dir);
+            float th = 0.05f, bar = 0.7f;
+            // Le trait : couche le long de l'axe X, puis tourne vers l'ennemi.
+            c[0].setTransformation(new Transformation(rot.transform(new Vector3f(0, -th / 2, -th / 2)), rot, new Vector3f(len, th, th), new Quaternionf()));
+            c[0].teleport(a);
+            // Les deux barres en travers, a ses pieds et a ceux de l'ennemi.
+            Transformation tick = new Transformation(rot.transform(new Vector3f(-th / 2, -th / 2, -bar / 2)), rot, new Vector3f(th, th, bar), new Quaternionf());
+            c[1].setTransformation(tick); c[1].teleport(a);
+            c[2].setTransformation(tick); c[2].teleport(b);
+            // Le nombre : a plat au milieu, juste a cote du trait, le haut des chiffres vers l'ennemi.
+            float yaw = (float) Math.atan2(-dir.x, -dir.z), size = Math.min(4f, 1.2f + len / 20f);
+            Quaternionf flat = new Quaternionf().rotationY(yaw).rotateX((float) -Math.PI / 2);
+            Location mid = a.clone().add(b).multiply(0.5);
+            mid.add(-dir.z * 0.15, 0.02, dir.x * 0.15);
+            TextDisplay td = (TextDisplay) c[3];
+            td.setTransformation(new Transformation(new Vector3f(), flat, new Vector3f(size, size, size), new Quaternionf()));
+            td.text(Msg.mm("<#ffb0e0>d = " + dist));
+            td.teleport(mid);
+            return c;
+        }
         @Override public boolean cast(Player p, CfPlayer cf, AbilityState st) {
             st.set("until", System.currentTimeMillis() + 30000L);
             Boosts.set(p, "netsu_vision", new Boosts.Boost(0, 2, 0, 0));
             BloodySnow.setReach(p, "netsu_vision", 4.0);
             Map<UUID, TextDisplay> labels = LABELS.computeIfAbsent(p.getUniqueId(), u -> new HashMap<>());
+            Map<UUID, Display[]> cotes = new HashMap<>();
             World w = p.getWorld();
             if (!BloodySnow.reworked()) w.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.8f);
             // Elle cadre sa cible entre ses mains, le temps que son espace se deploie (pack complet).
@@ -553,6 +607,8 @@ public final class Netsu extends Character implements Listener {
                         grid.remove();
                         for (TextDisplay d : labels.values()) d.remove();
                         labels.clear();
+                        for (Display[] c : cotes.values()) for (Display d : c) d.remove();
+                        cotes.clear();
                         Boosts.remove(p, "netsu_vision"); BloodySnow.setReach(p, "netsu_vision", null);
                         cancel(); return;
                     }
@@ -577,8 +633,10 @@ public final class Netsu extends Character implements Listener {
                         }
                         d.text(Msg.mm("<light_purple>" + dist + " blocs"));
                         d.teleport(e.getLocation().add(0, 2.6, 0));
+                        cotes.put(e.getUniqueId(), cote(p, e, cotes.get(e.getUniqueId()), dist));
                     }
                     for (UUID id : new HashSet<>(labels.keySet())) if (!seen.contains(id)) { labels.remove(id).remove(); }
+                    for (UUID id : new HashSet<>(cotes.keySet())) if (!seen.contains(id)) { for (Display d : cotes.remove(id)) d.remove(); }
                 }
             }.runTaskTimer(BloodySnow.plugin(), 0L, 2L);
             Msg.send(p, "<light_purple><bold>Vision Trigonometrique :</bold> <gray>clic droit sur l'ultime en visant un ennemi pour te teleporter a 4 blocs de lui.");

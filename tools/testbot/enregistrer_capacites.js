@@ -35,7 +35,7 @@ const couleur = n => { const m = S(n).match(/"color":\{"type":"string","value":"
   const h = a.entity.position, chezSoi = `${h.x.toFixed(2)} ${h.y.toFixed(2)} ${h.z.toFixed(2)}`;
   con('gamemode spectator Camera'); await sleep(300);
   const reg = c.registry;
-  let ev = null, t0 = 0, pos = {};
+  let ev = null, t0 = 0, pos = {}, evA = null, posA = {};      // evA : ce que l'acteur recoit, pour ce que lui seul voit
   const T = () => Math.max(0, Date.now() - t0);
   const rel = (x, y, z) => [r3(x - h.x), r3(y - h.y), r3(z - h.z)];
   const meta = list => { const o = {};
@@ -56,8 +56,9 @@ const couleur = n => { const m = S(n).match(/"color":\{"type":"string","value":"
       else if (key === 25 && type === 'int') o.bg = value; else if (key === 26 && type === 'byte') o.op = value; else if (key === 27 && type === 'byte') o.tf = value;
     }
     return o; };
+  const ecoute = (ev, pos) => (d, m) => { if (!ev()) return; { const liste = ev(); ecouter(d, m, liste, pos()); } };
+  const ecouter = (d, m, ev, pos) => { try {
   const bouge = (id, p) => { pos[id] = p; ev.push(['p', T(), id, ...rel(p.x, p.y, p.z), r3(p.yaw || 0), r3(p.pitch || 0)]); };
-  c._client.on('packet', (d, m) => { if (!ev) return; try {
     const n = m.name;
     if (n === 'spawn_entity' || n === 'named_entity_spawn') { const e = reg.entities[d.type]; const p = { x: d.x, y: d.y, z: d.z, yaw: (d.yaw || 0) * 360 / 256, pitch: (d.pitch || 0) * 360 / 256 }; pos[d.entityId] = p;
       ev.push(['s', T(), d.entityId, e ? e.name : 'inconnu', ...rel(p.x, p.y, p.z), r3(p.yaw), r3(p.pitch)]); }
@@ -70,7 +71,9 @@ const couleur = n => { const m = S(n).match(/"color":\{"type":"string","value":"
     else if (n === 'world_particles') { const p = d.particle || {}, q = p.data || {};
       const col = q.red != null ? [r3(q.red), r3(q.green), r3(q.blue)] : (q.color != null ? q.color : undefined);
       ev.push(['f', T(), p.type || String(d.particleId), ...rel(d.x, d.y, d.z), r3(d.offsetX), r3(d.offsetY), r3(d.offsetZ), r3(d.velocityOffset), d.amount, col, q.scale != null ? r3(q.scale) : undefined]); }
-  } catch (e) { log('!! paquet', m.name, String(e).slice(0, 120)); } });
+  } catch (e) { log('!! paquet', m.name, String(e).slice(0, 120)); } };
+  c._client.on('packet', ecoute(() => ev, () => pos));
+  a._client.on('packet', ecoute(() => evA, () => posA));
 
   // Les ecrans de l'acteur : l'image portee par chaque case d'armure et la main gauche (composant equippable.cameraOverlay).
   const ecr = {};
@@ -81,7 +84,7 @@ const couleur = n => { const m = S(n).match(/"color":\{"type":"string","value":"
   for (const perso of persos) {
     fs.mkdirSync(`${sortie}/${perso}`, { recursive: true });
     const preparer = async (cible = true) => {
-      ev = null; con('tp Camera 0 300 0'); a.chat('/cf mannequin clear'); await sleep(300);
+      ev = null; evA = null; con('tp Camera 0 300 0'); a.chat('/cf mannequin clear'); await sleep(300);
       a.chat('/cf change ' + perso); await sleep(2200); if (a.currentWindow) a.closeWindow(a.currentWindow); await sleep(300);
       con(`execute as Acteur at @s run tp @s ${chezSoi} 0 0`); await sleep(500); a.chat('/cf heal'); a.chat('/cf ult 100'); await sleep(300);
       if (cible) { a.chat('/cf mannequin 1'); await sleep(900); }
@@ -96,7 +99,7 @@ const couleur = n => { const m = S(n).match(/"color":\{"type":"string","value":"
       const k = [...Array(9).keys()].find(j => idDe(a.inventory.slots[36 + j]) === id); if (k === undefined) { log('  absent', id); continue; }
       a.setQuickBarSlot(k); await sleep(400);
       // La camera arrive : le serveur lui envoie alors tout ce qui est deja la (l'acteur, le mannequin).
-      ev = []; pos = {}; t0 = Date.now() + 1e9; for (const k in ecr) if (ecr[k]) ev.push(['o', 0, +k, ecr[k]]); con('execute at Acteur run tp Camera ^ ^8 ^-1'); await sleep(1500);
+      ev = []; pos = {}; evA = []; posA = {}; t0 = Date.now() + 1e9; for (const k in ecr) if (ecr[k]) ev.push(['o', 0, +k, ecr[k]]); con('execute at Acteur run tp Camera ^ ^8 ^-1'); await sleep(1500);
       t0 = Date.now() - 500; await sleep(500);
       for (const [quand, nom, geste] of der.pas) {
         await sleep(Math.max(0, t0 + 500 + quand - Date.now())); ev.push(['c', T(), nom]);
@@ -104,7 +107,15 @@ const couleur = n => { const m = S(n).match(/"color":\{"type":"string","value":"
         else if (geste.startsWith('degats ')) con('damage Acteur ' + geste.slice(7));
       }
       const duree = der.fin; await sleep(Math.max(0, t0 + 500 + duree - Date.now()));
-      const pl = c.players['Acteur'], acteur = pl && pl.entity ? pl.entity.id : null, fini = ev; ev = null;
+      const pl = c.players['Acteur'], acteur = pl && pl.entity ? pl.entity.id : null, fini = ev, seul = evA; ev = null; evA = null;
+      // Ce que l'acteur est seul a voir (entites que la camera n'a jamais recues) rejoint la scene, a sa place dans le temps.
+      // Une entite cachee aux autres apres coup est d'abord envoyee a la camera puis retiree aussitot : elle compte comme privee.
+      const ne = {}, ote = {}; for (const e of fini) { if (e[0] === 's') ne[e[2]] = e[1]; else if (e[0] === 'd') for (const i of e[2]) if (ote[i] == null) ote[i] = e[1]; }
+      const ephemere = i => ote[i] != null && ote[i] - ne[i] <= 150;
+      const prives = new Set(seul.filter(e => e[0] === 's' && (ne[e[2]] == null || ephemere(e[2]))).map(e => e[2]));
+      for (let k = fini.length - 1; k >= 0; k--) { const e = fini[k]; if ('smp'.includes(e[0]) && prives.has(e[2])) fini.splice(k, 1); else if (e[0] === 'd') { e[2] = e[2].filter(i => !prives.has(i)); if (!e[2].length) fini.splice(k, 1); } }
+      for (const e of seul) { if (e[0] === 'd') { const ids = e[2].filter(i => prives.has(i)); if (ids.length) fini.push(['d', e[1], ids]); } else if ('smp'.includes(e[0]) && prives.has(e[2])) fini.push(e); }
+      fini.sort((x, y) => x[1] - y[1]);
       fs.writeFileSync(`${sortie}/${perso}/${id}.json`, JSON.stringify({ perso, id, acteur, clic: 500, duree: duree + 500, ev: fini }));
       log('  enregistre', id, fini.length, 'evenements');
       await sleep(400);
