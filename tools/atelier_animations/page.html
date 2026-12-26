@@ -1,0 +1,347 @@
+<title>Atelier des animations</title>
+<meta name="claude:search" content="Atelier des animations de Crossfight UHC. On choisit un personnage, on rejoue en 3D l'animation de chaque capacité, arme ou ultime, on règle chaque articulation d'une pose avec des curseurs, et on copie le texte des poses modifiées. Visionneuse de poses, éditeur d'animation, pantin articulé.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Mise en page : trois colonnes (liste, scène, réglages) qui s'empilent sur téléphone. */
+:root {
+  color-scheme: dark;
+  --fond: #12101a; --carte: #1c1927; --trait: #332d47; --texte: #ece8f5; --doux: #9b93b3;
+  --accent: #ff5a8a; --accent2: #7fd6ff; --ok: #7be0a4;
+  --titre: "Space Grotesk", system-ui, sans-serif; --corps: Inter, system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  color-scheme: light; --fond: #f4f1f8; --carte: #ffffff; --trait: #d9d2e6; --texte: #1d1830; --doux: #655d7d; --accent: #d42663; --accent2: #0b78b0; --ok: #1c8a4e; } }
+:root[data-theme="light"] { color-scheme: light; --fond: #f4f1f8; --carte: #ffffff; --trait: #d9d2e6; --texte: #1d1830; --doux: #655d7d; --accent: #d42663; --accent2: #0b78b0; --ok: #1c8a4e; }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--fond); color: var(--texte); font: 14px/1.45 var(--corps); padding-block: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font: 700 20px var(--titre); margin: 0; }
+h2 { font: 700 12px var(--titre); letter-spacing: .08em; text-transform: uppercase; color: var(--doux); margin: 0 0 8px; }
+.tete { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 12px; }
+.tete p { margin: 0; color: var(--doux); flex: 1 1 260px; min-width: 0; }
+.grille { display: grid; grid-template-columns: 250px minmax(0, 1fr) 330px; gap: 12px; align-items: start; }
+@media (max-width: 1000px) { .grille { grid-template-columns: minmax(0, 1fr); } }
+.carte { background: var(--carte); border: 1px solid var(--trait); border-radius: 10px; padding: 12px; min-width: 0; }
+select, input[type=number], button, textarea { font: inherit; color: var(--texte); background: var(--fond); border: 1px solid var(--trait); border-radius: 7px; padding: 6px 9px; }
+select { width: 100%; }
+button { cursor: pointer; font-weight: 600; }
+button:hover { border-color: var(--accent2); }
+button.fort { background: var(--accent); border-color: var(--accent); color: #fff; }
+:focus-visible { outline: 2px solid var(--accent2); outline-offset: 1px; }
+.liste { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; max-height: 62vh; overflow: auto; }
+.liste button { text-align: left; display: flex; flex-direction: column; gap: 1px; font-weight: 400; }
+.liste button b { font-weight: 600; }
+.liste button small { color: var(--doux); }
+.liste button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.liste .sep { font: 700 11px var(--titre); letter-spacing: .08em; text-transform: uppercase; color: var(--doux); margin: 8px 0 2px; }
+#scene { width: 100%; aspect-ratio: 4 / 3; max-height: 62vh; display: block; border-radius: 8px; background: radial-gradient(circle at 50% 35%, #2b2640, #131019); touch-action: none; cursor: grab; }
+.barre { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.barre label { color: var(--doux); display: flex; gap: 6px; align-items: center; }
+.etapes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.etape { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--trait); border-radius: 8px; padding: 6px 8px; background: var(--fond); min-width: 0; }
+.etape.ici { border-color: var(--accent2); }
+.etape.choisie { box-shadow: inset 0 -3px 0 var(--accent); }
+.etape button { border: 0; background: none; padding: 0; text-align: left; font: 600 12px var(--mono); overflow-wrap: anywhere; }
+.etape .t { display: flex; gap: 6px; color: var(--doux); font-size: 12px; align-items: center; }
+.etape input { width: 52px; padding: 2px 5px; font: 12px var(--mono); }
+.etape i { font-style: normal; color: var(--doux); font-size: 11px; }
+.note { color: var(--doux); font-size: 12px; margin: 8px 0 0; }
+.partie { border-top: 1px solid var(--trait); padding: 8px 0; }
+.partie:first-of-type { border-top: 0; }
+.partie h3 { font: 600 13px var(--titre); margin: 0 0 4px; display: flex; justify-content: space-between; }
+.partie h3 span { color: var(--doux); font: 12px var(--mono); }
+.axe { display: grid; grid-template-columns: 22px minmax(0, 1fr) 58px; gap: 6px; align-items: center; }
+.axe span { font: 600 12px var(--mono); color: var(--doux); }
+.axe input[type=range] { width: 100%; accent-color: var(--accent); }
+.axe input[type=number] { padding: 2px 5px; font: 12px var(--mono); width: 100%; }
+.dec { display: flex; gap: 6px; align-items: center; margin-top: 4px; color: var(--doux); font-size: 12px; }
+.dec input { width: 56px; padding: 2px 5px; font: 12px var(--mono); }
+.nom { font: 600 14px var(--mono); overflow-wrap: anywhere; }
+.modif { color: var(--ok); font-size: 12px; }
+textarea { width: 100%; min-height: 150px; font: 12px/1.4 var(--mono); resize: vertical; margin-top: 8px; }
+.extra { font: 12px var(--mono); color: var(--doux); margin: 4px 0 0; white-space: pre-wrap; }
+</style>
+
+<div class="tete">
+  <h1>Atelier des animations</h1>
+  <p>Choisis un personnage, clique une capacité : elle se rejoue en 3D. Clique une pose pour la régler, puis copie le texte en bas à droite et envoie-le-moi.</p>
+</div>
+<div class="grille">
+  <section class="carte">
+    <h2>Personnage</h2>
+    <select id="perso" aria-label="Personnage"></select>
+    <div class="liste" id="liste"></div>
+  </section>
+  <section class="carte">
+    <canvas id="scene"></canvas>
+    <div class="barre">
+      <button class="fort" id="jouer">Rejouer</button>
+      <button id="pause">Pause</button>
+      <label>Vitesse <select id="vitesse" style="width:auto"><option value="1">×1</option><option value="0.5">×0,5</option><option value="0.25" selected>×0,25</option><option value="0.1">×0,1</option></select></label>
+      <label><input type="checkbox" id="boucle" checked> en boucle</label>
+      <label><input type="checkbox" id="tourne"> la scène tourne</label>
+    </div>
+    <div class="etapes" id="etapes"></div>
+    <p class="note" id="note"></p>
+  </section>
+  <section class="carte">
+    <h2>Pose</h2>
+    <div class="nom" id="poseNom">–</div>
+    <div class="modif" id="poseModif"></div>
+    <div id="reglages"></div>
+    <div class="barre">
+      <button id="raz">Annuler mes réglages de cette pose</button>
+    </div>
+    <h2 style="margin-top:14px">À m'envoyer</h2>
+    <div class="barre" style="margin-top:0">
+      <button class="fort" id="copier">Copier mes modifications</button>
+      <span id="copie" class="modif"></span>
+    </div>
+    <textarea id="texte" readonly aria-label="Texte des modifications"></textarea>
+    <p class="note">Tes réglages restent dans ce navigateur. Ils n'arrivent dans le jeu que quand tu m'envoies ce texte.</p>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const D = /*DONNEES*/;
+const PARTIES = ["root", "head", "body", "arm_r", "arm_l", "leg_r", "leg_l"];
+const NOMS = { root: "Tout le corps", head: "Tête", body: "Buste", arm_r: "Bras droit", arm_l: "Bras gauche", leg_r: "Jambe droite", leg_l: "Jambe gauche" };
+const PIVOT = { head: [0, 24, 0], body: [0, 24, 0], arm_r: [-5, 22, 0], arm_l: [5, 22, 0], leg_r: [-1.9, 12, 0], leg_l: [1.9, 12, 0] };
+// Les boîtes du skin : [taille, coin bas dans le repère de l'articulation, coin de la texture, celui de la surcouche].
+const BOITES = {
+  head: [[8, 8, 8], [-4, 0, -4], [0, 0], [32, 0]], body: [[8, 12, 4], [-4, -12, -2], [16, 16], [16, 32]],
+  arm_r: [[4, 12, 4], [-3, -10, -2], [40, 16], [40, 32]], arm_l: [[4, 12, 4], [-1, -10, -2], [32, 48], [48, 48]],
+  leg_r: [[4, 12, 4], [-2.1, -12, -2], [0, 16], [0, 32]], leg_l: [[4, 12, 4], [-1.9, -12, -2], [16, 48], [0, 48]],
+};
+const CLE = "atelier-animations-v1";
+let memo = {}; try { memo = JSON.parse(localStorage.getItem(CLE) || "{}"); } catch (e) {}
+memo.poses = memo.poses || {}; memo.temps = memo.temps || {};
+const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(memo)); } catch (e) {} };
+const $ = id => document.getElementById(id);
+const pose = n => memo.poses[n] || D.poses[n] || {};
+const val = (n, p) => (pose(n)[p] || [0, 0, 0, 0, 0, 0]);
+
+// ---------------------------------------------------------------- la scène
+const toile = $("scene");
+const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true, alpha: true });
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 4 / 3, 1, 500);
+scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+const soleil = new THREE.DirectionalLight(0xffffff, 0.45); soleil.position.set(20, 40, 30); scene.add(soleil);
+const sol = new THREE.GridHelper(64, 16, 0x6a5f8f, 0x3a3352); scene.add(sol);
+const fleche = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0.1, 10), 8, 0x7fd6ff, 3, 2); scene.add(fleche);
+let vue = { lacet: 0.6, tangage: 0.18, recul: 78 };
+function placerCamera() {
+  const c = Math.cos(vue.tangage);
+  camera.position.set(Math.sin(vue.lacet) * c * vue.recul, 16 + Math.sin(vue.tangage) * vue.recul, Math.cos(vue.lacet) * c * vue.recul);
+  camera.lookAt(0, 15, 0);
+}
+function taille() {
+  const w = toile.clientWidth, h = toile.clientHeight;
+  if (toile.width !== Math.round(w * devicePixelRatio) || toile.height !== Math.round(h * devicePixelRatio)) {
+    rendu.setPixelRatio(devicePixelRatio); rendu.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+}
+let glisse = null;
+toile.addEventListener("pointerdown", e => { glisse = [e.clientX, e.clientY]; toile.setPointerCapture(e.pointerId); toile.style.cursor = "grabbing"; });
+toile.addEventListener("pointermove", e => { if (!glisse) return; vue.lacet -= (e.clientX - glisse[0]) * 0.01; vue.tangage = Math.max(-1.2, Math.min(1.4, vue.tangage + (e.clientY - glisse[1]) * 0.01)); glisse = [e.clientX, e.clientY]; });
+toile.addEventListener("pointerup", () => { glisse = null; toile.style.cursor = "grab"; });
+toile.addEventListener("wheel", e => { e.preventDefault(); vue.recul = Math.max(30, Math.min(200, vue.recul * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
+
+// Une boîte du skin, avec la texture de chaque face prise au bon endroit de l'image 64 x 64.
+function boite(taille, coin, uv, gonfle, matiere) {
+  const [w, h, d] = taille, [u, v] = uv, g = new THREE.BoxGeometry(w + gonfle, h + gonfle, d + gonfle);
+  const faces = [[u + d + w, v + d, d, h], [u, v + d, d, h], [u + d, v, w, d], [u + d + w, v, w, d], [u + d, v + d, w, h], [u + d + w + d, v + d, w, h]];
+  const a = g.attributes.uv;
+  faces.forEach(([x, y, fw, fh], i) => {
+    const x0 = x / 64, x1 = (x + fw) / 64, y0 = 1 - y / 64, y1 = 1 - (y + fh) / 64;
+    a.setXY(i * 4, x0, y0); a.setXY(i * 4 + 1, x1, y0); a.setXY(i * 4 + 2, x0, y1); a.setXY(i * 4 + 3, x1, y1);
+  });
+  const m = new THREE.Mesh(g, matiere);
+  m.position.set(coin[0] + w / 2, coin[1] + h / 2, coin[2] + d / 2);
+  return m;
+}
+const corps = {}; let pantin = null;
+function monter(skin) {
+  if (pantin) scene.remove(pantin);
+  pantin = new THREE.Group(); scene.add(pantin);
+  let peau, dessus;
+  if (skin) {
+    const t = new THREE.TextureLoader().load(skin); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+    peau = new THREE.MeshLambertMaterial({ map: t });
+    dessus = new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
+  } else peau = new THREE.MeshLambertMaterial({ color: 0xb9a7e6 });
+  for (const p in BOITES) {
+    const [t, c, uv, uv2] = BOITES[p], g = new THREE.Group();
+    g.add(boite(t, c, uv, 0, peau));
+    if (dessus) g.add(boite(t, c, uv2, p === "head" ? 1 : 0.5, dessus));
+    corps[p] = g; pantin.add(g);
+  }
+}
+// Les mêmes calculs que util/Puppet.apply : rotation d'une partie = corps x partie (angles Y, X, Z), position = corps x (pivot + décalage).
+const rad = x => x * Math.PI / 180;
+const quat = v => new THREE.Quaternion().setFromEuler(new THREE.Euler(rad(v[0]), rad(v[1]), rad(v[2]), "YXZ"));
+function etat(n) {
+  const r = val(n, "root"), qr = quat(r), tr = new THREE.Vector3(r[3], r[4], r[5]), out = {};
+  for (const p in PIVOT) {
+    const j = val(n, p);
+    out[p] = { q: qr.clone().multiply(quat(j)), t: new THREE.Vector3(PIVOT[p][0] + j[3], PIVOT[p][1] + j[4], PIVOT[p][2] + j[5]).applyQuaternion(qr).add(tr) };
+  }
+  return out;
+}
+function poser(a, b, k) {
+  for (const p in PIVOT) {
+    corps[p].quaternion.copy(a[p].q).slerp(b[p].q, k);
+    corps[p].position.copy(a[p].t).lerp(b[p].t, k);
+  }
+}
+
+// ---------------------------------------------------------------- l'état
+let perso = D.persos[0], anim = null, choisie = "debout", lecture = { t: 0, marche: true };
+const temps = (a, i, quoi) => { const m = memo.temps[a.id + "#" + i]; return m && m[quoi] != null ? m[quoi] : a.steps[i][quoi]; };
+function etapes(a) {
+  // La suite jouée : chaque pose (fondu puis tenue), puis le retour debout.
+  const out = []; let t = 0;
+  a.steps.forEach((s, i) => { const f = temps(a, i, "blend"), h = temps(a, i, "hold"); out.push({ pose: s.pose, debut: t, fondu: f, fin: t + f + h, i }); t += f + h; });
+  const retour = a.end ? a.end[1] : 4;
+  out.push({ pose: "debout", debut: t, fondu: retour, fin: t + retour + 12, i: -1 });
+  return out;
+}
+function dessiner() {
+  taille(); placerCamera();
+  if (anim) {
+    const es = etapes(anim), total = es[es.length - 1].fin;
+    if (lecture.t >= total) { if ($("boucle").checked) lecture.t = 0; else { lecture.t = total; lecture.marche = false; } }
+    let k = es.findIndex(e => lecture.t < e.fin); if (k < 0) k = es.length - 1;
+    const e = es[k], avant = k === 0 ? "debout" : es[k - 1].pose;
+    const part = e.fondu <= 0 ? 1 : Math.min(1, (lecture.t - e.debut) / e.fondu);
+    poser(etat(avant), etat(e.pose), part);
+    document.querySelectorAll(".etape").forEach((el, i) => el.classList.toggle("ici", i === k));
+  } else { const s = etat(choisie); poser(s, s, 1); }
+  rendu.render(scene, camera);
+}
+let dernier = performance.now();
+function boucle(now) {
+  const dt = Math.min(0.1, (now - dernier) / 1000); dernier = now;
+  if (anim && lecture.marche) lecture.t += dt * 20 * parseFloat($("vitesse").value);
+  if ($("tourne").checked && !glisse) vue.lacet += dt * 0.5;
+  dessiner(); requestAnimationFrame(boucle);
+}
+
+// ---------------------------------------------------------------- les listes
+function remplirPersos() {
+  let licence = null, groupe = null;
+  for (const c of D.persos) {
+    if (c.licence !== licence) { licence = c.licence; groupe = document.createElement("optgroup"); groupe.label = licence || "Autres"; $("perso").append(groupe); }
+    const o = document.createElement("option"); o.value = c.id; o.textContent = c.nom + " (" + (c.anims.length + c.autres.length) + ")"; groupe.append(o);
+  }
+}
+function remplirListe() {
+  const l = $("liste"); l.textContent = "";
+  const bouton = (titre, sous, quand, id) => { const b = document.createElement("button"); b.dataset.id = id; const t = document.createElement("b"); t.textContent = titre; const s = document.createElement("small"); s.textContent = sous; b.append(t, s); b.onclick = quand; l.append(b); };
+  const sep = t => { const d = document.createElement("div"); d.className = "sep"; d.textContent = t; l.append(d); };
+  if (perso.anims.length) sep("Animations");
+  for (const a of perso.anims) bouton(a.nom, a.type + " · " + a.steps.length + " pose" + (a.steps.length > 1 ? "s" : ""), () => choisirAnim(a), "a:" + a.id);
+  if (perso.autres.length) sep("Poses seules");
+  for (const n of perso.autres) bouton(n, memo.poses[n] ? "modifiée" : "pose", () => { anim = null; choisirPose(n); marquer("p:" + n); afficherEtapes(); }, "p:" + n);
+}
+const marquer = id => document.querySelectorAll("#liste button").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === id));
+function choisirPerso(id) {
+  perso = D.persos.find(c => c.id === id) || D.persos[0];
+  monter(perso.skin || (D.persos.find(c => c.id === "netsu") || {}).skin);
+  remplirListe();
+  if (perso.anims.length) choisirAnim(perso.anims[0]); else if (perso.autres.length) { anim = null; choisirPose(perso.autres[0]); marquer("p:" + perso.autres[0]); afficherEtapes(); }
+  try { memo.perso = id; garder(); } catch (e) {}
+}
+function choisirAnim(a) { anim = a; marquer("a:" + a.id); afficherEtapes(); choisirPose(a.steps[0].pose); lecture = { t: 0, marche: true }; }
+function afficherEtapes() {
+  const z = $("etapes"); z.textContent = "";
+  if (!anim) { $("note").textContent = "Une pose seule : elle n'est rattachée à aucune capacité dans ce que j'ai pu lire du code."; return; }
+  const es = etapes(anim);
+  es.forEach(e => {
+    const d = document.createElement("div"); d.className = "etape" + (e.pose === choisie ? " choisie" : "");
+    const b = document.createElement("button"); b.textContent = e.pose; b.onclick = () => { lecture.t = e.debut + e.fondu; lecture.marche = false; choisirPose(e.pose); };
+    d.append(b);
+    if (e.i >= 0) {
+      const s = anim.steps[e.i], t = document.createElement("div"); t.className = "t";
+      const champ = (quoi, titre) => { const i = document.createElement("input"); i.type = "number"; i.min = 0; i.max = 400; i.value = temps(anim, e.i, quoi); i.title = titre; i.setAttribute("aria-label", titre + " de " + e.pose);
+        i.oninput = () => { const k = anim.id + "#" + e.i; memo.temps[k] = memo.temps[k] || {}; memo.temps[k][quoi] = Math.max(0, parseInt(i.value) || 0); garder(); ecrire(); }; return i; };
+      t.append("fondu ", champ("blend", "Ticks pour prendre la pose"), " tenue ", champ("hold", "Ticks passés dans la pose"));
+      d.append(t);
+      const i = document.createElement("i"); i.textContent = (s.choix ? "une des variantes · " : "") + (s.tenue_sure ? "durée du code" : "tenue estimée"); d.append(i);
+    } else { const i = document.createElement("i"); i.textContent = "retour"; d.append(i); }
+    z.append(d);
+  });
+  $("note").textContent = "20 ticks = 1 seconde. L'ordre et le fondu viennent du code ; une « tenue estimée » est une valeur par défaut (" + D.tenue + " ticks), le vrai temps dépend du déroulé de la capacité. Les objets tenus et les effets ne sont pas dessinés.";
+}
+
+// ---------------------------------------------------------------- les réglages d'une pose
+function choisirPose(n) {
+  choisie = n; $("poseNom").textContent = n; $("poseModif").textContent = memo.poses[n] ? "modifiée (pas encore dans le jeu)" : "";
+  document.querySelectorAll(".etape").forEach(el => el.classList.toggle("choisie", el.firstChild.textContent === n));
+  const z = $("reglages"); z.textContent = "";
+  for (const p of PARTIES) {
+    const d = document.createElement("div"); d.className = "partie";
+    const h = document.createElement("h3"); h.textContent = NOMS[p]; const code = document.createElement("span"); code.textContent = p; h.append(code); d.append(h);
+    ["rx", "ry", "rz"].forEach((axe, k) => {
+      const l = document.createElement("div"); l.className = "axe";
+      const s = document.createElement("span"); s.textContent = axe;
+      const r = document.createElement("input"); r.type = "range"; r.min = -180; r.max = 180; r.step = 1; r.value = val(n, p)[k]; r.id = "r-" + p + "-" + axe; r.setAttribute("aria-label", NOMS[p] + " " + axe);
+      const c = document.createElement("input"); c.type = "number"; c.min = -360; c.max = 360; c.value = val(n, p)[k]; c.id = "c-" + p + "-" + axe; c.setAttribute("aria-label", NOMS[p] + " " + axe + " en degrés");
+      const pousse = v => { changer(n, p, k, v); r.value = v; c.value = v; };
+      r.oninput = () => pousse(parseFloat(r.value)); c.oninput = () => pousse(parseFloat(c.value) || 0);
+      l.append(s, r, c); d.append(l);
+    });
+    const dec = document.createElement("div"); dec.className = "dec"; dec.append("décalage (pixels)");
+    ["dx", "dy", "dz"].forEach((axe, k) => { const c = document.createElement("input"); c.type = "number"; c.step = 0.5; c.value = val(n, p)[3 + k]; c.id = "d-" + p + "-" + axe; c.title = axe; c.setAttribute("aria-label", NOMS[p] + " " + axe); c.oninput = () => changer(n, p, 3 + k, parseFloat(c.value) || 0); dec.append(c); });
+    d.append(dec); z.append(d);
+  }
+  const x = (pose(n).x || []);
+  if (x.length) { const e = document.createElement("p"); e.className = "extra"; e.textContent = "Objet tenu (non réglable ici) :\n" + x.join("\n"); z.append(e); }
+  if (anim) lecture.marche = false;
+}
+function changer(n, p, k, v) {
+  if (!memo.poses[n]) memo.poses[n] = JSON.parse(JSON.stringify(D.poses[n] || { x: [] }));
+  const a = (memo.poses[n][p] || [0, 0, 0, 0, 0, 0]).slice(); a[k] = v; memo.poses[n][p] = a;
+  $("poseModif").textContent = "modifiée (pas encore dans le jeu)";
+  garder(); ecrire();
+  if (anim) { const e = etapes(anim).find(e => e.pose === n); if (e) { lecture.t = e.debut + e.fondu; lecture.marche = false; } }
+}
+const nb = v => String(Math.round(v * 100) / 100);
+function ligne(p, a) { const d = a.slice(3).some(v => v); return "  " + p.padEnd(5) + " " + a.slice(0, 3).map(nb).join(" ") + (d ? "   " + a.slice(3).map(nb).join(" ") : ""); }
+function ecrire() {
+  const out = [];
+  for (const n of Object.keys(memo.poses).sort()) {
+    const m = memo.poses[n], o = D.poses[n] || {};
+    if (!PARTIES.some(p => JSON.stringify(m[p] || [0, 0, 0, 0, 0, 0]) !== JSON.stringify(o[p] || [0, 0, 0, 0, 0, 0]))) continue;
+    out.push("pose " + n);
+    for (const p of PARTIES) if ((m[p] || []).some(v => v)) out.push(ligne(p, m[p]));
+    for (const l of m.x || []) out.push("  " + l);
+    out.push("");
+  }
+  const t = [];
+  for (const c of D.persos) for (const a of c.anims) a.steps.forEach((s, i) => {
+    const m = memo.temps[a.id + "#" + i]; if (!m) return;
+    const f = m.blend != null && m.blend !== s.blend, h = m.hold != null && m.hold !== s.hold;
+    if (f || h) t.push("# " + a.id + " (" + a.nom + "), pose " + s.pose + " :" + (f ? " fondu " + s.blend + " -> " + m.blend + " ticks" : "") + (h ? " tenue " + s.hold + " -> " + m.hold + " ticks" : ""));
+  });
+  $("texte").value = out.length || t.length ? (out.length ? "# Poses modifiées (poses.txt)\n" + out.join("\n") : "") + (t.length ? "\n# Durées modifiées\n" + t.join("\n") + "\n" : "") : "Aucune modification pour l'instant.";
+}
+$("copier").onclick = () => {
+  const t = $("texte"), fini = m => { $("copie").textContent = m; setTimeout(() => $("copie").textContent = "", 2500); };
+  const repli = () => { t.focus(); t.select(); fini("Sélectionné : copie avec Ctrl+C"); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(() => fini("Copié"), repli); else repli();
+};
+$("raz").onclick = () => { delete memo.poses[choisie]; garder(); ecrire(); choisirPose(choisie); remplirListe(); if (anim) marquer("a:" + anim.id); };
+$("jouer").onclick = () => { lecture = { t: 0, marche: true }; };
+$("pause").onclick = () => { lecture.marche = !lecture.marche; };
+$("perso").onchange = e => choisirPerso(e.target.value);
+
+remplirPersos();
+const depart = D.persos.find(c => c.id === memo.perso) ? memo.perso : (D.persos.find(c => c.id === "netsu") || D.persos[0]).id;
+$("perso").value = depart; choisirPerso(depart); ecrire();
+requestAnimationFrame(boucle);
+</script>
