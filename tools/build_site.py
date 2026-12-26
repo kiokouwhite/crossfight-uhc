@@ -468,6 +468,42 @@ def buttons(items, minutes):
     return "".join(out)
 
 
+# Les kits en discussion (refontes pas encore codées) : prive/kits_prevus.json, hors dépôt comme site_complet.json. Le
+# site complet seul leur donne un onglet « Refonte » sur la fiche du personnage ; l'export du plugin
+# (tools/guide_capacites.json) et le site public n'en savent rien. Par personnage : "intro" (des paragraphes),
+# "groupes" (chacun un "titre", une "note" et des "capacites" : nom, type, recharge en secondes, etat, "texte" et
+# "a_valider", deux listes de paragraphes) et "ouvert" (ce qui n'est pas décidé).
+KITS_PREVUS = ROOT / "prive" / "kits_prevus.json"
+
+
+def kits_prevus():
+    return json.loads(KITS_PREVUS.read_text(encoding="utf-8")) if KITS_PREVUS.exists() else {}
+
+
+def refonte_html(kit):
+    """L'onglet « Refonte » d'un personnage : son kit en discussion, groupe par groupe, ce qui reste à valider marqué."""
+    out = ['<p class="note">Refonte en discussion : rien de cet onglet n\'est encore en jeu. '
+           'L\'onglet « Vue d\'ensemble » décrit le kit jouable.</p>']
+    out += [f'<p class="note">{esc(t)}</p>' for t in kit.get("intro", [])]
+    for g in kit.get("groupes", []):
+        out.append(f'<h3>{esc(g["titre"])}</h3>' + (f'<p class="note">{esc(g["note"])}</p>' if g.get("note") else ""))
+        for a in g.get("capacites", []):
+            kind = a.get("type", "Passif")
+            tags = [f'<span class="tag t-{slug(kind)}">{esc(kind)}</span>']
+            if a.get("recharge"):
+                tags.append(f'<span class="tag">Temps de chargement : {a["recharge"]} s</span>')
+            if a.get("etat"):
+                tags.append(f'<span class="tag">{esc(a["etat"])}</span>')
+            body = "".join(f"<p>{esc(t)}</p>" for t in a.get("texte", []))
+            body += "".join(f'<p class="avalider"><b>À valider :</b> {esc(t)}</p>' for t in a.get("a_valider", []))
+            # (« move prevu » : tools/site_fiches.py ne pose ses emplacements de GIF que sur les cartes du kit jouable)
+            out.append(f'<article class="move prevu"><span class="aicon t-{slug(kind)}">{esc(kind[0])}</span><div class="mbody">'
+                       f'<h4>{esc(a["nom"])}</h4><div class="tags">{"".join(tags)}</div>{body}</div></article>')
+    if kit.get("ouvert"):
+        out.append("<h3>Encore ouvert</h3><ul>" + "".join(f"<li>{esc(t)}</li>" for t in kit["ouvert"]) + "</ul>")
+    return "".join(out)
+
+
 def charger_complet():
     """Ajoute les pages du site complet (prive/site_complet.json, s'il existe) : chacune dans PAGES après la sienne, avec
     son texte, Coming soon, et côte à côte avec l'événement de sa minute s'il y en a un. Rend les pages ajoutées."""
@@ -939,9 +975,12 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
                  f'<p class="none"><a href="{post[0]}" target="_blank" rel="noopener">Voir la vidéo sur X</a></p>')
     else:
         video = '<p class="none">Vidéo à venir.</p>'
+    # Le site complet a un cinquième onglet pour un kit en discussion (prive/kits_prevus.json).
+    prevu = kits_prevus().get(c["id"]) if private else None
     tabs = ('<div class="tabs" role="tablist">' + "".join(
         f'<button type="button" role="tab" data-tab="{k}" aria-selected="{"true" if k == "overview" else "false"}">{label}</button>'
-        for k, label in (("overview", "Vue d'ensemble"), ("strategy", "Stratégie"), ("lore", "Histoire"), ("video", "Video"))) + "</div>")
+        for k, label in [("overview", "Vue d'ensemble"), ("strategy", "Stratégie"), ("lore", "Histoire"), ("video", "Video")]
+        + ([("refonte", "Refonte" + WIP_TAG)] if prevu else [])) + "</div>")
     return (f'<section class="view" id="p-{c["id"]}" data-title="{esc(c["name"])}" hidden style="--c:{color}">'
             f'<nav class="crumbs"><a href="#accueil">Accueil</a> › <a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a> › {esc(c["name"])}</nav>'
             f'<div class="char"><aside class="infobox"><div class="portrait">{picture}</div><h2>{esc(c["name"])}{(SOON_TAG if c.get("soon") else APRES_TAG) + maj_tag(c.get("maj")) if c.get("soon") or c.get("apres") else WIP_TAG if c.get("wip") else ""}</h2><table>{box}</table></aside>'
@@ -949,6 +988,7 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
             f'<div class="tabpane panel strat" data-pane="strategy" hidden>{strategy}</div>'
             f'<div class="tabpane panel strat lore" data-pane="lore" hidden>{lore_html(c["id"])}</div>'
             f'<div class="tabpane" data-pane="video" hidden>{video}</div>'
+            + (f'<div class="tabpane" data-pane="refonte" hidden>{refonte_html(prevu)}</div>' if prevu else "") +
             f'<h3>Même licence</h3><div class="grid">{mates}</div></div></div></section>')
 
 
@@ -1184,6 +1224,7 @@ span.aicon.t-arme{background:#6b7280}span.aicon.t-actif{background:var(--actif)}
 .tag.maj{margin-left:6px;font-weight:700}
 .tag.t-actif{color:#fff;background:var(--actif);border-color:var(--actif)}.tag.t-passif{color:#fff;background:var(--passif);border-color:var(--passif)}.tag.t-ultime{color:#fff;background:var(--ultime);border-color:var(--ultime)}
 .note{color:var(--dim);margin:0 0 12px}
+.move .avalider{color:var(--dim);border-left:3px solid var(--accent);padding-left:10px}
 .doc{max-width:980px}
 .doc p,.doc li{max-width:78ch}.doc li{margin:6px 0}.doc ul{padding-left:22px}
 .doc code,.move code{font:.88em ui-monospace,Menlo,Consolas,monospace;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 4px;overflow-wrap:anywhere}
