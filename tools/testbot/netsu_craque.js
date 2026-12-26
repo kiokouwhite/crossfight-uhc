@@ -1,6 +1,7 @@
 // La Nuee de Papillons de Netsu, vue par elle (PACK_CHARGE=1 : le bot dit avoir charge le pack, pour recevoir les ecrans).
 // Le voile reste a l'ecran apres un dash des Ailes Ephemeres ; quand le clone meurt, l'ecran se fend (entree, plein) et
-// la carte en haut a gauche devient celle de la consigne (variante « v », avec les secondes) ; le clic droit referme tout.
+// la carte en haut a gauche devient celle de la consigne (variante « v », avec les secondes) ; le clic droit referme tout et la
+// fait reapparaitre la ou elle est.
 const { sleep, log, con, mk } = require('./partie_lib');
 let bad = 0; const ok = (what, cond, seen) => { if (!cond) bad++; log((cond ? 'OK   ' : 'ECHEC') + ' ' + what + (seen === undefined ? '' : ' | ' + seen)); };
 (async () => {
@@ -25,7 +26,11 @@ let bad = 0; const ok = (what, cond, seen) => { if (!cond) bad++; log((cond ? 'O
   await sleep(2000);
   v = depuis(); ok('le clone mort, l\'ecran se fend', v.includes('overlay_ult/craque/entree') && v.includes('overlay_ult/craque/plein'), v.join(','));
   ok('la carte en haut a gauche porte la consigne', v.some(x => /actif\/netsu_1_\d+v/.test(x)));
-  a.activateItem(); await sleep(100); a.deactivateItem(); await sleep(2500);
+  const avant = a.entity.position.clone();
+  a.activateItem(); await sleep(100); a.deactivateItem(); await sleep(600);
+  const ecart = a.entity.position.distanceTo(avant);
+  ok('elle reapparait la ou elle est (pas la ou elle vise)', ecart < 1.5, ecart.toFixed(2) + ' bloc(s)');
+  await sleep(1900);
   v = depuis(); ok('le clic droit referme l\'ecran', v.includes('overlay_ult/craque/sortie'), v.join(','));
   await sleep(1500);
   v = depuis(); ok('plus d\'ecran craque ensuite', !v.some(x => x.includes('craque')), v.join(',') || 'rien');

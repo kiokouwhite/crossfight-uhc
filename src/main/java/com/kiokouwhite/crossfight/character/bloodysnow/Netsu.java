@@ -16,7 +16,6 @@ import com.kiokouwhite.crossfight.util.Stealth;
 import com.kiokouwhite.crossfight.util.Weapons;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
-import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -33,7 +32,6 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
-import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
@@ -133,10 +131,10 @@ public final class Netsu extends Character implements Listener {
 
     /**
      * Netsu incarne un clone de 4 coeurs : les degats qu'elle recoit vont au clone. Quand il est tue,
-     * elle s'envole en nuee de papillons (invisible, intouchable, en vol) et re-clique pour reapparaitre la ou elle vise.
+     * elle s'envole en nuee de papillons (invisible, intouchable, en vol) et re-clique pour reapparaitre la ou elle se trouve.
      */
     static final class NueeDePapillons extends ActiveAbility implements CustomUse {
-        NueeDePapillons() { super("netsu_papillons", "Nuee de Papillons", "Netsu incarne un clone de 4 coeurs pendant 30 secondes : les coups qu'elle recoit frappent le clone. Quand il est tue, elle s'envole en nuee de papillons (10 s) et un clic droit la fait reapparaitre la ou elle vise.", Material.PINK_PETALS, 60); }
+        NueeDePapillons() { super("netsu_papillons", "Nuee de Papillons", "Netsu incarne un clone de 4 coeurs pendant 30 secondes : les coups qu'elle recoit frappent le clone. Quand il est tue, elle s'envole en nuee de papillons (10 s) et un clic droit la fait reapparaitre la ou elle se trouve.", Material.PINK_PETALS, 60); }
         @Override public boolean activate(Player p, CfPlayer cf, AbilityState st) {
             st.set("cloneHp", 8.0);
             st.set("cloneUntil", System.currentTimeMillis() + 30000L);
@@ -170,10 +168,7 @@ public final class Netsu extends Character implements Listener {
         @Override public String useSoundKey(Player p, AbilityState st) { return BloodySnow.reworked() ? "" : null; }
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             if (!st.get("swarm", false)) return false;
-            RayTraceResult hit = p.getWorld().rayTraceBlocks(p.getEyeLocation(), p.getEyeLocation().getDirection(), 30, FluidCollisionMode.NEVER, true);
-            Location to = hit != null && hit.getHitBlock() != null ? hit.getHitPosition().toLocation(p.getWorld()).add(hit.getHitBlockFace().getDirection().multiply(0.6)) : p.getEyeLocation().add(p.getEyeLocation().getDirection().multiply(30));
-            to.setDirection(p.getLocation().getDirection());
-            land(p, st, to);
+            land(p, st, p.getLocation());       // la ou elle se trouve : elle a vole jusque-la, elle ne vise rien
             return true;
         }
         @Override public void onDamaged(Player victim, EntityDamageEvent e, AbilityState st) {
