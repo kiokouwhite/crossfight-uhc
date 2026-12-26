@@ -593,13 +593,12 @@ function poserFond(nom) {
       cube(px, 0, pz, 1, ht, 1, 0x6b4a2a); cube(px, ht - 2, pz, 5, 2, 5, 0x3d7a2a); cube(px, ht, pz, 3, 2, 3, 0x468a30); }
     for (let k = 0; k < 40; k++) { const a = h() * Math.PI * 2, r = 3 + h() * 30; cube(Math.round(Math.sin(a) * r) + 0.5, 0, Math.round(Math.cos(a) * r) + 0.5, 0.25, 0.3 + h() * 0.3, 0.25, [0xe8d040, 0xd84040, 0xf0f0f0, 0x4a8a30][Math.floor(h() * 4)]); }
   }
-  if (nom === "ferox") {
-    d.add(solPeint(64, (x, n) => { const sable = "#c9a45c", ocre = "#b9762a", brun = "#2c2420";
-      for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { const a = i % 8, b = j % 8; x.fillStyle = (a === 0 || b === 0) ? brun : ((a + b) % 4 === 0 || Math.abs(a - b) === 4) ? ocre : sable; x.fillRect(i * 16, j * 16, 16, 16); } }));
-    const N = 56, R = 26; for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, px = 0.5 + Math.sin(a) * R, pz = 0.5 + Math.cos(a) * R, i = d.children.length;
-      cube(px, 0, pz, 3.2, 7, 3.2, k % 2 ? 0x3a2c26 : 0x45342c); cube(px, 7, pz, 3.2, 1, 3.2, 0x241b18); d.children[i].rotation.y = a; d.children[i + 1].rotation.y = a;
-      if (k % 7 === 0) { cube(0.5 + Math.sin(a) * (R - 1.7), 2.5, 0.5 + Math.cos(a) * (R - 1.7), 2, 3.5, 0.15, 0xa82424); d.children[i + 2].rotation.y = a; }
-      if (k % 7 === 3) { cube(0.5 + Math.sin(a) * (R - 1.8), 3, 0.5 + Math.cos(a) * (R - 1.8), 0.4, 0.6, 0.4, 0xf0a030); } }
+  if (nom === "ferox") {                                                   // la vraie arène, relevée bloc par bloc dans le monde de test
+    const poser = a => { if ($("fond").value !== "ferox") return; const n = a.b.length / 4, m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), n), o = new THREE.Object3D(), c = new THREE.Color();
+      for (let k = 0; k < n; k++) { const pl = a.pal[a.b[k * 4 + 3]], f = pl[4]; o.position.set(a.b[k * 4], a.b[k * 4 + 1] + (f === 1 ? 0.25 : f === 2 ? 0.75 : f === 3 ? 0.3 : 0.5), a.b[k * 4 + 2]);
+        o.scale.set(f === 3 ? 0.3 : 1, f === 1 || f === 2 ? 0.5 : f === 3 ? 0.6 : 1, f === 3 ? 0.3 : 1); o.updateMatrix(); m.setMatrixAt(k, o.matrix); const v = 0.9 + ((k * 2654435761 >>> 0) % 100) / 500; m.setColorAt(k, c.setRGB(pl[1] / 255 * v, pl[2] / 255 * v, pl[3] / 255 * v)); }
+      m.frustumCulled = false; d.add(m); };
+    if (J3.arene) poser(J3.arene); else fetch("arene.json").then(r => r.json()).then(a => { J3.arene = a; poser(a); }).catch(() => { $("rejeuEtat").textContent = "L'arène n'a pas pu être chargée."; });
   }
   try { memo.fond = nom; garder(); } catch (e) {}
 }
