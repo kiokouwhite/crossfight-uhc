@@ -116,8 +116,12 @@ public final class EffectHud implements Listener {
             // n'y est pas (custom HUD 2), sinon dans la main gauche si elle est vide et libre.
             String veil = pack ? veilImage(p) : null;
             if (veil != null) {
+                // L'ecran craque porte une consigne et un compte a rebours : il passe avant la petite carte du second
+                // actif (main gauche), et avant l'orbe si la main gauche est prise.
+                boolean must = veil.startsWith("overlay_ult/craque/"), freeHand = p.getInventory().getItemInOffHand().getType().isAir();
                 if (st.ultImage == null) st.ultImage = veil;
-                else if (st.active2 == null && p.getInventory().getItemInOffHand().getType().isAir()) st.active2 = veil;
+                else if (freeHand && (st.active2 == null || must)) st.active2 = veil;
+                else if (must) st.ultImage = veil;
             }
             if (st.active2 == null && st.offhandShown) {
                 st.offhandShown = false;
@@ -231,6 +235,40 @@ public final class EffectHud implements Listener {
         if (v != null && v[2] == 0) v[2] = now;
     }
 
+    /** L'ecran craque de chaque joueur : {pose a, jusqu'a, retire a (0 : pas encore)}, en millisecondes. */
+    private static final Map<UUID, long[]> CRACK = new HashMap<>();
+    private static final int CRACK_IN = 4, CRACK_OUT = 3;
+
+    /**
+     * Fend l'ecran d'un joueur pendant {@code ticks} (0 : le referme) : le clone de Netsu vient de mourir. Des felures
+     * de plein ecran, et en haut a gauche la consigne du clic droit avec les secondes qui restent ("overlay.craque" du
+     * pack complet, tools/build_craque_netsu.py) : entree_0..3, puis s_<secondes>, puis sortie_0..2. Sans le pack, rien.
+     */
+    public static void crack(Player p, int ticks) {
+        long now = System.currentTimeMillis();
+        if (ticks > 0) {
+            if (com.kiokouwhite.crossfight.util.Sounds.has("overlay.craque")) CRACK.put(p.getUniqueId(), new long[]{now, now + ticks * 50L, 0});
+            return;
+        }
+        long[] c = CRACK.get(p.getUniqueId());
+        if (c != null && c[2] == 0) c[2] = now;
+    }
+
+    private static String crackImage(Player p) {
+        long[] c = CRACK.get(p.getUniqueId());
+        if (c == null) return null;
+        long now = System.currentTimeMillis();
+        if (c[2] == 0 && now >= c[1]) c[2] = now;
+        if (c[2] > 0) {
+            long f = (now - c[2]) / VEIL_FRAME;
+            if (f >= CRACK_OUT) { CRACK.remove(p.getUniqueId()); return null; }
+            return "overlay_ult/craque/sortie_" + f;
+        }
+        long f = (now - c[0]) / VEIL_FRAME;
+        if (f < CRACK_IN) return "overlay_ult/craque/entree_" + f;
+        return "overlay_ult/craque/s_" + Math.max(0, Math.min(10, (c[1] - now + 999) / 1000));
+    }
+
     /** L'ecran des Ailes Ephemeres : quand le dash de chaque joueur est parti (millisecondes). */
     private static final Map<UUID, Long> RUSH = new HashMap<>();
     private static final int RUSH_FRAMES = 6;
@@ -286,6 +324,8 @@ public final class EffectHud implements Listener {
             if (f < RUSH_FRAMES) return "overlay_ult/ailes/vitesse_" + f;
             RUSH.remove(p.getUniqueId());
         }
+        String crack = crackImage(p);
+        if (crack != null) return crack;
         long[] v = VEIL.get(p.getUniqueId());
         if (v == null) return null;
         if (!com.kiokouwhite.crossfight.util.Sounds.has("overlay.nuee")) { VEIL.remove(p.getUniqueId()); return null; }

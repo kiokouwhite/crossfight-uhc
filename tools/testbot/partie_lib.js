@@ -6,7 +6,8 @@ const log = (...a) => { const l = ts() + ' ' + a.join(' '); console.log(l); out.
 const con = c => fs.writeFileSync('/home/user/testserver/console.in', c + '\n');
 function mk(name, quiet) {
   const b = mineflayer.createBot({ host: '127.0.0.1', port: 25565, username: name, version: '1.21.10', physicsEnabled: false });
-  b._client.on('add_resource_pack', d => b._client.write('resource_pack_receive', { uuid: d.uuid, result: 1 }));
+  // PACK_CHARGE=1 : le bot dit avoir charge les packs (accepte, puis charge), pour recevoir ce qui en depend (les ecrans).
+  b._client.on('add_resource_pack', d => { if (process.env.PACK_CHARGE) { b._client.write('resource_pack_receive', { uuid: d.uuid, result: 3 }); b._client.write('resource_pack_receive', { uuid: d.uuid, result: 0 }); } else b._client.write('resource_pack_receive', { uuid: d.uuid, result: 1 }); });
   // Le paquet « position » seul est refuse par le serveur a travers ViaBackwards : on envoie toujours position + regard.
   const w = b._client.write.bind(b._client);
   const F = { position: ['x', 'y', 'z'], position_look: ['x', 'y', 'z', 'yaw', 'pitch'], look: ['yaw', 'pitch'], flying: [] };
