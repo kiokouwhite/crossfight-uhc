@@ -128,7 +128,7 @@ textarea { width: 100%; min-height: 150px; font: 12px/1.4 var(--mono); resize: v
       <label><input type="checkbox" id="c-textes" checked> les textes</label>
       <label><input type="checkbox" id="c-particules" checked> les particules</label>
       <label title="Le mannequin visé, pour les capacités qui ont besoin d'une cible."><input type="checkbox" id="c-mannequin"> la cible</label>
-      <label title="Ce que la joueuse a devant les yeux : voiles, fissures, cartes. Visibles en 1ʳᵉ personne."><input type="checkbox" id="c-ecrans" checked> les écrans (1ʳᵉ personne)</label>
+      <label title="Ce que la joueuse a devant les yeux : le noir de la Vision, les voiles, les fissures, les cartes."><input type="checkbox" id="c-ecrans" checked> les écrans</label>
       <label><input type="checkbox" id="c-autres" checked> le reste</label>
       <span class="note" id="comptes" style="margin:0"></span>
     </div>
@@ -527,7 +527,7 @@ function reglage(e, t) { const k = e.td <= 0 ? 1 : Math.max(0, Math.min(1, (t - 
 function place(e, t) { const k = e.pd <= 0 ? 1 : Math.max(0, Math.min(1, (t - e.pt) / e.pd)); return k >= 1 ? e.p1 : melange(e.p0, e.p1, k); }
 // Les écrans de la joueuse, empilés comme en jeu : les bottes dessous, puis jambes, torse, tête, et la main gauche dessus.
 function poserEcrans() {
-  const montre = $("camera").value === "1" && $("c-ecrans").checked, noms = montre ? [8, 7, 6, 5, 45].map(k => J3.ecr[k]).filter(Boolean) : [], cle = noms.join("|");
+  const montre = $("c-ecrans").checked, noms = montre ? [8, 7, 6, 5, 45].map(k => J3.ecr[k]).filter(Boolean) : [], cle = noms.join("|");
   if (cle === J3.ecrCle) return; J3.ecrCle = cle; const z = $("ecrans"); z.textContent = "";
   for (const n of noms) { const i = document.createElement("img"), [esp, chemin] = n.split(":"); i.alt = ""; i.src = "ecrans/" + esp + "/" + chemin + ".webp"; i.onerror = () => i.remove(); z.append(i); }
 }
