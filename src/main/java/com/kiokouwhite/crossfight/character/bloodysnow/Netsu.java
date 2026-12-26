@@ -654,6 +654,10 @@ public final class Netsu extends Character implements Listener {
             /** Le deploiement : l'espace sort d'elle en cercle et gagne son bord petit a petit, en SPREAD passages (deux
              *  secondes, le temps de sa pose) ; une verticale s'etire en GROW ticks quand le cercle l'atteint. */
             static final int SPREAD = 20, GROW = 6;
+            /** Le cercle s'etend de facon exponentielle (lent pres d'elle, tres vite au loin) : CURVE regle la courbure.
+             *  Un trait atteint est noir pendant DARK passages, brille pendant SHINE passages, puis prend sa couleur. */
+            static final double CURVE = 4.0;
+            static final int DARK = 3, SHINE = 3;
             private final List<Display> parts = new java.util.ArrayList<>();
             private final List<Formula> formulas = new java.util.ArrayList<>();
             private final List<Grow> growing = new java.util.ArrayList<>();
@@ -667,9 +671,9 @@ public final class Netsu extends Character implements Listener {
             /** Une formule posee quelque part dans la zone : elle ne bouge plus, et s'efface a la fin de sa vie. */
             private record Formula(TextDisplay text, int born, int life) {}
             /** Un trait du sol ou d'un plan, a {@code k} blocs du centre : une corde du cercle, qui s'allonge avec lui. */
-            private record Chord(Display part, int k, float thick, boolean alongX) {}
+            private record Chord(Display part, int k, float thick, boolean alongX, Material normal) {}
             /** Un trait qui attend son tour de s'etirer jusqu'a sa vraie taille. */
-            private record Grow(Display part, Transformation full, int at) {}
+            private record Grow(Display part, Transformation full, int at, Material normal) {}
             /** Une image parasite de Netsu, et le passage ou elle s'eteint. */
             private record Ghost(List<org.bukkit.entity.ItemDisplay> parts, int until) {}
 
@@ -683,8 +687,8 @@ public final class Netsu extends Character implements Listener {
                     float y = plane * STEP + 0.03f, th = plane == 0 ? 0.05f : thin;
                     for (int k = -RADIUS; k <= RADIUS; k += STEP) {
                         if (2 * Math.sqrt((double) RADIUS * RADIUS - (double) k * k) < STEP) continue;
-                        chords.add(new Chord(line(w, 0, y, k, 0f, th, th, Material.WHITE_STAINED_GLASS, -1), k, th, true));
-                        chords.add(new Chord(line(w, k, y, 0, th, th, 0f, Material.WHITE_STAINED_GLASS, -1), k, th, false));
+                        chords.add(new Chord(line(w, 0, y, k, 0f, th, th, Material.WHITE_STAINED_GLASS, -1), k, th, true, Material.WHITE_STAINED_GLASS));
+                        chords.add(new Chord(line(w, k, y, 0, th, th, 0f, Material.WHITE_STAINED_GLASS, -1), k, th, false, Material.WHITE_STAINED_GLASS));
                     }
                 }
                 // Des verticales sur une partie des croisements, toujours les memes pour un meme endroit du monde :
@@ -712,10 +716,16 @@ public final class Netsu extends Character implements Listener {
             }
 
             /** Le passage ou le cercle atteint cette distance. */
-            private static int wave(double distance) { return 1 + (int) Math.ceil(distance / RADIUS * SPREAD); }
+            private static int wave(double distance) { return Math.max(1, (int) Math.ceil(Math.log1p(Math.min(1.0, distance / RADIUS) * Math.expm1(CURVE)) / CURVE * SPREAD)); }
 
             /** Le rayon du cercle a ce passage : il part d'elle et gagne RADIUS en SPREAD passages, a vitesse egale. */
-            private double reach() { return RADIUS * Math.min(1.0, (double) n / SPREAD); }
+            private double reach() { return RADIUS * Math.expm1(CURVE * Math.min(1.0, (double) n / SPREAD)) / Math.expm1(CURVE); }
+            /** Noir, puis brillant, puis sa couleur : {@code age} compte les passages depuis que le cercle a atteint le trait. */
+            private static void tint(Display part, int age, Material normal) {
+                if (!part.isValid() || !(part instanceof BlockDisplay b)) return;
+                if (age == DARK) { b.setBlock(Material.WHITE_CONCRETE.createBlockData()); b.setGlowColorOverride(Color.WHITE); b.setGlowing(true); }
+                else if (age == DARK + SHINE) { b.setBlock(normal.createBlockData()); b.setGlowing(false); }
+            }
 
             /** Juste devant un oeil (0 : le gauche, 1 : le droit), tourne comme sa tete. */
             private static Location eye(Player p, int i) {
@@ -734,14 +744,14 @@ public final class Netsu extends Character implements Listener {
                 Vector3f size = new Vector3f(sx, sy, sz), flat = new Vector3f(alongX ? 0f : sx, alongY ? 0f : sy, alongX || alongY ? sz : 0f);
                 Transformation full = new Transformation(new Vector3f(size).mul(-0.5f), new Quaternionf(), size, new Quaternionf());
                 Display part = w.spawn(new Location(w, ox + x, oy + y, oz + z), BlockDisplay.class, d -> {
-                    d.setBlock(block.createBlockData());
+                    d.setBlock(Material.BLACK_CONCRETE.createBlockData());      // il nait noir : tint() lui rend sa couleur
                     d.setTransformation(new Transformation(new Vector3f(flat).mul(-0.5f), new Quaternionf(), flat, new Quaternionf()));
                     d.setBrightness(new Display.Brightness(15, 15));
                     d.setViewRange(4f);      // un trait fait jusqu'a 200 blocs : on doit le voir loin de son milieu
                     d.setPersistent(false);
                 });
                 parts.add(part);
-                if (at >= 0) growing.add(new Grow(part, full, at));
+                if (at >= 0) growing.add(new Grow(part, full, at, block));
                 return part;
             }
 
@@ -798,23 +808,26 @@ public final class Netsu extends Character implements Listener {
                 for (int i = 0; i < 2; i++) if (eyes[i] != null && eyes[i].isValid()) eyes[i].teleport(eye(p, i));
                 n++;
                 // Le deploiement : le cercle grandit, chaque corde s'allonge avec lui (le client lisse entre deux passages).
-                if (n <= SPREAD) {
+                if (n <= SPREAD + DARK + SHINE) {
                     double r = reach();
                     for (Chord c : chords) {
                         if (Math.abs(c.k()) >= r || !c.part().isValid()) continue;
+                        tint(c.part(), n - wave(Math.abs(c.k())), c.normal());
+                        if (n > SPREAD) continue;
                         float len = 2f * (float) Math.sqrt(r * r - (double) c.k() * c.k());
                         Vector3f size = c.alongX() ? new Vector3f(len, c.thick(), c.thick()) : new Vector3f(c.thick(), c.thick(), len);
                         c.part().setInterpolationDelay(0); c.part().setInterpolationDuration(2);
                         c.part().setTransformation(new Transformation(new Vector3f(size).mul(-0.5f), new Quaternionf(), size, new Quaternionf()));
                     }
-                    if (n == SPREAD) chords.clear();
+                    if (n == SPREAD + DARK + SHINE) chords.clear();
                 }
                 // Les verticales s'etirent quand le cercle les atteint.
                 for (java.util.Iterator<Grow> it = growing.iterator(); it.hasNext(); ) {
                     Grow g = it.next();
                     if (n < g.at()) continue;
-                    if (g.part().isValid()) { g.part().setInterpolationDelay(0); g.part().setInterpolationDuration(GROW); g.part().setTransformation(g.full()); }
-                    it.remove();
+                    if (n == g.at() && g.part().isValid()) { g.part().setInterpolationDelay(0); g.part().setInterpolationDuration(GROW); g.part().setTransformation(g.full()); }
+                    tint(g.part(), n - g.at(), g.normal());
+                    if (n >= g.at() + DARK + SHINE || !g.part().isValid()) it.remove();
                 }
                 for (java.util.Iterator<Formula> it = formulas.iterator(); it.hasNext(); ) {
                     Formula f = it.next();
