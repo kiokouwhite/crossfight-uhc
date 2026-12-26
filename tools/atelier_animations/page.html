@@ -103,6 +103,7 @@ textarea { width: 100%; min-height: 150px; font: 12px/1.4 var(--mono); resize: v
   </section>
   <section class="carte" id="rejeu">
     <div class="haut"><h3 id="rejeuTitre"></h3><span class="note" id="rejeuEtat" style="margin:0"></span></div>
+    <div class="barre" id="moments" role="group" aria-label="Moments de la capacité" style="margin:0 0 8px"></div>
     <div class="cadre"><canvas id="toile3d"></canvas><div id="ecrans"></div></div>
     <div class="barre">
       <button class="fort" id="rejeuDebut">Rejouer</button>
@@ -119,7 +120,6 @@ textarea { width: 100%; min-height: 150px; font: 12px/1.4 var(--mono); resize: v
       <button id="avance" title="Avancer d'un tick" aria-label="Avancer d'un tick">▶</button>
       <span id="chrono"></span>
     </div>
-    <div class="barre" id="moments" role="group" aria-label="Moments de la capacité"></div>
     <div class="barre" id="couches" role="group" aria-label="Ce qui est affiché">
       <span class="note" style="margin:0">Afficher :</span>
       <label><input type="checkbox" id="c-perso" checked> le personnage</label>
@@ -585,7 +585,6 @@ function allerA(t) {
       if (yeux && Math.hypot(px - yeux[0], py - yeux[1] - 1.62, pz - yeux[2]) < 0.8) { n--; continue; }   // pas de point collé à l'œil
       pos.setXYZ(n, px, py, pz); col.setXYZ(n, c.r * (1 - k * 0.5), c.g * (1 - k * 0.5), c.b * (1 - k * 0.5)); } }
   poserEcrans();
-  if (J3.moments && J3.moments.length > 1) { let k = -1; J3.moments.forEach((m, i) => { if (m[1] - 200 <= t) k = i; }); $("moments").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", i === k)); }
   J3.points.visible = vu.particules;
   $("comptes").textContent = nb.objets + " objets, " + nb.blocs + " blocs, " + nb.textes + " textes, " + n + " particules";
   J3.points.geometry.setDrawRange(0, n); pos.needsUpdate = true; col.needsUpdate = true;
@@ -635,7 +634,7 @@ function monter3() {
   toile.addEventListener("wheel", e => { e.preventDefault(); J3.vue.recul = Math.max(1.5, Math.min(260, J3.vue.recul * (e.deltaY > 0 ? 1.12 : 0.89))); }, { passive: false });
   let avant = performance.now();
   const tour = now => { requestAnimationFrame(tour); const dt = Math.min(100, now - avant); avant = now; if ($("rejeu").hidden || !J3.ev.length) return;
-    if (J3.marche) { J3.t += dt * parseFloat($("rejeuVitesse").value); if (J3.t >= J3.duree) { if ($("rejeuBoucle").checked) J3.t = 0; else { J3.t = J3.duree - 1; J3.marche = false; $("rejeuJouer").textContent = "Lecture"; } } $("temps").value = Math.round(J3.t / J3.duree * 1000); }
+    if (J3.marche) { J3.t += dt * parseFloat($("rejeuVitesse").value); if (J3.t >= J3.fin) { if ($("rejeuBoucle").checked) J3.t = J3.debut; else { J3.t = J3.fin - 1; J3.marche = false; $("rejeuJouer").textContent = "Lecture"; } } curseur(); }
     const w = toile.clientWidth, h = toile.clientHeight; if (toile.width !== Math.round(w * devicePixelRatio) || toile.height !== Math.round(h * devicePixelRatio)) { J3.rendu.setPixelRatio(devicePixelRatio); J3.rendu.setSize(w, h, false); J3.cam.aspect = w / h; J3.cam.updateProjectionMatrix(); }
     const v = J3.vue, c = Math.cos(v.tangage); if ($("rejeuTourne").checked && !glisse) v.lacet += dt * 0.0004; J3.cam.position.set(v.cx + Math.sin(v.lacet) * c * v.recul, v.cy + Math.sin(v.tangage) * v.recul, v.cz + Math.cos(v.lacet) * c * v.recul); J3.cam.lookAt(v.cx, v.cy, v.cz);
     const mode = $("camera").value, moi = J3.ents.get(J3.acteur);
@@ -643,7 +642,7 @@ function monter3() {
       const dx = -Math.sin(la) * Math.cos(ta), dy = -Math.sin(ta), dz = Math.cos(la) * Math.cos(ta), oy = p[1] + 1.62, r = mode === "3" ? Math.min(12, Math.max(2, v.recul * 0.4)) : 0;
       J3.cam.position.set(p[0] - dx * r, Math.max(0.15, oy - dy * r), p[2] - dz * r); J3.cam.lookAt(p[0] + dx * (1 - r), oy + dy * (1 - r), p[2] + dz * (1 - r)); if (mode === "3") J3.cam.lookAt(p[0], oy, p[2]); }
     allerA(J3.t); J3.rendu.render(J3.scene, J3.cam);
-    $("chrono").textContent = (J3.t / 1000).toFixed(2) + " s / " + (J3.duree / 1000).toFixed(1) + " s"; };
+    $("chrono").textContent = ((J3.t - J3.debut) / 1000).toFixed(2) + " s / " + ((J3.fin - J3.debut) / 1000).toFixed(1) + " s"; };
   requestAnimationFrame(tour);
 }
 async function ouvrirScene(perso, cap) {
@@ -654,20 +653,29 @@ async function ouvrirScene(perso, cap) {
     const d = await (await fetch(cap.scene)).json();
     J3.acteur = d.acteur; J3.peau = D.peaux[perso.id] || null; J3.ev = d.ev.filter(e => e[0] !== "f" && e[0] !== "c");
     const mo = $("moments"); mo.textContent = ""; J3.moments = d.ev.filter(e => e[0] === "c");
-    if (J3.moments.length > 1) { const t = document.createElement("span"); t.className = "note"; t.style.margin = "0"; t.textContent = "Moments :"; mo.append(t);
-      J3.moments.forEach(m => { const b = document.createElement("button"); b.textContent = m[2]; b.onclick = () => { J3.t = Math.max(0, m[1] - 150); J3.marche = true; $("rejeuJouer").textContent = "Pause"; }; mo.append(b); }); } J3.parts = d.ev.filter(e => e[0] === "f"); J3.duree = d.duree; J3.t = 0; J3.marche = true;
+    if (J3.moments.length > 1) { const t = document.createElement("span"); t.className = "note"; t.style.margin = "0"; t.textContent = "Animation :"; mo.append(t);
+      J3.moments.forEach((m, i) => { const b = document.createElement("button"); b.textContent = m[2]; b.onclick = () => moment(i); mo.append(b); }); }
+    J3.parts = d.ev.filter(e => e[0] === "f"); J3.duree = d.duree; moment(0);
     J3.vue = { lacet: 2.5, tangage: 0.35, recul: 11, cx: 0, cy: 1.1, cz: 1.5 }; $("rejeuJouer").textContent = "Pause"; $("rejeuEtat").textContent = "";
   } catch (e) { $("rejeuEtat").textContent = "La scène n'a pas pu être chargée."; }
 }
 try { if (memo.fond) $("fond").value = memo.fond; if (memo.camera) $("camera").value = memo.camera; } catch (e) {}
 $("camera").onchange = e => { J3.vue.dl = 0; J3.vue.dt = 0; try { memo.camera = e.target.value; garder(); } catch (x) {} };
 $("fond").onchange = e => { if (J3.pret) poserFond(e.target.value); };
-$("rejeuDebut").onclick = () => { J3.t = 0; J3.marche = true; $("rejeuJouer").textContent = "Pause"; };
+$("rejeuDebut").onclick = () => { J3.t = J3.debut; J3.marche = true; $("rejeuJouer").textContent = "Pause"; };
 $("rejeuJouer").onclick = () => { J3.marche = !J3.marche; $("rejeuJouer").textContent = J3.marche ? "Pause" : "Lecture"; };
 const arret = () => { J3.marche = false; $("rejeuJouer").textContent = "Lecture"; };
-$("temps").oninput = () => { arret(); J3.t = $("temps").value / 1000 * J3.duree; };
-$("recule").onclick = () => { arret(); J3.t = Math.max(0, J3.t - 50); $("temps").value = Math.round(J3.t / J3.duree * 1000); };
-$("avance").onclick = () => { arret(); J3.t = Math.min(J3.duree - 1, J3.t + 50); $("temps").value = Math.round(J3.t / J3.duree * 1000); };
+// Chaque moment d'une capacité a son propre lecteur : la lecture, la boucle et la barre de temps restent dans ses bornes.
+function curseur() { $("temps").value = Math.round((J3.t - J3.debut) / Math.max(1, J3.fin - J3.debut) * 1000); }
+function moment(i) {
+  const m = J3.moments || [], un = m.length > 1;
+  J3.debut = un && i > 0 ? Math.max(0, m[i][1] - 150) : 0; J3.fin = un && i + 1 < m.length ? m[i + 1][1] - 150 : J3.duree;
+  J3.t = J3.debut; J3.marche = true; $("rejeuJouer").textContent = "Pause"; curseur();
+  $("moments").querySelectorAll("button").forEach((b, k) => b.setAttribute("aria-pressed", k === i));
+}
+$("temps").oninput = () => { arret(); J3.t = J3.debut + $("temps").value / 1000 * (J3.fin - J3.debut); };
+$("recule").onclick = () => { arret(); J3.t = Math.max(J3.debut, J3.t - 50); curseur(); };
+$("avance").onclick = () => { arret(); J3.t = Math.min(J3.fin - 1, J3.t + 50); curseur(); };
 
 // La liste : les personnages qui ont des scènes, puis leurs capacités enregistrées.
 const avecScenes = D.films.filter(c => c.caps.some(a => a.scene));
