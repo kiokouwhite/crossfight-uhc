@@ -185,6 +185,7 @@ public final class Netsu extends Character implements Listener {
             // Le clone meurt : Netsu s'envole.
             st.set("cloneUntil", 0L);
             com.kiokouwhite.crossfight.hud.EffectHud.veil(victim, 0);
+            com.kiokouwhite.crossfight.hud.EffectHud.crack(victim, 200);      // son ecran se fend, le temps du vol
             st.set("swarm", true);
             st.set("swarmUntil", System.currentTimeMillis() + 10000L);
             Effects.give(victim, PotionEffectType.INVISIBILITY, 0, 220);
@@ -195,7 +196,7 @@ public final class Netsu extends Character implements Listener {
             if (!BloodySnow.reworked()) w.playSound(victim.getLocation(), Sound.ENTITY_ALLAY_DEATH, 1f, 1.4f);
             butterflies(w, victim.getLocation().add(0, 1, 0), 80);
             flock(victim.getLocation(), 14);
-            Msg.actionBar(victim, "<light_purple>Le clone est tombe : tu voles en papillons ! Clic droit pour reapparaitre.");
+            Msg.actionBar(victim, "<light_purple>Le clone est tombe : fais un clic droit pour retourner dans le monde reel.");
             com.kiokouwhite.crossfight.util.Sounds.ability(victim, "netsu_papillons_fin");
             new BukkitRunnable() {
                 int t = 0;
@@ -210,6 +211,7 @@ public final class Netsu extends Character implements Listener {
         }
         static void land(Player p, AbilityState st, Location to) {
             st.set("swarm", false);
+            com.kiokouwhite.crossfight.hud.EffectHud.crack(p, 0);
             p.removePotionEffect(PotionEffectType.INVISIBILITY);
             if (p.getGameMode() == org.bukkit.GameMode.SURVIVAL || p.getGameMode() == org.bukkit.GameMode.ADVENTURE) { p.setFlying(false); p.setAllowFlight(false); }
             Effects.noFallUntil(p, 5000);
@@ -225,6 +227,7 @@ public final class Netsu extends Character implements Listener {
             if (st.get("swarm", false)) { st.set("swarm", false); p.removePotionEffect(PotionEffectType.INVISIBILITY); if (p.getGameMode() == org.bukkit.GameMode.SURVIVAL) { p.setFlying(false); p.setAllowFlight(false); } }
             st.set("cloneUntil", 0L);
             com.kiokouwhite.crossfight.hud.EffectHud.veil(p, 0);
+            com.kiokouwhite.crossfight.hud.EffectHud.crack(p, 0);
         }
     }
 
@@ -266,8 +269,9 @@ public final class Netsu extends Character implements Listener {
             int pose = java.util.concurrent.ThreadLocalRandom.current().nextInt(POSES.length - 1);
             if (pose >= st.get("pose", -1)) pose++;
             st.set("pose", pose);
-            com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "netsu", null, "netsu_ailes_" + POSES[pose]);
-            if (pu != null) pu.endAfter(12, 4);
+            com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "netsu", null, "debout");
+            // Elle part de la position debout et y revient : la pose se prend et se quitte en douceur, sans saut.
+            if (pu != null) { pu.pose("netsu_ailes_" + POSES[pose], 3); pu.endAfter(13, 6); }
             if (!BloodySnow.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ALLAY_AMBIENT_WITH_ITEM, 0.8f, 1.6f);
             return true;
         }
@@ -453,8 +457,9 @@ public final class Netsu extends Character implements Listener {
             World w = p.getWorld();
             if (!BloodySnow.reworked()) w.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.8f);
             // Elle cadre sa cible entre ses mains, le temps que son espace se deploie (pack complet).
-            com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "netsu", null, "netsu_vision");
-            if (pu != null) pu.endAfter(26, 5);
+            com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "netsu", null, "debout");
+            // Ses mains montent cadrer la cible en un tiers de seconde, et redescendent aussi doucement.
+            if (pu != null) { pu.pose("netsu_vision", 7); pu.endAfter(30, 9); }
             new BukkitRunnable() {
                 int t = 0;
                 final Grid grid = new Grid(p);
