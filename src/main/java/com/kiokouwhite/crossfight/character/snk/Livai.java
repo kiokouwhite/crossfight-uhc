@@ -271,7 +271,7 @@ public final class Livai extends Character {
             if (!SNK.reworked()) w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_CHARGE, 1f, 1.2f);
             w.spawnParticle(Particle.CLOUD, p.getLocation().add(0, 1, 0), 40, 0.6, 0.8, 0.6, 0.05);
             // Il ouvre l'ultime par un coup en croix : les deux lames croisees au-dessus de lui, puis rabattues devant.
-            Mikasa.JeLeSauverais.crossSlash(p, cf, "livai", CROSS);
+            Mikasa.crossSlash(p, cf, "livai", CROSS);
             Msg.send(p, "<aqua><bold>Pro de l'equipement :</bold> <gray>ton equipement tridimensionnel est bien plus rapide et ne depense plus de gaz.");
             Boosts.set(p, "livai_air", new Boosts.Boost(1, 0, 0, 0));
             new BukkitRunnable() {

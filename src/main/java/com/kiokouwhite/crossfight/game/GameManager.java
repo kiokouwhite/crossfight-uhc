@@ -278,6 +278,7 @@ public final class GameManager {
         int lives = plugin.getConfig().getInt("game.lives", 3);
         for (Team t : plugin.teams().all()) t.setEliminated(false);
         com.kiokouwhite.crossfight.util.Boosts.clearAll();
+        com.kiokouwhite.crossfight.util.Brittleness.clearAll();
         com.kiokouwhite.crossfight.hud.InfluenceHud.clearAll();
         com.kiokouwhite.crossfight.util.Revived.clear();
         plugin.backpack().reset();

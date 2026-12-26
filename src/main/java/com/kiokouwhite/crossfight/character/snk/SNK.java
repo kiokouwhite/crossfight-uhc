@@ -66,6 +66,7 @@ public final class SNK {
         l.add(eren); l.add(mikasa); l.add(livai); l.add(armin);
         l.listener(new Events());
         l.listener(eren);
+        l.listener(mikasa);
         return l;
     }
 
@@ -157,7 +158,7 @@ public final class SNK {
 
     // ------------------------------------------------------------ equipement 3D
 
-    enum Style { HAINE, FORCE, TOUPIE, SOUTIEN }
+    enum Style { HAINE, MIKASA, TOUPIE, SOUTIEN }
 
     /**
      * L'equipement tridimensionnel : clic droit pour lancer un grappin ; la ou il s'accroche, le joueur
@@ -257,6 +258,8 @@ public final class SNK {
                 if (style == Style.HAINE && Effects.isEnemy(p, target) && Eren.haineReady(p, st)) { Eren.haineDash(p, st, target); return; }
                 if (style == Style.SOUTIEN && Effects.isAlly(p, target) && Armin.soutienReady(p, st)
                         && target.getLocation().distance(p.getLocation()) <= 20) { Armin.soutienDash(p, st, target); return; }
+                // Mikasa : accrocher un adversaire lui donne un palier de Mille Entailles (Style Traque) ou des Plaies (Style Deuil).
+                if (style == Style.MIKASA && Effects.isEnemy(p, target)) Mikasa.hooked(p, st, target);
                 // Pendant l'ultime de Livai, il attrape l'ennemi vise et le frappe en arrivant sur lui.
                 Runnable strike = Livai.ultActive(p) && Effects.isEnemy(p, target) ? () -> Livai.proStrike(p, target) : null;
                 pull(p, st, () -> target.isDead() ? null : target.getLocation().add(0, 1, 0), strike);
