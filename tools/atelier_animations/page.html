@@ -22,6 +22,8 @@ h1 { font: 700 20px var(--titre); margin: 0; }
 h2 { font: 700 12px var(--titre); letter-spacing: .08em; text-transform: uppercase; color: var(--doux); margin: 0 0 8px; }
 .tete { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 12px; }
 .tete p { margin: 0; color: var(--doux); flex: 1 1 260px; min-width: 0; }
+.grille.deux { grid-template-columns: 250px minmax(0, 1fr); }
+@media (max-width: 1000px) { .grille.deux { grid-template-columns: minmax(0, 1fr); } }
 .grille { display: grid; grid-template-columns: 250px minmax(0, 1fr) 330px; gap: 12px; align-items: start; }
 @media (max-width: 1000px) { .grille { grid-template-columns: minmax(0, 1fr); } }
 .carte { background: var(--carte); border: 1px solid var(--trait); border-radius: 10px; padding: 12px; min-width: 0; }
@@ -78,7 +80,7 @@ textarea { width: 100%; min-height: 150px; font: 12px/1.4 var(--mono); resize: v
 #rejeu { margin-bottom: 12px; }
 #rejeu .haut { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
 #rejeu .haut h3 { font: 700 16px var(--titre); margin: 0; flex: 1 1 auto; }
-#toile3d { width: 100%; aspect-ratio: 16 / 9; max-height: 70vh; display: block; border-radius: 8px; background: linear-gradient(#232038, #0e0c15); touch-action: none; cursor: grab; }
+#toile3d { width: 100%; aspect-ratio: 4 / 3; max-height: 68vh; display: block; border-radius: 8px; background: linear-gradient(#232038, #0e0c15); touch-action: none; cursor: grab; }
 #temps { flex: 1 1 200px; min-width: 0; accent-color: var(--accent); }
 #chrono { font: 12px var(--mono); color: var(--doux); min-width: 92px; text-align: right; }
 .film .t button { align-self: flex-start; margin-top: 4px; }
@@ -87,23 +89,36 @@ textarea { width: 100%; min-height: 150px; font: 12px/1.4 var(--mono); resize: v
 
 <div class="tete">
   <h1>Atelier des animations</h1>
-  <p id="aide"></p>
-  <div class="vues"><button id="vueFilms" aria-pressed="true">Voir en jeu</button><button id="vuePoses" aria-pressed="false">Régler les poses</button></div>
+  <p>Choisis une capacité : elle se rejoue en 3D, telle que le jeu l'envoie. Tu tournes autour, tu l'arrêtes et tu avances tick par tick.</p>
 </div>
-<div id="galerie">
-  <div class="choix"><select id="persoFilm" aria-label="Personnage"></select><span id="compte"></span></div>
-  <section class="carte" id="rejeu" hidden>
-    <div class="haut"><h3 id="rejeuTitre"></h3><span class="note" id="rejeuEtat" style="margin:0"></span><button id="rejeuFermer">Fermer</button></div>
+<div class="grille deux" id="vue3d">
+  <section class="carte">
+    <h2>Personnage</h2>
+    <select id="persoScene" aria-label="Personnage"></select>
+    <div class="liste" id="capsScene"></div>
+  </section>
+  <section class="carte" id="rejeu">
+    <div class="haut"><h3 id="rejeuTitre"></h3><span class="note" id="rejeuEtat" style="margin:0"></span></div>
     <canvas id="toile3d"></canvas>
     <div class="barre">
-      <button class="fort" id="rejeuJouer">Pause</button>
-      <input type="range" id="temps" min="0" max="1000" value="0" aria-label="Moment de la scène">
-      <span id="chrono"></span>
+      <button class="fort" id="rejeuDebut">Rejouer</button>
+      <button id="rejeuJouer">Pause</button>
       <label>Vitesse <select id="rejeuVitesse" style="width:auto"><option value="1">×1</option><option value="0.5">×0,5</option><option value="0.25">×0,25</option><option value="0.1">×0,1</option></select></label>
-      <button id="recule" title="Reculer d'un tick">◀</button><button id="avance" title="Avancer d'un tick">▶</button>
+      <label><input type="checkbox" id="rejeuBoucle" checked> en boucle</label>
+      <label><input type="checkbox" id="rejeuTourne"> la scène tourne</label>
     </div>
-    <p class="note">Glisse pour tourner autour, molette pour zoomer, clic droit ou deux doigts pour déplacer la vue. La scène est reconstruite à partir de ce que le serveur envoie : les particules sont des points de couleur, le mannequin et le décor sont simplifiés, les écrans plein cadre et les sons n'y sont pas.</p>
+    <div class="barre">
+      <button id="recule" title="Reculer d'un tick" aria-label="Reculer d'un tick">◀</button>
+      <input type="range" id="temps" min="0" max="1000" value="0" aria-label="Moment de la scène">
+      <button id="avance" title="Avancer d'un tick" aria-label="Avancer d'un tick">▶</button>
+      <span id="chrono"></span>
+    </div>
+    <p class="note" id="rejeuTexte"></p>
+    <p class="note">Glisse pour tourner autour, molette pour zoomer, clic droit ou deux doigts pour déplacer la vue. Les particules sont des points de couleur, le mannequin et le sol sont simplifiés ; les écrans plein cadre et les sons n'y sont pas.</p>
   </section>
+</div>
+<div id="galerie" hidden>
+  <div class="choix"><select id="persoFilm" aria-label="Personnage"></select><span id="compte"></span></div>
   <div class="films" id="films"></div>
 </div>
 <div class="grille" id="atelier" hidden>
@@ -384,11 +399,8 @@ const AIDES = { films: "Chaque capacité filmée dans le jeu, avec ses effets, d
   poses: "Clique une capacité : ses poses se rejouent en 3D. Clique une pose pour la régler, puis copie le texte en bas à droite et envoie-le-moi." };
 function montrer(v) {
   $("galerie").hidden = v !== "films"; $("atelier").hidden = v !== "poses";
-  $("vueFilms").setAttribute("aria-pressed", v === "films"); $("vuePoses").setAttribute("aria-pressed", v === "poses");
-  $("aide").textContent = AIDES[v];
   document.querySelectorAll("#films video").forEach(x => v === "films" ? 0 : x.pause());
 }
-$("vueFilms").onclick = () => montrer("films"); $("vuePoses").onclick = () => montrer("poses");
 const guet = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause(); }), { threshold: 0.35 }) : null;
 function remplirFilms(id) {
   const c = D.films.find(c => c.id === id) || D.films[0], z = $("films"); z.textContent = "";
@@ -409,7 +421,7 @@ function remplirFilms(id) {
     const o = document.createElement("option"); o.value = c.id; o.textContent = c.nom; groupe.append(o); } }
 $("persoFilm").onchange = e => remplirFilms(e.target.value);
 const premier = (D.films.find(c => c.id === memo.film) || D.films.find(c => c.id === "netsu") || D.films[0]).id;
-$("persoFilm").value = premier; remplirFilms(premier); montrer("films");
+$("persoFilm").value = premier;
 
 // ---------------------------------------------------------------- la scène rejouée en 3D
 // Une scène : les événements du serveur (apparitions, déplacements, réglages des affichages, particules), rejoués dans
@@ -557,16 +569,15 @@ function monter3() {
   toile.addEventListener("wheel", e => { e.preventDefault(); J3.vue.recul = Math.max(1.5, Math.min(260, J3.vue.recul * (e.deltaY > 0 ? 1.12 : 0.89))); }, { passive: false });
   let avant = performance.now();
   const tour = now => { requestAnimationFrame(tour); const dt = Math.min(100, now - avant); avant = now; if ($("rejeu").hidden || !J3.ev.length) return;
-    if (J3.marche) { J3.t += dt * parseFloat($("rejeuVitesse").value); if (J3.t >= J3.duree) J3.t = 0; $("temps").value = Math.round(J3.t / J3.duree * 1000); }
+    if (J3.marche) { J3.t += dt * parseFloat($("rejeuVitesse").value); if (J3.t >= J3.duree) { if ($("rejeuBoucle").checked) J3.t = 0; else { J3.t = J3.duree - 1; J3.marche = false; $("rejeuJouer").textContent = "Lecture"; } } $("temps").value = Math.round(J3.t / J3.duree * 1000); }
     const w = toile.clientWidth, h = toile.clientHeight; if (toile.width !== Math.round(w * devicePixelRatio) || toile.height !== Math.round(h * devicePixelRatio)) { J3.rendu.setPixelRatio(devicePixelRatio); J3.rendu.setSize(w, h, false); J3.cam.aspect = w / h; J3.cam.updateProjectionMatrix(); }
-    const v = J3.vue, c = Math.cos(v.tangage); J3.cam.position.set(v.cx + Math.sin(v.lacet) * c * v.recul, v.cy + Math.sin(v.tangage) * v.recul, v.cz + Math.cos(v.lacet) * c * v.recul); J3.cam.lookAt(v.cx, v.cy, v.cz);
+    const v = J3.vue, c = Math.cos(v.tangage); if ($("rejeuTourne").checked && !glisse) v.lacet += dt * 0.0004; J3.cam.position.set(v.cx + Math.sin(v.lacet) * c * v.recul, v.cy + Math.sin(v.tangage) * v.recul, v.cz + Math.cos(v.lacet) * c * v.recul); J3.cam.lookAt(v.cx, v.cy, v.cz);
     allerA(J3.t); J3.rendu.render(J3.scene, J3.cam);
     $("chrono").textContent = (J3.t / 1000).toFixed(2) + " s / " + (J3.duree / 1000).toFixed(1) + " s"; };
   requestAnimationFrame(tour);
 }
 async function ouvrirScene(perso, cap) {
-  $("rejeu").hidden = false; $("rejeuTitre").textContent = perso.nom + " : " + cap.nom; $("rejeuEtat").textContent = "Chargement…"; $("rejeu").scrollIntoView({ behavior: "smooth", block: "start" });
-  document.querySelectorAll("#films video").forEach(x => x.pause());
+  $("rejeuTitre").textContent = cap.nom; $("rejeuEtat").textContent = "Chargement…"; $("rejeuTexte").textContent = cap.type + ". " + cap.texte;
   try {
     monter3(); vider3(); J3.ev = []; J3.parts = [];
     if (!J3.modeles) J3.modeles = await (await fetch("modeles.json")).json();
@@ -575,12 +586,29 @@ async function ouvrirScene(perso, cap) {
     J3.vue = { lacet: 2.5, tangage: 0.35, recul: 11, cx: 0, cy: 1.1, cz: 1.5 }; $("rejeuJouer").textContent = "Pause"; $("rejeuEtat").textContent = "";
   } catch (e) { $("rejeuEtat").textContent = "La scène n'a pas pu être chargée."; }
 }
-$("rejeuFermer").onclick = () => { $("rejeu").hidden = true; J3.marche = false; };
+$("rejeuDebut").onclick = () => { J3.t = 0; J3.marche = true; $("rejeuJouer").textContent = "Pause"; };
 $("rejeuJouer").onclick = () => { J3.marche = !J3.marche; $("rejeuJouer").textContent = J3.marche ? "Pause" : "Lecture"; };
 const arret = () => { J3.marche = false; $("rejeuJouer").textContent = "Lecture"; };
 $("temps").oninput = () => { arret(); J3.t = $("temps").value / 1000 * J3.duree; };
 $("recule").onclick = () => { arret(); J3.t = Math.max(0, J3.t - 50); $("temps").value = Math.round(J3.t / J3.duree * 1000); };
 $("avance").onclick = () => { arret(); J3.t = Math.min(J3.duree - 1, J3.t + 50); $("temps").value = Math.round(J3.t / J3.duree * 1000); };
+
+// La liste : les personnages qui ont des scènes, puis leurs capacités enregistrées.
+const avecScenes = D.films.filter(c => c.caps.some(a => a.scene));
+function capacites(id) {
+  const c = avecScenes.find(c => c.id === id) || avecScenes[0], l = $("capsScene"); l.textContent = ""; if (!c) return;
+  const caps = c.caps.filter(a => a.scene);
+  caps.forEach(a => { const b = document.createElement("button"), t = document.createElement("b"), sm = document.createElement("small"); t.textContent = a.nom; sm.textContent = a.type; b.append(t, sm);
+    b.onclick = () => { l.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); ouvrirScene(c, a); }; l.append(b); });
+  const d = caps.find(a => a.type.startsWith("Ultime")) || caps[0]; if (d) l.children[caps.indexOf(d)].click();
+  try { memo.scene = c.id; garder(); } catch (e) {}
+}
+{ let licence = null, groupe = null;
+  for (const c of avecScenes) { if (c.licence !== licence) { licence = c.licence; groupe = document.createElement("optgroup"); groupe.label = licence; $("persoScene").append(groupe); }
+    const o = document.createElement("option"); o.value = c.id; o.textContent = c.nom; groupe.append(o); } }
+$("persoScene").onchange = e => capacites(e.target.value);
+if (avecScenes.length) { const id = (avecScenes.find(c => c.id === memo.scene) || avecScenes.find(c => c.id === "netsu") || avecScenes[0]).id; $("persoScene").value = id; capacites(id); }
+else $("rejeuEtat").textContent = "Aucune scène enregistrée.";
 
 remplirPersos();
 const depart = D.persos.find(c => c.id === memo.perso) ? memo.perso : (D.persos.find(c => c.id === "netsu") || D.persos[0]).id;
