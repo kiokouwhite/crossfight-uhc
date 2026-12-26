@@ -226,7 +226,7 @@ public final class EffectHud implements Listener {
     private static final Map<UUID, long[]> VEIL = new HashMap<>();
     /** Une image du voile dure tant (2 ticks) ; son apparition et sa disparition en comptent huit chacune. */
     private static final long VEIL_FRAME = 100L;
-    private static final int VEIL_TURN = 12, VEIL_FADE = 8;
+    private static final int VEIL_TURN = 36, VEIL_FADE = 8;
 
     /**
      * Pose le voile de la Nuee de Papillons sur l'ecran d'un joueur pendant {@code ticks} (0 : le retire) : des lignes
