@@ -209,7 +209,7 @@ def main():
     # Les films : chaque capacité du guide, avec son film quand il a été tourné.
     src = Path(sys.argv[sys.argv.index("--films") + 1]) if "--films" in sys.argv else None
     scn = Path(sys.argv[sys.argv.index("--scenes") + 1]) if "--scenes" in sys.argv else None
-    objets, ns = set(), 0
+    objets, ecrans, ns = set(), set(), 0
     films, nf = [], 0
     for lic in guide:
         for c in lic["characters"]:
@@ -228,7 +228,9 @@ def main():
                     rsc = f"scenes/{c['id']}/{a['id']}.json"
                     (OUT.parent / rsc).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(sc, OUT.parent / rsc)
-                    objets.update(e[3]["it"] for e in json.loads(sc.read_text())["ev"] if e[0] == "m" and e[3].get("it"))
+                    evs = json.loads(sc.read_text())["ev"]
+                    objets.update(e[3]["it"] for e in evs if e[0] == "m" and e[3].get("it"))
+                    ecrans.update(e[3] for e in evs if e[0] == "o" and e[3])
                     ns += 1
                 caps.append({"nom": bp.accent(a["name"]), "type": a["type"] + (" · arme" if a.get("weapon") else ""),
                              "texte": bp.accent(a["description"]), "film": rel, "scene": rsc})
@@ -239,6 +241,19 @@ def main():
         (OUT.parent / "modeles.json").write_text(json.dumps({"tex": pack.tex, "m": modeles}, separators=(",", ":")), encoding="utf-8")
         print(f"{ns} scènes, {len(modeles)} modèles d'objets sur {len(objets)}, {len(pack.tex)} textures"
               f" ({(OUT.parent / 'modeles.json').stat().st_size // 1024} Kio) ; sans modèle : {sorted(objets - set(modeles))[:12]}")
+    if scn and ecrans:
+        # Les écrans plein cadre (voiles, cartes) : l'image du pack, réduite et rangée à côté de la page (ecrans/…webp).
+        import io, zipfile
+        from PIL import Image
+        z, fait = zipfile.ZipFile(ROOT / "prive" / "CrossfightPackComplet.zip"), 0
+        for nom in sorted(ecrans):
+            esp, _, chemin = nom.partition(":")
+            try: im = Image.open(io.BytesIO(z.read(f"assets/{esp}/textures/{chemin}.png"))).convert("RGBA")
+            except KeyError: continue
+            if im.width > 1280: im = im.resize((1280, round(im.height * 1280 / im.width)), Image.LANCZOS)
+            cible = OUT.parent / "ecrans" / esp / (chemin + ".webp"); cible.parent.mkdir(parents=True, exist_ok=True)
+            im.save(cible, "WEBP", quality=82); fait += 1
+        print(f"{fait} écrans sur {len(ecrans)}")
     peaux = {f.stem: "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode() for f in sorted(SKINS.glob("*.png"))
              if any(c["id"] == f.stem for c in films)}
     data = json.dumps({"poses": ps, "persos": chars, "films": films, "peaux": peaux, "tenue": HOLD}, ensure_ascii=False, separators=(",", ":"))

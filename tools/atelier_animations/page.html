@@ -37,6 +37,7 @@ button.fort { background: var(--accent); border-color: var(--accent); color: #ff
 .liste button { text-align: left; display: flex; flex-direction: column; gap: 1px; font-weight: 400; }
 .liste button b { font-weight: 600; }
 .liste button small { color: var(--doux); }
+#moments button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
 .liste button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 .liste .sep { font: 700 11px var(--titre); letter-spacing: .08em; text-transform: uppercase; color: var(--doux); margin: 8px 0 2px; }
 #scene { width: 100%; aspect-ratio: 4 / 3; max-height: 62vh; display: block; border-radius: 8px; background: radial-gradient(circle at 50% 35%, #2b2640, #131019); touch-action: none; cursor: grab; }
@@ -81,6 +82,9 @@ textarea { width: 100%; min-height: 150px; font: 12px/1.4 var(--mono); resize: v
 #rejeu .haut { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
 #rejeu .haut h3 { font: 700 16px var(--titre); margin: 0; flex: 1 1 auto; }
 #toile3d { width: 100%; aspect-ratio: 4 / 3; max-height: 68vh; display: block; border-radius: 8px; background: linear-gradient(#232038, #0e0c15); touch-action: none; cursor: grab; }
+.cadre { position: relative; }
+#ecrans { position: absolute; inset: 0; pointer-events: none; border-radius: 8px; overflow: hidden; }
+#ecrans img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
 #temps { flex: 1 1 200px; min-width: 0; accent-color: var(--accent); }
 #chrono { font: 12px var(--mono); color: var(--doux); min-width: 92px; text-align: right; }
 .film .t button { align-self: flex-start; margin-top: 4px; }
@@ -99,7 +103,7 @@ textarea { width: 100%; min-height: 150px; font: 12px/1.4 var(--mono); resize: v
   </section>
   <section class="carte" id="rejeu">
     <div class="haut"><h3 id="rejeuTitre"></h3><span class="note" id="rejeuEtat" style="margin:0"></span></div>
-    <canvas id="toile3d"></canvas>
+    <div class="cadre"><canvas id="toile3d"></canvas><div id="ecrans"></div></div>
     <div class="barre">
       <button class="fort" id="rejeuDebut">Rejouer</button>
       <button id="rejeuJouer">Pause</button>
@@ -115,6 +119,7 @@ textarea { width: 100%; min-height: 150px; font: 12px/1.4 var(--mono); resize: v
       <button id="avance" title="Avancer d'un tick" aria-label="Avancer d'un tick">▶</button>
       <span id="chrono"></span>
     </div>
+    <div class="barre" id="moments" role="group" aria-label="Moments de la capacité"></div>
     <div class="barre" id="couches" role="group" aria-label="Ce qui est affiché">
       <span class="note" style="margin:0">Afficher :</span>
       <label><input type="checkbox" id="c-perso" checked> le personnage</label>
@@ -122,7 +127,8 @@ textarea { width: 100%; min-height: 150px; font: 12px/1.4 var(--mono); resize: v
       <label><input type="checkbox" id="c-blocs" checked> les blocs</label>
       <label><input type="checkbox" id="c-textes" checked> les textes</label>
       <label><input type="checkbox" id="c-particules" checked> les particules</label>
-      <label><input type="checkbox" id="c-mannequin" checked> le mannequin</label>
+      <label title="Le mannequin visé, pour les capacités qui ont besoin d'une cible."><input type="checkbox" id="c-mannequin"> la cible</label>
+      <label title="Ce que la joueuse a devant les yeux : voiles, fissures, cartes. Visibles en 1ʳᵉ personne."><input type="checkbox" id="c-ecrans" checked> les écrans (1ʳᵉ personne)</label>
       <label><input type="checkbox" id="c-autres" checked> le reste</label>
       <span class="note" id="comptes" style="margin:0"></span>
     </div>
@@ -519,7 +525,13 @@ function quatMel(a, b, k) { const q = new THREE.Quaternion(...a).slerp(new THREE
 function reglage(e, t) { const k = e.td <= 0 ? 1 : Math.max(0, Math.min(1, (t - e.ts) / e.td)); if (k >= 1) return e.b;
   return { tr: melange(e.a.tr, e.b.tr, k), sc: melange(e.a.sc, e.b.sc, k), l: quatMel(e.a.l, e.b.l, k), r: quatMel(e.a.r, e.b.r, k) }; }
 function place(e, t) { const k = e.pd <= 0 ? 1 : Math.max(0, Math.min(1, (t - e.pt) / e.pd)); return k >= 1 ? e.p1 : melange(e.p0, e.p1, k); }
-function vider3() { for (const e of J3.ents.values()) J3.scene.remove(e.g); J3.ents.clear(); J3.curseur = 0; J3.fait = -1; }
+// Les écrans de la joueuse, empilés comme en jeu : les bottes dessous, puis jambes, torse, tête, et la main gauche dessus.
+function poserEcrans() {
+  const montre = $("camera").value === "1" && $("c-ecrans").checked, noms = montre ? [8, 7, 6, 5, 45].map(k => J3.ecr[k]).filter(Boolean) : [], cle = noms.join("|");
+  if (cle === J3.ecrCle) return; J3.ecrCle = cle; const z = $("ecrans"); z.textContent = "";
+  for (const n of noms) { const i = document.createElement("img"), [esp, chemin] = n.split(":"); i.alt = ""; i.src = "ecrans/" + esp + "/" + chemin + ".webp"; i.onerror = () => i.remove(); z.append(i); }
+}
+function vider3() { J3.ecr = {}; for (const e of J3.ents.values()) J3.scene.remove(e.g); J3.ents.clear(); J3.curseur = 0; J3.fait = -1; }
 function appliquer(ev) {
   const [quoi, t, id] = ev;
   if (quoi === "s") {
@@ -534,6 +546,7 @@ function appliquer(ev) {
     const vieux = J3.ents.get(id); if (vieux) J3.scene.remove(vieux.g);
     J3.ents.set(id, e); J3.scene.add(e.g);
   } else if (quoi === "p") { const e = J3.ents.get(id); if (!e) return; e.p0 = place(e, t); e.p1 = [ev[3], ev[4], ev[5]]; e.pt = t; e.pd = e.aff ? e.tel * 50 : 150; e.yaw = ev[6]; e.pitch = ev[7];
+  } else if (quoi === "o") { J3.ecr[id] = ev[3];
   } else if (quoi === "d") { for (const i of id) { const e = J3.ents.get(i); if (e) { J3.scene.remove(e.g); J3.ents.delete(i); } }
   } else if (quoi === "m") { const e = J3.ents.get(id), o = ev[3]; if (!e) return;
     if (o.f != null) e.inv = !!(o.f & 0x20) && !e.aff;
@@ -571,6 +584,8 @@ function allerA(t) {
       const px = f[3] + g() * f[6] + g() * v * k * 6, py = f[4] + g() * f[7] + g() * v * k * 6 + (v ? 0 : -0.15 * k), pz = f[5] + g() * f[8] + g() * v * k * 6;
       if (yeux && Math.hypot(px - yeux[0], py - yeux[1] - 1.62, pz - yeux[2]) < 0.8) { n--; continue; }   // pas de point collé à l'œil
       pos.setXYZ(n, px, py, pz); col.setXYZ(n, c.r * (1 - k * 0.5), c.g * (1 - k * 0.5), c.b * (1 - k * 0.5)); } }
+  poserEcrans();
+  if (J3.moments && J3.moments.length > 1) { let k = -1; J3.moments.forEach((m, i) => { if (m[1] - 200 <= t) k = i; }); $("moments").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", i === k)); }
   J3.points.visible = vu.particules;
   $("comptes").textContent = nb.objets + " objets, " + nb.blocs + " blocs, " + nb.textes + " textes, " + n + " particules";
   J3.points.geometry.setDrawRange(0, n); pos.needsUpdate = true; col.needsUpdate = true;
@@ -637,7 +652,10 @@ async function ouvrirScene(perso, cap) {
     monter3(); vider3(); J3.ev = []; J3.parts = [];
     if (!J3.modeles) J3.modeles = await (await fetch("modeles.json")).json();
     const d = await (await fetch(cap.scene)).json();
-    J3.acteur = d.acteur; J3.peau = D.peaux[perso.id] || null; J3.ev = d.ev.filter(e => e[0] !== "f"); J3.parts = d.ev.filter(e => e[0] === "f"); J3.duree = d.duree; J3.t = 0; J3.marche = true;
+    J3.acteur = d.acteur; J3.peau = D.peaux[perso.id] || null; J3.ev = d.ev.filter(e => e[0] !== "f" && e[0] !== "c");
+    const mo = $("moments"); mo.textContent = ""; J3.moments = d.ev.filter(e => e[0] === "c");
+    if (J3.moments.length > 1) { const t = document.createElement("span"); t.className = "note"; t.style.margin = "0"; t.textContent = "Moments :"; mo.append(t);
+      J3.moments.forEach(m => { const b = document.createElement("button"); b.textContent = m[2]; b.onclick = () => { J3.t = Math.max(0, m[1] - 150); J3.marche = true; $("rejeuJouer").textContent = "Pause"; }; mo.append(b); }); } J3.parts = d.ev.filter(e => e[0] === "f"); J3.duree = d.duree; J3.t = 0; J3.marche = true;
     J3.vue = { lacet: 2.5, tangage: 0.35, recul: 11, cx: 0, cy: 1.1, cz: 1.5 }; $("rejeuJouer").textContent = "Pause"; $("rejeuEtat").textContent = "";
   } catch (e) { $("rejeuEtat").textContent = "La scène n'a pas pu être chargée."; }
 }

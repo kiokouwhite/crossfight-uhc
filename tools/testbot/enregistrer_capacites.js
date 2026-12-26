@@ -1,12 +1,25 @@
 // Enregistre ce que le serveur envoie pendant chaque capacite d'un personnage (entites, affichages, particules), pour
 // que l'atelier des animations le rejoue en 3D (tools/atelier_animations.py --scenes). Un robot lance la capacite devant
 // un mannequin, un second (« Camera », en spectateur) ecoute les paquets. Le serveur de test doit tourner.
+// Avec PACK_CHARGE=1, l'acteur dit avoir charge le pack et recoit les ecrans plein cadre (voiles, cartes) : ils sont
+// notes aussi, case par case (['o', t, case, image]).
 // Usage : node enregistrer_capacites.js <dossier de sortie> <perso> [<perso>...]   -> <dossier>/<perso>/<capacite>.json
 const { sleep, log, con, mk } = require('./partie_lib');
 const fs = require('fs');
 const [sortie, ...persos] = process.argv.slice(2);
 const S = o => JSON.stringify(o, (k, v) => typeof v === 'bigint' ? String(v) : v);
 const idDe = it => { const m = it && S(it.components || []).match(/"crossfight:ability":\{"type":"string","value":"([a-z0-9_]+)"/); return m ? m[1] : null; };
+// Le deroule d'une capacite : ses moments ([ms depuis le debut, nom, geste]), la duree de la prise, et s'il faut une cible.
+// Gestes : 'clic' (clic droit), 'degats N' (N points de degats sur l'acteur), 'rien'. Sans entree ici : un seul clic droit
+// devant un mannequin. Chaque moment est note dans la scene (['c', t, nom]) : la page en fait des boutons.
+const DEROULES = {
+  netsu_papillons: { pas: [[0, 'Le clone', 'clic'], [4000, 'La mort du clone', 'degats 12'], [8000, 'La réapparition', 'clic']], fin: 13000 },
+  netsu_ailes: { pas: [[0, 'Premier dash', 'clic'], [2000, 'Deuxième dash', 'clic'], [4000, 'Troisième dash', 'clic']], fin: 6500 },
+  netsu_crawnatus: { pas: [[0, 'Premier changement de mode', 'clic'], [2500, 'Second changement de mode', 'clic']], fin: 5000 },
+  netsu_jetee: { cible: true, pas: [[0, 'Le lancer', 'clic']], fin: 5500 },
+  netsu_ult: { cible: true, pas: [[0, "L'ouverture de la Vision", 'clic'], [9000, 'La téléportation sur la cible', 'clic'], [29500, 'La fin de la Vision', 'rien']], fin: 34000 },
+  duo_synergie: { pas: [[0, 'Lancement', 'clic']], fin: 5500 },
+};
 const r3 = v => Math.round(v * 1000) / 1000;
 // Le texte d'un composant (NBT) : ses morceaux mis bout a bout.
 const texte = n => { if (n == null) return ''; if (typeof n === 'string') return n; if (Array.isArray(n)) return n.map(texte).join('');
@@ -59,27 +72,38 @@ const couleur = n => { const m = S(n).match(/"color":\{"type":"string","value":"
       ev.push(['f', T(), p.type || String(d.particleId), ...rel(d.x, d.y, d.z), r3(d.offsetX), r3(d.offsetY), r3(d.offsetZ), r3(d.velocityOffset), d.amount, col, q.scale != null ? r3(q.scale) : undefined]); }
   } catch (e) { log('!! paquet', m.name, String(e).slice(0, 120)); } });
 
+  // Les ecrans de l'acteur : l'image portee par chaque case d'armure et la main gauche (composant equippable.cameraOverlay).
+  const ecr = {};
+  const ecran = (slot, item) => { const m = S(item || {}).match(/"cameraOverlay":"([^"]+)"/), v = m ? m[1] : ''; if ((ecr[slot] || '') !== v) { ecr[slot] = v; if (ev) ev.push(['o', T(), slot, v]); } };
+  a._client.on('set_slot', d => { if (d.windowId === 0) ecran(d.slot, d.item); });
+  a._client.on('window_items', d => { if (d.windowId === 0) (d.items || []).forEach((it, i) => ecran(i, it)); });
+
   for (const perso of persos) {
     fs.mkdirSync(`${sortie}/${perso}`, { recursive: true });
-    const preparer = async () => {
+    const preparer = async (cible = true) => {
       ev = null; con('tp Camera 0 300 0'); a.chat('/cf mannequin clear'); await sleep(300);
       a.chat('/cf change ' + perso); await sleep(2200); if (a.currentWindow) a.closeWindow(a.currentWindow); await sleep(300);
       con(`execute as Acteur at @s run tp @s ${chezSoi} 0 0`); await sleep(500); a.chat('/cf heal'); a.chat('/cf ult 100'); await sleep(300);
-      a.chat('/cf mannequin 1'); await sleep(900);
+      if (cible) { a.chat('/cf mannequin 1'); await sleep(900); }
     };
     await preparer();
     const cases = []; for (let i = 0; i < 9; i++) { const id = idDe(a.inventory.slots[36 + i]); if (id) cases.push(id); }
     log(perso, ':', cases.join(', ') || 'aucune capacite');
     for (const id of cases) {
       if (fs.existsSync(`${sortie}/${perso}/${id}.json`)) continue;
-      await preparer();
+      const der = DEROULES[id] || { cible: true, pas: [[0, 'Lancement', 'clic']], fin: /_ult/.test(id) ? 8000 : 5500 };
+      await preparer(!!der.cible);
       const k = [...Array(9).keys()].find(j => idDe(a.inventory.slots[36 + j]) === id); if (k === undefined) { log('  absent', id); continue; }
       a.setQuickBarSlot(k); await sleep(400);
       // La camera arrive : le serveur lui envoie alors tout ce qui est deja la (l'acteur, le mannequin).
-      ev = []; pos = {}; t0 = Date.now() + 1e9; con('execute at Acteur run tp Camera ^ ^8 ^-1'); await sleep(1500);
+      ev = []; pos = {}; t0 = Date.now() + 1e9; for (const k in ecr) if (ecr[k]) ev.push(['o', 0, +k, ecr[k]]); con('execute at Acteur run tp Camera ^ ^8 ^-1'); await sleep(1500);
       t0 = Date.now() - 500; await sleep(500);
-      a.activateItem(); await sleep(120); a.deactivateItem();
-      const duree = /_ult/.test(id) ? 8000 : 5500; await sleep(duree);
+      for (const [quand, nom, geste] of der.pas) {
+        await sleep(Math.max(0, t0 + 500 + quand - Date.now())); ev.push(['c', T(), nom]);
+        if (geste === 'clic') { a.activateItem(); await sleep(120); a.deactivateItem(); }
+        else if (geste.startsWith('degats ')) con('damage Acteur ' + geste.slice(7));
+      }
+      const duree = der.fin; await sleep(Math.max(0, t0 + 500 + duree - Date.now()));
       const pl = c.players['Acteur'], acteur = pl && pl.entity ? pl.entity.id : null, fini = ev; ev = null;
       fs.writeFileSync(`${sortie}/${perso}/${id}.json`, JSON.stringify({ perso, id, acteur, clic: 500, duree: duree + 500, ev: fini }));
       log('  enregistre', id, fini.length, 'evenements');
