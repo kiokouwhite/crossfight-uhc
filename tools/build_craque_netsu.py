@@ -3,11 +3,14 @@
 
 Usage :  python3 tools/build_craque_netsu.py [--apercu image.png]
 
-Des fêlures de plein écran (960 x 540, étiré par le client) qui partent d'un point d'impact, avec les éclats de verre
-entre elles à peine teintés, et, en haut à gauche sous les cartes des capacités, la consigne « Faites un clic droit
-pour retourner dans le monde réel » et les secondes qui restent. Montré par hud/EffectHud.crack pendant le vol en
-papillons : les fêlures gagnent l'écran en quatre images (entree_0..3), puis une image par seconde restante
-(s_10 … s_0), et l'écran se referme en trois images (sortie_0..2) quand elle réapparaît.
+Tant que le clone vit, Netsu regarde le monde à travers un écran (le voile, tools/build_voile_nuee.py). À sa mort,
+c'est cet écran-là qui se brise : le même fond (teinte froide, lignes de balayage, coins sombres), fendu par des
+fêlures de lumière bleue, les éclats entre elles plus sombres ou plus clairs, quelques-uns éteints. Le milieu de
+l'écran est tombé : une grande zone y reste dégagée (ZONE) pour voir où l'on va, les fêlures ne tiennent que sur le
+pourtour. Montré par hud/EffectHud.crack pendant le vol en papillons : les fêlures gagnent l'écran
+en quatre images (entree_0..3), l'écran reste brisé (plein), puis s'efface en trois images (sortie_0..2) quand elle
+réapparaît. La consigne du clic droit et les secondes sont sur la carte de la capacité, en haut à gauche
+(tools/build_actifs.py, variante « v » de netsu_papillons).
   -> resourcepack-prive/assets/crossfight/textures/overlay_ult/craque/*.png (« overlay.craque »).
 """
 import math
@@ -15,19 +18,38 @@ import random
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_voile_nuee as voile_nuee  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "resourcepack-prive" / "assets" / "crossfight" / "textures" / "overlay_ult" / "craque"
-FONT = Path(__file__).resolve().parent / "police" / "crossfight_texte.ttf"
-W, H = 960, 540
-S = 2                                   # dessiné deux fois plus grand, puis réduit : des traits fins et lisses
-IMPACT = (0.57 * W, 0.43 * H)
-SECONDES = 10
-TEXTE = ("Faites un clic droit pour retourner", "dans le monde réel")
-TEXTE_X, TEXTE_Y = 10, 136              # sous les cartes des capacités (elles vont jusqu'à 315 x 128)
-VERRE, OMBRE = (232, 244, 255), (6, 8, 20)
-ROSE = (255, 120, 190)
+W, H = voile_nuee.W, voile_nuee.H       # 1920 x 1080, comme le voile
+# La zone du milieu qui reste dégagée, pour voir où l'on va : un rectangle arrondi, en parts de l'écran (centre, demi-
+# largeur, demi-hauteur). Les fêlures ne tiennent que sur le pourtour ; l'écran des Ailes Éphémères
+# (tools/build_vitesse_ailes.py) laisse la même zone libre.
+ZONE = (0.525, 0.505, 0.385, 0.375)
+IMPACT = (ZONE[0] * W, ZONE[1] * H)
+
+
+def zone(w, h, dents=0, graine=3):
+    """Pour chaque pixel d'une image w x h, sa place par rapport à la zone dégagée : moins de 1 dedans, 1 sur son bord,
+    plus au-delà. Avec `dents`, le bord est brisé en autant de pans irréguliers (du verre cassé, pas un hublot)."""
+    yy, xx = np.mgrid[0:h, 0:w]
+    dx, dy = (xx / w - ZONE[0]) / ZONE[2], (yy / h - ZONE[1]) / ZONE[3]
+    s = (np.abs(dx) ** 4 + np.abs(dy) ** 4) ** 0.25
+    if dents:
+        r = random.Random(graine)
+        ecarts = np.array([r.uniform(-0.09, 0.07) for _ in range(dents)])
+        u = (np.arctan2(dy, dx) + np.pi) / (2 * np.pi) * dents
+        k = u.astype(int) % dents
+        f = u - np.floor(u)
+        s = s / (1 + ecarts[k] * (1 - f) + ecarts[(k + 1) % dents] * f)
+    return s
+# Les couleurs du voile : la lumière de ses papillons pour les fêlures, sa nuit pour les éclats.
+LUEUR, COEUR, NUIT = voile_nuee.BANDE[:3], voile_nuee.COEUR[:3], (10, 8, 34)
 
 
 def felures(graine=11):
@@ -38,15 +60,15 @@ def felures(graine=11):
     rayons, traits = [], []
     for a in angles:
         pts, x, y, d = [IMPACT], IMPACT[0], IMPACT[1], a
-        while -40 < x < W + 40 and -40 < y < H + 40:
-            pas = r.uniform(18, 46)
+        while -80 < x < W + 80 and -80 < y < H + 80:
+            pas = r.uniform(36, 92)
             d += r.uniform(-0.22, 0.22)
             x, y = x + math.cos(d) * pas, y + math.sin(d) * pas
             pts.append((x, y))
             if len(pts) > 3 and r.random() < 0.3:                      # une branche qui s'écarte et meurt vite
                 b, bx, by, bd = [(x, y)], x, y, d + r.choice((-1, 1)) * r.uniform(0.4, 0.9)
                 for _ in range(r.randint(2, 5)):
-                    bp = r.uniform(14, 34)
+                    bp = r.uniform(28, 68)
                     bd += r.uniform(-0.3, 0.3)
                     bx, by = bx + math.cos(bd) * bp, by + math.sin(bd) * bp
                     b.append((bx, by))
@@ -62,63 +84,72 @@ def felures(graine=11):
     return rayons, traits
 
 
-def couche(rayons, traits, part):
-    """Les fêlures poussées jusqu'à {part} (0 à 1) de leur longueur, sur une image transparente."""
-    im = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im, "RGBA")
+def couche(fond, rayons, traits, part):
+    """L'écran du voile, fendu jusqu'à {part} (0 à 1) de la longueur des fêlures."""
     r = random.Random(5)
     plus_long = max(len(p) for p in rayons)
     vus = max(2, int(round(plus_long * part)))
+    im = fond.copy()
     if part >= 1:
-        # Les éclats entre deux fêlures voisines : à peine teintés, chacun à sa façon, comme du verre qui dévie la lumière.
+        # Les éclats entre deux fêlures voisines : chacun dévie la lumière à sa façon. Certains s'assombrissent
+        # (la nuit du voile), d'autres s'éclairent, un sur cinq s'éteint presque.
+        eclats = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(eclats, "RGBA")
         for k in range(len(rayons)):
             a, b = rayons[k], rayons[(k + 1) % len(rayons)]
-            poly = a + b[::-1]
-            d.polygon([(x * S, y * S) for x, y in poly], fill=(*VERRE, r.choice((0, 7, 12, 18, 26))))
+            sort = r.random()
+            teinte = (*NUIT, 150) if sort < 0.2 else (*NUIT, r.choice((40, 70))) if sort < 0.6 else (*LUEUR, r.choice((14, 24, 34)))
+            d.polygon(a + b[::-1], fill=teinte)
+        im = Image.alpha_composite(im, eclats)
+    lignes = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lignes, "RGBA")
     for pts, largeur, depart in traits:
         fin = vus - depart if depart else vus
         p = pts[:max(0, fin)] if depart == 0 or len(pts) > 2 else (pts if vus > depart else [])
-        if len(p) < 2:
-            continue
-        xy = [(x * S, y * S) for x, y in p]
-        d.line([(x + 1.5 * S, y + 1.5 * S) for x, y in xy], fill=(*OMBRE, 150), width=max(1, int(largeur * S)))
-        d.line(xy, fill=(*VERRE, 235), width=max(1, int(largeur * S)), joint="curve")
+        if len(p) >= 2:
+            d.line(p, fill=(*LUEUR, 255), width=max(2, int(largeur * 2.4)), joint="curve")
     if part >= 0.3:                                                    # le point d'impact, broyé
-        cx, cy = IMPACT
-        for _ in range(26):
-            a, l = r.uniform(0, 2 * math.pi), r.uniform(4, 15)
-            d.line([(cx * S, cy * S), ((cx + math.cos(a) * l) * S, (cy + math.sin(a) * l) * S)], fill=(*VERRE, 200), width=S)
-    return im.resize((W, H), Image.LANCZOS)
-
-
-def consigne(im, secondes):
-    d = ImageDraw.Draw(im, "RGBA")
-    petit, grand = ImageFont.truetype(str(FONT), 24), ImageFont.truetype(str(FONT), 48)
-
-    def ecrire(x, y, texte, police, couleur):
-        for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2), (2, 2), (-2, 2), (2, -2), (-2, -2)):
-            d.text((x + dx, y + dy), texte, font=police, fill=(*OMBRE, 235))
-        d.text((x, y), texte, font=police, fill=(*couleur, 255))
-
-    y = TEXTE_Y
-    for ligne in TEXTE:
-        ecrire(TEXTE_X, y, ligne, petit, VERRE)
-        y += 28
-    ecrire(TEXTE_X, y + 2, f"{secondes} s", grand, ROSE)
+        for _ in range(30):
+            a, l = r.uniform(0, 2 * math.pi), r.uniform(8, 34)
+            d.line([IMPACT, (IMPACT[0] + math.cos(a) * l, IMPACT[1] + math.sin(a) * l)], fill=(*LUEUR, 255), width=2)
+    # Une lueur bleue autour de chaque fêlure, un trait sombre juste dessous (le verre a une épaisseur), le coeur clair.
+    halo = lignes.filter(ImageFilter.GaussianBlur(7))
+    halo.putalpha(halo.getchannel("A").point(lambda v: min(255, int(v * 1.5))))
+    ombre = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ombre.paste((*NUIT, 200), (3, 3), lignes.getchannel("A"))
+    coeur = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    coeur.paste((*COEUR, 255), (0, 0), lignes.filter(ImageFilter.MinFilter(3)).getchannel("A"))
+    for c in (halo, ombre, lignes, coeur):
+        im = Image.alpha_composite(im, c)
     return im
 
 
+def ouvre(im, s, portee=None):
+    """Ne garde de l'écran brisé que le pourtour : le milieu est tombé (la zone dégagée, au bord en dents de verre,
+    souligné d'un trait de lumière). `portee` : jusqu'où les fêlures ont gagné depuis ce bord (None : tout l'écran)."""
+    a = np.array(im).astype(float)
+    bord = np.clip(1 - np.abs(s - 1.012) / 0.012, 0, 1)                # le trait de lumière le long de la cassure
+    a[..., :3] = a[..., :3] * (1 - bord[..., None]) + np.array(COEUR) * bord[..., None]
+    a[..., 3] = np.maximum(a[..., 3], 255 * bord)
+    garde = np.clip((s - 1) / 0.012, 0, 1)
+    if portee is not None:
+        garde = garde * np.clip((1 + portee - s) / 0.06, 0, 1)
+    a[..., 3] *= garde
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
 def images():
+    fond = voile_nuee.voile()
     rayons, traits = felures()
-    pleine = couche(rayons, traits, 1.0)
-    out = {}
-    for i, part in enumerate((0.22, 0.5, 0.8, 1.0)):
-        im = couche(rayons, traits, part)
-        if i == 0:                                                     # le choc : un éclair blanc bref
-            im = Image.alpha_composite(Image.new("RGBA", (W, H), (255, 255, 255, 70)), im)
-        out[f"entree_{i}"] = consigne(im, SECONDES)
-    for s in range(SECONDES + 1):
-        out[f"s_{s}"] = consigne(pleine.copy(), s)
+    brise = couche(fond, rayons, traits, 1.0)
+    s = zone(W, H, dents=46)
+    pleine = ouvre(brise, s)
+    out = {"plein": pleine}
+    for i, portee in enumerate((0.10, 0.24, 0.45, None)):             # les fêlures gagnent les bords depuis la cassure
+        im = ouvre(brise, s, portee)
+        if i == 0:                                                     # le choc : un éclair bleu pâle, bref
+            im = Image.alpha_composite(im, Image.new("RGBA", (W, H), (*COEUR, 80)))
+        out[f"entree_{i}"] = im
     for i, force in enumerate((0.7, 0.4, 0.15)):
         im = pleine.copy()
         im.putalpha(im.getchannel("A").point(lambda v: int(v * force)))
@@ -129,15 +160,17 @@ def images():
 def main():
     ims = images()
     OUT.mkdir(parents=True, exist_ok=True)
+    for vieux in OUT.glob("s_*.png"):          # les images « une par seconde » de la première version
+        vieux.unlink()
     for nom, im in ims.items():
         im.save(OUT / f"{nom}.png", optimize=True)
     print(f"{len(ims)} images dans {OUT.relative_to(ROOT)}")
     if "--apercu" in sys.argv:
-        fond = Image.new("RGBA", (W, H), (58, 84, 70, 255))
-        planche = Image.new("RGBA", (W * 2 + 10, H * 2 + 10), (20, 20, 24, 255))
-        for k, nom in enumerate(("entree_0", "entree_2", "s_10", "s_3")):
-            planche.paste(Image.alpha_composite(fond, ims[nom]), ((W + 10) * (k % 2), (H + 10) * (k // 2)))
-        planche.save(sys.argv[sys.argv.index("--apercu") + 1])
+        fond = Image.new("RGBA", (W, H), (88, 124, 96, 255))
+        planche = Image.new("RGBA", (W * 2 + 20, H * 2 + 20), (20, 20, 24, 255))
+        for k, nom in enumerate(("entree_0", "entree_1", "entree_2", "plein")):
+            planche.paste(Image.alpha_composite(fond, ims[nom]), ((W + 20) * (k % 2), (H + 20) * (k // 2)))
+        planche.resize((planche.width // 2, planche.height // 2), Image.LANCZOS).save(sys.argv[sys.argv.index("--apercu") + 1])
 
 
 if __name__ == "__main__":

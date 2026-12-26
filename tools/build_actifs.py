@@ -76,6 +76,9 @@ ACTIVE_VARIANTS = {
     "marth_falchion": {"h": {"id": "marth_falchion_sainte", "name": "Sainte-Falchion", "icon": "diamond_sword"}},
     # Crawnatus : la carte ne dit que le mode en cours (character/bloodysnow/Netsu.hudActiveVariant).
     "netsu_crawnatus": {"o": {"id": "netsu_crawnatus_offensif"}, "d": {"id": "netsu_crawnatus_defensif"}},
+    # La Nuee de Papillons, le clone mort : la carte ne dit plus que la consigne du retour (Netsu.hudActiveVariant),
+    # et elle s'affiche avec son texte meme si le joueur a cache les textes (Character.hudActiveNeedsText).
+    "netsu_papillons": {"v": {"id": "netsu_papillons_vol"}},
 }
 
 

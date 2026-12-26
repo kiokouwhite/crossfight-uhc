@@ -126,6 +126,12 @@ public final class PassiveHud {
      * Le suffixe de la variante de texte dans le nom d'une image de gauche : {@code variant} quand le texte est
      * montre et que la carte de l'arme ne l'est pas (c'est alors sa variante a elle qui suit le code), sinon rien.
      */
+    /** Le meme code, mais toujours avec le texte (long si le joueur l'a cache) : une carte qui porte une consigne. */
+    public static String codeWithText(Player p, Character c, HudPrefs.Pref textPref) {
+        boolean weapon = weaponShown(p, c);
+        return (Math.max(1, textMode(p, textPref)) + (weapon ? 3 : 0)) + (weapon ? c.hudWeaponVariant(p) : "");
+    }
+
     public static String textVariant(Player p, Character c, HudPrefs.Pref textPref, String variant) {
         return textMode(p, textPref) != 0 && !weaponShown(p, c) ? variant : "";
     }

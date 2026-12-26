@@ -116,11 +116,17 @@ public final class EffectHud implements Listener {
             // n'y est pas (custom HUD 2), sinon dans la main gauche si elle est vide et libre.
             String veil = pack ? veilImage(p) : null;
             if (veil != null) {
-                // L'ecran craque porte une consigne et un compte a rebours : il passe avant la petite carte du second
-                // actif (main gauche), et avant l'orbe si la main gauche est prise.
+                // Un ecran entier (voile, ecran craque, espace froid) prend la premiere case libre : les bottes sans
+                // l'orbe (custom HUD 2), la main gauche vide et sans petite carte, puis une case de carte inoccupee.
+                // Toutes prises : il passe avant la petite carte du second actif (un dash des Ailes Ephemeres ne doit
+                // pas eteindre le voile de la Nuee), et l'ecran craque avant l'orbe si la main gauche tient un objet.
                 boolean must = veil.startsWith("overlay_ult/craque/"), freeHand = p.getInventory().getItemInOffHand().getType().isAir();
                 if (st.ultImage == null) st.ultImage = veil;
-                else if (freeHand && (st.active2 == null || must)) st.active2 = veil;
+                else if (freeHand && st.active2 == null) st.active2 = veil;
+                else if (st.influence0 == null) st.influence0 = veil;
+                else if (st.influence1 == null) st.influence1 = veil;
+                else if (st.passiveImage == null) st.passiveImage = veil;
+                else if (freeHand) st.active2 = veil;
                 else if (must) st.ultImage = veil;
             }
             if (st.active2 == null && st.offhandShown) {
@@ -240,9 +246,10 @@ public final class EffectHud implements Listener {
     private static final int CRACK_IN = 4, CRACK_OUT = 3;
 
     /**
-     * Fend l'ecran d'un joueur pendant {@code ticks} (0 : le referme) : le clone de Netsu vient de mourir. Des felures
-     * de plein ecran, et en haut a gauche la consigne du clic droit avec les secondes qui restent ("overlay.craque" du
-     * pack complet, tools/build_craque_netsu.py) : entree_0..3, puis s_<secondes>, puis sortie_0..2. Sans le pack, rien.
+     * Fend l'ecran d'un joueur pendant {@code ticks} (0 : le referme) : le clone de Netsu vient de mourir, et l'ecran
+     * du voile a travers lequel elle regardait se brise ("overlay.craque" du pack complet,
+     * tools/build_craque_netsu.py) : entree_0..3, puis plein, puis sortie_0..2. La consigne du clic droit et les
+     * secondes sont sur la carte de la capacite, en haut a gauche. Sans le pack, rien.
      */
     public static void crack(Player p, int ticks) {
         long now = System.currentTimeMillis();
@@ -266,7 +273,7 @@ public final class EffectHud implements Listener {
         }
         long f = (now - c[0]) / VEIL_FRAME;
         if (f < CRACK_IN) return "overlay_ult/craque/entree_" + f;
-        return "overlay_ult/craque/s_" + Math.max(0, Math.min(10, (c[1] - now + 999) / 1000));
+        return "overlay_ult/craque/plein";
     }
 
     /** L'ecran des Ailes Ephemeres : quand le dash de chaque joueur est parti (millisecondes). */
