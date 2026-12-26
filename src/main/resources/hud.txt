@@ -518,52 +518,53 @@ i tete.john -110 19 f8fe 1
 i tete.marth -110 19 f8ff 1
 i tete_haut.marth -98 7 3400 1
 i tete.netsu -110 19 3401 1
-i tete.remi -110 19 3402 1
-i tete.ruby -110 19 3403 1
-i tete.seraphina -110 19 3404 1
-i tete.takumi -110 19 3405 1
-i tete_haut.takumi -98 7 3406 1
-i tete.weiss -110 19 3407 1
-i tete.yang -110 19 3408 1
-i tete.yuki -110 19 3409 1
-i armure -50 52 340a 1
-i armure 1 52 340b 1
+i tete_haut.netsu -98 7 3402 1
+i tete.remi -110 19 3403 1
+i tete.ruby -110 19 3404 1
+i tete.seraphina -110 19 3405 1
+i tete.takumi -110 19 3406 1
+i tete_haut.takumi -98 7 3407 1
+i tete.weiss -110 19 3408 1
+i tete.yang -110 19 3409 1
+i tete.yuki -110 19 340a 1
+i armure -50 52 340b 1
+i armure 1 52 340c 1
 b armure 87 87.0000
-z armure armure 0 16 -43 17 340c
-z armure armure 16 32 -28 19 341c
-z armure armure 32 48 -12 19 342c
-z armure armure 48 64 4 19 343c
-z armure armure 64 80 20 19 344c
-z armure armure 80 87 36 8 345c
-i air0 -50 52 3463 1
-i air0 1 52 3464 1
+z armure armure 0 16 -43 17 340d
+z armure armure 16 32 -28 19 341d
+z armure armure 32 48 -12 19 342d
+z armure armure 48 64 4 19 343d
+z armure armure 64 80 20 19 344d
+z armure armure 80 87 36 8 345d
+i air0 -50 52 3464 1
+i air0 1 52 3465 1
 b air0 87 87.0000
-z air0 air0 0 16 27 17 3465
-z air0 air0 16 32 11 19 3475
-z air0 air0 32 48 -5 19 3485
-z air0 air0 48 64 -21 19 3495
-z air0 air0 64 80 -37 19 34a5
-z air0 air0 80 87 -43 9 34b5
-i air4 -50 52 34bc 1
-i air4 1 52 34bd 1
+z air0 air0 0 16 27 17 3466
+z air0 air0 16 32 11 19 3476
+z air0 air0 32 48 -5 19 3486
+z air0 air0 48 64 -21 19 3496
+z air0 air0 64 80 -37 19 34a6
+z air0 air0 80 87 -43 9 34b6
+i air4 -50 52 34bd 1
+i air4 1 52 34be 1
 b air4 87 87.0000
-z air4 air4 0 16 27 17 34be
-z air4 air4 16 32 11 19 34ce
-z air4 air4 32 48 -5 19 34de
-z air4 air4 48 64 -21 19 34ee
-z air4 air4 64 80 -37 19 34fe
-z air4 air4 80 87 -43 9 350e
-i orbe 91 21 3515 21
+z air4 air4 0 16 27 17 34bf
+z air4 air4 16 32 11 19 34cf
+z air4 air4 32 48 -5 19 34df
+z air4 air4 48 64 -21 19 34ef
+z air4 air4 64 80 -37 19 34ff
+z air4 air4 80 87 -43 9 350f
+i orbe 91 21 3516 21
 b xp 178 178.0000
-z xp xp 0 16 -89 18 352a
-z xp xp 16 32 -74 19 353a
-z xp xp 32 48 -58 19 354a
-z xp xp 48 64 -42 19 355a
-z xp xp 64 80 -26 19 356a
-z xp xp 80 96 -10 19 357a
-z xp xp 96 112 6 19 358a
-z xp xp 112 128 22 19 359a
-z xp xp 128 144 38 19 35aa
-z xp xp 144 160 54 19 35ba
-z xp xp 160 178 70 20 35ca
-n 2 10 35dc 15 15 15 15 15 15 15 15 15 15
+z xp xp 0 16 -89 18 352b
+z xp xp 16 32 -74 19 353b
+z xp xp 32 48 -58 19 354b
+z xp xp 48 64 -42 19 355b
+z xp xp 64 80 -26 19 356b
+z xp xp 80 96 -10 19 357b
+z xp xp 96 112 6 19 358b
+z xp xp 112 128 22 19 359b
+z xp xp 128 144 38 19 35ab
+z xp xp 144 160 54 19 35bb
+z xp xp 160 178 70 20 35cb
+n 2 10 35dd 15 15 15 15 15 15 15 15 15 15

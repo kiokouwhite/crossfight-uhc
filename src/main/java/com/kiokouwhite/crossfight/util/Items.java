@@ -21,7 +21,7 @@ public final class Items {
     /**
      * Icone sure pour un item de capacite : jamais une arme ni un outil, pour que personne ne frappe avec.
      * Les epees deviennent des eclats d'amethyste, les haches du fer brut, les arcs des fleches, les tridents
-     * des eclats de prismarine...
+     * des eclats de prismarine, les longues-vues des eclats d'echo (un clic droit ne doit pas zoomer)...
      */
     public static Material safeIcon(Material m) {
         String n = m.name();
@@ -35,6 +35,8 @@ public final class Items {
             case CROSSBOW -> Material.SPECTRAL_ARROW;
             case TRIDENT -> Material.PRISMARINE_SHARD;
             case MACE -> Material.HEAVY_CORE;
+            // Une longue-vue zoome au clic droit, chez le joueur et sans que le serveur puisse l'empecher.
+            case SPYGLASS -> Material.ECHO_SHARD;
             default -> m;
         };
     }

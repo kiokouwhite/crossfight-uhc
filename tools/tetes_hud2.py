@@ -80,7 +80,7 @@ def importer(svg, perso):
     racine.set("height", str(hauteur))
 
     caches = []
-    for el in list(racine):
+    for el in racine.iter():      # à n'importe quelle profondeur : un export rogné range les calques dans un groupe
         nom = el.get(SERIF) or ""
         if MODELE.match(nom):
             el.set("style", "display:none")
