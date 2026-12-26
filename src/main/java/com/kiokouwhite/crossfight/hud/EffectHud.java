@@ -120,7 +120,7 @@ public final class EffectHud implements Listener {
                 // l'orbe (custom HUD 2), la main gauche vide et sans petite carte, puis une case de carte inoccupee.
                 // Toutes prises : il passe avant la petite carte du second actif (un dash des Ailes Ephemeres ne doit
                 // pas eteindre le voile de la Nuee), et l'ecran craque avant l'orbe si la main gauche tient un objet.
-                boolean must = veil.startsWith("overlay_ult/craque/"), freeHand = p.getInventory().getItemInOffHand().getType().isAir();
+                boolean must = veil.startsWith("overlay_ult/craque/") || veil.startsWith("overlay_ult/faille/"), freeHand = p.getInventory().getItemInOffHand().getType().isAir();
                 if (st.ultImage == null) st.ultImage = veil;
                 else if (freeHand && st.active2 == null) st.active2 = veil;
                 else if (st.influence0 == null) st.influence0 = veil;
@@ -338,7 +338,25 @@ public final class EffectHud implements Listener {
         return veil != null ? veil : coldImage(p);
     }
 
+    /** La faille de la reapparition : quand elle a commence a s'ouvrir sur l'ecran de chaque joueur (millisecondes). */
+    private static final Map<UUID, Long> RIFT = new HashMap<>();
+    private static final int RIFT_FRAMES = 12;
+
+    /**
+     * La faille s'ouvre sur l'ecran de Netsu quand elle revient de la Nuee de Papillons : douze images de plein ecran,
+     * deux ticks chacune ("overlay.faille" du pack complet, tools/build_faille_netsu.py). Sans le pack, rien.
+     */
+    public static void rift(Player p) {
+        if (com.kiokouwhite.crossfight.util.Sounds.has("overlay.faille")) RIFT.put(p.getUniqueId(), System.currentTimeMillis());
+    }
+
     private static String veilOrRush(Player p) {
+        Long rift = RIFT.get(p.getUniqueId());
+        if (rift != null) {
+            long f = (System.currentTimeMillis() - rift) / VEIL_FRAME;
+            if (f < RIFT_FRAMES) return "overlay_ult/faille/ouvre_" + f;
+            RIFT.remove(p.getUniqueId());
+        }
         Long rush = RUSH.get(p.getUniqueId());
         if (rush != null) {
             long f = (System.currentTimeMillis() - rush) / VEIL_FRAME;

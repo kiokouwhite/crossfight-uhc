@@ -115,6 +115,10 @@ const couleur = n => { const m = S(n).match(/"color":\{"type":"string","value":"
       const prives = new Set(seul.filter(e => e[0] === 's' && (ne[e[2]] == null || ephemere(e[2]))).map(e => e[2]));
       for (let k = fini.length - 1; k >= 0; k--) { const e = fini[k]; if ('smp'.includes(e[0]) && prives.has(e[2])) fini.splice(k, 1); else if (e[0] === 'd') { e[2] = e[2].filter(i => !prives.has(i)); if (!e[2].length) fini.splice(k, 1); } }
       for (const e of seul) { if (e[0] === 'd') { const ids = e[2].filter(i => prives.has(i)); if (ids.length) fini.push(['d', e[1], ids]); } else if ('smp'.includes(e[0]) && prives.has(e[2])) fini.push(e); }
+      // Ce que la camera voit mais que l'acteur ne recoit pas (ou qu'on lui retire aussitot) : cache a la premiere personne.
+      const neA = {}, oteA = {}; for (const e of seul) { if (e[0] === 's') neA[e[2]] = e[1]; else if (e[0] === 'd') for (const i of e[2]) if (oteA[i] == null) oteA[i] = e[1]; }
+      const caches = Object.keys(ne).map(Number).filter(i => !prives.has(i) && i !== acteur && (neA[i] == null || (oteA[i] != null && oteA[i] - neA[i] <= 150 && !ephemere(i))));
+      if (caches.length) fini.push(['x', 0, caches]);
       fini.sort((x, y) => x[1] - y[1]);
       fs.writeFileSync(`${sortie}/${perso}/${id}.json`, JSON.stringify({ perso, id, acteur, clic: 500, duree: duree + 500, ev: fini }));
       log('  enregistre', id, fini.length, 'evenements');

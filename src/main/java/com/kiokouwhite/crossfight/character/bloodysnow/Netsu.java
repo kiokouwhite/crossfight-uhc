@@ -198,6 +198,7 @@ public final class Netsu extends Character implements Listener {
             if (!BloodySnow.reworked()) w.playSound(victim.getLocation(), Sound.ENTITY_ALLAY_DEATH, 1f, 1.4f);
             butterflies(w, victim.getLocation().add(0, 1, 0), 80);
             flock(victim.getLocation(), 14);
+            burst(victim.getLocation());
             Msg.actionBar(victim, "<light_purple>Le clone est tombe : fais un clic droit pour retourner dans le monde reel.");
             com.kiokouwhite.crossfight.util.Sounds.ability(victim, "netsu_papillons_fin");
             new BukkitRunnable() {
@@ -223,7 +224,8 @@ public final class Netsu extends Character implements Listener {
             Vector ahead = to.getDirection().setY(0);
             if (ahead.lengthSquared() < 1e-6) ahead = new Vector(0, 0, 1);
             final Vector front = ahead.normalize();
-            rift(to.clone().add(front.clone().multiply(0.55)), to.getYaw());
+            rift(to.clone().add(front.clone().multiply(0.55)), to.getYaw(), p);
+            com.kiokouwhite.crossfight.hud.EffectHud.rift(p);
             p.removePotionEffect(PotionEffectType.INVISIBILITY);
             com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "netsu", null, "debout");
             if (pu != null) { pu.pose("netsu_faille_prise", RIFT_GRAB - 2); pu.endAfter(RIFT_GRAB + RIFT_OPEN + 9, 6); }
@@ -257,8 +259,9 @@ public final class Netsu extends Character implements Listener {
          * Une dechirure dans l'air, debout, face a {@code yaw} : une fente noire en zigzag, haute de 2,6 blocs, large au
          * milieu et pointue aux deux bouts, ourlee de trois lueurs de verre (bleu, violet, rouge) de plus en plus larges.
          * D'abord un simple trait noir, elle s'ouvre, tient, puis se referme et disparait. Des affichages, aucun bloc pose.
+         * {@code owner} ne la voit pas dans le monde quand son ecran la lui montre.
          */
-        static void rift(Location feet, float yaw) {
+        static void rift(Location feet, float yaw, Player owner) {
             World w = feet.getWorld();
             Location at = feet.clone(); at.setYaw(yaw); at.setPitch(0);
             java.util.Random r = new java.util.Random();
@@ -286,6 +289,9 @@ public final class Netsu extends Character implements Listener {
                         d.setBrightness(new Display.Brightness(15, 15));
                         d.setPersistent(false);
                     }));
+                    // Elle a le nez dessus : a la premiere personne, c'est son ecran qui montre la faille s'ouvrir
+                    // (EffectHud.rift, "overlay.faille" du pack complet), pas ces pieces de verre collees a ses yeux.
+                    if (owner != null && com.kiokouwhite.crossfight.util.Sounds.has("overlay.faille")) owner.hideEntity(BloodySnow.plugin(), parts.get(parts.size() - 1));
                 }
             }
             new BukkitRunnable() {
@@ -367,6 +373,77 @@ public final class Netsu extends Character implements Listener {
      * corps (tools/build_papillon_3d.py, "modele.papillon" du pack complet). Sans le pack, rien de plus.
      */
     static void trail(Location from, Vector dir) { trail(from, dir, 4.2, 7); }
+
+    /** Les volumes de sa silhouette, en blocs : {x min, x max, y min, y max, part des papillons}. Tete, buste, bras, jambes. */
+    private static final double[][] BODY = {{-0.25, 0.25, 1.5, 2.0, 0.2}, {-0.25, 0.25, 0.75, 1.5, 0.3}, {-0.5, -0.25, 0.75, 1.5, 0.1}, {0.25, 0.5, 0.75, 1.5, 0.1}, {-0.25, 0, 0, 0.75, 0.15}, {0, 0.25, 0, 0.75, 0.15}};
+    static final int BURST = 220;
+
+    /**
+     * La mort du clone : il n'etait fait que de papillons. BURST petits papillons 3D apparaissent d'un coup a sa place,
+     * ranges selon sa silhouette (tete, buste, bras, jambes), tiennent la forme un instant, puis s'envolent tous
+     * ensemble, chacun de son cote, en battant des ailes, et s'effacent. Un seul deplacement par papillon, que le
+     * client lisse : des centaines d'affichages sans charger le serveur. Avec "modele.papillon" du pack complet.
+     */
+    static void burst(Location feet) {
+        if (!com.kiokouwhite.crossfight.util.Sounds.has("modele.papillon")) return;
+        World w = feet.getWorld();
+        java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
+        double yaw = Math.toRadians(feet.getYaw()), cos = Math.cos(yaw), sin = Math.sin(yaw);
+        final int HOLD = 4, FLY = 30;
+        List<ItemDisplay> wings = new java.util.ArrayList<>();
+        List<Location> goals = new java.util.ArrayList<>();
+        List<float[]> looks = new java.util.ArrayList<>();        // {taille, inclinaison}
+        for (int k = 0; k < BURST; k++) {
+            double pick = r.nextDouble(), sum = 0; double[] box = BODY[0];
+            for (double[] b : BODY) { sum += b[4]; if (pick <= sum) { box = b; break; } }
+            double x = r.nextDouble(box[0], box[1]), y = r.nextDouble(box[2], box[3]), z = r.nextDouble(-0.13, 0.13);
+            Location at = feet.clone().add(x * cos - z * sin, y, x * sin + z * cos);
+            // Il part du coeur de la silhouette vers le dehors, et monte.
+            Vector out = new Vector(x * cos - z * sin, 0, x * sin + z * cos).add(new Vector(r.nextDouble(-0.4, 0.4), 0, r.nextDouble(-0.4, 0.4)));
+            if (out.lengthSquared() < 1e-4) out = new Vector(1, 0, 0);
+            out.normalize();
+            at.setDirection(out); at.setPitch(0);
+            Location goal = at.clone().add(out.multiply(r.nextDouble(2.5, 7.5))).add(0, r.nextDouble(1.5, 6.5), 0);
+            float[] look = {(float) r.nextDouble(0.13, 0.24), (float) Math.toRadians(r.nextDouble(-30, 30))};
+            for (String model : new String[]{"papillon_aile_g", "papillon_aile_d"}) {
+                ItemStack it = new ItemStack(Material.PAPER);
+                it.setData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL, net.kyori.adventure.key.Key.key(com.kiokouwhite.crossfight.util.Sounds.NS, model));
+                boolean right = model.endsWith("d");
+                wings.add(w.spawn(at, ItemDisplay.class, d -> {
+                    d.setItemStack(it);
+                    d.setBrightness(new Display.Brightness(15, 15));
+                    d.setPersistent(false);
+                    d.setTeleportDuration(FLY);
+                    d.setTransformation(wing(look, right, 20f, 1f));
+                }));
+                goals.add(goal); looks.add(look);
+            }
+        }
+        new BukkitRunnable() {
+            int t = 0;
+            @Override public void run() {
+                t++;
+                if (t == HOLD) for (int k = 0; k < wings.size(); k++) if (wings.get(k).isValid()) wings.get(k).teleport(goals.get(k));
+                // Un battement toutes les 6 ticks ; ils rapetissent sur la fin du vol.
+                if (t >= HOLD && (t - HOLD) % 3 == 0) {
+                    boolean up = (t - HOLD) / 3 % 2 == 0;
+                    float s = t > HOLD + FLY - 9 ? 0f : 1f + (t - HOLD) / (float) FLY;      // ils grossissent un peu en s'eloignant, puis s'effacent
+                    for (int k = 0; k < wings.size(); k++) {
+                        ItemDisplay d = wings.get(k);
+                        if (!d.isValid()) continue;
+                        d.setInterpolationDelay(0); d.setInterpolationDuration(s == 0f ? 8 : 3);
+                        d.setTransformation(wing(looks.get(k), k % 2 == 1, up ? 62f : -18f, s));
+                    }
+                }
+                if (t >= HOLD + FLY + 2) { for (ItemDisplay d : wings) d.remove(); cancel(); }
+            }
+        }.runTaskTimer(BloodySnow.plugin(), 1L, 1L);
+    }
+    /** Une aile d'un papillon de l'envol : levee de {@code degrees} autour du corps, a {@code s} fois sa taille. */
+    private static Transformation wing(float[] look, boolean right, float degrees, float s) {
+        Quaternionf q = new Quaternionf().rotateX(look[1]).rotateZ((right ? 1 : -1) * (float) Math.toRadians(degrees));
+        return new Transformation(new Vector3f(), q, new Vector3f(look[0] * s, look[0] * s, look[0] * s), new Quaternionf());
+    }
 
     /** {@code n} papillons 3D qui s'envolent autour d'un point (les pieds de Netsu), chacun de son cote. */
     static void flock(Location feet, int n) {

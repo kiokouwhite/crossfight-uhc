@@ -532,7 +532,7 @@ function poserEcrans() {
   if (cle === J3.ecrCle) return; J3.ecrCle = cle; const z = $("ecrans"); z.textContent = "";
   for (const n of noms) { const i = document.createElement("img"), [esp, chemin] = n.split(":"); i.alt = ""; i.src = "ecrans/" + esp + "/" + chemin + ".webp"; i.onerror = () => i.remove(); z.append(i); }
 }
-function vider3() { J3.ecr = {}; for (const e of J3.ents.values()) J3.scene.remove(e.g); J3.ents.clear(); J3.curseur = 0; J3.fait = -1; }
+function vider3() { J3.ecr = {}; J3.caches = new Set(); for (const e of J3.ents.values()) J3.scene.remove(e.g); J3.ents.clear(); J3.curseur = 0; J3.fait = -1; }
 function appliquer(ev) {
   const [quoi, t, id] = ev;
   if (quoi === "s") {
@@ -545,9 +545,10 @@ function appliquer(ev) {
     else if (!aff && type !== "interaction" && type !== "marker" && type !== "area_effect_cloud") { e.forme = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshLambertMaterial({ color: 0xd0a060 })); e.forme.position.y = 0.15; }
     if (e.forme) e.i2.add(e.forme);
     const vieux = J3.ents.get(id); if (vieux) J3.scene.remove(vieux.g);
-    J3.ents.set(id, e); J3.scene.add(e.g);
+    e.id = id; J3.ents.set(id, e); J3.scene.add(e.g);
   } else if (quoi === "p") { const e = J3.ents.get(id); if (!e) return; e.p0 = place(e, t); e.p1 = [ev[3], ev[4], ev[5]]; e.pt = t; e.pd = e.aff ? e.tel * 50 : 150; e.yaw = ev[6]; e.pitch = ev[7];
   } else if (quoi === "o") { J3.ecr[id] = ev[3];
+  } else if (quoi === "x") { J3.caches = new Set(id);
   } else if (quoi === "d") { for (const i of id) { const e = J3.ents.get(i); if (e) { J3.scene.remove(e.g); J3.ents.delete(i); } }
   } else if (quoi === "m") { const e = J3.ents.get(id), o = ev[3]; if (!e) return;
     if (o.f != null) e.inv = !!(o.f & 0x20) && !e.aff;
@@ -568,6 +569,7 @@ function allerA(t) {
   const vu = {}, nb = {}; for (const k of ["perso", "objets", "blocs", "textes", "particules", "mannequin", "autres"]) { vu[k] = $("c-" + k).checked; nb[k] = 0; }
   for (const e of J3.ents.values()) {
     nb[e.couche]++; e.g.visible = !e.inv && vu[e.couche]; if (!e.g.visible) continue;
+    if (moi && J3.caches && J3.caches.has(e.id)) { e.g.visible = false; continue; }      // ce que le jeu lui cache à la 1re personne
     const p = place(e, t);
     if (yeux && e.couche === "perso" && Math.hypot(p[0] - yeux[0], p[2] - yeux[2]) < 1.2 && Math.abs(p[1] - yeux[1]) < 2.5) { e.g.visible = false; continue; }   // en 1re personne, on ne se voit pas soi-même
     e.g.position.set(p[0], p[1], p[2]);

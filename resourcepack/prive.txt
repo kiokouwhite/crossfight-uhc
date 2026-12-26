@@ -1570,6 +1570,7 @@ overlay.eren_m6
 overlay.eren_m7
 overlay.eren_m8
 overlay.eren_m9
+overlay.faille
 overlay.nuee
 overlay.temps
 overlay.ultime
