@@ -451,6 +451,9 @@ public final class Netsu extends Character implements Listener {
             Map<UUID, TextDisplay> labels = LABELS.computeIfAbsent(p.getUniqueId(), u -> new HashMap<>());
             World w = p.getWorld();
             if (!BloodySnow.reworked()) w.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.8f);
+            // Elle cadre sa cible entre ses mains, le temps que son espace se deploie (pack complet).
+            com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "netsu", null, "netsu_vision");
+            if (pu != null) pu.endAfter(26, 5);
             new BukkitRunnable() {
                 int t = 0;
                 final Grid grid = new Grid(p);
@@ -464,6 +467,7 @@ public final class Netsu extends Character implements Listener {
                         cancel(); return;
                     }
                     grid.follow(p, t);
+                    grid.glitch(p);
                     // L'espace calcule est noir et froid pour tous ceux qui s'y trouvent, elle comprise.
                     for (Player o : w.getPlayers()) if (o.getLocation().distanceSquared(p.getLocation()) <= Grid.RADIUS * Grid.RADIUS) com.kiokouwhite.crossfight.hud.EffectHud.cold(o);
                     Set<UUID> seen = new HashSet<>();
@@ -491,16 +495,21 @@ public final class Netsu extends Character implements Listener {
             return true;
         }
         /**
-         * L'espace que Netsu calcule, rendu visible : une grille de traits fins dans les airs (trois plans, des
+         * L'espace que Netsu calcule, rendu visible : un disque de 100 blocs de rayon qui se deploie d'un coup autour d'elle : une grille de traits fins dans les airs (trois plans, des
          * verticales) et des formules qui flottent, avec ses vraies valeurs. La grille est calee sur le monde (un trait
          * tous les 4 blocs) et se recentre sur elle par sauts de 4 : on ne la voit pas bouger. Tout le monde la voit.
          */
         static final class Grid {
-            static final int STEP = 4, HALF = 16, RADIUS = 24;
+            /** RADIUS : le rayon de l'espace, un disque centre sur elle. HALF : la zone proche, ou naissent formules et papillons. */
+            static final int STEP = 4, HALF = 16, RADIUS = 100;
             /** Les formules : combien a la fois, et le nombre de passages (un tous les 2 ticks) pour apparaitre ou s'effacer. */
             static final int FORMULAS = 16, FADE = 6;
+            /** Le deploiement : l'espace part d'elle et atteint son bord en WAVE passages, chaque trait s'etirant en GROW ticks. */
+            static final int WAVE = 5, GROW = 6;
             private final List<Display> parts = new java.util.ArrayList<>();
             private final List<Formula> formulas = new java.util.ArrayList<>();
+            private final List<Grow> growing = new java.util.ArrayList<>();
+            private final List<Ghost> ghosts = new java.util.ArrayList<>();
             private final java.util.Random random = new java.util.Random();
             private int ox, oy, oz, n;
             /** Les deux cibles posees devant ses yeux : les autres les voient, pas elle (elles lui boucheraient la vue). */
@@ -508,23 +517,36 @@ public final class Netsu extends Character implements Listener {
 
             /** Une formule posee quelque part dans la zone : elle ne bouge plus, et s'efface a la fin de sa vie. */
             private record Formula(TextDisplay text, int born, int life) {}
+            /** Un trait qui attend son tour de s'etirer jusqu'a sa vraie taille. */
+            private record Grow(Display part, Transformation full, int at) {}
+            /** Une image parasite de Netsu, et le passage ou elle s'eteint. */
+            private record Ghost(List<org.bukkit.entity.ItemDisplay> parts, int until) {}
 
             Grid(Player p) {
                 World w = p.getWorld();
                 Location l = p.getLocation();
                 ox = Math.floorDiv(l.getBlockX(), STEP) * STEP; oy = l.getBlockY(); oz = Math.floorDiv(l.getBlockZ(), STEP) * STEP;
-                // Des traits de verre teinte, tres fins : on voit le monde a travers.
-                float len = 2 * HALF, thin = 0.035f;
+                // Des traits de verre teinte, tres fins : on voit le monde a travers. Chacun est coupe au bord du disque.
+                float thin = 0.035f;
                 for (int plane = 0; plane < 3; plane++) {
                     float y = plane * STEP + 0.03f, th = plane == 0 ? 0.05f : thin;
-                    for (int k = -HALF; k <= HALF; k += STEP) {
-                        line(w, -HALF, y, k, len, th, th, Material.WHITE_STAINED_GLASS);
-                        line(w, k, y, -HALF, th, th, len, Material.WHITE_STAINED_GLASS);
+                    for (int k = -RADIUS; k <= RADIUS; k += STEP) {
+                        float len = 2f * (float) Math.sqrt((double) RADIUS * RADIUS - (double) k * k);
+                        if (len < STEP) continue;
+                        int at = wave(Math.abs(k));
+                        line(w, 0, y, k, len, th, th, Material.WHITE_STAINED_GLASS, at);
+                        line(w, k, y, 0, th, th, len, Material.WHITE_STAINED_GLASS, at);
                     }
                 }
-                // Des verticales sur une partie des croisements, toujours les memes pour un meme endroit du monde.
-                for (int x = -HALF; x <= HALF; x += STEP) for (int z = -HALF; z <= HALF; z += STEP)
-                    if (Math.floorMod((ox + x) * 31 + (oz + z) * 17, 5) < 2) line(w, x, 0, z, thin, 2 * STEP, thin, Material.PURPLE_STAINED_GLASS);
+                // Des verticales sur une partie des croisements, toujours les memes pour un meme endroit du monde :
+                // serrees pres d'elle, rares au loin (elles seraient des centaines sinon).
+                for (int x = -RADIUS; x <= RADIUS; x += STEP) for (int z = -RADIUS; z <= RADIUS; z += STEP) {
+                    int d2 = x * x + z * z;
+                    if (d2 > RADIUS * RADIUS) continue;
+                    int h = (ox + x) * 31 + (oz + z) * 17;
+                    if (d2 <= 24 * 24 ? Math.floorMod(h, 5) < 2 : Math.floorMod(h, 23) == 0)
+                        line(w, x, STEP, z, thin, 2 * STEP, thin, Material.PURPLE_STAINED_GLASS, wave(Math.sqrt(d2)));
+                }
                 for (int i = 0; i < FORMULAS / 2; i++) spawn(p, -random.nextInt(FADE + 20));
                 for (int i = 0; i < 2; i++) {
                     eyes[i] = w.spawn(eye(p, i), TextDisplay.class, d -> {
@@ -541,6 +563,9 @@ public final class Netsu extends Character implements Listener {
                 }
             }
 
+            /** Le passage ou un trait a cette distance d'elle commence a s'etirer : le deploiement part du centre. */
+            private static int wave(double distance) { return 1 + (int) Math.round(distance / RADIUS * WAVE); }
+
             /** Juste devant un oeil (0 : le gauche, 1 : le droit), tourne comme sa tete. */
             private static Location eye(Player p, int i) {
                 Location l = p.getLocation();
@@ -551,14 +576,59 @@ public final class Netsu extends Character implements Listener {
                 return at;
             }
 
-            private void line(World w, float x, float y, float z, float sx, float sy, float sz, Material block) {
-                parts.add(w.spawn(new Location(w, ox + x, oy + y, oz + z), BlockDisplay.class, d -> {
+            /** Un trait centre sur (x, y, z), de taille (sx, sy, sz) : il nait sans longueur et s'etire au passage {@code at}. */
+            private void line(World w, float x, float y, float z, float sx, float sy, float sz, Material block, int at) {
+                boolean alongX = sx >= sy && sx >= sz, alongY = !alongX && sy >= sz;
+                Vector3f size = new Vector3f(sx, sy, sz), flat = new Vector3f(alongX ? 0f : sx, alongY ? 0f : sy, alongX || alongY ? sz : 0f);
+                Transformation full = new Transformation(new Vector3f(size).mul(-0.5f), new Quaternionf(), size, new Quaternionf());
+                Display part = w.spawn(new Location(w, ox + x, oy + y, oz + z), BlockDisplay.class, d -> {
                     d.setBlock(block.createBlockData());
-                    d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(sx, sy, sz), new Quaternionf()));
+                    d.setTransformation(new Transformation(new Vector3f(flat).mul(-0.5f), new Quaternionf(), flat, new Quaternionf()));
                     d.setBrightness(new Display.Brightness(15, 15));
-                    d.setViewRange(1.5f);
+                    d.setViewRange(4f);      // un trait fait jusqu'a 200 blocs : on doit le voir loin de son milieu
                     d.setPersistent(false);
-                }));
+                });
+                parts.add(part);
+                growing.add(new Grow(part, full, at));
+            }
+
+            /**
+             * Netsu bugge dans son propre espace : par a-coups, des images parasites d'elle apparaissent une fraction de
+             * seconde. Tout contre elle, deux silhouettes cyan et magenta decalees de quelques centimetres (l'image
+             * bave, comme un ecran qui decroche) : elle ne les voit pas, elles lui boucheraient la vue. Plus loin, un
+             * double d'elle a un ou deux blocs, la ou elle n'est pas. Pack complet (son modele articule) ; sinon rien.
+             */
+            void glitch(Player p) {
+                for (java.util.Iterator<Ghost> it = ghosts.iterator(); it.hasNext(); ) {
+                    Ghost g = it.next();
+                    if (n >= g.until()) { for (var d : g.parts()) d.remove(); it.remove(); }
+                }
+                if (!ghosts.isEmpty() || random.nextInt(7) != 0) return;
+                Location l = p.getLocation();
+                double yaw = Math.toRadians(l.getYaw());
+                Vector side = new Vector(Math.cos(yaw), 0, Math.sin(yaw));
+                java.util.function.Consumer<org.bukkit.entity.ItemDisplay> lit = d -> d.setBrightness(new Display.Brightness(15, 15));
+                int burst = 1 + random.nextInt(3);
+                // L'image qui bave : rouge-magenta d'un cote, cyan de l'autre, parfois une tranche plus haut ou plus bas.
+                double gap = 0.12 + random.nextDouble() * 0.22, lift = random.nextInt(3) == 0 ? (random.nextDouble() - 0.5) * 0.5 : 0;
+                for (int i = 0; i < 2; i++) {
+                    Location at = l.clone().add(side.clone().multiply(i == 0 ? gap : -gap)).add(0, i == 0 ? lift : -lift, 0);
+                    at.setPitch(0);
+                    List<org.bukkit.entity.ItemDisplay> parts = com.kiokouwhite.crossfight.util.Puppet.statue(at, "netsu",
+                            i == 0 ? Color.fromRGB(255, 40, 110) : Color.fromRGB(60, 235, 255), null, "debout", 1f, 1f, lit);
+                    if (parts.isEmpty()) return;
+                    for (var d : parts) p.hideEntity(BloodySnow.plugin(), d);
+                    ghosts.add(new Ghost(parts, n + burst));
+                }
+                // Le double : elle-meme, a cote de la ou elle est, tournee autrement.
+                if (random.nextBoolean()) {
+                    double a = random.nextDouble() * Math.PI * 2, r = 1.2 + random.nextDouble() * 1.8;
+                    Location at = l.clone().add(Math.cos(a) * r, 0, Math.sin(a) * r);
+                    at.setYaw(l.getYaw() + random.nextInt(91) - 45); at.setPitch(0);
+                    List<org.bukkit.entity.ItemDisplay> parts = com.kiokouwhite.crossfight.util.Puppet.statue(at, "netsu", null, null,
+                            AilesEphemeres.POSES.length > 0 && random.nextInt(3) == 0 ? "netsu_ailes_" + AilesEphemeres.POSES[random.nextInt(AilesEphemeres.POSES.length)] : "debout", 1f, 1f, lit);
+                    if (!parts.isEmpty()) ghosts.add(new Ghost(parts, n + burst + 1));
+                }
             }
 
             /** La grille suit Netsu par sauts d'une maille ; les formules, elles, restent ou elles sont nees, apparaissent
@@ -574,6 +644,13 @@ public final class Netsu extends Character implements Listener {
                 }
                 for (int i = 0; i < 2; i++) if (eyes[i] != null && eyes[i].isValid()) eyes[i].teleport(eye(p, i));
                 n++;
+                // Le deploiement : les traits s'etirent d'un coup, du centre vers le bord.
+                for (java.util.Iterator<Grow> it = growing.iterator(); it.hasNext(); ) {
+                    Grow g = it.next();
+                    if (n < g.at()) continue;
+                    if (g.part().isValid()) { g.part().setInterpolationDelay(0); g.part().setInterpolationDuration(GROW); g.part().setTransformation(g.full()); }
+                    it.remove();
+                }
                 for (java.util.Iterator<Formula> it = formulas.iterator(); it.hasNext(); ) {
                     Formula f = it.next();
                     int age = n - f.born(), left = f.life() - age;
@@ -644,6 +721,8 @@ public final class Netsu extends Character implements Listener {
                 for (Display part : parts) part.remove();
                 parts.clear();
                 for (Formula f : formulas) f.text().remove();
+                for (Ghost g : ghosts) for (var d : g.parts()) d.remove();
+                ghosts.clear(); growing.clear();
                 for (TextDisplay e : eyes) if (e != null) e.remove();
                 formulas.clear();
             }
