@@ -14,6 +14,7 @@
   color-scheme: light; --fond: #f4f1f8; --carte: #ffffff; --trait: #d9d2e6; --texte: #1d1830; --doux: #655d7d; --accent: #d42663; --accent2: #0b78b0; --ok: #1c8a4e; } }
 :root[data-theme="light"] { color-scheme: light; --fond: #f4f1f8; --carte: #ffffff; --trait: #d9d2e6; --texte: #1d1830; --doux: #655d7d; --accent: #d42663; --accent2: #0b78b0; --ok: #1c8a4e; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { height: 100%; }
 body { background: var(--fond); color: var(--texte); font: 14px/1.45 var(--corps); padding-block: 12px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -61,14 +62,32 @@ button.fort { background: var(--accent); border-color: var(--accent); color: #ff
 .nom { font: 600 14px var(--mono); overflow-wrap: anywhere; }
 .modif { color: var(--ok); font-size: 12px; }
 textarea { width: 100%; min-height: 150px; font: 12px/1.4 var(--mono); resize: vertical; margin-top: 8px; }
+.vues { display: flex; gap: 6px; }
+.vues button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.choix { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
+.choix select { width: auto; max-width: 100%; }
+.choix span { color: var(--doux); }
+.films { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.film { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.film video, .film .vide { width: 100%; aspect-ratio: 16 / 9; display: block; background: #0c0a12; }
+.film .vide { display: grid; place-items: center; color: #8d86a6; font-size: 12px; }
+.film div.t { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; }
+.film h3 { font: 700 15px var(--titre); margin: 0; }
+.film small { color: var(--accent2); font-weight: 600; }
+.film p { margin: 0; color: var(--doux); font-size: 12.5px; }
 .extra { font: 12px var(--mono); color: var(--doux); margin: 4px 0 0; white-space: pre-wrap; }
 </style>
 
 <div class="tete">
   <h1>Atelier des animations</h1>
-  <p>Choisis un personnage, clique une capacité : elle se rejoue en 3D. Clique une pose pour la régler, puis copie le texte en bas à droite et envoie-le-moi.</p>
+  <p id="aide"></p>
+  <div class="vues"><button id="vueFilms" aria-pressed="true">Voir en jeu</button><button id="vuePoses" aria-pressed="false">Régler les poses</button></div>
 </div>
-<div class="grille">
+<div id="galerie">
+  <div class="choix"><select id="persoFilm" aria-label="Personnage"></select><span id="compte"></span></div>
+  <div class="films" id="films"></div>
+</div>
+<div class="grille" id="atelier" hidden>
   <section class="carte">
     <h2>Personnage</h2>
     <select id="perso" aria-label="Personnage"></select>
@@ -211,6 +230,7 @@ function etapes(a) {
   return out;
 }
 function dessiner() {
+  if ($("atelier").hidden) return;
   taille(); placerCamera();
   if (anim) {
     const es = etapes(anim), total = es[es.length - 1].fin;
@@ -339,6 +359,36 @@ $("raz").onclick = () => { delete memo.poses[choisie]; garder(); ecrire(); chois
 $("jouer").onclick = () => { lecture = { t: 0, marche: true }; };
 $("pause").onclick = () => { lecture.marche = !lecture.marche; };
 $("perso").onchange = e => choisirPerso(e.target.value);
+
+// ---------------------------------------------------------------- les films tournés en jeu
+const AIDES = { films: "Chaque capacité filmée dans le jeu, avec ses effets, devant un mannequin d'entraînement. Les films tournent en boucle, sans le son.",
+  poses: "Clique une capacité : ses poses se rejouent en 3D. Clique une pose pour la régler, puis copie le texte en bas à droite et envoie-le-moi." };
+function montrer(v) {
+  $("galerie").hidden = v !== "films"; $("atelier").hidden = v !== "poses";
+  $("vueFilms").setAttribute("aria-pressed", v === "films"); $("vuePoses").setAttribute("aria-pressed", v === "poses");
+  $("aide").textContent = AIDES[v];
+  document.querySelectorAll("#films video").forEach(x => v === "films" ? 0 : x.pause());
+}
+$("vueFilms").onclick = () => montrer("films"); $("vuePoses").onclick = () => montrer("poses");
+const guet = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause(); }), { threshold: 0.35 }) : null;
+function remplirFilms(id) {
+  const c = D.films.find(c => c.id === id) || D.films[0], z = $("films"); z.textContent = "";
+  $("compte").textContent = c.caps.filter(a => a.film).length + " capacités filmées sur " + c.caps.length;
+  for (const a of c.caps) {
+    const d = document.createElement("article"); d.className = "carte film";
+    if (a.film) { const v = document.createElement("video"); v.src = a.film; v.muted = true; v.loop = true; v.playsInline = true; v.controls = true; v.preload = "metadata"; v.setAttribute("aria-label", a.nom); d.append(v); if (guet) guet.observe(v); }
+    else { const v = document.createElement("div"); v.className = "vide"; v.textContent = a.type.startsWith("Passif") ? "Passif : rien à lancer" : "Pas filmée"; d.append(v); }
+    const t = document.createElement("div"); t.className = "t"; const h = document.createElement("h3"); h.textContent = a.nom; const s = document.createElement("small"); s.textContent = a.type; const p = document.createElement("p"); p.textContent = a.texte;
+    t.append(h, s, p); d.append(t); z.append(d);
+  }
+  try { memo.film = c.id; garder(); } catch (e) {}
+}
+{ let licence = null, groupe = null;
+  for (const c of D.films) { if (c.licence !== licence) { licence = c.licence; groupe = document.createElement("optgroup"); groupe.label = licence; $("persoFilm").append(groupe); }
+    const o = document.createElement("option"); o.value = c.id; o.textContent = c.nom; groupe.append(o); } }
+$("persoFilm").onchange = e => remplirFilms(e.target.value);
+const premier = (D.films.find(c => c.id === memo.film) || D.films.find(c => c.id === "netsu") || D.films[0]).id;
+$("persoFilm").value = premier; remplirFilms(premier); montrer("films");
 
 remplirPersos();
 const depart = D.persos.find(c => c.id === memo.perso) ? memo.perso : (D.persos.find(c => c.id === "netsu") || D.persos[0]).id;

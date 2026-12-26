@@ -2,7 +2,10 @@
 """L'atelier des animations : une page qui montre chaque animation de chaque capacité, arme et ultime, et permet de
 retoucher les poses.
 
-Usage :  python3 tools/atelier_animations.py
+Usage :  python3 tools/atelier_animations.py [--films <dossier>]
+
+--films : le dossier des films tournés par tools/testbot/filmer_capacites.js (<perso>/<capacité>.mp4, chaque capacité
+filmée dans le vrai client avec ses effets). Ils sont copiés à côté de la page (films/) et montrés dans sa première vue.
 
 Lit src/main/resources/poses.txt (les poses du modèle articulé, util/Puppet.java), le code des personnages (quelle
 capacité prend quelle pose, dans quel ordre, en combien de ticks : Puppet.show, pose(nom, ticks), endAfter) et les skins
@@ -18,6 +21,7 @@ dessinés.
 import base64
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -106,12 +110,30 @@ def main():
     pris.update(s["pose"] for x in divers for s in x["steps"])
     chars.append({"id": "_commun", "nom": "Commun et divers", "licence": "", "skin": None, "anims": divers,
                   "autres": sorted(n for n in ps if n not in pris)})
-    data = json.dumps({"poses": ps, "persos": chars, "tenue": HOLD}, ensure_ascii=False, separators=(",", ":"))
+    # Les films : chaque capacité du guide, avec son film quand il a été tourné.
+    src = Path(sys.argv[sys.argv.index("--films") + 1]) if "--films" in sys.argv else None
+    films, nf = [], 0
+    for lic in guide:
+        for c in lic["characters"]:
+            caps = []
+            for a in c["abilities"]:
+                f = src / c["id"] / f"{a['id']}.mp4" if src else None
+                rel = None
+                if f is not None and f.exists():
+                    rel = f"films/{c['id']}/{a['id']}.mp4"
+                    (OUT.parent / rel).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(f, OUT.parent / rel)
+                    nf += 1
+                caps.append({"nom": bp.accent(a["name"]), "type": a["type"] + (" · arme" if a.get("weapon") else ""),
+                             "texte": bp.accent(a["description"]), "film": rel})
+            films.append({"id": c["id"], "nom": bp.accent(c["name"]), "licence": lic["name"], "caps": caps})
+    data = json.dumps({"poses": ps, "persos": chars, "films": films, "tenue": HOLD}, ensure_ascii=False, separators=(",", ":"))
     page = PAGE.read_text(encoding="utf-8")
     assert page.count("/*DONNEES*/") == 1
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(page.replace("/*DONNEES*/", data.replace("</", "<\\/")), encoding="utf-8")
     n = sum(len(c["anims"]) for c in chars)
+    print(f"{nf} films")
     print(f"{len(ps)} poses, {n} animations, {len(chars)} personnages -> {OUT.relative_to(ROOT)} ({OUT.stat().st_size // 1024} Kio)")
 
 
