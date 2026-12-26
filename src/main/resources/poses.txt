@@ -1408,3 +1408,13 @@ pose netsu_ailes_victoire
   arm_l -150 0 30
   leg_r 48 0 -10
   leg_l 30 0 10
+
+# La Vision Trigonometrique : elle cadre sa cible entre ses deux mains, une main haute devant le visage, l'autre
+# en travers sous le menton, le buste de trois quarts et rejete en arriere, la tete penchee.
+pose netsu_vision
+  root  -8 24 0
+  head  8 -24 -12
+  arm_r -138 0 34
+  arm_l -92 0 -36
+  leg_r 0 0 -8
+  leg_l 12 0 8
