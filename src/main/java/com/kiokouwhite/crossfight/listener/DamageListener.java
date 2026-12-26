@@ -129,7 +129,7 @@ public final class DamageListener implements Listener {
             Msg.actionBar(attacker, "<red>Le PvP n'est pas encore actif.");
             return;
         }
-        if (plugin.teams().sameTeam(attacker, victim)) {
+        if (plugin.teams().sameTeam(attacker, victim) && !plugin.pvp().friendlyFire()) {
             e.setCancelled(true);
         }
     }

@@ -48,6 +48,7 @@
   * [Écran de sélection en 3D](architecture/ecran-de-selection-en-3d.md)
   * [Items de capacité](architecture/items-de-capacite.md)
   * [Mode test](architecture/mode-test.md)
+  * [Mode PvP](architecture/mode-pvp.md)
   * [Hypothèses prises sur Valorant](architecture/hypotheses-prises-sur-valorant.md)
   * [Hypothèses prises sur les groupes duo et Armed Blue Gunvolt](architecture/hypotheses-prises-sur-les-groupes-duo-et-armed-blue-gunvolt.md)
   * [Hypothèses prises sur les personnages solitaires](architecture/hypotheses-prises-sur-les-personnages-solitaires.md)

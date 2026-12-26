@@ -12,5 +12,7 @@ public enum GameState {
     /** La partie est terminee. */
     ENDED,
     /** Mode test : monde plat, personnages a volonte. */
-    TEST
+    TEST,
+    /** Mode PvP (/cf pvp) : des matchs par manches hors de toute partie (game/PvpMode.java). */
+    PVP
 }

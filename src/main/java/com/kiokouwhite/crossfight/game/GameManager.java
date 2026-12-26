@@ -48,13 +48,13 @@ public final class GameManager {
     public GameState state() { return state; }
     /** Les secondes restantes de la phase en cours (choix du personnage, compte a rebours). */
     public int phaseSeconds() { return phaseCountdown; }
-    public boolean isRunning() { return state == GameState.RUNNING || state == GameState.TEST; }
+    public boolean isRunning() { return state == GameState.RUNNING || state == GameState.TEST || state == GameState.PVP; }
     public boolean isTest() { return state == GameState.TEST; }
     public boolean isSelecting() { return state == GameState.SELECTING; }
     public boolean isLobby() { return state == GameState.LOBBY || state == GameState.ENDED; }
     public int elapsedSeconds() { return elapsed; }
     public int elapsedMinutes() { return elapsed / 60; }
-    public boolean isPvpEnabled() { return pvpEnabled || state == GameState.TEST; }
+    public boolean isPvpEnabled() { return pvpEnabled || state == GameState.TEST || state == GameState.PVP; }
     public GameEvents events() { return events; }
 
     private Rules rules;
@@ -269,6 +269,7 @@ public final class GameManager {
     }
 
     public boolean start() {
+        if (state == GameState.PVP) return false;
         plugin.places().newGame();
         if (startProblem() != null) return false;
         // La salle des mini-jeux ferme : chacun revient d'ou il venait avant d'etre pris dans la partie.
@@ -351,6 +352,10 @@ public final class GameManager {
             case TEST -> {
                 plugin.abilities().tickMechanics();
                 plugin.testMode().tick();
+            }
+            case PVP -> {
+                plugin.abilities().tickMechanics();
+                plugin.pvp().tick();
             }
             default -> { }
         }
@@ -484,6 +489,23 @@ public final class GameManager {
         startClock();
     }
 
+    /** Le mode PvP (game/PvpMode.java) : le serveur quitte le lobby, les equipes du lobby sont dissoutes. */
+    void enterPvpState() {
+        plugin.teams().clear();
+        state = GameState.PVP;
+        elapsed = 0;
+        plugin.armorUpgrades().reset();
+        pvpEnabled = false;
+        startClock();
+    }
+
+    void leavePvpState() {
+        if (state != GameState.PVP) return;
+        if (clock != null) { clock.cancel(); clock = null; }
+        plugin.teams().clear();
+        state = GameState.LOBBY;
+    }
+
     void leaveTestState() {
         if (state != GameState.TEST) return;
         if (clock != null) { clock.cancel(); clock = null; }
@@ -535,6 +557,7 @@ public final class GameManager {
     /** Arret force par un administrateur : retour au lobby. */
     public void stop() {
         plugin.selection().closeAll(true);
+        if (state == GameState.PVP) { plugin.pvp().close(); return; }
         if (state == GameState.TEST) {
             plugin.testMode().leaveAll();
             leaveTestState();

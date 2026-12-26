@@ -424,6 +424,7 @@ public final class ScoreboardManager {
                 Team t = cf.team();
                 lines.add("<white>Ton equipe : " + (t == null ? "<gray>aucune" : t.coloredName() + " <gray>" + t.kind().shortLabel() + " " + t.size() + "/" + t.capacity()));
             }
+            case PVP -> lines.addAll(plugin.pvp().sidebar(p));
             case TEST -> {
                 // Le mode test montre le tableau d'une vraie partie (sans « Mode test ») : le temps depuis l'entree en mode
                 // test, le personnage, les vies, puis les allies.

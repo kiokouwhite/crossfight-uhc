@@ -112,6 +112,8 @@ public final class CrossfightPlugin extends JavaPlugin {
         // La salle des mini-jeux (/cf minijeu) : un poste par mini-jeu, dans un monde a part cree a la premiere visite.
         arcade = new com.kiokouwhite.crossfight.game.Arcade(this);
         pm.registerEvents(arcade, this);
+        pvp = new com.kiokouwhite.crossfight.game.PvpMode(this);
+        pm.registerEvents(pvp, this);
         places = new com.kiokouwhite.crossfight.game.Places(this);
         headquarters = new com.kiokouwhite.crossfight.game.Headquarters(this);
         getServer().getPluginManager().registerEvents(headquarters, this);
@@ -216,6 +218,7 @@ public final class CrossfightPlugin extends JavaPlugin {
         if (rhythm != null) rhythm.reset();
         // La salle des mini-jeux : chacun retourne d'ou il venait, les postes s'en vont.
         if (arcade != null) arcade.closeAll();
+        if (pvp != null) pvp.close();
         com.kiokouwhite.crossfight.util.Puppet.removeAll();
         if (holograms != null) holograms.removeAll();
         if (pikmin != null) pikmin.reset();
@@ -290,6 +293,9 @@ public final class CrossfightPlugin extends JavaPlugin {
     private com.kiokouwhite.crossfight.game.Rhythm rhythm;
     public com.kiokouwhite.crossfight.game.Rhythm rhythm() { return rhythm; }
     private com.kiokouwhite.crossfight.game.Arcade arcade;
+    private com.kiokouwhite.crossfight.game.PvpMode pvp;
+    /** Le mode PvP (/cf pvp). */
+    public com.kiokouwhite.crossfight.game.PvpMode pvp() { return pvp; }
     /** La salle des mini-jeux (/cf minijeu). */
     public com.kiokouwhite.crossfight.game.Arcade arcade() { return arcade; }
     private com.kiokouwhite.crossfight.game.Quests quests;

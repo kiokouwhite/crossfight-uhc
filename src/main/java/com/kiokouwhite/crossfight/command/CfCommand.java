@@ -47,6 +47,7 @@ public final class CfCommand implements TabExecutor {
                 // La carte de la map, dans la main : les lieux, l'arene, la bordure, soi et son equipe.
                 if (sender instanceof Player sp) plugin.worldMap().give(sp);
             }
+            case "pvp" -> plugin.pvp().command(sender, args);
             case "ferox" -> {
                 // /cf ferox oui|non : repondre a la proposition de Regna Ferox ; /cf ferox lancer : l'ouvrir tout de suite (admin).
                 if (!(sender instanceof Player sp)) return true;
@@ -643,6 +644,7 @@ public final class CfCommand implements TabExecutor {
                         if (who.getPlayer() != null && who.getPlayer() != sender) Msg.send(who.getPlayer(), "<aqua>Avantage de depart : <white>" + adv.shown(who.getUniqueId()));
                     }
                     case "start" -> {
+                        if (plugin.pvp().isOpen()) { Msg.send(sender, "<red>Le mode PvP est ouvert : ferme-le d'abord (<white>/cf pvp fermer<red>)."); return true; }
                         String why = plugin.game().startProblem();
                         if (why == null && plugin.game().start()) { Msg.send(sender, "<green>Lancement de la partie."); return true; }
                         Msg.send(sender, "<red>Impossible de lancer : " + (why == null ? "aucune equipe" : why) + ".");
@@ -727,6 +729,7 @@ public final class CfCommand implements TabExecutor {
                     }
                     case "test" -> {
                         if (!(sender instanceof Player sp)) return true;
+                        if (plugin.pvp().isOpen()) { Msg.send(sender, "<red>Le mode PvP est ouvert : ferme-le d'abord (<white>/cf pvp fermer<red>)."); return true; }
                         if (args.length > 1 && args[1].equalsIgnoreCase("duo")) {
                             // Zone duo : /cf test duo [perso du mannequin duo] ; sans personnage, une seconde fois pour en sortir.
                             Character partner = args.length > 2 ? plugin.characters().character(args[2].toLowerCase()) : null;
@@ -1118,6 +1121,7 @@ public final class CfCommand implements TabExecutor {
         Msg.raw(s, "<yellow>/cf perso [id] <gray>- ouvrir le menu ou choisir un personnage");
         Msg.raw(s, "<yellow>/cf team list|create|join <id>|leave <gray>- gestion des equipes");
         Msg.raw(s, "<yellow>/vivre <gray>- reapparaitre quand tu attends");
+        Msg.raw(s, "<yellow>/cf pvp <gray>- le mode PvP : matchs par manches en 1v1, 2v2 ou 3v3");
         if (isHost(s) && !s.hasPermission("crossfight.admin")) {
             Msg.raw(s, "<red>/cf start|stop|lobby <gray>- lancer, arreter, rappeler tout le monde au lobby");
             Msg.raw(s, "<red>/cf regenere [graine] <gray>- une map toute neuve (hors partie)");
@@ -1367,8 +1371,9 @@ public final class CfCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command cmd, @NotNull String alias, String[] args) {
         List<String> out = new ArrayList<>();
+        if (args.length >= 2 && args[0].equalsIgnoreCase("pvp")) return plugin.pvp().complete(sender, args);
         if (args.length == 1) {
-            List<String> subs = new ArrayList<>(List.of("status", "licences", "perso", "team", "map", "choose", "pack", "scenario", "ferox", "passif", "scoreboard", "hud"));
+            List<String> subs = new ArrayList<>(List.of("status", "licences", "perso", "team", "map", "choose", "pack", "scenario", "ferox", "passif", "scoreboard", "hud", "pvp"));
             if (!sender.hasPermission("crossfight.admin") && isHost(sender)) subs.addAll(List.of("start", "stop", "lobby", "regenere", "setsize", "regle", "avantage", "outils", "desactiver", "activer"));
             if (sender.hasPermission("crossfight.admin")) subs.addAll(List.of("avantage", "maj", "admin", "structure", "quete", "tp", "rythme", "minijeu", "hologramme", "pikmin", "pearl", "omori", "lootbox", "loot", "naga", "sukuna", "ofa", "fleche", "prevoir", "terrassement", "ryuk", "triforce", "arme", "outils", "desactiver", "activer", "regle", "start", "stop", "lobby", "regenere", "setsize", "setborder", "setpvp", "give", "ult", "heal", "cooldown", "mannequin", "test", "annonce", "change", "clear", "ally", "duo", "credits", "titan", "aura", "delta", "kills", "tome", "burst", "sante", "shoja", "son", "musique", "pose", "effet", "dialogue", "demo"));
             for (String sub : subs) if (sub.startsWith(args[0].toLowerCase())) out.add(sub);
