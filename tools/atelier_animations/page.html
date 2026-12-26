@@ -113,6 +113,17 @@ textarea { width: 100%; min-height: 150px; font: 12px/1.4 var(--mono); resize: v
       <button id="avance" title="Avancer d'un tick" aria-label="Avancer d'un tick">▶</button>
       <span id="chrono"></span>
     </div>
+    <div class="barre" id="couches" role="group" aria-label="Ce qui est affiché">
+      <span class="note" style="margin:0">Afficher :</span>
+      <label><input type="checkbox" id="c-perso" checked> le personnage</label>
+      <label><input type="checkbox" id="c-objets" checked> les objets 3D</label>
+      <label><input type="checkbox" id="c-blocs" checked> les blocs</label>
+      <label><input type="checkbox" id="c-textes" checked> les textes</label>
+      <label><input type="checkbox" id="c-particules" checked> les particules</label>
+      <label><input type="checkbox" id="c-mannequin" checked> le mannequin</label>
+      <label><input type="checkbox" id="c-autres" checked> le reste</label>
+      <span class="note" id="comptes" style="margin:0"></span>
+    </div>
     <p class="note" id="rejeuTexte"></p>
     <p class="note">Glisse pour tourner autour, molette pour zoomer, clic droit ou deux doigts pour déplacer la vue. Les particules sont des points de couleur, le mannequin et le sol sont simplifiés ; les écrans plein cadre et les sons n'y sont pas.</p>
   </section>
@@ -511,7 +522,8 @@ function appliquer(ev) {
   const [quoi, t, id] = ev;
   if (quoi === "s") {
     const type = ev[3], aff = type.endsWith("_display"), e = { type, aff, g: new THREE.Group(), i: new THREE.Group(), i2: new THREE.Group(), p0: [ev[4], ev[5], ev[6]], p1: [ev[4], ev[5], ev[6]], pt: t, pd: 0, yaw: ev[7], pitch: ev[8],
-      a: T0(), b: T0(), ts: t, td: 0, d: 0, tel: 0, bb: 0, m: {}, forme: null };
+      a: T0(), b: T0(), ts: t, td: 0, d: 0, tel: 0, bb: 0, m: {}, forme: null, inv: false,
+      couche: type === "player" ? "perso" : type === "mannequin" ? "mannequin" : type === "block_display" ? "blocs" : type === "text_display" ? "textes" : type === "item_display" ? "objets" : "autres" };
     e.g.add(e.i); e.i.add(e.i2);
     if (type === "player") e.forme = silhouette(id === J3.acteur ? J3.peau : null, 0x8f86a8);
     else if (type === "mannequin") e.forme = silhouette(null, 0x6f7f8f);
@@ -522,13 +534,13 @@ function appliquer(ev) {
   } else if (quoi === "p") { const e = J3.ents.get(id); if (!e) return; e.p0 = place(e, t); e.p1 = [ev[3], ev[4], ev[5]]; e.pt = t; e.pd = e.aff ? e.tel * 50 : 150; e.yaw = ev[6]; e.pitch = ev[7];
   } else if (quoi === "d") { for (const i of id) { const e = J3.ents.get(i); if (e) { J3.scene.remove(e.g); J3.ents.delete(i); } }
   } else if (quoi === "m") { const e = J3.ents.get(id), o = ev[3]; if (!e) return;
-    if (o.f != null) e.g.visible = !(o.f & 0x20) || e.aff;
+    if (o.f != null) e.inv = !!(o.f & 0x20) && !e.aff;
     if (!e.aff) return;
     if (o.d != null) e.d = o.d; if (o.td != null) e.tel = o.td; if (o.bb != null) e.bb = o.bb;
     if (o.tr || o.sc || o.l || o.r || o.dl != null) { const but = { tr: o.tr || e.b.tr, sc: o.sc || e.b.sc, l: o.l || e.b.l, r: o.r || e.b.r };
       if (o.dl != null) { e.a = reglage(e, t); e.ts = t + o.dl * 50; e.td = e.d * 50; } e.b = but; }
     let refaire = false; for (const k of ["it", "dt", "bl", "tx", "tc", "bg", "op"]) if (o[k] != null && e.m[k] !== o[k]) { e.m[k] = o[k]; refaire = true; }
-    if (refaire) { if (e.forme) e.i2.remove(e.forme);
+    if (refaire) { if (e.forme) e.i2.remove(e.forme); if (e.type === "item_display") e.couche = (e.m.it || "").includes(":pose/") ? "perso" : "objets";
       e.forme = e.type === "item_display" ? formeObjet(e.m.it || "", e.m.dt || 0) : e.type === "block_display" ? formeBloc(e.m.bl || "stone") : formeTexte(e.m); e.i2.add(e.forme); }
   }
 }
@@ -536,7 +548,9 @@ function allerA(t) {
   if (t < J3.fait) vider3();
   while (J3.curseur < J3.ev.length && J3.ev[J3.curseur][1] <= t) appliquer(J3.ev[J3.curseur++]);
   J3.fait = t;
+  const vu = {}, nb = {}; for (const k of ["perso", "objets", "blocs", "textes", "particules", "mannequin", "autres"]) { vu[k] = $("c-" + k).checked; nb[k] = 0; }
   for (const e of J3.ents.values()) {
+    nb[e.couche]++; e.g.visible = !e.inv && vu[e.couche]; if (!e.g.visible) continue;
     const p = place(e, t); e.g.position.set(p[0], p[1], p[2]);
     if (e.aff && e.bb === 3) e.g.quaternion.copy(J3.cam.quaternion);
     else if (e.aff && e.bb === 1) e.g.rotation.set(0, Math.atan2(J3.cam.position.x - p[0], J3.cam.position.z - p[2]), 0);
@@ -550,6 +564,8 @@ function allerA(t) {
     let cc = f[11]; if (Array.isArray(cc)) c.setRGB(cc[0], cc[1], cc[2]); else c.setHex(cc != null ? cc & 0xffffff : (PARTICULES[f[2]] != null ? PARTICULES[f[2]] : 0xd8d8e0));
     for (let j = 0; j < nb && n < pos.count; j++, n++) { const g = () => (h() + h() + h() - 1.5) * 1.15;
       pos.setXYZ(n, f[3] + g() * f[6] + g() * v * k * 6, f[4] + g() * f[7] + g() * v * k * 6 + (v ? 0 : -0.15 * k), f[5] + g() * f[8] + g() * v * k * 6); col.setXYZ(n, c.r * (1 - k * 0.5), c.g * (1 - k * 0.5), c.b * (1 - k * 0.5)); } }
+  J3.points.visible = vu.particules;
+  $("comptes").textContent = nb.objets + " objets, " + nb.blocs + " blocs, " + nb.textes + " textes, " + n + " particules";
   J3.points.geometry.setDrawRange(0, n); pos.needsUpdate = true; col.needsUpdate = true;
 }
 function monter3() {
