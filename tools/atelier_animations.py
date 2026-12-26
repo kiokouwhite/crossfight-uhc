@@ -6,6 +6,9 @@ Usage :  python3 tools/atelier_animations.py [--films <dossier>]
 
 --films : le dossier des films tournés par tools/testbot/filmer_capacites.js (<perso>/<capacité>.mp4, chaque capacité
 filmée dans le vrai client avec ses effets). Ils sont copiés à côté de la page (films/) et montrés dans sa première vue.
+--scenes : le dossier des scènes enregistrées par tools/testbot/enregistrer_capacites.js (<perso>/<capacité>.json : ce que
+le serveur envoie pendant la capacité). Elles sont copiées à côté de la page (scenes/), avec modeles.json : les modèles
+d'objets du pack complet (prive/CrossfightPackComplet.zip) dont elles se servent, pour que la page les rejoue en 3D.
 
 Lit src/main/resources/poses.txt (les poses du modèle articulé, util/Puppet.java), le code des personnages (quelle
 capacité prend quelle pose, dans quel ordre, en combien de ticks : Puppet.show, pose(nom, ticks), endAfter) et les skins
@@ -20,9 +23,11 @@ dessinés.
 """
 import base64
 import json
+import io
 import re
 import shutil
 import sys
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -84,6 +89,97 @@ def animations(names):
     return {k: v for k, v in anims.items() if v["steps"]}
 
 
+class Pack:
+    """Les modèles d'objets du pack complet, mis à plat pour la page : éléments, textures, réglages d'affichage."""
+
+    def __init__(self, chemin):
+        self.z = zipfile.ZipFile(chemin)
+        self.noms = set(self.z.namelist())
+        self.tex, self.ou = [], {}
+
+    def lire(self, genre, ref, ext):
+        ns, _, chemin = ref.rpartition(":")
+        nom = f"assets/{ns or 'minecraft'}/{genre}/{chemin}.{ext}"
+        return self.z.read(nom) if nom in self.noms else None
+
+    def texture(self, ref):
+        if ref in self.ou:
+            return self.ou[ref]
+        brut, i = self.lire("textures", ref, "png"), None
+        if brut is not None:
+            from PIL import Image
+            im = Image.open(io.BytesIO(brut)).convert("RGBA")
+            if self.lire("textures", ref, "png.mcmeta") is not None and im.height > im.width:      # animée : la première image
+                im = im.crop((0, 0, im.width, im.width))
+            b = io.BytesIO()
+            im.save(b, "PNG")
+            self.tex.append("data:image/png;base64," + base64.b64encode(b.getvalue()).decode())
+            i = len(self.tex) - 1
+        self.ou[ref] = i
+        return i
+
+    def refs(self, d):
+        """Les modèles qu'une définition d'objet montre (le cas par défaut des choix)."""
+        t = (d.get("type") or "").split(":")[-1]
+        if t == "model":
+            return [d["model"]]
+        if t == "composite":
+            return [r for m in d.get("models", []) for r in self.refs(m)]
+        for cle in ("fallback", "on_false", "on_true"):
+            if isinstance(d.get(cle), dict):
+                return self.refs(d[cle])
+        for cle in ("cases", "entries"):
+            if d.get(cle):
+                return self.refs(d[cle][0]["model"])
+        return []
+
+    def modele(self, ref):
+        textures, elements, disp, plat = {}, None, {}, False
+        vu = 0
+        while ref and vu < 12:
+            vu += 1
+            brut = self.lire("models", ref, "json")
+            if brut is None:
+                plat = plat or ref.split(":")[-1] in ("item/generated", "item/handheld", "builtin/generated")
+                break
+            m = json.loads(brut)
+            for k, v in m.get("textures", {}).items():
+                textures.setdefault(k, v)
+            if elements is None and "elements" in m:
+                elements = m["elements"]
+            for k, v in m.get("display", {}).items():
+                disp.setdefault(k, v)
+            ref = m.get("parent")
+
+        def tex(r):
+            n = 0
+            while isinstance(r, str) and r.startswith("#") and n < 8:
+                r, n = textures.get(r[1:]), n + 1
+            return self.texture(r) if isinstance(r, str) else None
+
+        out = {"disp": {k: v for k, v in disp.items() if k in ("fixed", "head", "ground", "gui", "thirdperson_righthand", "thirdperson_lefthand", "firstperson_righthand", "firstperson_lefthand")}}
+        if elements:
+            out["el"] = []
+            for e in elements:
+                faces = {}
+                for cote, f in e.get("faces", {}).items():
+                    i = tex(f.get("texture"))
+                    if i is not None:
+                        faces[cote] = {"t": i, **({"uv": f["uv"]} if "uv" in f else {}), **({"r": f["rotation"]} if f.get("rotation") else {})}
+                if faces:
+                    out["el"].append({"f": e["from"], "t": e["to"], "faces": faces, **({"rot": e["rotation"]} if e.get("rotation") else {})})
+        elif plat or "layer0" in textures:
+            out["plat"] = [i for i in (tex(textures.get(f"layer{k}")) for k in range(4) if f"layer{k}" in textures) if i is not None]
+        return out if out.get("el") or out.get("plat") else None
+
+    def objet(self, nom):
+        brut = self.lire("items", nom, "json")
+        if brut is None:
+            return None
+        ms = [m for m in (self.modele(r) for r in self.refs(json.loads(brut).get("model", {}))) if m]
+        return ms or None
+
+
 def main():
     ps = poses()
     an = animations(set(ps))
@@ -112,6 +208,8 @@ def main():
                   "autres": sorted(n for n in ps if n not in pris)})
     # Les films : chaque capacité du guide, avec son film quand il a été tourné.
     src = Path(sys.argv[sys.argv.index("--films") + 1]) if "--films" in sys.argv else None
+    scn = Path(sys.argv[sys.argv.index("--scenes") + 1]) if "--scenes" in sys.argv else None
+    objets, ns = set(), 0
     films, nf = [], 0
     for lic in guide:
         for c in lic["characters"]:
@@ -124,10 +222,26 @@ def main():
                     (OUT.parent / rel).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(f, OUT.parent / rel)
                     nf += 1
+                sc = scn / c["id"] / f"{a['id']}.json" if scn else None
+                rsc = None
+                if sc is not None and sc.exists():
+                    rsc = f"scenes/{c['id']}/{a['id']}.json"
+                    (OUT.parent / rsc).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(sc, OUT.parent / rsc)
+                    objets.update(e[3]["it"] for e in json.loads(sc.read_text())["ev"] if e[0] == "m" and e[3].get("it"))
+                    ns += 1
                 caps.append({"nom": bp.accent(a["name"]), "type": a["type"] + (" · arme" if a.get("weapon") else ""),
-                             "texte": bp.accent(a["description"]), "film": rel})
+                             "texte": bp.accent(a["description"]), "film": rel, "scene": rsc})
             films.append({"id": c["id"], "nom": bp.accent(c["name"]), "licence": lic["name"], "caps": caps})
-    data = json.dumps({"poses": ps, "persos": chars, "films": films, "tenue": HOLD}, ensure_ascii=False, separators=(",", ":"))
+    if scn:
+        pack = Pack(ROOT / "prive" / "CrossfightPackComplet.zip")
+        modeles = {n: m for n in sorted(objets) for m in [pack.objet(n)] if m}
+        (OUT.parent / "modeles.json").write_text(json.dumps({"tex": pack.tex, "m": modeles}, separators=(",", ":")), encoding="utf-8")
+        print(f"{ns} scènes, {len(modeles)} modèles d'objets sur {len(objets)}, {len(pack.tex)} textures"
+              f" ({(OUT.parent / 'modeles.json').stat().st_size // 1024} Kio) ; sans modèle : {sorted(objets - set(modeles))[:12]}")
+    peaux = {f.stem: "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode() for f in sorted(SKINS.glob("*.png"))
+             if any(c["id"] == f.stem for c in films)}
+    data = json.dumps({"poses": ps, "persos": chars, "films": films, "peaux": peaux, "tenue": HOLD}, ensure_ascii=False, separators=(",", ":"))
     page = PAGE.read_text(encoding="utf-8")
     assert page.count("/*DONNEES*/") == 1
     OUT.parent.mkdir(parents=True, exist_ok=True)

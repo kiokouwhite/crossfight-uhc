@@ -75,6 +75,13 @@ textarea { width: 100%; min-height: 150px; font: 12px/1.4 var(--mono); resize: v
 .film h3 { font: 700 15px var(--titre); margin: 0; }
 .film small { color: var(--accent2); font-weight: 600; }
 .film p { margin: 0; color: var(--doux); font-size: 12.5px; }
+#rejeu { margin-bottom: 12px; }
+#rejeu .haut { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
+#rejeu .haut h3 { font: 700 16px var(--titre); margin: 0; flex: 1 1 auto; }
+#toile3d { width: 100%; aspect-ratio: 16 / 9; max-height: 70vh; display: block; border-radius: 8px; background: linear-gradient(#232038, #0e0c15); touch-action: none; cursor: grab; }
+#temps { flex: 1 1 200px; min-width: 0; accent-color: var(--accent); }
+#chrono { font: 12px var(--mono); color: var(--doux); min-width: 92px; text-align: right; }
+.film .t button { align-self: flex-start; margin-top: 4px; }
 .extra { font: 12px var(--mono); color: var(--doux); margin: 4px 0 0; white-space: pre-wrap; }
 </style>
 
@@ -85,6 +92,18 @@ textarea { width: 100%; min-height: 150px; font: 12px/1.4 var(--mono); resize: v
 </div>
 <div id="galerie">
   <div class="choix"><select id="persoFilm" aria-label="Personnage"></select><span id="compte"></span></div>
+  <section class="carte" id="rejeu" hidden>
+    <div class="haut"><h3 id="rejeuTitre"></h3><span class="note" id="rejeuEtat" style="margin:0"></span><button id="rejeuFermer">Fermer</button></div>
+    <canvas id="toile3d"></canvas>
+    <div class="barre">
+      <button class="fort" id="rejeuJouer">Pause</button>
+      <input type="range" id="temps" min="0" max="1000" value="0" aria-label="Moment de la scène">
+      <span id="chrono"></span>
+      <label>Vitesse <select id="rejeuVitesse" style="width:auto"><option value="1">×1</option><option value="0.5">×0,5</option><option value="0.25">×0,25</option><option value="0.1">×0,1</option></select></label>
+      <button id="recule" title="Reculer d'un tick">◀</button><button id="avance" title="Avancer d'un tick">▶</button>
+    </div>
+    <p class="note">Glisse pour tourner autour, molette pour zoomer, clic droit ou deux doigts pour déplacer la vue. La scène est reconstruite à partir de ce que le serveur envoie : les particules sont des points de couleur, le mannequin et le décor sont simplifiés, les écrans plein cadre et les sons n'y sont pas.</p>
+  </section>
   <div class="films" id="films"></div>
 </div>
 <div class="grille" id="atelier" hidden>
@@ -379,7 +398,9 @@ function remplirFilms(id) {
     if (a.film) { const v = document.createElement("video"); v.src = a.film; v.muted = true; v.loop = true; v.playsInline = true; v.controls = true; v.preload = "metadata"; v.setAttribute("aria-label", a.nom); d.append(v); if (guet) guet.observe(v); }
     else { const v = document.createElement("div"); v.className = "vide"; v.textContent = a.type.startsWith("Passif") ? "Passif : rien à lancer" : "Pas filmée"; d.append(v); }
     const t = document.createElement("div"); t.className = "t"; const h = document.createElement("h3"); h.textContent = a.nom; const s = document.createElement("small"); s.textContent = a.type; const p = document.createElement("p"); p.textContent = a.texte;
-    t.append(h, s, p); d.append(t); z.append(d);
+    t.append(h, s, p);
+    if (a.scene) { const b = document.createElement("button"); b.textContent = "Rejouer en 3D"; b.onclick = () => ouvrirScene(c, a); t.append(b); }
+    d.append(t); z.append(d);
   }
   try { memo.film = c.id; garder(); } catch (e) {}
 }
@@ -389,6 +410,177 @@ function remplirFilms(id) {
 $("persoFilm").onchange = e => remplirFilms(e.target.value);
 const premier = (D.films.find(c => c.id === memo.film) || D.films.find(c => c.id === "netsu") || D.films[0]).id;
 $("persoFilm").value = premier; remplirFilms(premier); montrer("films");
+
+// ---------------------------------------------------------------- la scène rejouée en 3D
+// Une scène : les événements du serveur (apparitions, déplacements, réglages des affichages, particules), rejoués dans
+// l'ordre. Pour aller à un moment donné, on repart du début et on rejoue jusque-là.
+const TEINTES = { white: 0xf4f4f4, orange: 0xf08020, magenta: 0xc850c8, light_blue: 0x50b8f0, yellow: 0xf8d030, lime: 0x80d020, pink: 0xf090b0, gray: 0x505050, light_gray: 0xa0a0a0, cyan: 0x20a0a8, purple: 0x9040c8, blue: 0x3848c0, brown: 0x805030, green: 0x587020, red: 0xc03030, black: 0x181818 };
+const BLOCS = { iron_block: 0xdcdcdc, gold_block: 0xf8d040, diamond_block: 0x60e0d8, redstone_block: 0xc01808, emerald_block: 0x30c860, sea_lantern: 0xc8e8e0, glowstone: 0xf0c060, ice: 0x90b8f8, packed_ice: 0x90b8f8, blue_ice: 0x70a8f8, snow_block: 0xf8f8f8, obsidian: 0x181020, netherrack: 0x703030, stone: 0x808080, glass: 0xd8f0f8, quartz_block: 0xece8e0, amethyst_block: 0x8860c8, lava: 0xf06010, water: 0x3060e0, fire: 0xf08020, slime_block: 0x70c060, honey_block: 0xf0a020, oak_leaves: 0x408020, oak_log: 0x705030, oak_planks: 0xb08850, dirt: 0x805838, grass_block: 0x60a040, sand: 0xe0d8a0, bedrock: 0x404040, tnt: 0xd04030, shroomlight: 0xf0a050, magma_block: 0xb04810, crying_obsidian: 0x402070, sculk: 0x103038, cobweb: 0xe8e8e8 };
+const PARTICULES = { cherry_leaves: 0xf8a8c8, flame: 0xf8a020, small_flame: 0xf8a020, soul_fire_flame: 0x40e0e8, soul: 0x60d0e0, end_rod: 0xf8f0e0, cloud: 0xf0f0f0, poof: 0xe0e0e0, explosion: 0xe8e8e8, explosion_emitter: 0xe8e8e8, crit: 0xe8d8a0, enchanted_hit: 0x60e0f0, sweep_attack: 0xf8f8f8, smoke: 0x505050, large_smoke: 0x404040, campfire_cosy_smoke: 0x707070, electric_spark: 0xf8f070, snowflake: 0xf0f8f8, heart: 0xe83030, angry_villager: 0xa03030, happy_villager: 0x40d040, witch: 0xa040d0, portal: 0x9030d0, reverse_portal: 0x9030d0, dragon_breath: 0xd040c0, firework: 0xf8f8f8, lava: 0xf06010, dripping_lava: 0xf06010, totem_of_undying: 0x80f060, glow: 0x60f0c0, wax_on: 0xf8a030, wax_off: 0xf8f8f8, scrape: 0x40c0a0, sonic_boom: 0x40a0c0, sculk_soul: 0x40c0d0, damage_indicator: 0xa01818, note: 0x60c040, enchant: 0xd0c0f0, nautilus: 0x4060c0, bubble: 0x80b0f0, bubble_pop: 0x80b0f0, splash: 0x4080e0, rain: 0x4080e0, falling_water: 0x4080e0, squid_ink: 0x181828, glow_squid_ink: 0x40e0c0, white_ash: 0xd0d0d0, ash: 0x606060, spore_blossom_air: 0x60c060, mycelium: 0x806880, composter: 0x60c040, instant_effect: 0xf8f8f8, effect: 0xb0b0f0, entity_effect: 0xb0b0f0, flash: 0xffffff, gust: 0xe0e8f0, small_gust: 0xe0e8f0, trial_spawner_detection: 0xf0a040, ominous_spawning: 0x40c0d0, infested: 0x909090, cherry: 0xf8a8c8, pale_oak_leaves: 0xd8d8d0, firefly: 0xd8f060, dust_plume: 0xc0b090, white_smoke: 0xe8e8e8, snow: 0xf0f8f8, item_snowball: 0xf0f8f8, lightning: 0xf8f8ff };
+const NOMMEES = { black: "#000", dark_blue: "#0000aa", dark_green: "#00aa00", dark_aqua: "#00aaaa", dark_red: "#aa0000", dark_purple: "#aa00aa", gold: "#ffaa00", gray: "#aaaaaa", dark_gray: "#555555", blue: "#5555ff", green: "#55ff55", aqua: "#55ffff", red: "#ff5555", light_purple: "#ff55ff", yellow: "#ffff55", white: "#ffffff" };
+const CONTEXTES = [null, "thirdperson_lefthand", "thirdperson_righthand", "firstperson_lefthand", "firstperson_righthand", "head", "gui", "ground", "fixed"];
+const J3 = { pret: false, ents: new Map(), ev: [], parts: [], t: 0, fait: -1, curseur: 0, marche: false, duree: 1, vue: { lacet: 2.5, tangage: 0.35, recul: 11, cx: 0, cy: 1.1, cz: 1.5 }, modeles: null, geos: {}, mats: {} };
+function hache(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
+function hasard(g) { let a = g >>> 0; return () => { a = Math.imul(a ^ (a >>> 15), 2246822507) + 0x9e3779b9 | 0; a = Math.imul(a ^ (a >>> 13), 3266489909); return ((a ^= a >>> 16) >>> 0) / 4294967296; }; }
+function matiereTexture(i) {
+  if (!J3.mats[i]) { const t = new THREE.TextureLoader().load(J3.modeles.tex[i]); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+    J3.mats[i] = new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide }); }
+  return J3.mats[i];
+}
+// Un modèle d'objet du pack (éléments, faces, textures) devient une forme : coordonnées de 0 à 16, centrées, en blocs.
+function formeModele(nom) {
+  if (nom in J3.geos) return J3.geos[nom];
+  const defs = J3.modeles && J3.modeles.m[nom], g = new THREE.Group(); let plein = false;
+  for (const def of defs || []) {
+    const parTex = {};
+    const quad = (i, pts, uv) => { const o = parTex[i] = parTex[i] || { p: [], u: [] }; for (const k of [0, 1, 2, 0, 2, 3]) { o.p.push(...pts[k]); o.u.push(uv[k][0] / 16, 1 - uv[k][1] / 16); } };
+    for (const e of def.el || []) {
+      const [x1, y1, z1] = e.f, [x2, y2, z2] = e.t;
+      const F = { north: [[[x2, y2, z1], [x2, y1, z1], [x1, y1, z1], [x1, y2, z1]], [16 - x2, 16 - y2, 16 - x1, 16 - y1]], south: [[[x1, y2, z2], [x1, y1, z2], [x2, y1, z2], [x2, y2, z2]], [x1, 16 - y2, x2, 16 - y1]],
+        west: [[[x1, y2, z1], [x1, y1, z1], [x1, y1, z2], [x1, y2, z2]], [z1, 16 - y2, z2, 16 - y1]], east: [[[x2, y2, z2], [x2, y1, z2], [x2, y1, z1], [x2, y2, z1]], [16 - z2, 16 - y2, 16 - z1, 16 - y1]],
+        up: [[[x1, y2, z1], [x1, y2, z2], [x2, y2, z2], [x2, y2, z1]], [x1, z1, x2, z2]], down: [[[x1, y1, z2], [x1, y1, z1], [x2, y1, z1], [x2, y1, z2]], [x1, 16 - z2, x2, 16 - z1]] };
+      let tourne = null;
+      if (e.rot && e.rot.axis) { const o = e.rot.origin || [8, 8, 8], axe = new THREE.Vector3(e.rot.axis === "x" ? 1 : 0, e.rot.axis === "y" ? 1 : 0, e.rot.axis === "z" ? 1 : 0), q = new THREE.Quaternion().setFromAxisAngle(axe, rad(e.rot.angle || 0));
+        tourne = p => { const v = new THREE.Vector3(p[0] - o[0], p[1] - o[1], p[2] - o[2]).applyQuaternion(q); return [v.x + o[0], v.y + o[1], v.z + o[2]]; }; }
+      for (const cote in e.faces) { const f = e.faces[cote]; if (!F[cote]) continue; let [pts, uv] = F[cote]; uv = f.uv || uv;
+        let coins = [[uv[0], uv[1]], [uv[0], uv[3]], [uv[2], uv[3]], [uv[2], uv[1]]]; const dec = ((f.r || 0) / 90) & 3; coins = coins.map((_, k) => coins[(k + dec) % 4]);
+        quad(f.t, (tourne ? pts.map(tourne) : pts).map(p => [p[0] / 16 - 0.5, p[1] / 16 - 0.5, p[2] / 16 - 0.5]), coins); }
+    }
+    for (const i of def.plat || []) quad(i, [[-0.5, 0.5, 0], [-0.5, -0.5, 0], [0.5, -0.5, 0], [0.5, 0.5, 0]], [[0, 0], [0, 16], [16, 16], [16, 0]]);
+    const gm = new THREE.Group();
+    for (const i in parTex) { const b = new THREE.BufferGeometry(); b.setAttribute("position", new THREE.Float32BufferAttribute(parTex[i].p, 3)); b.setAttribute("uv", new THREE.Float32BufferAttribute(parTex[i].u, 2)); b.computeVertexNormals(); gm.add(new THREE.Mesh(b, matiereTexture(i))); plein = true; }
+    gm.userData.disp = def.disp || {}; g.add(gm);
+  }
+  return J3.geos[nom] = plein ? g : null;
+}
+function formeObjet(nom, contexte) {
+  const base = formeModele(nom), g = new THREE.Group(); g.rotation.y = Math.PI;                    // les objets affichés sont tournés d'un demi-tour
+  if (!base) { if (!nom) return g; const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.7, 0.12), new THREE.MeshLambertMaterial({ color: 0x8090a0 + (hache(nom) & 0x3f3f3f) })); g.add(m); return g; }
+  for (const gm of base.children) { const c = gm.clone(), d = gm.userData.disp[CONTEXTES[contexte] || ""]; 
+    if (d) { const t = d.translation || [0, 0, 0], r = d.rotation || [0, 0, 0], sc = d.scale || [1, 1, 1]; c.position.set(t[0] / 16, t[1] / 16, t[2] / 16); c.rotation.set(rad(r[0]), rad(r[1]), rad(r[2]), "XYZ"); c.scale.set(sc[0], sc[1], sc[2]); }
+    g.add(c); }
+  return g;
+}
+function formeBloc(nom) {
+  const m = nom.match(/^(.*?)_(stained_glass(_pane)?|concrete(_powder)?|wool|terracotta|glazed_terracotta|carpet|candle|bed|banner|shulker_box)$/);
+  let coul = BLOCS[nom], verre = /glass|ice/.test(nom);
+  if (m && TEINTES[m[1]] != null) coul = TEINTES[m[1]];
+  if (nom === "barrier" || nom === "light" || nom === "air" || nom === "structure_void") return new THREE.Group();
+  if (coul == null) coul = 0x707880 + (hache(nom) & 0x2f2f2f);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: coul, transparent: verre, opacity: verre ? 0.5 : 1, depthWrite: !verre }));
+  b.position.set(0.5, 0.5, 0.5); const g = new THREE.Group(); g.add(b); return g;
+}
+function formeTexte(e) {
+  const lignes = (e.tx || "").split("\n"), c = document.createElement("canvas"), x = c.getContext("2d"), px = 44; x.font = "bold " + px + "px monospace";
+  const l = Math.max(8, ...lignes.map(s => x.measureText(s).width)); c.width = Math.ceil(l + 12); c.height = Math.ceil(px * 1.25 * lignes.length + 8);
+  const fond = e.bg == null ? 0x40000000 : e.bg >>> 0, af = (fond >>> 24) / 255;
+  if (af > 0.02) { x.fillStyle = "rgba(" + (fond >> 16 & 255) + "," + (fond >> 8 & 255) + "," + (fond & 255) + "," + af + ")"; x.fillRect(0, 0, c.width, c.height); }
+  x.font = "bold " + px + "px monospace"; x.textBaseline = "top"; x.textAlign = "center"; x.fillStyle = NOMMEES[e.tc] || e.tc || "#fff";
+  lignes.forEach((s, i) => x.fillText(s, c.width / 2, 4 + i * px * 1.25));
+  const t = new THREE.CanvasTexture(c), op = e.op == null ? 1 : ((e.op & 255) < 4 ? 1 : (e.op & 255) / 255), h = 0.25 * lignes.length * 1.1, w = h * c.width / c.height;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false }));
+  m.position.y = h / 2; const g = new THREE.Group(); g.add(m); return g;
+}
+function silhouette(peau, coul) {
+  const g = new THREE.Group(), k = 0.9375 / 16; g.scale.set(k, k, k); let m, dessus = null;
+  if (peau) { const t = new THREE.TextureLoader().load(peau); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; m = new THREE.MeshLambertMaterial({ map: t }); dessus = new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }); }
+  else m = new THREE.MeshLambertMaterial({ color: coul });
+  for (const p in BOITES) { const [t, c, uv, uv2] = BOITES[p], j = new THREE.Group(); j.position.set(...PIVOT[p]); j.add(boite(t, c, uv, 0, m)); if (dessus) j.add(boite(t, c, uv2, p === "head" ? 1 : 0.5, dessus)); g.add(j); }
+  const o = new THREE.Group(); o.add(g); return o;
+}
+const T0 = () => ({ tr: [0, 0, 0], sc: [1, 1, 1], l: [0, 0, 0, 1], r: [0, 0, 0, 1] });
+const melange = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+function quatMel(a, b, k) { const q = new THREE.Quaternion(...a).slerp(new THREE.Quaternion(...b), k); return [q.x, q.y, q.z, q.w]; }
+function reglage(e, t) { const k = e.td <= 0 ? 1 : Math.max(0, Math.min(1, (t - e.ts) / e.td)); if (k >= 1) return e.b;
+  return { tr: melange(e.a.tr, e.b.tr, k), sc: melange(e.a.sc, e.b.sc, k), l: quatMel(e.a.l, e.b.l, k), r: quatMel(e.a.r, e.b.r, k) }; }
+function place(e, t) { const k = e.pd <= 0 ? 1 : Math.max(0, Math.min(1, (t - e.pt) / e.pd)); return k >= 1 ? e.p1 : melange(e.p0, e.p1, k); }
+function vider3() { for (const e of J3.ents.values()) J3.scene.remove(e.g); J3.ents.clear(); J3.curseur = 0; J3.fait = -1; }
+function appliquer(ev) {
+  const [quoi, t, id] = ev;
+  if (quoi === "s") {
+    const type = ev[3], aff = type.endsWith("_display"), e = { type, aff, g: new THREE.Group(), i: new THREE.Group(), i2: new THREE.Group(), p0: [ev[4], ev[5], ev[6]], p1: [ev[4], ev[5], ev[6]], pt: t, pd: 0, yaw: ev[7], pitch: ev[8],
+      a: T0(), b: T0(), ts: t, td: 0, d: 0, tel: 0, bb: 0, m: {}, forme: null };
+    e.g.add(e.i); e.i.add(e.i2);
+    if (type === "player") e.forme = silhouette(id === J3.acteur ? J3.peau : null, 0x8f86a8);
+    else if (type === "mannequin") e.forme = silhouette(null, 0x6f7f8f);
+    else if (!aff && type !== "interaction" && type !== "marker" && type !== "area_effect_cloud") { e.forme = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshLambertMaterial({ color: 0xd0a060 })); e.forme.position.y = 0.15; }
+    if (e.forme) e.i2.add(e.forme);
+    const vieux = J3.ents.get(id); if (vieux) J3.scene.remove(vieux.g);
+    J3.ents.set(id, e); J3.scene.add(e.g);
+  } else if (quoi === "p") { const e = J3.ents.get(id); if (!e) return; e.p0 = place(e, t); e.p1 = [ev[3], ev[4], ev[5]]; e.pt = t; e.pd = e.aff ? e.tel * 50 : 150; e.yaw = ev[6]; e.pitch = ev[7];
+  } else if (quoi === "d") { for (const i of id) { const e = J3.ents.get(i); if (e) { J3.scene.remove(e.g); J3.ents.delete(i); } }
+  } else if (quoi === "m") { const e = J3.ents.get(id), o = ev[3]; if (!e) return;
+    if (o.f != null) e.g.visible = !(o.f & 0x20) || e.aff;
+    if (!e.aff) return;
+    if (o.d != null) e.d = o.d; if (o.td != null) e.tel = o.td; if (o.bb != null) e.bb = o.bb;
+    if (o.tr || o.sc || o.l || o.r || o.dl != null) { const but = { tr: o.tr || e.b.tr, sc: o.sc || e.b.sc, l: o.l || e.b.l, r: o.r || e.b.r };
+      if (o.dl != null) { e.a = reglage(e, t); e.ts = t + o.dl * 50; e.td = e.d * 50; } e.b = but; }
+    let refaire = false; for (const k of ["it", "dt", "bl", "tx", "tc", "bg", "op"]) if (o[k] != null && e.m[k] !== o[k]) { e.m[k] = o[k]; refaire = true; }
+    if (refaire) { if (e.forme) e.i2.remove(e.forme);
+      e.forme = e.type === "item_display" ? formeObjet(e.m.it || "", e.m.dt || 0) : e.type === "block_display" ? formeBloc(e.m.bl || "stone") : formeTexte(e.m); e.i2.add(e.forme); }
+  }
+}
+function allerA(t) {
+  if (t < J3.fait) vider3();
+  while (J3.curseur < J3.ev.length && J3.ev[J3.curseur][1] <= t) appliquer(J3.ev[J3.curseur++]);
+  J3.fait = t;
+  for (const e of J3.ents.values()) {
+    const p = place(e, t); e.g.position.set(p[0], p[1], p[2]);
+    if (e.aff && e.bb === 3) e.g.quaternion.copy(J3.cam.quaternion);
+    else if (e.aff && e.bb === 1) e.g.rotation.set(0, Math.atan2(J3.cam.position.x - p[0], J3.cam.position.z - p[2]), 0);
+    else e.g.rotation.set(rad(e.aff ? e.pitch : 0), rad(-e.yaw), 0, "YXZ");
+    if (e.aff) { const r = reglage(e, t); e.i.position.set(...r.tr); e.i.quaternion.set(...r.l); e.i.scale.set(r.sc[0] || 1e-6, r.sc[1] || 1e-6, r.sc[2] || 1e-6); e.i2.quaternion.set(...r.r); }
+  }
+  // Les particules : chaque envoi vit 0,8 s ; ses points se dispersent autour de l'origine puis dérivent.
+  const pos = J3.points.geometry.attributes.position, col = J3.points.geometry.attributes.color; let n = 0; const c = new THREE.Color();
+  for (let i = 0; i < J3.parts.length && n < pos.count; i++) { const f = J3.parts[i], age = t - f[1]; if (age < 0) break; if (age > 800) continue;
+    const h = hasard(i * 7919 + 13), nb = Math.max(1, Math.min(60, f[10] || 1)), v = f[9] || 0, k = age / 800;
+    let cc = f[11]; if (Array.isArray(cc)) c.setRGB(cc[0], cc[1], cc[2]); else c.setHex(cc != null ? cc & 0xffffff : (PARTICULES[f[2]] != null ? PARTICULES[f[2]] : 0xd8d8e0));
+    for (let j = 0; j < nb && n < pos.count; j++, n++) { const g = () => (h() + h() + h() - 1.5) * 1.15;
+      pos.setXYZ(n, f[3] + g() * f[6] + g() * v * k * 6, f[4] + g() * f[7] + g() * v * k * 6 + (v ? 0 : -0.15 * k), f[5] + g() * f[8] + g() * v * k * 6); col.setXYZ(n, c.r * (1 - k * 0.5), c.g * (1 - k * 0.5), c.b * (1 - k * 0.5)); } }
+  J3.points.geometry.setDrawRange(0, n); pos.needsUpdate = true; col.needsUpdate = true;
+}
+function monter3() {
+  if (J3.pret) return; J3.pret = true; const toile = $("toile3d");
+  J3.rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true, alpha: true }); J3.scene = new THREE.Scene(); J3.cam = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 600);
+  J3.scene.add(new THREE.AmbientLight(0xffffff, 0.9)); const s = new THREE.DirectionalLight(0xffffff, 0.4); s.position.set(8, 20, 12); J3.scene.add(s);
+  const sol = new THREE.GridHelper(48, 48, 0x6a5f8f, 0x322c48); sol.position.set(0.5, 0, 0.5); J3.scene.add(sol);
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(6000 * 3), 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(6000 * 3), 3));
+  J3.points = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.13, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false })); J3.points.frustumCulled = false; J3.scene.add(J3.points);
+  let glisse = null; const doigts = new Map();
+  toile.addEventListener("contextmenu", e => e.preventDefault());
+  toile.addEventListener("pointerdown", e => { doigts.set(e.pointerId, [e.clientX, e.clientY]); glisse = { x: e.clientX, y: e.clientY, pan: e.button === 2 || doigts.size > 1 }; toile.setPointerCapture(e.pointerId); });
+  toile.addEventListener("pointermove", e => { if (!glisse || !doigts.has(e.pointerId)) return; const dx = e.clientX - glisse.x, dy = e.clientY - glisse.y, v = J3.vue; glisse.x = e.clientX; glisse.y = e.clientY;
+    if (glisse.pan) { const k = v.recul * 0.0016; v.cx -= (Math.cos(v.lacet) * dx) * k; v.cz += (Math.sin(v.lacet) * dx) * k; v.cy += dy * k; }
+    else { v.lacet -= dx * 0.008; v.tangage = Math.max(-1.4, Math.min(1.5, v.tangage + dy * 0.008)); } });
+  const fin = e => { doigts.delete(e.pointerId); if (!doigts.size) glisse = null; }; toile.addEventListener("pointerup", fin); toile.addEventListener("pointercancel", fin);
+  toile.addEventListener("wheel", e => { e.preventDefault(); J3.vue.recul = Math.max(1.5, Math.min(260, J3.vue.recul * (e.deltaY > 0 ? 1.12 : 0.89))); }, { passive: false });
+  let avant = performance.now();
+  const tour = now => { requestAnimationFrame(tour); const dt = Math.min(100, now - avant); avant = now; if ($("rejeu").hidden || !J3.ev.length) return;
+    if (J3.marche) { J3.t += dt * parseFloat($("rejeuVitesse").value); if (J3.t >= J3.duree) J3.t = 0; $("temps").value = Math.round(J3.t / J3.duree * 1000); }
+    const w = toile.clientWidth, h = toile.clientHeight; if (toile.width !== Math.round(w * devicePixelRatio) || toile.height !== Math.round(h * devicePixelRatio)) { J3.rendu.setPixelRatio(devicePixelRatio); J3.rendu.setSize(w, h, false); J3.cam.aspect = w / h; J3.cam.updateProjectionMatrix(); }
+    const v = J3.vue, c = Math.cos(v.tangage); J3.cam.position.set(v.cx + Math.sin(v.lacet) * c * v.recul, v.cy + Math.sin(v.tangage) * v.recul, v.cz + Math.cos(v.lacet) * c * v.recul); J3.cam.lookAt(v.cx, v.cy, v.cz);
+    allerA(J3.t); J3.rendu.render(J3.scene, J3.cam);
+    $("chrono").textContent = (J3.t / 1000).toFixed(2) + " s / " + (J3.duree / 1000).toFixed(1) + " s"; };
+  requestAnimationFrame(tour);
+}
+async function ouvrirScene(perso, cap) {
+  $("rejeu").hidden = false; $("rejeuTitre").textContent = perso.nom + " : " + cap.nom; $("rejeuEtat").textContent = "Chargement…"; $("rejeu").scrollIntoView({ behavior: "smooth", block: "start" });
+  document.querySelectorAll("#films video").forEach(x => x.pause());
+  try {
+    monter3(); vider3(); J3.ev = []; J3.parts = [];
+    if (!J3.modeles) J3.modeles = await (await fetch("modeles.json")).json();
+    const d = await (await fetch(cap.scene)).json();
+    J3.acteur = d.acteur; J3.peau = D.peaux[perso.id] || null; J3.ev = d.ev.filter(e => e[0] !== "f"); J3.parts = d.ev.filter(e => e[0] === "f"); J3.duree = d.duree; J3.t = 0; J3.marche = true;
+    J3.vue = { lacet: 2.5, tangage: 0.35, recul: 11, cx: 0, cy: 1.1, cz: 1.5 }; $("rejeuJouer").textContent = "Pause"; $("rejeuEtat").textContent = "";
+  } catch (e) { $("rejeuEtat").textContent = "La scène n'a pas pu être chargée."; }
+}
+$("rejeuFermer").onclick = () => { $("rejeu").hidden = true; J3.marche = false; };
+$("rejeuJouer").onclick = () => { J3.marche = !J3.marche; $("rejeuJouer").textContent = J3.marche ? "Pause" : "Lecture"; };
+const arret = () => { J3.marche = false; $("rejeuJouer").textContent = "Lecture"; };
+$("temps").oninput = () => { arret(); J3.t = $("temps").value / 1000 * J3.duree; };
+$("recule").onclick = () => { arret(); J3.t = Math.max(0, J3.t - 50); $("temps").value = Math.round(J3.t / J3.duree * 1000); };
+$("avance").onclick = () => { arret(); J3.t = Math.min(J3.duree - 1, J3.t + 50); $("temps").value = Math.round(J3.t / J3.duree * 1000); };
 
 remplirPersos();
 const depart = D.persos.find(c => c.id === memo.perso) ? memo.perso : (D.persos.find(c => c.id === "netsu") || D.persos[0]).id;
