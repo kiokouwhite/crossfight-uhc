@@ -104,7 +104,7 @@ const couleur = n => { const m = S(n).match(/"color":\{"type":"string","value":"
       for (const [quand, nom, geste] of der.pas) {
         await sleep(Math.max(0, t0 + 500 + quand - Date.now())); ev.push(['c', T(), nom]);
         if (geste === 'clic') { a.activateItem(); await sleep(120); a.deactivateItem(); }
-        else if (geste.startsWith('degats ')) con('damage Acteur ' + geste.slice(7));
+        else if (geste.startsWith('degats ')) con('damage Acteur ' + geste.slice(7) + ' minecraft:out_of_world');      // ce type passe l'invulnerabilite du mode test
       }
       const duree = der.fin; await sleep(Math.max(0, t0 + 500 + duree - Date.now()));
       const pl = c.players['Acteur'], acteur = pl && pl.entity ? pl.entity.id : null, fini = ev, seul = evA; ev = null; evA = null;
