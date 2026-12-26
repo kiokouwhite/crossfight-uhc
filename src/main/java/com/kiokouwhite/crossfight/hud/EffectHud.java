@@ -298,12 +298,21 @@ public final class EffectHud implements Listener {
      * tools/build_vision_netsu.py). A rappeler tant qu'il est dans l'espace : sans rappel pendant 0,4 seconde,
      * l'ecran s'eclaircit (sortie_0..3) et revient a la normale.
      */
-    public static void cold(Player p) {
+    public static void cold(Player p) { cold(p, false); }
+
+    /**
+     * {@code white} : l'espace est encore en train de s'etirer, l'ecran est blanc ("overlay.vision_blanc") ; au premier
+     * rappel sans lui, il bascule au noir en quatre images. Sans ces images dans le pack, l'ecran est noir d'emblee.
+     */
+    public static void cold(Player p, boolean white) {
         if (!com.kiokouwhite.crossfight.util.Sounds.has("overlay.vision")) return;
+        white &= com.kiokouwhite.crossfight.util.Sounds.has("overlay.vision_blanc");
         long now = System.currentTimeMillis();
         long[] c = COLD.get(p.getUniqueId());
-        if (c == null || now - c[1] > 400 + COLD_FADE * VEIL_FRAME) COLD.put(p.getUniqueId(), new long[]{now, now});
+        // {debut, dernier rappel, debut du noir (0 : encore blanc), 1 si l'entree a ete blanche}
+        if (c == null || now - c[1] > 400 + COLD_FADE * VEIL_FRAME) COLD.put(p.getUniqueId(), c = new long[]{now, now, white ? 0 : now, white ? 1 : 0});
         else c[1] = now;
+        if (!white && c[2] == 0) c[2] = now;
     }
 
     private static String coldImage(Player p) {
@@ -314,6 +323,11 @@ public final class EffectHud implements Listener {
             int f = (int) ((now - c[1] - 400) / VEIL_FRAME);
             if (f >= COLD_FADE) { COLD.remove(p.getUniqueId()); return null; }
             return "overlay_ult/vision/sortie_" + f;
+        }
+        if (c[3] == 1) {
+            if (c[2] == 0) { int f = (int) ((now - c[0]) / VEIL_FRAME); return f < COLD_FADE ? "overlay_ult/vision_blanc/entree_" + f : "overlay_ult/vision_blanc/blanc"; }
+            int f = (int) ((now - c[2]) / VEIL_FRAME);
+            return f < COLD_FADE ? "overlay_ult/vision_blanc/bascule_" + f : "overlay_ult/vision/froid";
         }
         int f = (int) ((now - c[0]) / VEIL_FRAME);
         return f < COLD_FADE ? "overlay_ult/vision/entree_" + f : "overlay_ult/vision/froid";

@@ -613,8 +613,8 @@ public final class Netsu extends Character implements Listener {
                     }
                     grid.follow(p, t);
                     grid.glitch(p);
-                    // L'espace calcule est noir et froid pour tous ceux qui s'y trouvent, elle comprise.
-                    for (Player o : w.getPlayers()) if (o.getLocation().distanceSquared(p.getLocation()) <= Grid.RADIUS * Grid.RADIUS) com.kiokouwhite.crossfight.hud.EffectHud.cold(o);
+                    // L'espace calcule est blanc tant qu'il s'etire, puis noir et froid, pour tous ceux qui s'y trouvent, elle comprise.
+                    for (Player o : w.getPlayers()) if (o.getLocation().distanceSquared(p.getLocation()) <= Grid.RADIUS * Grid.RADIUS) com.kiokouwhite.crossfight.hud.EffectHud.cold(o, grid.spreading());
                     Set<UUID> seen = new HashSet<>();
                     for (LivingEntity e : Effects.enemiesWithin(p, 100)) {
                         seen.add(e.getUniqueId());
@@ -719,6 +719,8 @@ public final class Netsu extends Character implements Listener {
             private static int wave(double distance) { return Math.max(1, (int) Math.ceil(Math.log1p(Math.min(1.0, distance / RADIUS) * Math.expm1(CURVE)) / CURVE * SPREAD)); }
 
             /** Le rayon du cercle a ce passage : il part d'elle et gagne RADIUS en SPREAD passages, a vitesse egale. */
+            /** Vrai tant que le cercle n'a pas atteint son bord. */
+            boolean spreading() { return n < SPREAD; }
             private double reach() { return RADIUS * Math.expm1(CURVE * Math.min(1.0, (double) n / SPREAD)) / Math.expm1(CURVE); }
             /** Noir, puis brillant, puis sa couleur : {@code age} compte les passages depuis que le cercle a atteint le trait. */
             private static void tint(Display part, int age, Material normal) {
