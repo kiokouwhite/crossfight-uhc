@@ -512,11 +512,13 @@ public final class Netsu extends Character implements Listener {
             static final int STEP = 4, HALF = 16, RADIUS = 100;
             /** Les formules : combien a la fois, et le nombre de passages (un tous les 2 ticks) pour apparaitre ou s'effacer. */
             static final int FORMULAS = 64, FADE = 6;
-            /** Le deploiement : l'espace part d'elle et atteint son bord en WAVE passages, chaque trait s'etirant en GROW ticks. */
-            static final int WAVE = 5, GROW = 6;
+            /** Le deploiement : l'espace sort d'elle en cercle et gagne son bord petit a petit, en SPREAD passages (deux
+             *  secondes, le temps de sa pose) ; une verticale s'etire en GROW ticks quand le cercle l'atteint. */
+            static final int SPREAD = 20, GROW = 6;
             private final List<Display> parts = new java.util.ArrayList<>();
             private final List<Formula> formulas = new java.util.ArrayList<>();
             private final List<Grow> growing = new java.util.ArrayList<>();
+            private final List<Chord> chords = new java.util.ArrayList<>();
             private final List<Ghost> ghosts = new java.util.ArrayList<>();
             private final java.util.Random random = new java.util.Random();
             private int ox, oy, oz, n;
@@ -525,6 +527,8 @@ public final class Netsu extends Character implements Listener {
 
             /** Une formule posee quelque part dans la zone : elle ne bouge plus, et s'efface a la fin de sa vie. */
             private record Formula(TextDisplay text, int born, int life) {}
+            /** Un trait du sol ou d'un plan, a {@code k} blocs du centre : une corde du cercle, qui s'allonge avec lui. */
+            private record Chord(Display part, int k, float thick, boolean alongX) {}
             /** Un trait qui attend son tour de s'etirer jusqu'a sa vraie taille. */
             private record Grow(Display part, Transformation full, int at) {}
             /** Une image parasite de Netsu, et le passage ou elle s'eteint. */
@@ -539,11 +543,9 @@ public final class Netsu extends Character implements Listener {
                 for (int plane = 0; plane < 3; plane++) {
                     float y = plane * STEP + 0.03f, th = plane == 0 ? 0.05f : thin;
                     for (int k = -RADIUS; k <= RADIUS; k += STEP) {
-                        float len = 2f * (float) Math.sqrt((double) RADIUS * RADIUS - (double) k * k);
-                        if (len < STEP) continue;
-                        int at = wave(Math.abs(k));
-                        line(w, 0, y, k, len, th, th, Material.WHITE_STAINED_GLASS, at);
-                        line(w, k, y, 0, th, th, len, Material.WHITE_STAINED_GLASS, at);
+                        if (2 * Math.sqrt((double) RADIUS * RADIUS - (double) k * k) < STEP) continue;
+                        chords.add(new Chord(line(w, 0, y, k, 0f, th, th, Material.WHITE_STAINED_GLASS, -1), k, th, true));
+                        chords.add(new Chord(line(w, k, y, 0, th, th, 0f, Material.WHITE_STAINED_GLASS, -1), k, th, false));
                     }
                 }
                 // Des verticales sur une partie des croisements, toujours les memes pour un meme endroit du monde :
@@ -555,7 +557,6 @@ public final class Netsu extends Character implements Listener {
                     if (d2 <= 24 * 24 ? Math.floorMod(h, 5) < 2 : Math.floorMod(h, 23) == 0)
                         line(w, x, STEP, z, thin, 2 * STEP, thin, Material.PURPLE_STAINED_GLASS, wave(Math.sqrt(d2)));
                 }
-                for (int i = 0; i < FORMULAS / 2; i++) spawn(p, -random.nextInt(FADE + 20), i % 4 != 0);
                 for (int i = 0; i < 2; i++) {
                     eyes[i] = w.spawn(eye(p, i), TextDisplay.class, d -> {
                         d.setBillboard(Display.Billboard.FIXED);
@@ -571,8 +572,11 @@ public final class Netsu extends Character implements Listener {
                 }
             }
 
-            /** Le passage ou un trait a cette distance d'elle commence a s'etirer : le deploiement part du centre. */
-            private static int wave(double distance) { return 1 + (int) Math.round(distance / RADIUS * WAVE); }
+            /** Le passage ou le cercle atteint cette distance. */
+            private static int wave(double distance) { return 1 + (int) Math.ceil(distance / RADIUS * SPREAD); }
+
+            /** Le rayon du cercle a ce passage : il part d'elle et gagne RADIUS en SPREAD passages, a vitesse egale. */
+            private double reach() { return RADIUS * Math.min(1.0, (double) n / SPREAD); }
 
             /** Juste devant un oeil (0 : le gauche, 1 : le droit), tourne comme sa tete. */
             private static Location eye(Player p, int i) {
@@ -584,9 +588,10 @@ public final class Netsu extends Character implements Listener {
                 return at;
             }
 
-            /** Un trait centre sur (x, y, z), de taille (sx, sy, sz) : il nait sans longueur et s'etire au passage {@code at}. */
-            private void line(World w, float x, float y, float z, float sx, float sy, float sz, Material block, int at) {
-                boolean alongX = sx >= sy && sx >= sz, alongY = !alongX && sy >= sz;
+            /** Un trait centre sur (x, y, z), de taille (sx, sy, sz) : il nait sans longueur et s'etire au passage
+             *  {@code at} (negatif : une corde, que {@link #follow} allonge elle-meme avec le cercle). */
+            private Display line(World w, float x, float y, float z, float sx, float sy, float sz, Material block, int at) {
+                boolean alongX = at < 0 ? sx == 0f : sx >= sy && sx >= sz, alongY = at >= 0 && !alongX && sy >= sz;
                 Vector3f size = new Vector3f(sx, sy, sz), flat = new Vector3f(alongX ? 0f : sx, alongY ? 0f : sy, alongX || alongY ? sz : 0f);
                 Transformation full = new Transformation(new Vector3f(size).mul(-0.5f), new Quaternionf(), size, new Quaternionf());
                 Display part = w.spawn(new Location(w, ox + x, oy + y, oz + z), BlockDisplay.class, d -> {
@@ -597,7 +602,8 @@ public final class Netsu extends Character implements Listener {
                     d.setPersistent(false);
                 });
                 parts.add(part);
-                growing.add(new Grow(part, full, at));
+                if (at >= 0) growing.add(new Grow(part, full, at));
+                return part;
             }
 
             /**
@@ -652,7 +658,19 @@ public final class Netsu extends Character implements Listener {
                 }
                 for (int i = 0; i < 2; i++) if (eyes[i] != null && eyes[i].isValid()) eyes[i].teleport(eye(p, i));
                 n++;
-                // Le deploiement : les traits s'etirent d'un coup, du centre vers le bord.
+                // Le deploiement : le cercle grandit, chaque corde s'allonge avec lui (le client lisse entre deux passages).
+                if (n <= SPREAD) {
+                    double r = reach();
+                    for (Chord c : chords) {
+                        if (Math.abs(c.k()) >= r || !c.part().isValid()) continue;
+                        float len = 2f * (float) Math.sqrt(r * r - (double) c.k() * c.k());
+                        Vector3f size = c.alongX() ? new Vector3f(len, c.thick(), c.thick()) : new Vector3f(c.thick(), c.thick(), len);
+                        c.part().setInterpolationDelay(0); c.part().setInterpolationDuration(2);
+                        c.part().setTransformation(new Transformation(new Vector3f(size).mul(-0.5f), new Quaternionf(), size, new Quaternionf()));
+                    }
+                    if (n == SPREAD) chords.clear();
+                }
+                // Les verticales s'etirent quand le cercle les atteint.
                 for (java.util.Iterator<Grow> it = growing.iterator(); it.hasNext(); ) {
                     Grow g = it.next();
                     if (n < g.at()) continue;
@@ -666,8 +684,9 @@ public final class Netsu extends Character implements Listener {
                     f.text().setTextOpacity((byte) opacity(Math.min(age, left)));
                 }
                 // Deux formules par passage : une pres d'elle (une fois sur deux), une n'importe ou dans le disque.
-                if (formulas.size() < FORMULAS && n % 2 == 0) spawn(p, n, false);
-                if (formulas.size() < FORMULAS) spawn(p, n, true);
+                // Pendant le deploiement, elles naissent plus vite et seulement la ou le cercle est deja passe.
+                if (formulas.size() < FORMULAS && (n % 2 == 0 || n <= SPREAD)) spawn(p, n, false);
+                for (int k = n <= SPREAD ? 2 : 1; k > 0; k--) if (formulas.size() < FORMULAS) spawn(p, n, true);
                 // Des papillons 3D naissent dans tout le disque (pack complet) : une quarantaine a la fois pres d'elle,
                 // une centaine dans le reste de l'espace, plus gros a mesure qu'ils sont loin pour rester visibles.
                 for (int k = n % 2 == 0 ? 9 : 8; k > 0; k--) {
@@ -684,8 +703,10 @@ public final class Netsu extends Character implements Listener {
             /** Un point au niveau du sol de l'espace : dans la zone proche, ou ({@code far}) n'importe ou dans le disque. */
             private Location spot(Player p, boolean far) {
                 Location l = p.getLocation();
-                if (!far) return new Location(p.getWorld(), l.getX() + (random.nextDouble() * 2 - 1) * HALF, oy, l.getZ() + (random.nextDouble() * 2 - 1) * HALF);
-                double a = random.nextDouble() * Math.PI * 2, r = (RADIUS - 2) * Math.sqrt(random.nextDouble());
+                // Jamais au-dela du cercle : pendant le deploiement, rien n'existe encore hors de lui.
+                double reach = Math.max(3, reach() - 2), half = Math.min(HALF, reach * 0.7);
+                if (!far) return new Location(p.getWorld(), l.getX() + (random.nextDouble() * 2 - 1) * half, oy, l.getZ() + (random.nextDouble() * 2 - 1) * half);
+                double a = random.nextDouble() * Math.PI * 2, r = reach * Math.sqrt(random.nextDouble());
                 return new Location(p.getWorld(), l.getX() + Math.cos(a) * r, oy, l.getZ() + Math.sin(a) * r);
             }
 
@@ -745,7 +766,7 @@ public final class Netsu extends Character implements Listener {
                 parts.clear();
                 for (Formula f : formulas) f.text().remove();
                 for (Ghost g : ghosts) for (var d : g.parts()) d.remove();
-                ghosts.clear(); growing.clear();
+                ghosts.clear(); growing.clear(); chords.clear();
                 for (TextDisplay e : eyes) if (e != null) e.remove();
                 formulas.clear();
             }
