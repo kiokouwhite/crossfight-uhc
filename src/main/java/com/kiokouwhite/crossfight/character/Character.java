@@ -96,6 +96,12 @@ public abstract class Character {
     public String hudActiveVariant(org.bukkit.entity.Player p, String abilityId) { return hudTextVariant(p); }
 
     /**
+     * Vrai si cette variante de la carte d'un actif doit montrer son texte meme a un joueur qui a cache les textes :
+     * elle porte une consigne (Netsu en nuee de papillons : le clic droit qui la ramene).
+     */
+    public boolean hudActiveNeedsText(String abilityId, String variant) { return false; }
+
+    /**
      * Des lignes propres au personnage dans le tableau de droite du joueur, sous son personnage (Eren : les
      * pseudos de ses cibles). Du vrai texte : ce que les cartes du HUD, des images dessinees a l'avance, ne peuvent pas dire.
      */

@@ -314,7 +314,10 @@ public final class InfluenceHud {
         Influence inf = live.isEmpty() ? null : live.get(0);
         int j = -1;
         if (inf != null) { List<Ability> acts = PassiveHud.actives(c); for (int k = 0; k < acts.size(); k++) if (acts.get(k).id().equals(inf.ability)) j = k; }
-        String id = j < 0 ? null : c.id() + "_" + j + "_" + PassiveHud.code(p, c, HudPrefs.Pref.ACTIFS_TEXTE)
+        // Une variante qui porte une consigne (Netsu en nuee) : toujours avec son texte, quel que soit le reglage.
+        boolean must = j >= 0 && !inf.variant.isEmpty() && c.hudActiveNeedsText(inf.ability, inf.variant);
+        String id = j < 0 ? null : must ? c.id() + "_" + j + "_" + PassiveHud.codeWithText(p, c, HudPrefs.Pref.ACTIFS_TEXTE) + inf.variant
+                : c.id() + "_" + j + "_" + PassiveHud.code(p, c, HudPrefs.Pref.ACTIFS_TEXTE)
                 + PassiveHud.textVariant(p, c, HudPrefs.Pref.ACTIFS_TEXTE, inf.variant);
         String before = SELF_SHOWN.get(u);
         if (id != null && !id.equals(before)) SELF_IN.put(u, now);

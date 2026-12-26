@@ -647,6 +647,7 @@ actif.netsu.1.s
 actif.netsu.5.s
 actif.netsu.d
 actif.netsu.o
+actif.netsu.v
 actif.pinkou
 actif.pinkou.0.s
 actif.pinkou.4.s

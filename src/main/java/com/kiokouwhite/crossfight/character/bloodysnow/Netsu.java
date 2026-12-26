@@ -77,9 +77,15 @@ public final class Netsu extends Character implements Listener {
     /** La carte de Crawnatus ne dit que le mode en cours : "o" offensif, "d" defensif (tools/build_actifs.py). */
     @Override
     public String hudActiveVariant(Player p, String abilityId) {
+        // La Nuee, le clone mort : la carte ne porte plus que la consigne du retour.
+        if ("netsu_papillons".equals(abilityId))
+            return com.kiokouwhite.crossfight.util.Sounds.has("actif.netsu.v") && BloodySnow.plugin().abilities().state(p, ability(abilityId)).get("swarm", false) ? "v" : "";
         if (!"netsu_crawnatus".equals(abilityId) || !com.kiokouwhite.crossfight.util.Sounds.has("actif.netsu.o")) return "";
         return BloodySnow.plugin().abilities().state(p, ability(abilityId)).mode() == 0 ? "o" : "d";
     }
+
+    @Override
+    public boolean hudActiveNeedsText(String abilityId, String variant) { return "netsu_papillons".equals(abilityId) && "v".equals(variant); }
 
     @Override
     public ItemStack createWeapon() {
@@ -188,7 +194,8 @@ public final class Netsu extends Character implements Listener {
             com.kiokouwhite.crossfight.hud.EffectHud.crack(victim, 200);      // son ecran se fend, le temps du vol
             st.set("swarm", true);
             st.set("swarmUntil", System.currentTimeMillis() + 10000L);
-            Effects.give(victim, PotionEffectType.INVISIBILITY, 0, 220);
+            com.kiokouwhite.crossfight.hud.InfluenceHud.selfDrop(victim, this);      // la carte qui suit sera celle de la consigne
+            Effects.give(victim, PotionEffectType.INVISIBILITY, 0, 200);      // 10 s, comme le vol : la carte en haut a gauche les decompte
             Stealth.hideArmorOnly(victim);
             victim.setAllowFlight(true); victim.setFlying(true);
             Effects.noFallUntil(victim, 15000);
