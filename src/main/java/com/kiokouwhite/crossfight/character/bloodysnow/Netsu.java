@@ -217,34 +217,46 @@ public final class Netsu extends Character implements Listener {
             if (p.getGameMode() == org.bukkit.GameMode.SURVIVAL || p.getGameMode() == org.bukkit.GameMode.ADVENTURE) { p.setFlying(false); p.setAllowFlight(false); }
             Effects.noFallUntil(p, 5000);
             p.teleport(to);
-            // Elle sort d'une faille spatio-temporelle : l'air se dechire dans son dos, elle en jaillit trois ticks plus
-            // tard (encore invisible jusque-la), pousse d'un pas en avant, et la faille se referme derriere elle.
+            // Elle sort d'une faille spatio-temporelle qu'elle ouvre de ses mains : une fente fine se dessine devant
+            // elle, elle la saisit a deux mains (RIFT_GRAB ticks), l'ecarte (RIFT_OPEN), la franchit d'un pas, et la
+            // faille se referme dans son dos. Avec son modele articule (pack complet) ; sinon elle traverse sans les gestes.
             Vector ahead = to.getDirection().setY(0);
             if (ahead.lengthSquared() < 1e-6) ahead = new Vector(0, 0, 1);
             final Vector front = ahead.normalize();
-            rift(to.clone().subtract(front.clone().multiply(0.45)), to.getYaw());
+            rift(to.clone().add(front.clone().multiply(0.55)), to.getYaw());
+            p.removePotionEffect(PotionEffectType.INVISIBILITY);
+            com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "netsu", null, "debout");
+            if (pu != null) { pu.pose("netsu_faille_prise", RIFT_GRAB - 2); pu.endAfter(RIFT_GRAB + RIFT_OPEN + 9, 6); }
             new BukkitRunnable() {
+                int t = 0;
                 @Override public void run() {
-                    if (!p.isOnline() || st.get("swarm", false)) return;
-                    p.removePotionEffect(PotionEffectType.INVISIBILITY);
-                    p.setVelocity(p.getVelocity().add(front.clone().multiply(0.38)));
+                    t++;
+                    if (!p.isOnline() || st.get("swarm", false)) { cancel(); return; }
+                    com.kiokouwhite.crossfight.util.Puppet now = com.kiokouwhite.crossfight.util.Puppet.of(p);
+                    if (t == RIFT_GRAB && now != null) now.pose("netsu_faille_ouvre", RIFT_OPEN);
+                    if (t == RIFT_GRAB + RIFT_OPEN + 1) {
+                        if (now != null) now.pose("netsu_faille_sort", 4);
+                        p.setVelocity(p.getVelocity().add(front.clone().multiply(0.5)));
+                        cancel();
+                    }
                 }
-            }.runTaskLater(BloodySnow.plugin(), RIFT_OPEN);
+            }.runTaskTimer(BloodySnow.plugin(), 1L, 1L);
             butterflies(p.getWorld(), to.clone().add(0, 1, 0), 50);
             flock(to, 10);
             if (BloodySnow.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(to.clone().add(0, 1, 0), "ability.netsu_papillons_retour");
             else p.getWorld().playSound(to, Sound.ENTITY_ALLAY_ITEM_GIVEN, 1f, 1.2f);
             Msg.actionBar(p, "<light_purple>Netsu reapparait !");
         }
-        /** La faille : RIFT_OPEN ticks pour s'ouvrir, RIFT_HOLD ouverte, RIFT_CLOSE pour se refermer. */
-        static final int RIFT_OPEN = 3, RIFT_HOLD = 12, RIFT_CLOSE = 5;
+        /** La faille : une fente fine pendant RIFT_GRAB ticks (elle la saisit), RIFT_OPEN pour s'ouvrir sous ses mains,
+         *  RIFT_HOLD ouverte (elle passe), RIFT_CLOSE pour se refermer. */
+        static final int RIFT_GRAB = 6, RIFT_OPEN = 5, RIFT_HOLD = 12, RIFT_CLOSE = 5;
         /** Ses lueurs, du coeur vers le bord : le bleu, le violet et le rouge des failles du monde (game/Structures). */
         private static final Material[] RIFT_GLOW = {Material.BLUE_STAINED_GLASS, Material.PURPLE_STAINED_GLASS, Material.RED_STAINED_GLASS};
 
         /**
          * Une dechirure dans l'air, debout, face a {@code yaw} : une fente noire en zigzag, haute de 2,6 blocs, large au
          * milieu et pointue aux deux bouts, ourlee de trois lueurs de verre (bleu, violet, rouge) de plus en plus larges.
-         * Elle s'ouvre depuis un trait sans largeur, tient, puis se referme et disparait. Des affichages, aucun bloc pose.
+         * D'abord un simple trait noir, elle s'ouvre, tient, puis se referme et disparait. Des affichages, aucun bloc pose.
          */
         static void rift(Location feet, float yaw) {
             World w = feet.getWorld();
@@ -263,7 +275,7 @@ public final class Netsu extends Character implements Listener {
                     Material block = layer == 0 ? Material.BLACK_CONCRETE : RIFT_GLOW[layer - 1];
                     float lw = wide * (1f + 0.32f * layer) + (layer == 0 ? 0f : 0.05f), lh = each * (layer == 0 ? 1.25f : 1.25f + 0.12f * layer);
                     float depth = layer == 0 ? 0.04f : 0.015f, back = -0.012f * layer;
-                    Vector3f size = new Vector3f(lw, lh, depth), flat = new Vector3f(0f, lh, depth);
+                    Vector3f size = new Vector3f(lw, lh, depth), flat = new Vector3f(layer == 0 ? 0.05f : 0f, lh, depth);      // fermee : un trait noir
                     Vector3f c = new Vector3f(centre).add(0f, 0f, back);
                     open.add(new Transformation(new Vector3f(c).sub(tilt.transform(new Vector3f(size).mul(0.5f))), tilt, size, new Quaternionf()));
                     Transformation closed = new Transformation(new Vector3f(c).sub(tilt.transform(new Vector3f(flat).mul(0.5f))), tilt, flat, new Quaternionf());
@@ -280,8 +292,8 @@ public final class Netsu extends Character implements Listener {
                 int t = 0;
                 @Override public void run() {
                     t++;
-                    if (t == 1 || t == 1 + RIFT_OPEN + RIFT_HOLD) {
-                        boolean opening = t == 1;
+                    if (t == RIFT_GRAB || t == RIFT_GRAB + RIFT_OPEN + RIFT_HOLD) {
+                        boolean opening = t == RIFT_GRAB;
                         for (int k = 0; k < parts.size(); k++) {
                             Display d = parts.get(k);
                             if (!d.isValid()) continue;
@@ -289,7 +301,7 @@ public final class Netsu extends Character implements Listener {
                             d.setTransformation(opening ? open.get(k) : shut.get(k));
                         }
                     }
-                    if (t >= 2 + RIFT_OPEN + RIFT_HOLD + RIFT_CLOSE) { for (Display d : parts) d.remove(); cancel(); }
+                    if (t >= 1 + RIFT_GRAB + RIFT_OPEN + RIFT_HOLD + RIFT_CLOSE) { for (Display d : parts) d.remove(); cancel(); }
                 }
             }.runTaskTimer(BloodySnow.plugin(), 1L, 1L);
         }

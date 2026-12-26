@@ -1418,3 +1418,28 @@ pose netsu_vision
   arm_l -92 0 -36
   leg_r 0 0 -8
   leg_l 12 0 8
+
+# Netsu sort de la Nuee de Papillons par une faille : elle saisit la fente a deux mains, l'ecarte, puis la franchit.
+pose netsu_faille_prise
+  root  8 0 0
+  head  -6 0 0
+  arm_r -88 12 0
+  arm_l -88 -12 0
+  leg_r 12 0 0
+  leg_l -10 0 0
+
+pose netsu_faille_ouvre
+  root  -4 0 0
+  head  -8 0 0
+  arm_r -84 -52 0
+  arm_l -84 52 0
+  leg_r 0 0 -12
+  leg_l 0 0 12
+
+pose netsu_faille_sort
+  root  16 0 0
+  head  -14 0 0
+  arm_r 34 0 -26
+  arm_l 34 0 26
+  leg_r -38 0 0
+  leg_l 26 0 0
