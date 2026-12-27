@@ -180,12 +180,12 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                     if (t == 1 && now != null) now.pose("yuki_snow_plie", 11);           // puis elle se replie sur la lame
                     if (t == FIN && now != null) now.pose("yuki_snow_renforce", 3);
 
-                    // Son corps se remplit de rouge petit a petit, des pieds a la tete ; a la fin le rouge explose
+                    // Son corps se remplit de rouge petit a petit, du ventre jusqu'aux extremites ; a la fin le rouge explose
                     // hors d'elle et elle retrouve ses couleurs.
                     if (now != null && t <= FIN) {
-                        String[][] etages = {{"leg_r", "leg_l"}, {"body"}, {"arm_r", "arm_l"}, {"head"}};
+                        String[][] etages = {{"body"}, {"arm_r", "arm_l", "leg_r", "leg_l"}, {"head"}};      // du ventre aux extremites
                         for (int k = 0; k < etages.length; k++) {
-                            double plein = t >= FIN ? 0 : Math.max(0, Math.min(1, (t - k * 3.5) / 8.0));
+                            double plein = t >= FIN ? 0 : Math.max(0, Math.min(1, (t - k * 5.0) / 8.0));
                             Color c = Color.fromRGB(255 - (int) (plein * 45), 255 - (int) (plein * 230), 255 - (int) (plein * 215));
                             for (String part : etages[k]) now.tint(part, c);
                         }
