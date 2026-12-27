@@ -18,6 +18,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -379,9 +380,86 @@ public final class Netsu extends Character implements Listener {
             com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "netsu", null, "debout");
             // Elle part de la position debout et y revient : la pose se prend et se quitte en douceur, sans saut.
             if (pu != null) { pu.pose("netsu_ailes_" + POSES[pose], 3); pu.endAfter(13, 6); }
+            wings(p, st, 20);
             if (!BloodySnow.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ALLAY_AMBIENT_WITH_ITEM, 0.8f, 1.6f);
             return true;
         }
+    }
+
+    /** Les ailes de papillon : taille (blocs par image), racine dans l'image, ecart au milieu du dos, recul, hauteur. */
+    private static final float WING_SIZE = 1.9f, WING_U = 6 / 128f, WING_V = 64 / 128f;
+    private static final double WING_GAP = 0.06, WING_BACK = 0.2, WING_HEIGHT = 1.3;
+
+    /**
+     * Pendant les Ailes Ephemeres, deux grandes ailes de papillon s'ouvrent dans son dos (pack complet :
+     * tools/build_ailes_papillon.py). Elles se deploient, battent pendant le dash, puis se replient et s'effacent ;
+     * un dash enchaine les garde ouvertes. Une aile par cote (la meme image, la gauche en miroir), en objets
+     * affiches qui suivent son dos. Elle ne les voit pas a la premiere personne (elles lui barreraient l'ecran).
+     */
+    static void wings(Player p, AbilityState st, int ticks) {
+        if (!com.kiokouwhite.crossfight.util.Sounds.has("model.netsu_aile")) return;
+        long until = System.currentTimeMillis() + ticks * 50L;
+        boolean running = st.get("wings", 0L) > System.currentTimeMillis();
+        st.set("wings", until);
+        if (running) return;                                    // deja ouvertes : elles restent le temps du nouveau dash
+        ItemStack it = new ItemStack(Material.PAPER);
+        var meta = it.getItemMeta();
+        meta.setItemModel(new NamespacedKey(com.kiokouwhite.crossfight.util.Sounds.NS, "netsu_aile"));
+        it.setItemMeta(meta);
+        ItemDisplay[] pair = new ItemDisplay[2];
+        for (int k = 0; k < 2; k++) {
+            pair[k] = p.getWorld().spawn(wingAnchor(p), ItemDisplay.class, d -> {
+                d.setItemStack(it);
+                d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+                d.setPersistent(false);
+                d.setTeleportDuration(1);
+                d.setInterpolationDuration(2);
+                d.setBrightness(new Display.Brightness(15, 15));
+                d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(0, 0, 0), new Quaternionf()));
+            });
+            if (!BloodySnow.plugin().getConfig().getBoolean("animations.voir-son-pantin", false)) p.hideEntity(BloodySnow.plugin(), pair[k]);
+        }
+        new BukkitRunnable() {
+            int t = 0, closing = -1;
+            @Override public void run() {
+                t++;
+                boolean gone = !p.isOnline() || p.isDead() || !pair[0].isValid() || !pair[1].isValid() || !pair[0].getWorld().equals(p.getWorld());
+                if (!gone && closing < 0 && System.currentTimeMillis() >= st.get("wings", 0L)) closing = 0;
+                if (gone || closing >= 5) { for (ItemDisplay d : pair) d.remove(); st.set("wings", 0L); cancel(); return; }
+                if (closing >= 0) closing++;
+                // Elles s'ouvrent en trois ticks, battent (un battement toutes les 8 ticks), se replient en cinq.
+                float open = closing >= 0 ? 1 - closing / 5f : Math.min(1f, t / 3f);
+                float beat = (float) Math.sin(t * 2 * Math.PI / 8);
+                float sweep = 62 - 44 * open + 14 * beat * open, size = WING_SIZE * (0.25f + 0.75f * open);
+                Location at = wingAnchor(p);
+                for (int k = 0; k < 2; k++) {
+                    pair[k].teleport(at);
+                    pair[k].setInterpolationDelay(0);
+                    pair[k].setTransformation(wingShape(k == 0, sweep, 6 * beat * open, closing >= 5 ? 0 : size));
+                }
+            }
+        }.runTaskTimer(BloodySnow.plugin(), 1L, 1L);
+    }
+
+    /** Le point de son dos ou s'attachent les ailes, tourne comme son corps. */
+    private static Location wingAnchor(Player p) {
+        Location l = p.getLocation();
+        double rad = Math.toRadians(p.getBodyYaw());
+        Location at = l.clone().add(Math.sin(rad) * WING_BACK, WING_HEIGHT, -Math.cos(rad) * WING_BACK);
+        at.setYaw(p.getBodyYaw());
+        at.setPitch(0);
+        return at;
+    }
+
+    /** Une aile dans le repere du corps (comme util/AngelWings) : l'image, racine a gauche, en miroir pour l'aile droite. */
+    private static Transformation wingShape(boolean isRight, float sweepDeg, float rollDeg, float size) {
+        float side = isRight ? -1 : 1;
+        Vector3f scale = new Vector3f(size * side, size, size);
+        Quaternionf rot = new Quaternionf().rotateY((float) Math.toRadians(side * sweepDeg)).rotateZ((float) Math.toRadians(side * rollDeg)).rotateX((float) Math.toRadians(-8));
+        Vector3f root = new Vector3f(WING_U - 0.5f, 0.5f - WING_V, 0).mul(scale);
+        rot.transform(root);
+        Vector3f translation = new Vector3f((float) (side * WING_GAP), 0, 0).sub(root);
+        return new Transformation(translation, rot, scale, new Quaternionf().rotationY((float) Math.PI));
     }
 
     /**
