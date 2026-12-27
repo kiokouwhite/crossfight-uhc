@@ -38,7 +38,7 @@ import java.util.UUID;
 public final class John extends Character {
 
     /** Capacites interdites a l'absorption (doc). */
-    static final Set<String> FORBIDDEN = Set.of("sova_electro", "sova_reco", "sova_ult", "eren_titans", "eren_ult", "mikasa_ult", "livai_ult");
+    static final Set<String> FORBIDDEN = Set.of("sova_electro", "sova_reco", "sova_ult", "eren_titans", "eren_ult", "mikasa_egale", "livai_ult");
 
     /** Par joueur : personnages frappes (le "pool"). Les pouvoirs absorbes sont dans Borrowed. */
     static final Map<UUID, Set<String>> POOL = new HashMap<>();

@@ -37,9 +37,7 @@ bot.once('spawn', async () => {
   await click(8, 800); log(' regen (clic ult sous forme titan):', lastBar(/regenere|Regeneration/));
   await sleep(1000);
   // ---------------- MIKASA
-  bot.chat('/cf change mikasa'); await sleep(2000); log('MIKASA hotbar:', hotbar());
-  await click(2, 500); log(' assommage:', lastBar(/Assommage/));
-  await click(3, 400); log(' cible menu:', lastWin ? 'ouvert' : 'non'); await clickMenu(0, 800); log(' cible choisie:', lastChat(/Sus a la Cible/));
+  // (Mikasa et ses trois stances ont leur script : node mikasa.js)
   // ---------------- LIVAI
   bot.chat('/cf change livai'); await sleep(2000); log('LIVAI hotbar:', hotbar());
   const zz = zomb(); await bot.lookAt(zz.position.offset(0, 1, 0), true);

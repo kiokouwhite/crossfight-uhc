@@ -58,7 +58,7 @@ blake_couperet          6                    13                   Gambol Shroud,
 #
 # Shingeki no Kyojin
 eren                    6                    12                   Lames (Style Haine) ; l'epee et la lance du Marteau d'Armes gardent leurs valeurs fixes
-mikasa                  6                    13.5                 Lames (Style Force)
+mikasa                  6                    13.5                 Lames de Mikasa
 livai                   6                    13.5                 Lames (Style Toupie)
 armin                   6                    10                   Lames (Style Soutien)
 #
