@@ -112,6 +112,7 @@ textarea { width: 100%; min-height: 150px; font: 12px/1.4 var(--mono); resize: v
       <label><input type="checkbox" id="rejeuBoucle" checked> en boucle</label>
       <label><input type="checkbox" id="rejeuTourne"> la scène tourne</label>
       <label>Vue <select id="camera" style="width:auto"><option value="libre">Libre (autour)</option><option value="3">3ᵉ personne</option><option value="1">1ʳᵉ personne</option></select></label>
+      <span style="display:inline-flex;gap:4px;align-items:center">Zoom <button id="zoomMoins" title="Reculer la vue" aria-label="Dézoomer" style="min-width:40px;min-height:36px">−</button><button id="zoomPlus" title="Rapprocher la vue" aria-label="Zoomer" style="min-width:40px;min-height:36px">+</button></span>
       <label>Fond <select id="fond" style="width:auto"><option value="grille">Grille</option><option value="noir">Noir</option><option value="blanc">Blanc</option><option value="nature">Nature</option><option value="ferox">Regna Ferox</option></select></label>
     </div>
     <div class="barre">
@@ -127,13 +128,13 @@ textarea { width: 100%; min-height: 150px; font: 12px/1.4 var(--mono); resize: v
       <label><input type="checkbox" id="c-blocs" checked> les blocs</label>
       <label><input type="checkbox" id="c-textes" checked> les textes</label>
       <label><input type="checkbox" id="c-particules" checked> les particules</label>
-      <label title="Le mannequin visé, pour les capacités qui ont besoin d'une cible."><input type="checkbox" id="c-mannequin" checked> la cible</label>
+      <label title="Le mannequin visé, pour les capacités qui ont besoin d'une cible."><input type="checkbox" id="c-mannequin" checked> le mannequin</label>
       <label title="Ce que la joueuse a devant les yeux : le noir de la Vision, les voiles, les fissures, les cartes."><input type="checkbox" id="c-ecrans" checked> les écrans</label>
       <label><input type="checkbox" id="c-autres" checked> le reste</label>
       <span class="note" id="comptes" style="margin:0"></span>
     </div>
     <p class="note" id="rejeuTexte"></p>
-    <p class="note">Glisse pour tourner autour, molette pour zoomer, clic droit ou deux doigts pour déplacer la vue. Les particules sont des points de couleur, le mannequin et le sol sont simplifiés ; les écrans plein cadre et les sons n'y sont pas.</p>
+    <p class="note">Glisse pour tourner autour ; molette, boutons − et + ou pincement à deux doigts pour zoomer ; clic droit ou deux doigts pour déplacer la vue. Décoche « le mannequin » pour l'enlever. Les particules sont des points de couleur, le mannequin et le sol sont simplifiés ; les écrans plein cadre et les sons n'y sont pas.</p>
   </section>
 </div>
 <div id="galerie" hidden>
@@ -217,10 +218,14 @@ function taille() {
     rendu.setPixelRatio(devicePixelRatio); rendu.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   }
 }
-let glisse = null;
-toile.addEventListener("pointerdown", e => { glisse = [e.clientX, e.clientY]; toile.setPointerCapture(e.pointerId); toile.style.cursor = "grabbing"; });
-toile.addEventListener("pointermove", e => { if (!glisse) return; vue.lacet -= (e.clientX - glisse[0]) * 0.01; vue.tangage = Math.max(-1.2, Math.min(1.4, vue.tangage + (e.clientY - glisse[1]) * 0.01)); glisse = [e.clientX, e.clientY]; });
-toile.addEventListener("pointerup", () => { glisse = null; toile.style.cursor = "grab"; });
+let glisse = null; const doigtsPose = new Map();
+const ecartDe = m => { const [a, b] = [...m.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+toile.addEventListener("pointerdown", e => { doigtsPose.set(e.pointerId, [e.clientX, e.clientY]); glisse = [e.clientX, e.clientY]; toile.setPointerCapture(e.pointerId); toile.style.cursor = "grabbing"; });
+toile.addEventListener("pointermove", e => { if (!glisse || !doigtsPose.has(e.pointerId)) return;
+  if (doigtsPose.size === 2) { const avant = ecartDe(doigtsPose); doigtsPose.set(e.pointerId, [e.clientX, e.clientY]); const apres = ecartDe(doigtsPose); if (avant > 0 && apres > 0) vue.recul = Math.max(30, Math.min(200, vue.recul * avant / apres)); return; }
+  vue.lacet -= (e.clientX - glisse[0]) * 0.01; vue.tangage = Math.max(-1.2, Math.min(1.4, vue.tangage + (e.clientY - glisse[1]) * 0.01)); glisse = [e.clientX, e.clientY]; doigtsPose.set(e.pointerId, [e.clientX, e.clientY]); });
+const finPose = e => { doigtsPose.delete(e.pointerId); if (doigtsPose.size) { const r = [...doigtsPose.values()][0]; glisse = [r[0], r[1]]; } else { glisse = null; toile.style.cursor = "grab"; } };
+toile.addEventListener("pointerup", finPose); toile.addEventListener("pointercancel", finPose);
 toile.addEventListener("wheel", e => { e.preventDefault(); vue.recul = Math.max(30, Math.min(200, vue.recul * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
 
 // Une boîte du skin, avec la texture de chaque face prise au bon endroit de l'image 64 x 64.
@@ -629,11 +634,22 @@ function monter3() {
   let glisse = null; const doigts = new Map();
   toile.addEventListener("contextmenu", e => e.preventDefault());
   toile.addEventListener("pointerdown", e => { doigts.set(e.pointerId, [e.clientX, e.clientY]); glisse = { x: e.clientX, y: e.clientY, pan: e.button === 2 || doigts.size > 1 }; toile.setPointerCapture(e.pointerId); });
-  toile.addEventListener("pointermove", e => { if (!glisse || !doigts.has(e.pointerId)) return; const dx = e.clientX - glisse.x, dy = e.clientY - glisse.y, v = J3.vue; glisse.x = e.clientX; glisse.y = e.clientY;
+  const zoom3 = k => { J3.vue.recul = Math.max(1.5, Math.min(260, J3.vue.recul * k)); };
+  $("zoomPlus").onclick = () => zoom3(0.75); $("zoomMoins").onclick = () => zoom3(1 / 0.75);
+  toile.addEventListener("pointermove", e => { if (!glisse || !doigts.has(e.pointerId)) return;
+    if (doigts.size === 2) {                                                  // deux doigts : pincer zoome, glisser deplace
+      const milieu = () => { const [a, b] = [...doigts.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+      const avant = ecartDe(doigts), m0 = milieu(); doigts.set(e.pointerId, [e.clientX, e.clientY]); const apres = ecartDe(doigts), m1 = milieu(), v = J3.vue;
+      if (avant > 0 && apres > 0) zoom3(avant / apres);
+      if ($("camera").value === "libre") { const k = v.recul * 0.0016, dx = m1[0] - m0[0], dy = m1[1] - m0[1]; v.cx -= (Math.cos(v.lacet) * dx) * k; v.cz += (Math.sin(v.lacet) * dx) * k; v.cy += dy * k; }
+      return;
+    }
+    doigts.set(e.pointerId, [e.clientX, e.clientY]);
+    const dx = e.clientX - glisse.x, dy = e.clientY - glisse.y, v = J3.vue; glisse.x = e.clientX; glisse.y = e.clientY;
     if ($("camera").value !== "libre") { v.dl = (v.dl || 0) + dx * 0.005; v.dt = Math.max(-1.5, Math.min(1.5, (v.dt || 0) + dy * 0.005)); }
     else if (glisse.pan) { const k = v.recul * 0.0016; v.cx -= (Math.cos(v.lacet) * dx) * k; v.cz += (Math.sin(v.lacet) * dx) * k; v.cy += dy * k; }
     else { v.lacet -= dx * 0.008; v.tangage = Math.max(-1.4, Math.min(1.5, v.tangage + dy * 0.008)); } });
-  const fin = e => { doigts.delete(e.pointerId); if (!doigts.size) glisse = null; }; toile.addEventListener("pointerup", fin); toile.addEventListener("pointercancel", fin);
+  const fin = e => { doigts.delete(e.pointerId); if (!doigts.size) glisse = null; else { const r = [...doigts.values()][0]; glisse = { x: r[0], y: r[1], pan: false }; } }; toile.addEventListener("pointerup", fin); toile.addEventListener("pointercancel", fin);
   toile.addEventListener("wheel", e => { e.preventDefault(); J3.vue.recul = Math.max(1.5, Math.min(260, J3.vue.recul * (e.deltaY > 0 ? 1.12 : 0.89))); }, { passive: false });
   let avant = performance.now();
   const tour = now => { requestAnimationFrame(tour); const dt = Math.min(100, now - avant); avant = now; if ($("rejeu").hidden || !J3.ev.length) return;
