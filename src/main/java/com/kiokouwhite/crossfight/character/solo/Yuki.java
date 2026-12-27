@@ -142,6 +142,10 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
          * giclees aux pulsations, aspiration qui monte, eclat a la fin. Pendant ce temps, un voile rouge bat sur l'ecran
          * de Yuki ; elle ne voit pas le sang tout pres d'elle (il lui cacherait l'ecran), seulement celui qui flotte au loin.
          */
+        /** Les parties de son corps ou les fils se cousent, et ou sur elle (a droite, hauteur, etendue en hauteur). */
+        static final String[] PARTIES = {"body", "arm_r", "arm_l", "leg_r", "leg_l", "head"};
+        static final double[][] CIBLES = {{0, 0.8, 0.5}, {0.36, 0.85, 0.5}, {-0.36, 0.85, 0.5}, {0.13, 0.1, 0.55}, {-0.13, 0.1, 0.55}, {0, 1.5, 0.4}};
+
         static void aspirer(Player p) {
             java.util.Random rnd = java.util.concurrent.ThreadLocalRandom.current();
             com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "yuki", p.getInventory().getItemInMainHand(), "debout");
@@ -153,6 +157,9 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
             new BukkitRunnable() {
                 int t = 0, elan = 0;
                 final java.util.Set<String> rougis = new java.util.HashSet<>();
+                final int[] cousus = new int[PARTIES.length];
+                final double[] niveau = new double[PARTIES.length];
+                int fils = 0;
                 double rouge = 0;
                 @Override public void run() {
                     if (!p.isValid()) { vignette(p, 0); cancel(); return; }
@@ -181,23 +188,23 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                     if (t == 1 && now != null) now.pose("yuki_snow_plie", 11);           // puis elle se replie sur la lame
                     if (t == FIN && now != null) now.pose("yuki_snow_renforce", 3);
 
-                    // Son corps se remplit de rouge petit a petit, du ventre jusqu'aux extremites ; a la fin le rouge explose
-                    // hors d'elle et elle retrouve ses couleurs.
+                    // Le rouge la recouvre au fur et a mesure que les fils reviennent sur elle : chaque fil qui se coud a
+                    // une partie de son corps la rougit d'un cran (trois fils par partie) ; d'abord ses couleurs
+                    // rougissent, puis le rouge la couvre entierement. A la fin il explose hors d'elle et elle
+                    // retrouve ses couleurs.
                     if (now != null && t <= FIN) {
-                        String[][] etages = {{"body"}, {"arm_r", "arm_l", "leg_r", "leg_l"}, {"head"}};      // du ventre aux extremites
-                        for (int k = 0; k < etages.length; k++) {
-                            double plein = t >= FIN ? 0 : Math.max(0, Math.min(1, (t - k * 5.0) / 8.0));
-                            // D'abord ses couleurs rougissent ; puis le rouge la recouvre entierement (une silhouette pleine,
-                            // sans plus rien de son skin dessous), de plus en plus sombre.
-                            boolean couvert = plein >= 0.4;
-                            double u = couvert ? (plein - 0.4) / 0.6 : plein / 0.4;
+                        for (int k = 0; k < PARTIES.length; k++) {
+                            if (t >= FIN - 3) cousus[k] = 3;                                   // tout est revenu
+                            niveau[k] += (cousus[k] / 3.0 - niveau[k]) * 0.45;
+                            double plein = Math.min(1, niveau[k] * 1.04);
+                            boolean couvert = plein >= 0.5;
+                            double u = couvert ? (plein - 0.5) / 0.5 : plein / 0.5;
                             Color c = t >= FIN ? null : couvert ? Color.fromRGB(225 - (int) (u * 45), 40 - (int) (u * 28), 52 - (int) (u * 28))
                                     : Color.fromRGB(255 - (int) (u * 25), 255 - (int) (u * 170), 255 - (int) (u * 160));
-                            for (String part : etages[k]) {
-                                if (t >= FIN) { if (rougis.remove(part)) now.look(part, "yuki"); }
-                                else if (couvert && rougis.add(part)) now.look(part, "silhouette");
-                                now.tint(part, c);
-                            }
+                            String part = PARTIES[k];
+                            if (t >= FIN) { if (rougis.remove(part)) now.look(part, "yuki"); }
+                            else if (couvert && rougis.add(part)) now.look(part, "silhouette");
+                            if (t >= FIN || plein > 0.01) now.tint(part, c);
                         }
                     }
                     if (t >= FIN && t <= FIN + 4) {
@@ -223,10 +230,13 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                         int n = 6 - i;
                         for (int k = 0; k < n; k++) {
                             double a = rnd.nextDouble() * Math.PI * 2, r = 1.5 + rnd.nextDouble() * 1.3;
+                            // Chaque fil reviendra se coudre a une partie de son corps, a tour de role.
+                            int partie = fils++ % PARTIES.length;
+                            double[] ou = CIBLES[partie];
                             gouttes.add(new double[]{Math.sin(a) * r, 0.15 + rnd.nextDouble() * 2.6, Math.cos(a) * r,
-                                    0, 0, rnd.nextDouble() * Math.PI * 2, (rnd.nextDouble() - 0.5) * 0.5,
-                                    RETOUR + rnd.nextInt(Math.max(1, FIN - RETOUR - 5)), 0.3 + rnd.nextDouble() * 1.4, (rnd.nextDouble() - 0.5) * 0.4,
-                                    (rnd.nextDouble() - 0.5) * 2.4});
+                                    0, 0, rnd.nextDouble() * Math.PI * 2, ou[0] + (rnd.nextDouble() - 0.5) * 0.1,
+                                    Math.min(t + 3 + rnd.nextInt(5), FIN - 5), ou[1] + rnd.nextDouble() * ou[2], (rnd.nextDouble() - 0.5) * 0.3,
+                                    (rnd.nextDouble() - 0.5) * 2.4, partie});
                         }
                         rouge = 0.95;
                     }
@@ -241,8 +251,9 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                         // Le fil pend entre la plaie et son bout, et ondule.
                         Vector creux = plaie.clone().add(loin).multiply(0.5).add(new Vector(0, -0.55 + Math.sin((t + g[5] * 4) * 0.5) * 0.12, 0));
                         boolean revient = t >= g[7] && g[3] >= 1;
-                        if (!revient) g[3] = Math.min(1, g[3] + 0.3);
-                        else g[4] = Math.min(1, g[4] + 0.06 + g[4] * 0.2);                // de plus en plus vite
+                        if (!revient) g[3] = Math.min(1, g[3] + 0.5);
+                        // De plus en plus vite, et toujours revenu avant la fin.
+                        else g[4] = Math.min(1, g[4] + Math.max(0.08 + g[4] * 0.28, 1.0 / Math.max(1, FIN - 3 - g[7])));
                         double sorti = 1 - (1 - g[3]) * (1 - g[3]);                      // vite, puis il ralentit
                         double lache = Math.min(1, g[4] * 2.5);                          // le bout cote plaie rejoint l'autre
                         Particle.DustOptions fil = new Particle.DustOptions(revient ? SANG_VIF : SANG, 0.55f);
@@ -259,12 +270,11 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                             if (g[4] >= 1) {
                                 // Cousu dans son corps : il y blanchit en neige.
                                 autres(p, Particle.DUST_COLOR_TRANSITION, corps.toLocation(w), 2, 0.08, 0.1, 0.08, 0, new Particle.DustTransition(SANG_VIF, NEIGE, 0.9f));
+                                cousus[(int) g[11]] = Math.min(3, cousus[(int) g[11]] + 1);
                                 it.remove();
                             }
                         }
                     }
-                    // A la fin, tout ce qui flotte encore repart.
-                    if (t == FIN - 4) for (double[] g : gouttes) g[7] = 0;
 
                     // Son corps se gorge du sang qui revient : des veines rouges qui montent le long d'elle.
                     if (t >= RETOUR + 3 && t < FIN) {
