@@ -1452,3 +1452,31 @@ pose netsu_faille_pas
   arm_l 28 0 10
   leg_r 30 0 0
   leg_l -34 0 0
+
+# Bleeding Snow (Yuki) : elle retourne son arme contre elle, a deux mains, la pointe vers son ventre.
+pose yuki_snow_arme
+  root  -4 0 0
+  head  14 0 0
+  arm_r -118 30 0
+  arm_l -118 -30 0
+  item_world 68 180 0
+
+# Elle se la plante dans le ventre : le buste se casse sur la lame, qui ressort dans son dos.
+pose yuki_snow_plante
+  root  16 0 0
+  head  22 0 0
+  arm_r -58 34 0
+  arm_l -58 -34 0
+  leg_r 10 0 0
+  leg_l -12 0 0
+  item_world 30 180 0
+
+# Le sang lui revient : la lame arrachee, le corps cambre, les bras ouverts, la tete rejetee en arriere.
+pose yuki_snow_renforce
+  root  -10 0 0
+  head  -22 0 0
+  arm_r 14 0 -52
+  arm_l 14 0 52
+  leg_r 0 0 -8
+  leg_l 0 0 8
+  item  40 0 0

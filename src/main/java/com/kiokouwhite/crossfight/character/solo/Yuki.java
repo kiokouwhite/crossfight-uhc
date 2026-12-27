@@ -113,20 +113,28 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
         }
 
         static final Color SANG = Color.fromRGB(140, 0, 16), SANG_VIF = Color.fromRGB(215, 18, 38), NEIGE = Color.fromRGB(235, 245, 255);
-        static final int POULS = 4, ECART = 5, FIN = 20, DUREE = 26;   // en ticks : un coeur arrache tous les 5 ticks
+        static final int POULS = 4, ECART = 5, FIN = 20, DUREE = 34;   // en ticks : un coeur arrache tous les 5 ticks
+        /** Elle retourne l'arme (ARME ticks), se la plante ; le sang jaillit jusqu'a RETOUR, puis lui revient jusqu'a FIN. */
+        static final int ARME = 3, RETOUR = 9;
 
         /**
-         * L'epee boit la vie de Yuki : quatre pulsations (un demi-coeur chacune, le corps secoue, un battement de coeur),
-         * a chacune du sang qui gicle de sa poitrine ; des filets de sang arraches de tout son corps tournoient jusqu'a la
-         * lame, de plus en plus vite, et y blanchissent en neige. A la fin, la lame eclate en neige rouge et blanche.
+         * Yuki se plante son arme dans le ventre : elle la retourne contre elle a deux mains, se la plante (la lame
+         * ressort dans son dos), et a chacune des quatre pulsations (un demi-coeur, le corps secoue, un battement de
+         * coeur) le sang jaillit de la plaie, devant et derriere elle. Il ne retombe pas : il reste suspendu autour
+         * d'elle, puis lui revient en spirales de plus en plus serrees et de plus en plus vives, bu par son corps. A la
+         * fin elle arrache la lame, se cambre, et le sang rentre d'un coup : une onde rouge et blanche, une aura qui
+         * monte le long de son corps. Avec son modele articule (pack complet) ; sans lui, le sang seul.
          * Le son (ability.yuki_snow, tools/atelier_sonore.py --yuki) est cale sur ces instants : battements, dechirures et
-         * giclees aux pulsations, aspiration qui monte, eclat a la fin. Pendant ce temps, un voile rouge bat sur l'ecran de Yuki ; elle ne voit pas le sang qui gicle de sa poitrine
-         * (de si pres, il lui cacherait l'ecran), seulement celui qui arrive dans sa lame.
+         * giclees aux pulsations, aspiration qui monte, eclat a la fin. Pendant ce temps, un voile rouge bat sur l'ecran
+         * de Yuki ; elle ne voit pas le sang tout pres d'elle (il lui cacherait l'ecran), seulement celui qui flotte au loin.
          */
         static void aspirer(Player p) {
             java.util.Random rnd = java.util.concurrent.ThreadLocalRandom.current();
-            // Une goutte : son depart (droite, haut, avant, autour du corps), sa place sur la lame, sa progression, sa
-            // vitesse, l'angle de sa spirale.
+            com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "yuki", p.getInventory().getItemInMainHand(), "debout");
+            if (pu != null) { pu.face(p.getLocation().getYaw()); pu.pose("yuki_snow_arme", ARME); pu.endAfter(DUREE - 4, 5); }
+            final float lacet = p.getLocation().getYaw();
+            // Une goutte : la ou elle flotte (droite, haut, avant), sa progression de sortie, de retour, l'angle et le
+            // sens de sa spirale, l'instant ou elle repart.
             List<double[]> gouttes = new java.util.ArrayList<>();
             new BukkitRunnable() {
                 int t = 0;
@@ -135,70 +143,82 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                     if (!p.isValid()) { vignette(p, 0); cancel(); return; }
                     World w = p.getWorld();
                     Location base = p.getLocation();
-                    Vector avant = base.getDirection().setY(0);
-                    if (avant.lengthSquared() < 1e-4) avant = new Vector(0, 0, 1);
-                    avant.normalize();
+                    double rad = Math.toRadians(lacet);
+                    Vector avant = new Vector(-Math.sin(rad), 0, Math.cos(rad));
                     Vector droite = new Vector(-avant.getZ(), 0, avant.getX());
-                    Location main = local(base, droite, avant, 0.37, 0.8, 0.25);
-                    Location poitrine = local(base, droite, avant, 0, 1.2, 0.12);
+                    Location ventre = local(base, droite, avant, 0, 0.95, 0.15);
+                    Location dos = local(base, droite, avant, 0, 0.85, -0.3);
+                    com.kiokouwhite.crossfight.util.Puppet now = com.kiokouwhite.crossfight.util.Puppet.of(p);
 
-                    // Les pulsations : un demi-coeur arrache, le corps secoue, le sang gicle.
+                    if (t == ARME && now != null) now.pose("yuki_snow_plante", 2);
+                    if (t == FIN && now != null) now.pose("yuki_snow_renforce", 3);
+
+                    // Les pulsations : un demi-coeur arrache, le corps secoue, le sang jaillit de la plaie des deux cotes.
                     if (t % ECART == 0 && t / ECART < POULS) {
                         int i = t / ECART;
                         p.setHealth(Math.max(1.0, p.getHealth() - 1.0));
                         if (i == 0) p.damage(0.01); else p.playHurtAnimation(0);
-                        autres(p, Particle.DUST, poitrine, 28, 0.25, 0.35, 0.25, 0, new Particle.DustOptions(SANG_VIF, 1.7f));
-                        autres(p, Particle.BLOCK, poitrine, 16, 0.2, 0.3, 0.2, 0.25, Material.REDSTONE_BLOCK.createBlockData());
-                        autres(p, Particle.DAMAGE_INDICATOR, poitrine, 3, 0.2, 0.2, 0.2, 0.15, null);
-                        // Yuki voit le sang gicler de son dos : derriere ses yeux en premiere personne, devant la camera
-                        // en troisieme.
-                        Location dos = local(base, droite, avant, 0, 1.2, -0.4);
-                        p.spawnParticle(Particle.DUST, dos, 18, 0.28, 0.32, 0.06, 0, new Particle.DustOptions(SANG_VIF, 1.5f));
-                        p.spawnParticle(Particle.BLOCK, dos.clone().add(avant.clone().multiply(-0.1)), 10, 0.25, 0.3, 0.05, 0.05, Material.REDSTONE_BLOCK.createBlockData());
+                        autres(p, Particle.DUST, ventre, 14, 0.12, 0.12, 0.12, 0, new Particle.DustOptions(SANG_VIF, 1.6f));
+                        autres(p, Particle.BLOCK, dos, 12, 0.1, 0.1, 0.1, 0.2, Material.REDSTONE_BLOCK.createBlockData());
+                        autres(p, Particle.DAMAGE_INDICATOR, ventre, 2, 0.15, 0.15, 0.15, 0.1, null);
+                        int n = 26 - i * 4;
+                        for (int k = 0; k < n; k++) {
+                            boolean derriere = k % 3 == 0;                    // la lame ressort dans son dos
+                            double a = (rnd.nextDouble() - 0.5) * 2.2, r = 1.1 + rnd.nextDouble() * 1.5;
+                            gouttes.add(new double[]{Math.sin(a) * r, 0.5 + rnd.nextDouble() * 1.9, (derriere ? -1 : 1) * Math.cos(a) * r,
+                                    0, 0, rnd.nextDouble() * Math.PI * 2, rnd.nextBoolean() ? 1 : -1, RETOUR + rnd.nextInt(Math.max(1, FIN - RETOUR - 5))});
+                        }
                         rouge = 0.95;
                     }
 
-                    // Les filets de sang : arraches du corps, de plus en plus vite, en spirale jusqu'a la lame.
-                    if (t < FIN - 2) {
-                        for (int k = 0; k < 5; k++) {
-                            double a = rnd.nextDouble() * Math.PI * 2, r = 0.35 + rnd.nextDouble() * 0.3;
-                            gouttes.add(new double[]{Math.cos(a) * r, 0.3 + rnd.nextDouble() * 1.3, Math.sin(a) * r,
-                                    0.15 + rnd.nextDouble() * 1.05, 0, 0.06 + rnd.nextDouble() * 0.04, rnd.nextDouble() * Math.PI * 2});
-                        }
-                    }
+                    // Le sang : il jaillit de la plaie, flotte, puis lui revient en spirale et rentre dans son corps.
                     for (var it = gouttes.iterator(); it.hasNext(); ) {
                         double[] g = it.next();
-                        g[5] *= 1.3;
-                        g[4] = Math.min(1, g[4] + g[5]);
-                        double e = g[4] * g[4];
-                        Location depart = local(base, droite, avant, g[0], g[1], g[2]);
-                        Location cible = lame(main, avant, g[3]);
-                        double s = Math.sin(e * Math.PI) * 0.35, ang = g[6] + e * 6;
-                        Location at = depart.clone().add(cible.toVector().subtract(depart.toVector()).multiply(e))
-                                .add(droite.clone().multiply(Math.cos(ang) * s)).add(0, Math.sin(ang) * s, 0);
-                        // Yuki ne voit que la fin de chaque filet, devant elle, pres de la lame.
-                        Particle.DustOptions goutte = new Particle.DustOptions(e > 0.5 ? SANG_VIF : SANG, 1.2f);
-                        if (e > 0.45) w.spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, goutte);
-                        else autres(p, Particle.DUST, at, 1, 0, 0, 0, 0, goutte);
+                        Location loin = local(base, droite, avant, g[0], g[1], g[2]);
+                        Location plaie = g[2] < 0 ? dos : ventre;
+                        Location at;
+                        boolean revient = t >= g[7] && g[3] >= 1;
+                        if (!revient) {
+                            g[3] = Math.min(1, g[3] + 0.34);
+                            double e = 1 - (1 - g[3]) * (1 - g[3]);                  // vite, puis il ralentit et flotte
+                            at = plaie.clone().add(loin.toVector().subtract(plaie.toVector()).multiply(e));
+                            if (g[3] >= 1) at.add(0, Math.sin((t + g[5] * 3) * 0.6) * 0.05, 0);
+                        } else {
+                            g[4] = Math.min(1, g[4] + 0.07 + g[4] * 0.22);            // de plus en plus vite
+                            double e = g[4], s = Math.sin(e * Math.PI) * 0.6, ang = g[5] + g[6] * e * 7;
+                            Location coeur = local(base, droite, avant, 0, 1.15, 0);
+                            at = loin.clone().add(coeur.toVector().subtract(loin.toVector()).multiply(e))
+                                    .add(droite.clone().multiply(Math.cos(ang) * s)).add(0, Math.sin(ang) * s * 0.5, 0)
+                                    .add(avant.clone().multiply(Math.sin(ang) * s * 0.6));
+                        }
+                        boolean pres = at.distanceSquared(base.clone().add(0, 1.2, 0)) < 0.8 * 0.8;
+                        Particle.DustOptions goutte = new Particle.DustOptions(revient ? SANG_VIF : SANG, revient ? 1.0f : 1.3f);
+                        if (pres) autres(p, Particle.DUST, at, 1, 0, 0, 0, 0, goutte);
+                        else w.spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, goutte);
                         if (g[4] >= 1) {
-                            w.spawnParticle(Particle.DUST_COLOR_TRANSITION, cible, 3, 0.05, 0.05, 0.05, 0, new Particle.DustTransition(SANG_VIF, NEIGE, 1.0f));
+                            // Bu par son corps : il y blanchit en neige.
+                            autres(p, Particle.DUST_COLOR_TRANSITION, at, 2, 0.12, 0.2, 0.12, 0, new Particle.DustTransition(SANG_VIF, NEIGE, 0.9f));
                             it.remove();
                         }
                     }
+                    // A la fin, tout ce qui flotte encore repart.
+                    if (t == FIN - 4) for (double[] g : gouttes) g[7] = 0;
 
-                    // La lame se gorge de sang, qui y blanchit en neige.
-                    if (t >= 2 && t <= FIN) {
-                        for (double d = 0.15; d <= 1.3; d += 0.2) {
-                            w.spawnParticle(Particle.DUST_COLOR_TRANSITION, lame(main, avant, d), 1, 0.04, 0.04, 0.04, 0,
-                                    new Particle.DustTransition(SANG_VIF, NEIGE, 0.6f + t / 30f));
+                    // Son corps se gorge du sang qui revient : des veines rouges qui montent le long d'elle.
+                    if (t >= RETOUR + 3 && t < FIN) {
+                        double h = (t - RETOUR - 3) / (double) (FIN - RETOUR - 3);
+                        for (int k = 0; k < 4; k++) {
+                            double a = t * 0.9 + k * Math.PI / 2;
+                            autres(p, Particle.DUST, base.clone().add(Math.cos(a) * 0.42, 0.2 + h * 1.6, Math.sin(a) * 0.42), 1, 0, 0, 0, 0, new Particle.DustOptions(SANG_VIF, 0.9f));
                         }
                     }
-                    // La fin : la lame eclate en neige rouge et blanche, une onde de sang au sol.
+                    // La fin : la lame arrachee, le sang rentre d'un coup. Un eclat rouge et blanc, une onde au sol,
+                    // puis une aura qui monte autour d'elle.
                     if (t == FIN) {
-                        Location milieu = lame(main, avant, 0.7);
-                        autres(p, Particle.DUST_COLOR_TRANSITION, milieu, 40, 0.35, 0.15, 0.35, 0, new Particle.DustTransition(SANG_VIF, NEIGE, 1.4f));
-                        autres(p, Particle.SNOWFLAKE, milieu, 45, 0.2, 0.2, 0.2, 0.18, null);
-                        p.spawnParticle(Particle.SNOWFLAKE, milieu, 15, 0.2, 0.1, 0.2, 0.08);
+                        Location milieu = base.clone().add(0, 1.1, 0);
+                        autres(p, Particle.DUST_COLOR_TRANSITION, milieu, 45, 0.4, 0.6, 0.4, 0, new Particle.DustTransition(SANG_VIF, NEIGE, 1.4f));
+                        autres(p, Particle.SNOWFLAKE, milieu, 40, 0.2, 0.4, 0.2, 0.16, null);
+                        p.spawnParticle(Particle.SNOWFLAKE, local(base, droite, avant, 0, 1.2, 1.2), 15, 0.4, 0.3, 0.2, 0.05);
                     }
                     if (t > FIN && t <= FIN + 5) {
                         double r = (t - FIN) * 0.4;
@@ -206,6 +226,14 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                             double a = k * Math.PI / 10;
                             Location l = base.clone().add(Math.cos(a) * r, 0.1, Math.sin(a) * r);
                             w.spawnParticle(Particle.DUST, l, 1, 0, 0, 0, 0, new Particle.DustOptions(k % 2 == 0 ? SANG : NEIGE, 1.1f));
+                        }
+                    }
+                    if (t > FIN && t <= FIN + 10) {
+                        double h = (t - FIN) / 10.0;
+                        for (int k = 0; k < 8; k++) {
+                            double a = t * 0.7 + k * Math.PI / 4, r = 0.55 + 0.15 * Math.sin(h * Math.PI);
+                            autres(p, Particle.DUST_COLOR_TRANSITION, base.clone().add(Math.cos(a) * r, h * 2.1, Math.sin(a) * r), 1, 0, 0, 0, 0,
+                                    new Particle.DustTransition(SANG_VIF, NEIGE, 1.2f));
                         }
                     }
 
@@ -227,11 +255,6 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
         /** Un point pres du joueur : x vers sa droite, y vers le haut, z devant lui. */
         static Location local(Location base, Vector droite, Vector avant, double x, double y, double z) {
             return base.clone().add(droite.clone().multiply(x)).add(0, y, 0).add(avant.clone().multiply(z));
-        }
-
-        /** Un point de la lame, a d blocs de la main (tenue devant, la pointe un peu relevee). */
-        static Location lame(Location main, Vector avant, double d) {
-            return main.clone().add(avant.clone().multiply(d)).add(0, d * 0.15, 0);
         }
 
         /**
