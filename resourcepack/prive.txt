@@ -1715,6 +1715,7 @@ skin.netsu_gris
 skin.omori
 skin.omori_gris
 skin.omori_negatif
+skin.plein
 skin.remi
 skin.remi_gris
 skin.ruby

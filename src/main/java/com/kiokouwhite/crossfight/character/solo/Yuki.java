@@ -203,7 +203,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                                     : Color.fromRGB(255 - (int) (u * 25), 255 - (int) (u * 170), 255 - (int) (u * 160));
                             String part = PARTIES[k];
                             if (t >= FIN) { if (rougis.remove(part)) now.look(part, "yuki"); }
-                            else if (couvert && rougis.add(part)) now.look(part, "silhouette");
+                            else if (couvert && rougis.add(part)) now.look(part, "plein");
                             if (t >= FIN || plein > 0.01) now.tint(part, c);
                         }
                     }
