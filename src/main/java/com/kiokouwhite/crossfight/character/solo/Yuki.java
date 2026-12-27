@@ -114,8 +114,8 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
 
         static final Color SANG = Color.fromRGB(140, 0, 16), SANG_VIF = Color.fromRGB(215, 18, 38), NEIGE = Color.fromRGB(235, 245, 255);
         static final int POULS = 4, ECART = 5, FIN = 20, DUREE = 34;   // en ticks : un coeur arrache tous les 5 ticks
-        /** Elle leve lentement l'arme (LEVE ticks), se la plante d'un coup ; le sang jaillit jusqu'a RETOUR, puis lui revient jusqu'a FIN. */
-        static final int LEVE = 14, RETOUR = 9;
+        /** Elle prend l'arme, la leve lentement, prend son elan (LEVE ticks), se la plante ; le sang jaillit jusqu'a RETOUR, puis lui revient jusqu'a FIN. */
+        static final int LEVE = 30, RETOUR = 9;
         @Override public int soundDelayTicks() { return LEVE; }
 
         /** Un point d'un fil : la courbe qui va de a a c en passant pres de b (u de 0 a 1). */
@@ -145,7 +145,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
         static void aspirer(Player p) {
             java.util.Random rnd = java.util.concurrent.ThreadLocalRandom.current();
             com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "yuki", p.getInventory().getItemInMainHand(), "debout");
-            if (pu != null) { pu.face(p.getLocation().getYaw()); pu.pose("yuki_snow_arme", LEVE - 3); pu.endAfter(LEVE + DUREE - 4, 5); }
+            if (pu != null) { pu.face(p.getLocation().getYaw()); pu.pose("yuki_snow_prend", 6); pu.endAfter(LEVE + DUREE - 4, 5); }
             final float lacet = p.getLocation().getYaw();
             // Une goutte : la ou elle flotte (droite, haut, avant), sa progression de sortie, de retour, l'angle et le
             // sens de sa spirale, l'instant ou elle repart.
@@ -155,7 +155,19 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                 double rouge = 0;
                 @Override public void run() {
                     if (!p.isValid()) { vignette(p, 0); cancel(); return; }
-                    if (elan < LEVE) { elan++; return; }               // elle leve l'arme, la tient en l'air un instant
+                    if (elan < LEVE) {
+                        // Elle prend l'arme devant elle, la leve lentement, inspire en se cambrant, la tient un instant
+                        // au plus haut ; puis le coup part, les bras d'abord, le corps ensuite.
+                        elan++;
+                        var pre = com.kiokouwhite.crossfight.util.Puppet.of(p);
+                        if (pre != null) {
+                            if (elan == 7) pre.pose("yuki_snow_arme", 11);
+                            else if (elan == 18) pre.pose("yuki_snow_elan", 8);
+                            else if (elan == LEVE - 3) pre.pose("yuki_snow_frappe", 2);
+                            else if (elan == LEVE - 1) pre.pose("yuki_snow_plante", 2);
+                        }
+                        return;
+                    }
                     World w = p.getWorld();
                     Location base = p.getLocation();
                     double rad = Math.toRadians(lacet);
@@ -165,7 +177,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                     Location dos = local(base, droite, avant, 0, 0.85, -0.3);
                     com.kiokouwhite.crossfight.util.Puppet now = com.kiokouwhite.crossfight.util.Puppet.of(p);
 
-                    if (t == 0 && now != null) now.pose("yuki_snow_plante", 1);         // d'un coup
+                    if (t == 1 && now != null) now.pose("yuki_snow_plie", 11);           // puis elle se replie sur la lame
                     if (t == FIN && now != null) now.pose("yuki_snow_renforce", 3);
 
                     // Les pulsations : un demi-coeur arrache, le corps secoue, le sang jaillit de la plaie des deux cotes.

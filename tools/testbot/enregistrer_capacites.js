@@ -17,7 +17,7 @@ const DEROULES = {
   netsu_ailes: { pas: [[0, 'Premier dash', 'clic'], [2000, 'Deuxième dash', 'clic'], [4000, 'Troisième dash', 'clic']], fin: 6500 },
   netsu_crawnatus: { pas: [[0, 'Premier changement de mode', 'clic'], [2500, 'Second changement de mode', 'clic']], fin: 5000 },
   netsu_jetee: { cible: true, pas: [[0, 'Le lancer', 'clic']], fin: 5500 },
-  yuki_snow: { cible: true, pas: [[0, 'Bleeding Snow', 'clic']], fin: 7000 },
+  yuki_snow: { cible: true, pas: [[0, 'Bleeding Snow', 'clic']], fin: 7800 },
   yuki_insaisissable: { cible: true, pas: [[0, 'Premier dash', 'clic'], [1500, 'Deuxième dash', 'clic'], [3000, 'Troisième dash et réapparition', 'clic']], fin: 6000 },
   yuki_desesperee: { cible: true, pas: [[0, 'Yuki blessée', 'degats 16'], [1500, 'Le lancement', 'clic']], fin: 7000 },
   yuki_ult: { cible: true, pas: [[0, "Le lancement de l'ultime", 'clic'], [19500, "La fin de l'ultime", 'rien']], fin: 23500 },
