@@ -489,12 +489,13 @@ function formeModele(nom) {
   }
   return J3.geos[nom] = plein ? g : null;
 }
-function formeObjet(nom, contexte) {
+function formeObjet(nom, contexte, teinte) {
   const base = formeModele(nom), g = new THREE.Group(); g.rotation.y = Math.PI;                    // les objets affichés sont tournés d'un demi-tour
   if (!base) { if (!nom) return g; const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.7, 0.12), new THREE.MeshLambertMaterial({ color: 0x8090a0 + (hache(nom) & 0x3f3f3f) })); g.add(m); return g; }
   for (const gm of base.children) { const c = gm.clone(), d = gm.userData.disp[CONTEXTES[contexte] || ""]; 
     if (d) { const t = d.translation || [0, 0, 0], r = d.rotation || [0, 0, 0], sc = d.scale || [1, 1, 1]; c.position.set(t[0] / 16, t[1] / 16, t[2] / 16); c.rotation.set(rad(r[0]), rad(r[1]), rad(r[2]), "XYZ"); c.scale.set(sc[0], sc[1], sc[2]); }
     g.add(c); }
+  if (teinte != null && teinte !== 0xffffff) g.traverse(o => { if (!o.isMesh) return; const un = m => { const k = m.clone(); k.color.setHex(teinte); return k; }; o.material = Array.isArray(o.material) ? o.material.map(un) : un(o.material); });
   return g;
 }
 function formeBloc(nom) {
@@ -561,9 +562,9 @@ function appliquer(ev) {
     if (o.d != null) e.d = o.d; if (o.td != null) e.tel = o.td; if (o.bb != null) e.bb = o.bb;
     if (o.tr || o.sc || o.l || o.r || o.dl != null) { const but = { tr: o.tr || e.b.tr, sc: o.sc || e.b.sc, l: o.l || e.b.l, r: o.r || e.b.r };
       if (o.dl != null) { e.a = reglage(e, t); e.ts = t + o.dl * 50; e.td = e.d * 50; } e.b = but; }
-    let refaire = false; for (const k of ["it", "dt", "bl", "tx", "tc", "bg", "op"]) if (o[k] != null && e.m[k] !== o[k]) { e.m[k] = o[k]; refaire = true; }
+    let refaire = false; for (const k of ["it", "dt", "bl", "tx", "tc", "bg", "op", "ti"]) if (o[k] != null && e.m[k] !== o[k]) { e.m[k] = o[k]; refaire = true; }
     if (refaire) { if (e.forme) e.i2.remove(e.forme); if (e.type === "item_display") e.couche = (e.m.it || "").includes(":pose/") ? "perso" : "objets";
-      e.forme = e.type === "item_display" ? formeObjet(e.m.it || "", e.m.dt || 0) : e.type === "block_display" ? formeBloc(e.m.bl || "stone") : formeTexte(e.m); e.i2.add(e.forme); }
+      e.forme = e.type === "item_display" ? formeObjet(e.m.it || "", e.m.dt || 0, e.m.ti) : e.type === "block_display" ? formeBloc(e.m.bl || "stone") : formeTexte(e.m); e.i2.add(e.forme); }
   }
 }
 function allerA(t) {

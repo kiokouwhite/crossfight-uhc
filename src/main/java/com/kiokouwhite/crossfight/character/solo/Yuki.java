@@ -180,6 +180,27 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                     if (t == 1 && now != null) now.pose("yuki_snow_plie", 11);           // puis elle se replie sur la lame
                     if (t == FIN && now != null) now.pose("yuki_snow_renforce", 3);
 
+                    // Son corps se remplit de rouge petit a petit, des pieds a la tete ; a la fin le rouge explose
+                    // hors d'elle et elle retrouve ses couleurs.
+                    if (now != null && t <= FIN) {
+                        String[][] etages = {{"leg_r", "leg_l"}, {"body"}, {"arm_r", "arm_l"}, {"head"}};
+                        for (int k = 0; k < etages.length; k++) {
+                            double plein = t >= FIN ? 0 : Math.max(0, Math.min(1, (t - k * 3.5) / 8.0));
+                            Color c = Color.fromRGB(255 - (int) (plein * 45), 255 - (int) (plein * 230), 255 - (int) (plein * 215));
+                            for (String part : etages[k]) now.tint(part, c);
+                        }
+                    }
+                    if (t >= FIN && t <= FIN + 4) {
+                        double r = 0.5 + (t - FIN) * 0.75;
+                        Location coeur = base.clone().add(0, 1.1, 0);
+                        for (int k = 0; k < 70; k++) {
+                            double u = rnd.nextDouble() * 2 - 1, a = rnd.nextDouble() * Math.PI * 2, q = Math.sqrt(1 - u * u);
+                            Location l = coeur.clone().add(Math.cos(a) * q * r, u * r, Math.sin(a) * q * r);
+                            w.spawnParticle(Particle.DUST, l, 1, 0, 0, 0, 0, new Particle.DustOptions(t - FIN < 2 ? SANG_VIF : SANG, 1.9f - (t - FIN) * 0.25f));
+                        }
+                        if (t == FIN) w.spawnParticle(Particle.BLOCK, coeur, 90, 0.3, 0.5, 0.3, 1.2, Material.REDSTONE_BLOCK.createBlockData());
+                    }
+
                     // Les pulsations : un demi-coeur arrache, le corps secoue, le sang jaillit de la plaie des deux cotes.
                     if (t % ECART == 0 && t / ECART < POULS) {
                         int i = t / ECART;

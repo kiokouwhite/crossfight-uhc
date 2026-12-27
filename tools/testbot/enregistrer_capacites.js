@@ -54,7 +54,10 @@ const couleur = n => { const m = S(n).match(/"color":\{"type":"string","value":"
       else if (key === 15 && type === 'byte') o.bb = value;
       else if (key === 22 && type === 'int') o.gl = value;
       else if (type === 'item_stack' && value) { const m = (value.components || []).find(x => x.type === 'item_model'); const it = reg.items[value.itemId];
-        o.it = value.itemCount ? (m ? m.data : 'minecraft:' + (it ? it.name : 'air')) : ''; }
+        o.it = value.itemCount ? (m ? m.data : 'minecraft:' + (it ? it.name : 'air')) : '';
+        // La teinte du modele (custom_model_data, premiere couleur) : un pantin qui change de couleur.
+        const c = (value.components || []).find(x => x.type === 'custom_model_data'), cols = c && c.data && c.data.colors;
+        o.ti = cols && cols.length ? (cols[0] & 0xffffff) : 0xffffff; }
       else if (type === 'block_state') { const b = reg.blocksByStateId[value]; o.bl = b ? b.name : 'stone'; }
       else if (key === 24 && type === 'byte') o.dt = value;                             // objet : le contexte d'affichage
       else if (key === 23 && (type === 'component' || type === 'chat')) { o.tx = texte(value).slice(0, 200); const col = couleur(value); if (col) o.tc = col; }
