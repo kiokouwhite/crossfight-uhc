@@ -152,6 +152,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
             List<double[]> gouttes = new java.util.ArrayList<>();
             new BukkitRunnable() {
                 int t = 0, elan = 0;
+                final java.util.Set<String> rougis = new java.util.HashSet<>();
                 double rouge = 0;
                 @Override public void run() {
                     if (!p.isValid()) { vignette(p, 0); cancel(); return; }
@@ -186,8 +187,17 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                         String[][] etages = {{"body"}, {"arm_r", "arm_l", "leg_r", "leg_l"}, {"head"}};      // du ventre aux extremites
                         for (int k = 0; k < etages.length; k++) {
                             double plein = t >= FIN ? 0 : Math.max(0, Math.min(1, (t - k * 5.0) / 8.0));
-                            Color c = Color.fromRGB(255 - (int) (plein * 45), 255 - (int) (plein * 230), 255 - (int) (plein * 215));
-                            for (String part : etages[k]) now.tint(part, c);
+                            // D'abord ses couleurs rougissent ; puis le rouge la recouvre entierement (une silhouette pleine,
+                            // sans plus rien de son skin dessous), de plus en plus sombre.
+                            boolean couvert = plein >= 0.4;
+                            double u = couvert ? (plein - 0.4) / 0.6 : plein / 0.4;
+                            Color c = t >= FIN ? null : couvert ? Color.fromRGB(225 - (int) (u * 45), 40 - (int) (u * 28), 52 - (int) (u * 28))
+                                    : Color.fromRGB(255 - (int) (u * 25), 255 - (int) (u * 170), 255 - (int) (u * 160));
+                            for (String part : etages[k]) {
+                                if (t >= FIN) { if (rougis.remove(part)) now.look(part, "yuki"); }
+                                else if (couvert && rougis.add(part)) now.look(part, "silhouette");
+                                now.tint(part, c);
+                            }
                         }
                     }
                     if (t >= FIN && t <= FIN + 4) {
