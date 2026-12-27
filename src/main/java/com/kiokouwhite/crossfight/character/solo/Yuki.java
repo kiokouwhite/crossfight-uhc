@@ -117,11 +117,24 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
         /** Elle retourne l'arme (ARME ticks), se la plante ; le sang jaillit jusqu'a RETOUR, puis lui revient jusqu'a FIN. */
         static final int ARME = 3, RETOUR = 9;
 
+        /** Un point d'un fil : la courbe qui va de a a c en passant pres de b (u de 0 a 1). */
+        private static Vector courbe(Vector a, Vector b, Vector c, double u) {
+            double v = 1 - u;
+            return a.clone().multiply(v * v).add(b.clone().multiply(2 * v * u)).add(c.clone().multiply(u * u));
+        }
+
+        /** Un grain de fil ; Yuki ne voit pas ceux qui sont tout pres d'elle (ils lui cacheraient l'ecran). */
+        private static void trace(Player p, World w, Location base, Vector at, Particle.DustOptions fil) {
+            Location l = at.toLocation(w);
+            if (l.distanceSquared(base.clone().add(0, 1.2, 0)) < 0.8 * 0.8) autres(p, Particle.DUST, l, 1, 0, 0, 0, 0, fil);
+            else w.spawnParticle(Particle.DUST, l, 1, 0, 0, 0, 0, fil);
+        }
+
         /**
          * Yuki se plante son arme dans le ventre : elle la retourne contre elle a deux mains, se la plante (la lame
          * ressort dans son dos), et a chacune des quatre pulsations (un demi-coeur, le corps secoue, un battement de
-         * coeur) le sang jaillit de la plaie, devant et derriere elle. Il ne retombe pas : il reste suspendu autour
-         * d'elle, puis lui revient en spirales de plus en plus serrees et de plus en plus vives, bu par son corps. A la
+         * coeur) le sang s'ecoule de la plaie en fils, qui s'etirent tout autour d'elle et y restent tendus. Puis les
+         * fils lachent la plaie et reviennent sur elle dans tous les sens, de plus en plus vite, se coudre a son corps. A la
          * fin elle arrache la lame, se cambre, et le sang rentre d'un coup : une onde rouge et blanche, une aura qui
          * monte le long de son corps. Avec son modele articule (pack complet) ; sans lui, le sang seul.
          * Le son (ability.yuki_snow, tools/atelier_sonore.py --yuki) est cale sur ces instants : battements, dechirures et
@@ -161,44 +174,48 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                         autres(p, Particle.DUST, ventre, 14, 0.12, 0.12, 0.12, 0, new Particle.DustOptions(SANG_VIF, 1.6f));
                         autres(p, Particle.BLOCK, dos, 12, 0.1, 0.1, 0.1, 0.2, Material.REDSTONE_BLOCK.createBlockData());
                         autres(p, Particle.DAMAGE_INDICATOR, ventre, 2, 0.15, 0.15, 0.15, 0.1, null);
-                        int n = 26 - i * 4;
+                        // Des fils de sang : ils partent de la plaie dans tous les sens, tout autour d'elle.
+                        int n = 6 - i;
                         for (int k = 0; k < n; k++) {
-                            boolean derriere = k % 3 == 0;                    // la lame ressort dans son dos
-                            double a = (rnd.nextDouble() - 0.5) * 2.2, r = 1.1 + rnd.nextDouble() * 1.5;
-                            gouttes.add(new double[]{Math.sin(a) * r, 0.5 + rnd.nextDouble() * 1.9, (derriere ? -1 : 1) * Math.cos(a) * r,
-                                    0, 0, rnd.nextDouble() * Math.PI * 2, rnd.nextBoolean() ? 1 : -1, RETOUR + rnd.nextInt(Math.max(1, FIN - RETOUR - 5))});
+                            double a = rnd.nextDouble() * Math.PI * 2, r = 1.5 + rnd.nextDouble() * 1.3;
+                            gouttes.add(new double[]{Math.sin(a) * r, 0.15 + rnd.nextDouble() * 2.6, Math.cos(a) * r,
+                                    0, 0, rnd.nextDouble() * Math.PI * 2, (rnd.nextDouble() - 0.5) * 0.5,
+                                    RETOUR + rnd.nextInt(Math.max(1, FIN - RETOUR - 5)), 0.3 + rnd.nextDouble() * 1.4, (rnd.nextDouble() - 0.5) * 0.4,
+                                    (rnd.nextDouble() - 0.5) * 2.4});
                         }
                         rouge = 0.95;
                     }
 
-                    // Le sang : il jaillit de la plaie, flotte, puis lui revient en spirale et rentre dans son corps.
+                    // Le sang s'ecoule en fils : chaque fil sort de la plaie et s'etire en pendant, jusqu'a un point autour
+                    // d'elle, ou il reste tendu et ondule. Puis il lache la plaie et revient sur elle, chacun de son cote,
+                    // en fouettant l'air, pour se coudre a un endroit de son corps.
                     for (var it = gouttes.iterator(); it.hasNext(); ) {
                         double[] g = it.next();
-                        Location loin = local(base, droite, avant, g[0], g[1], g[2]);
-                        Location plaie = g[2] < 0 ? dos : ventre;
-                        Location at;
+                        Vector loin = local(base, droite, avant, g[0], g[1], g[2]).toVector();
+                        Vector plaie = (g[2] < 0 ? dos : ventre).toVector();
+                        // Le fil pend entre la plaie et son bout, et ondule.
+                        Vector creux = plaie.clone().add(loin).multiply(0.5).add(new Vector(0, -0.55 + Math.sin((t + g[5] * 4) * 0.5) * 0.12, 0));
                         boolean revient = t >= g[7] && g[3] >= 1;
-                        if (!revient) {
-                            g[3] = Math.min(1, g[3] + 0.34);
-                            double e = 1 - (1 - g[3]) * (1 - g[3]);                  // vite, puis il ralentit et flotte
-                            at = plaie.clone().add(loin.toVector().subtract(plaie.toVector()).multiply(e));
-                            if (g[3] >= 1) at.add(0, Math.sin((t + g[5] * 3) * 0.6) * 0.05, 0);
-                        } else {
-                            g[4] = Math.min(1, g[4] + 0.07 + g[4] * 0.22);            // de plus en plus vite
-                            double e = g[4], s = Math.sin(e * Math.PI) * 0.6, ang = g[5] + g[6] * e * 7;
-                            Location coeur = local(base, droite, avant, 0, 1.15, 0);
-                            at = loin.clone().add(coeur.toVector().subtract(loin.toVector()).multiply(e))
-                                    .add(droite.clone().multiply(Math.cos(ang) * s)).add(0, Math.sin(ang) * s * 0.5, 0)
-                                    .add(avant.clone().multiply(Math.sin(ang) * s * 0.6));
-                        }
-                        boolean pres = at.distanceSquared(base.clone().add(0, 1.2, 0)) < 0.8 * 0.8;
-                        Particle.DustOptions goutte = new Particle.DustOptions(revient ? SANG_VIF : SANG, revient ? 1.0f : 1.3f);
-                        if (pres) autres(p, Particle.DUST, at, 1, 0, 0, 0, 0, goutte);
-                        else w.spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, goutte);
-                        if (g[4] >= 1) {
-                            // Bu par son corps : il y blanchit en neige.
-                            autres(p, Particle.DUST_COLOR_TRANSITION, at, 2, 0.12, 0.2, 0.12, 0, new Particle.DustTransition(SANG_VIF, NEIGE, 0.9f));
-                            it.remove();
+                        if (!revient) g[3] = Math.min(1, g[3] + 0.3);
+                        else g[4] = Math.min(1, g[4] + 0.06 + g[4] * 0.2);                // de plus en plus vite
+                        double sorti = 1 - (1 - g[3]) * (1 - g[3]);                      // vite, puis il ralentit
+                        double lache = Math.min(1, g[4] * 2.5);                          // le bout cote plaie rejoint l'autre
+                        Particle.DustOptions fil = new Particle.DustOptions(revient ? SANG_VIF : SANG, 0.55f);
+                        if (lache < 1) for (double u = lache; u <= sorti + 1e-6; u += 0.04) trace(p, w, base, courbe(plaie, creux, loin, u), fil);
+                        if (revient) {
+                            // Le retour : du bout du fil a un point de son corps, par un grand detour de cote.
+                            Vector corps = local(base, droite, avant, g[6], g[8], g[9]).toVector();
+                            Vector vers = corps.clone().subtract(loin);
+                            Vector cote = new Vector(-vers.getZ(), 0, vers.getX());
+                            if (cote.lengthSquared() > 1e-6) cote.normalize();
+                            Vector detour = loin.clone().add(corps).multiply(0.5).add(cote.multiply(g[10])).add(new Vector(0, Math.abs(g[10]) * 0.5, 0));
+                            double tete = g[4], queue = Math.max(0, tete - 0.4);
+                            for (double u = queue; u <= tete + 1e-6; u += 0.035) trace(p, w, base, courbe(loin, detour, corps, u), fil);
+                            if (g[4] >= 1) {
+                                // Cousu dans son corps : il y blanchit en neige.
+                                autres(p, Particle.DUST_COLOR_TRANSITION, corps.toLocation(w), 2, 0.08, 0.1, 0.08, 0, new Particle.DustTransition(SANG_VIF, NEIGE, 0.9f));
+                                it.remove();
+                            }
                         }
                     }
                     // A la fin, tout ce qui flotte encore repart.
