@@ -20,6 +20,8 @@ public abstract class ActiveAbility extends Ability {
     }
 
     public int cooldownSeconds() { return cooldownSeconds; }
+    /** Le son de la capacite part ce nombre de ticks apres le clic (une animation qui prend son elan). */
+    public int soundDelayTicks() { return 0; }
 
     /**
      * Effet de la capacite. Retourne false si l'activation echoue (pas de cible, etc.) :

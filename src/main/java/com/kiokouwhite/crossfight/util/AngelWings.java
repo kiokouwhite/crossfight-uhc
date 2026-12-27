@@ -169,13 +169,19 @@ public final class AngelWings {
         LivingEntity b = body();
         Pose pose = b.getPose();
         hiddenByPose = pose != Pose.STANDING && pose != Pose.SNEAKING;
-        // La cible : repliees, deployees, en vol (battement) ou au repos (une respiration lente).
+        // La cible : repliees, deployees, en vol (battement vif) ou au repos (battement lent).
         double targetSweep, targetRoll;
         boolean airborne = !b.isOnGround() && Math.abs(b.getVelocity().getY()) > 0.08;
         if (folded) { targetSweep = 78; targetRoll = -6; }
         else if (System.currentTimeMillis() < spreadUntil) { targetSweep = 6; targetRoll = 6 + 4 * Math.sin(t * 2 * Math.PI / 40); }
         else if (airborne) { targetSweep = 18 + 10 * Math.sin(t * 2 * Math.PI / 12); targetRoll = 16 * Math.sin(t * 2 * Math.PI / 12); }
-        else { targetSweep = 38; targetRoll = 2.5 * Math.sin(t * 2 * Math.PI / 60); }
+        else {
+            // Au repos elles battent lentement (un battement en une seconde et demie) : les pointes montent haut en se
+            // resserrant, puis redescendent en s'ouvrant.
+            double beat = Math.sin(t * 2 * Math.PI / 30);
+            targetSweep = 34 - 8 * beat;
+            targetRoll = 9 + 14 * beat;
+        }
         sweep += (targetSweep - sweep) * 0.35;
         roll += (targetRoll - roll) * 0.5;
         Location at = anchor(b);

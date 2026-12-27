@@ -451,7 +451,9 @@ public final class AbilityEngine implements Listener {
                 if (ok) {
                     st.startCooldown((int) Math.ceil(active.cooldownSeconds() * cf.cooldownFactor()));
                     p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.4f);
-                    com.kiokouwhite.crossfight.util.Sounds.ability(p, a.id());
+                    // Le son part avec le geste : tout de suite, ou apres l'elan que prend l'animation.
+                    if (active.soundDelayTicks() <= 0) com.kiokouwhite.crossfight.util.Sounds.ability(p, a.id());
+                    else org.bukkit.Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline()) com.kiokouwhite.crossfight.util.Sounds.ability(p, a.id()); }, active.soundDelayTicks());
                     plugin.weaponLevels().onAbility(p, a);
                 }
             }
