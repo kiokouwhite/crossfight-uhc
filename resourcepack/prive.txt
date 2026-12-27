@@ -1539,6 +1539,7 @@ influence.yuki_ult.e.s
 model.epee_createur
 model.falchion
 model.netsu_aile
+model.yuki_flocon
 model.yumi_fujin
 model.zelda_pot
 model.zelda_rubis

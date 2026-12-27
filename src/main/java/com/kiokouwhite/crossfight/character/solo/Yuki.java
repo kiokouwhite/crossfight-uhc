@@ -21,6 +21,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
@@ -423,6 +424,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                 showFor(p, 100);
                 st.startCooldown((int) Math.ceil(cooldownSeconds() * cf.cooldownFactor()));
                 vanish(p, st, true);
+                dissoudre(p.getLocation());
             }
             dash(p);
             int left = st.get("dashes", 0) - 1;
@@ -431,6 +433,78 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
             Msg.actionBar(p, "<white>Insaisissable : " + left + " dash(s) restant(s)");
             return true;
         }
+        /**
+         * Au premier dash, Yuki disparait dans de la neige et du sang : la ou elle se tenait, sa silhouette se defait
+         * en un nuage de neige traverse d'eclats de sang, et de grands flocons (pack complet : tools/build_flocons.py)
+         * s'en echappent en tourbillonnant, grandissent, puis fondent. Du sang retombe en pluie fine.
+         */
+        static void dissoudre(Location ou) {
+            World w = ou.getWorld();
+            java.util.Random rnd = java.util.concurrent.ThreadLocalRandom.current();
+            Location milieu = ou.clone().add(0, 1.0, 0);
+            Color sang = Color.fromRGB(170, 8, 22), vif = Color.fromRGB(220, 24, 42), neige = Color.fromRGB(240, 248, 255);
+            // Sa silhouette, d'un coup, en neige et en sang.
+            w.spawnParticle(Particle.SNOWFLAKE, milieu, 60, 0.22, 0.6, 0.22, 0.07);
+            w.spawnParticle(Particle.DUST, milieu, 45, 0.25, 0.65, 0.25, 0, new Particle.DustOptions(neige, 1.5f));
+            w.spawnParticle(Particle.DUST, milieu, 40, 0.25, 0.65, 0.25, 0, new Particle.DustOptions(vif, 1.4f));
+            w.spawnParticle(Particle.BLOCK, milieu, 30, 0.2, 0.5, 0.2, 0.4, Material.REDSTONE_BLOCK.createBlockData());
+            w.spawnParticle(Particle.DUST_COLOR_TRANSITION, milieu, 30, 0.3, 0.7, 0.3, 0, new Particle.DustTransition(vif, neige, 1.6f));
+            // Les flocons : chacun part d'un point de son corps, sur une spirale qui s'ouvre en montant.
+            List<ItemDisplay> flocons = new java.util.ArrayList<>();
+            List<double[]> vols = new java.util.ArrayList<>();
+            if (com.kiokouwhite.crossfight.util.Sounds.has("model.yuki_flocon")) {
+                ItemStack it = new ItemStack(Material.PAPER);
+                var meta = it.getItemMeta();
+                meta.setItemModel(new org.bukkit.NamespacedKey(com.kiokouwhite.crossfight.util.Sounds.NS, "yuki_flocon"));
+                it.setItemMeta(meta);
+                for (int k = 0; k < 14; k++) {
+                    double y = 0.2 + rnd.nextDouble() * 1.6;
+                    flocons.add(w.spawn(ou.clone().add(0, y, 0), ItemDisplay.class, d -> {
+                        d.setItemStack(it);
+                        d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+                        d.setPersistent(false);
+                        d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
+                        d.setTeleportDuration(2);
+                        d.setInterpolationDuration(2);
+                        d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(0, 0, 0), new org.joml.Quaternionf()));
+                    }));
+                    // angle, sens, hauteur de depart, vitesse de montee, taille, portee
+                    vols.add(new double[]{rnd.nextDouble() * Math.PI * 2, rnd.nextBoolean() ? 1 : -1, y, 0.03 + rnd.nextDouble() * 0.06, 0.35 + rnd.nextDouble() * 0.45, 0.9 + rnd.nextDouble() * 1.1});
+                }
+            }
+            new BukkitRunnable() {
+                int t = 0;
+                static final int VIE = 24;
+                @Override public void run() {
+                    t++;
+                    double e = t / (double) VIE, ouvert = 1 - (1 - e) * (1 - e);
+                    for (int k = 0; k < flocons.size(); k++) {
+                        ItemDisplay d = flocons.get(k);
+                        if (!d.isValid()) continue;
+                        double[] v = vols.get(k);
+                        double a = v[0] + v[1] * t * 0.22, r = 0.15 + ouvert * v[5];
+                        d.teleport(ou.clone().add(Math.cos(a) * r, v[2] + t * v[3], Math.sin(a) * r));
+                        // Il grandit vite, tourne sur lui-meme, puis fond.
+                        float s = (float) (v[4] * Math.min(1, t / 4.0) * (e > 0.6 ? Math.max(0, 1 - (e - 0.6) / 0.4) : 1));
+                        d.setInterpolationDelay(0);
+                        d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotationZ((float) (v[1] * t * 0.3)), new org.joml.Vector3f(s, s, s), new org.joml.Quaternionf()));
+                    }
+                    // Le nuage se disperse : de la neige qui s'eleve, du sang qui retombe.
+                    if (t <= 12) {
+                        double r = 0.3 + ouvert * 1.4;
+                        for (int k = 0; k < 6; k++) {
+                            double a = rnd.nextDouble() * Math.PI * 2;
+                            Location l = ou.clone().add(Math.cos(a) * r, 0.3 + rnd.nextDouble() * 1.6, Math.sin(a) * r);
+                            w.spawnParticle(Particle.DUST, l, 1, 0, 0, 0, 0, new Particle.DustOptions(k % 2 == 0 ? sang : neige, 1.2f));
+                        }
+                        w.spawnParticle(Particle.SNOWFLAKE, milieu, 6, 0.5, 0.6, 0.5, 0.03);
+                        w.spawnParticle(Particle.FALLING_DUST, milieu.clone().add(0, 0.6, 0), 4, 0.5, 0.3, 0.5, 0, Material.REDSTONE_BLOCK.createBlockData());
+                    }
+                    if (t >= VIE) { for (ItemDisplay d : flocons) d.remove(); cancel(); }
+                }
+            }.runTaskTimer(Solo.plugin(), 1L, 1L);
+        }
+
         static void dash(Player p) {
             Vector dir = p.getLocation().getDirection().setY(0);
             if (dir.lengthSquared() < 0.01) dir = new Vector(1, 0, 0);
