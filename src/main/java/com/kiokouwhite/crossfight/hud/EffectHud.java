@@ -340,10 +340,10 @@ public final class EffectHud implements Listener {
 
     /** La faille de la reapparition : quand elle a commence a s'ouvrir sur l'ecran de chaque joueur (millisecondes). */
     private static final Map<UUID, Long> RIFT = new HashMap<>();
-    private static final int RIFT_FRAMES = 12;
+    private static final int RIFT_FRAMES = 14;
 
     /**
-     * La faille s'ouvre sur l'ecran de Netsu quand elle revient de la Nuee de Papillons : douze images de plein ecran,
+     * La faille s'ouvre sur l'ecran de Netsu quand elle revient de la Nuee de Papillons : quatorze images de plein ecran,
      * deux ticks chacune ("overlay.faille" du pack complet, tools/build_faille_netsu.py). Sans le pack, rien.
      */
     public static void rift(Player p) {

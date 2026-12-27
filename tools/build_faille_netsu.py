@@ -7,8 +7,8 @@ Usage :  python3 tools/build_faille_netsu.py [--apercu image.png]
 la déchirure dans l'air ; elle, à la première personne, la voit s'ouvrir sur tout son écran : la nuit de l'autre
 dimension, une fente de lumière en zigzag au milieu (elle la saisit), qui s'écarte sur le monde entre trois lueurs
 (le bleu, le violet et le rouge des failles), puis la déchirure passe les bords de l'écran quand elle la franchit.
-Douze images de plein écran en demi-définition, montrées par hud/EffectHud.rift, deux ticks chacune.
-  -> resourcepack-prive/assets/crossfight/textures/overlay_ult/faille/ouvre_0..11.png (« overlay.faille »).
+Quatorze images de plein écran en demi-définition, montrées par hud/EffectHud.rift, deux ticks chacune.
+  -> resourcepack-prive/assets/crossfight/textures/overlay_ult/faille/ouvre_0..13.png (« overlay.faille »).
 """
 import random
 import sys
@@ -23,8 +23,8 @@ W, H = 960, 540
 NUIT = np.array([8, 6, 28.])
 BLANC, BLEU, VIOLET, ROUGE = (np.array(c, float) for c in ((225, 240, 255), (70, 120, 255), (150, 70, 230), (225, 50, 80)))
 # Pour chaque image : la demi-largeur de l'ouverture (part de l'écran), sa hauteur (part de l'écran), la force de la nuit.
-# Trois images la fente fermée (elle la saisit), quatre où elle l'écarte, puis elle la franchit.
-IMAGES = [(0.002, 0.55, 0.60), (0.003, 0.70, 0.85), (0.004, 0.78, 1.0),
+# Cinq images la fente fermée (elle la saisit), quatre où elle l'écarte, puis elle la franchit.
+IMAGES = [(0.002, 0.45, 0.60), (0.002, 0.58, 0.85), (0.003, 0.68, 1.0), (0.003, 0.74, 1.0), (0.004, 0.78, 1.0),
           (0.03, 0.86, 1.0), (0.09, 0.95, 1.0), (0.17, 1.05, 1.0), (0.26, 1.2, 1.0),
           (0.38, 1.5, 0.95), (0.55, 2.0, 0.85), (0.80, 2.8, 0.65), (1.15, 3.8, 0.4), (1.6, 5.0, 0.18)]
 

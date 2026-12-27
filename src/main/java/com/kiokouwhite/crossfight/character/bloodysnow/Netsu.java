@@ -218,9 +218,10 @@ public final class Netsu extends Character implements Listener {
             if (p.getGameMode() == org.bukkit.GameMode.SURVIVAL || p.getGameMode() == org.bukkit.GameMode.ADVENTURE) { p.setFlying(false); p.setAllowFlight(false); }
             Effects.noFallUntil(p, 5000);
             p.teleport(to);
-            // Elle sort d'une faille spatio-temporelle qu'elle ouvre de ses mains : une fente fine se dessine devant
-            // elle, elle la saisit a deux mains (RIFT_GRAB ticks), l'ecarte (RIFT_OPEN), la franchit d'un pas, et la
-            // faille se referme dans son dos. Avec son modele articule (pack complet) ; sinon elle traverse sans les gestes.
+            // Elle sort d'une faille spatio-temporelle qu'elle ouvre de ses mains. On ne voit d'abord que ses mains :
+            // elles sortent d'une fente fine et la saisissent (RIFT_GRAB ticks), l'ecartent (RIFT_OPEN) ; puis le
+            // reste de son corps parait et elle sort de la faille en marchant (RIFT_WALK), et la faille se referme
+            // dans son dos. Avec son modele articule (pack complet) ; sinon elle traverse sans les gestes.
             Vector ahead = to.getDirection().setY(0);
             if (ahead.lengthSquared() < 1e-6) ahead = new Vector(0, 0, 1);
             final Vector front = ahead.normalize();
@@ -228,7 +229,10 @@ public final class Netsu extends Character implements Listener {
             com.kiokouwhite.crossfight.hud.EffectHud.rift(p);
             p.removePotionEffect(PotionEffectType.INVISIBILITY);
             com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "netsu", null, "debout");
-            if (pu != null) { pu.pose("netsu_faille_prise", RIFT_GRAB - 2); pu.endAfter(RIFT_GRAB + RIFT_OPEN + 9, 6); }
+            if (pu != null) { pu.only("arm_r", "arm_l"); pu.pose("netsu_faille_prise", 4); pu.endAfter(RIFT_GRAB + RIFT_OPEN + RIFT_WALK + 3, 6); }
+            if (pu != null) pu.pin(to);
+            org.bukkit.util.RayTraceResult wall = to.getWorld().rayTraceBlocks(to.clone().add(0, 1, 0), front, RIFT_STEP + 0.4, org.bukkit.FluidCollisionMode.NEVER, true);
+            final double reach = wall == null ? RIFT_STEP : Math.max(0, wall.getHitPosition().distance(to.toVector().add(new Vector(0, 1, 0))) - 0.4);
             new BukkitRunnable() {
                 int t = 0;
                 @Override public void run() {
@@ -236,9 +240,20 @@ public final class Netsu extends Character implements Listener {
                     if (!p.isOnline() || st.get("swarm", false)) { cancel(); return; }
                     com.kiokouwhite.crossfight.util.Puppet now = com.kiokouwhite.crossfight.util.Puppet.of(p);
                     if (t == RIFT_GRAB && now != null) now.pose("netsu_faille_ouvre", RIFT_OPEN);
-                    if (t == RIFT_GRAB + RIFT_OPEN + 1) {
-                        if (now != null) now.pose("netsu_faille_sort", 4);
-                        p.setVelocity(p.getVelocity().add(front.clone().multiply(0.5)));
+                    int walk = t - (RIFT_GRAB + RIFT_OPEN + 1);
+                    if (walk < 0) return;
+                    // La faille est ouverte : tout son corps parait derriere elle, et elle la franchit en deux pas.
+                    if (walk == 0 && now != null) { now.only(); now.pose("netsu_faille_sort", 3); }
+                    if (walk == RIFT_WALK / 2 && now != null) now.pose("netsu_faille_pas", 4);
+                    // Son modele avance de lui-meme a travers la faille (RIFT_STEP blocs en tout, moins si un mur l'arrete) ;
+                    // elle est poussee du meme pas, et recalee a l'arrivee si elle n'a pas suivi.
+                    double far = reach * Math.min(1.0, (double) walk / RIFT_WALK);
+                    if (now != null) now.pin(to.clone().add(front.clone().multiply(far)));
+                    p.setVelocity(front.clone().multiply(reach / RIFT_WALK).setY(p.getVelocity().getY()));
+                    if (walk >= RIFT_WALK) {
+                        Location end = to.clone().add(front.clone().multiply(reach));
+                        end.setYaw(p.getLocation().getYaw()); end.setPitch(p.getLocation().getPitch());
+                        if (p.getLocation().distanceSquared(end) > 0.36) p.teleport(end);
                         cancel();
                     }
                 }
@@ -249,9 +264,11 @@ public final class Netsu extends Character implements Listener {
             else p.getWorld().playSound(to, Sound.ENTITY_ALLAY_ITEM_GIVEN, 1f, 1.2f);
             Msg.actionBar(p, "<light_purple>Netsu reapparait !");
         }
-        /** La faille : une fente fine pendant RIFT_GRAB ticks (elle la saisit), RIFT_OPEN pour s'ouvrir sous ses mains,
-         *  RIFT_HOLD ouverte (elle passe), RIFT_CLOSE pour se refermer. */
-        static final int RIFT_GRAB = 6, RIFT_OPEN = 5, RIFT_HOLD = 12, RIFT_CLOSE = 5;
+        /** La faille : une fente fine pendant RIFT_GRAB ticks (ses mains en sortent et la saisissent), RIFT_OPEN pour
+         *  s'ouvrir sous ses mains, RIFT_HOLD ouverte (elle en sort en RIFT_WALK ticks), RIFT_CLOSE pour se refermer. */
+        static final int RIFT_GRAB = 10, RIFT_OPEN = 6, RIFT_WALK = 10, RIFT_HOLD = 15, RIFT_CLOSE = 5;
+        /** Les blocs qu'elle parcourt en sortant de la faille (la faille est a 0,55 bloc devant elle). */
+        static final double RIFT_STEP = 1.5;
         /** Ses lueurs, du coeur vers le bord : le bleu, le violet et le rouge des failles du monde (game/Structures). */
         private static final Material[] RIFT_GLOW = {Material.BLUE_STAINED_GLASS, Material.PURPLE_STAINED_GLASS, Material.RED_STAINED_GLASS};
 

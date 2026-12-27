@@ -1443,3 +1443,12 @@ pose netsu_faille_sort
   arm_l 34 0 26
   leg_r -38 0 0
   leg_l 26 0 0
+
+# Le second pas hors de la faille : l'autre jambe passe devant, les bras se balancent.
+pose netsu_faille_pas
+  root  8 0 0
+  head  -6 0 0
+  arm_r -24 0 -10
+  arm_l 28 0 10
+  leg_r 30 0 0
+  leg_l -34 0 0

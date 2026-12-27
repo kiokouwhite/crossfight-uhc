@@ -384,6 +384,18 @@ public final class Puppet {
         if (task != null && pose != null && age >= 2) apply(pose, ticks);
     }
 
+    /** Les seules parties montrees (null : toutes) : les autres sont reduites a rien. */
+    private java.util.Set<String> onlyParts;
+
+    /**
+     * Ne montre que ces parties du pantin ("arm_r", "arm_l"...) : des mains qui sortent d'une faille avant le reste
+     * du corps. Sans argument, tout le pantin revient. Prend effet tout de suite, dans la pose en cours.
+     */
+    public void only(String... partIds) {
+        onlyParts = partIds.length == 0 ? null : java.util.Set.of(partIds);
+        if (pose != null && POSES.containsKey(pose)) apply(pose, 0);
+    }
+
     /** Passe a une autre pose en quelques ticks (0 : tout de suite). */
     public void pose(String pose, int ticks) {
         if (!POSES.containsKey(pose)) return;
@@ -439,7 +451,7 @@ public final class Puppet {
             Joint j = joints.getOrDefault(part.id, Joint.REST);
             Quaternionf r = new Quaternionf(rootR).mul(euler(j.angles));
             Vector3f t = rootR.transform(new Vector3f(part.pivot).add(j.offset).mul(K / 16f)).add(rootT);
-            set(parts.get(part), spun(t, r, K), ticks);
+            set(parts.get(part), spun(t, r, onlyParts == null || onlyParts.contains(part.id) ? K : 0f), ticks);
             boolean leftHand = joints.containsKey("item_left");
             if (part == (leftHand ? Part.ARM_L : Part.ARM_R) && held != null) {
                 // "item" : oriente par rapport au bras ; "item_world" : par rapport au corps ;

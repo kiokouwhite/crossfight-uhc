@@ -32,7 +32,8 @@ const couleur = n => { const m = S(n).match(/"color":\{"type":"string","value":"
   con('cf stop'); await sleep(1500);
   const entrer = async () => { a.chat('/cf test'); await sleep(3500); if (a.currentWindow) a.closeWindow(a.currentWindow); await sleep(400); };
   await entrer(); if (a.entity.position.y > 200) await entrer();
-  const h = a.entity.position, chezSoi = `${h.x.toFixed(2)} ${h.y.toFixed(2)} ${h.z.toFixed(2)}`;
+  // Une copie : la position du robot change quand le serveur le deplace, et l'origine de la scene ne doit pas suivre.
+  const h = a.entity.position.clone(), chezSoi = `${h.x.toFixed(2)} ${h.y.toFixed(2)} ${h.z.toFixed(2)}`;
   con('gamemode spectator Camera'); await sleep(300);
   const reg = c.registry;
   let ev = null, t0 = 0, pos = {}, evA = null, posA = {};      // evA : ce que l'acteur recoit, pour ce que lui seul voit
