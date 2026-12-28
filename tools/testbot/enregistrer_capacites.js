@@ -18,7 +18,7 @@ const DEROULES = {
   netsu_crawnatus: { pas: [[0, 'Premier changement de mode', 'clic'], [2500, 'Second changement de mode', 'clic']], fin: 5000 },
   netsu_jetee: { cible: true, pas: [[0, 'Le lancer', 'clic']], fin: 5500 },
   yuki_snow: { cible: true, pas: [[0, 'Bleeding Snow', 'clic']], fin: 7800 },
-  yuki_insaisissable: { cible: true, pas: [[0, 'Premier dash', 'clic'], [1500, 'Deuxième dash', 'clic'], [3000, 'Troisième dash et réapparition', 'clic']], fin: 6000, disparait: [0, 3000, 'crossfight:yuki_aile', 'crossfight:yuki_flocon'] },
+  yuki_insaisissable: { cible: true, pas: [[0, 'Premier dash', 'clic'], [1500, 'Deuxième dash', 'clic'], [3000, 'Troisième dash et réapparition', 'clic']], fin: 6000, disparait: [0, 3000, 'crossfight:yuki_aile', 'crossfight:pose/yuki_'] },
   yuki_desesperee: { cible: true, pas: [[0, 'Yuki blessée', 'degats 16'], [1500, 'Le lancement', 'clic']], fin: 7000 },
   yuki_ult: { cible: true, pas: [[0, "Le lancement de l'ultime", 'clic'], [19500, "La fin de l'ultime", 'rien']], fin: 23500 },
   netsu_ult: { cible: true, pas: [[0, "L'ouverture de la Vision", 'clic'], [9000, 'La téléportation sur la cible', 'clic'], [29500, 'La fin de la Vision', 'rien']], fin: 34000 },

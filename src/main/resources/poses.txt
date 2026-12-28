@@ -1527,3 +1527,21 @@ pose yuki_snow_renforce
   leg_r 0 0 -8
   leg_l 0 0 8
   item  40 0 0
+
+# Insaisissable, premier dash : elle se ramasse un instant, les genoux plies, les bras ramenes en arriere.
+pose yuki_elance_prend
+  root  16 0 0   0 -2.2 -0.6
+  head  -10 0 0
+  arm_r 30 0 -12
+  arm_l 30 0 12
+  leg_r -26 0 -3
+  leg_l 20 0 3
+
+# Puis elle s'elance : le buste couche vers l'avant, les bras tires loin derriere elle, une jambe tendue en arriere.
+pose yuki_elance
+  root  50 0 0   0 -1.6 3
+  head  -40 0 0
+  arm_r 62 0 -22
+  arm_l 62 0 22
+  leg_r -50 0 -3
+  leg_l 26 0 3

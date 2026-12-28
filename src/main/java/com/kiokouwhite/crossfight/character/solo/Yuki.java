@@ -21,6 +21,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import com.kiokouwhite.crossfight.util.Puppet;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -424,7 +425,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                 showFor(p, 100);
                 st.startCooldown((int) Math.ceil(cooldownSeconds() * cf.cooldownFactor()));
                 vanish(p, st, true);
-                dissoudre(p.getLocation());
+                elancer(p);
             }
             dash(p);
             int left = st.get("dashes", 0) - 1;
@@ -434,13 +435,54 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
             return true;
         }
         /**
-         * Au premier dash, Yuki disparait dans de la neige et du sang : la ou elle se tenait, sa silhouette se defait
+         * Au premier dash, Yuki s'elance et disparait dans des flocons : elle se ramasse, s'elance en avant (son pantin,
+         * que ses ennemis voient encore alors que son vrai corps est deja cache), et au bout de sa course sa silhouette se defait
          * en un nuage de neige traverse d'eclats de sang, et de grands flocons taches de sang (pack complet :
          * tools/build_flocons.py) en jaillissent puis retombent comme de vrais flocons : lentement, en se balancant
          * d'un cote a l'autre, en papillonnant et en tournant sur eux-memes, certains en spirale. Ils se posent a plat
          * sur le sol, y restent un instant, puis fondent.
          */
-        static void dissoudre(Location ou) {
+        static void elancer(Player p) {
+            Location depart = p.getLocation();
+            Vector dir = depart.getDirection().setY(0);
+            if (dir.lengthSquared() < 0.01) dir = new Vector(1, 0, 0);
+            dir.normalize();
+            Puppet pu = Puppet.show(p, "yuki", null, "debout");
+            // Sans pantin (pack public) : elle se defait sur place.
+            if (pu == null) { dissoudre(depart, dir); return; }
+            pu.face(depart.getYaw());
+            pu.pin(depart);
+            pu.pose("yuki_elance_prend", PREND);
+            pu.endAfter(PREND + COURSE + 2, 0);
+            final Vector vers = dir;
+            new BukkitRunnable() {
+                int t = 0;
+                Location arrivee;
+                @Override public void run() {
+                    t++;
+                    if (!p.isOnline() || Puppet.of(p) != pu) { cancel(); return; }
+                    if (t == PREND) {
+                        // Son vrai corps, invisible, a deja fini son dash : la silhouette le rejoint.
+                        arrivee = p.getLocation();
+                        if (arrivee.getWorld() != depart.getWorld() || arrivee.distanceSquared(depart) > 36) arrivee = depart.clone().add(vers.clone().multiply(4));
+                        pu.pose("yuki_elance", 3);
+                    }
+                    if (t > PREND) {
+                        double e = Math.min(1, (t - PREND) / (double) COURSE), va = e * e * (3 - 2 * e);
+                        Location ici = depart.clone().add(arrivee.toVector().subtract(depart.toVector()).multiply(va));
+                        pu.pin(ici);
+                        // Elle s'effrite deja en courant : de la neige et un peu de sang dans son sillage.
+                        depart.getWorld().spawnParticle(Particle.SNOWFLAKE, ici.clone().add(0, 1, 0), 6, 0.2, 0.45, 0.2, 0.02);
+                        depart.getWorld().spawnParticle(Particle.DUST, ici.clone().add(0, 1, 0), 3, 0.2, 0.45, 0.2, 0, new Particle.DustOptions(Color.fromRGB(190, 14, 30), 1.1f));
+                        if (t >= PREND + COURSE) { dissoudre(ici, vers); pu.endAfter(0, 0); cancel(); }
+                    }
+                }
+            }.runTaskTimer(Solo.plugin(), 1L, 1L);
+        }
+        static final int PREND = 4, COURSE = 5;
+
+        /** @param elan le sens de sa course : les flocons continuent un peu sur sa lancee (null : aucun) */
+        static void dissoudre(Location ou, Vector elan) {
             World w = ou.getWorld();
             java.util.Random rnd = java.util.concurrent.ThreadLocalRandom.current();
             Location milieu = ou.clone().add(0, 1.0, 0);
@@ -513,8 +555,8 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                             double a = v[0] + v[1] * v[12] * tf, r = v[3] * sorti;
                             double balance = v[6] * Math.min(1, tf / 8) * Math.sin(v[7] * tf + v[8]);
                             // Le balancement, en travers de sa course ; il ralentit sa chute au bout de chaque oscillation.
-                            x = Math.cos(a) * r - Math.sin(a) * balance;
-                            z = Math.sin(a) * r + Math.cos(a) * balance;
+                            x = Math.cos(a) * r - Math.sin(a) * balance + (elan == null ? 0 : elan.getX() * 1.1 * sorti);
+                            z = Math.sin(a) * r + Math.cos(a) * balance + (elan == null ? 0 : elan.getZ() * 1.1 * sorti);
                             y = v[2] + v[4] * sorti - chute + 0.05 * Math.min(1, tf / 8) * Math.cos(2 * (v[7] * tf + v[8]));
                             if (Double.isNaN(v[13]) && t >= JET) {
                                 var sol = w.rayTraceBlocks(ou.clone().add(x, y + 0.3, z), new Vector(0, -1, 0), 10, org.bukkit.FluidCollisionMode.NEVER, true);
