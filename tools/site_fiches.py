@@ -30,7 +30,7 @@ STYLE = """<style id="cf-fiches">
 .armes th,.armes td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
 .armes th{color:var(--dim);font-weight:600;white-space:nowrap}
 .armes h3{margin-top:18px}
-@media(max-width:720px){.mrow{grid-template-columns:1fr}.mgifs{grid-template-columns:1fr 1fr}.move{position:relative;grid-template-columns:minmax(0,1fr);text-align:center}.move .aicon{position:absolute;top:14px;left:16px;width:40px;height:40px;font-size:1.15rem}.move .mbody{width:100%;min-width:0}.move h4{min-height:40px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;padding:0 52px}.move .tags{justify-content:center}.move p{margin-left:auto;margin-right:auto}}
+@media(max-width:720px){.mrow{grid-template-columns:1fr}.mgifs{grid-template-columns:1fr 1fr}.move{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 10px;text-align:center}.move .aicon{flex:none;width:40px;height:40px;font-size:1.15rem}.move .mbody{display:contents}.move h4{min-width:0;max-width:calc(100% - 50px)}.move .mbody>:not(h4){flex:0 0 100%;min-width:0}.move .tags{justify-content:center}.move p{margin-left:auto;margin-right:auto}}
 </style>"""
 GIFS = ('<div class="mrow"><div class="mgifs"><div class="mgif"><span>1re personne</span></div>'
         '<div class="mgif"><span>3e personne</span></div></div><div class="mtxt">')
