@@ -2,6 +2,7 @@
 # Le guide (tools/guide_capacites.json) est ecrit sans accents ; une ligne ici le remplace pour l'affichage.
 # Une ligne par capacite : son identifiant (celui du guide), une tabulation, puis le texte (\n : un retour a la ligne).
 # « <identifiant>.site » : un texte plus detaille, pour le site seul (tools/build_site.py), un paragraphe par ligne.
+# « <personnage>.arme.site » : le texte de la carte d'arme du personnage sur le site (sinon sa note d'arme du guide), un paragraphe par \n.
 # <id>.2, <id>.3... : les pages suivantes d'une description (tools/overlay_anime.py anime le passage de l'une a l'autre).
 # <id>.nom : le nom accentue de la capacite, pour le cartouche du haut (sinon celui du guide, sans accents).
 marth_falchion	Marth régénère 5 cœurs en 3 secondes, il ne peut pas bouger à ce moment-là.\nTemps de chargement : 1 minute
@@ -115,6 +116,7 @@ livai_echo.nom	Écho d'Acier
 livai_eveil.nom	L'Éveil Ackermann
 livai_ult.nom	Le Plus Fort de l'Humanité
 # Mikasa (refonte en trois stances)
+mikasa.arme.site	Style Traque (Stance Chasse) : accrocher un adversaire donne un palier de Mille Entailles contre lui (30 s).\nStyle Garde (Stance Harmonie) : viser le porteur de l'écharpe, à 100 blocs au plus et en vue, fait foncer Mikasa sur lui, sans pouvoir être frappée ni arrêtée (20 s).\nStyle Deuil (Stance Nihilité) : accrocher un adversaire lui pose 3 Plaies (30 s).
 mikasa_echarpe.nom	Écharpe Rouge
 mikasa_echarpe	L'écharpe décide de la stance de Mikasa. Clic droit : elle la donne à l'allié visé, à 10 blocs au plus (Stance Harmonie), ou la reprend au porteur à 10 blocs au plus (Stance Chasse). Changer de stance remet à zéro tous les effets de la stance quittée ; les temps de chargement continuent. Si le porteur meurt, l'écharpe lui revient. Si toute son équipe est morte, elle entre en Stance Nihilité : les pommes dorées ne la régénèrent plus et lui donnent Force I à la place (elle garde les cœurs jaunes).\nTemps de chargement : 10 secondes
 mikasa_lames	Stance Chasse. Pendant 15 secondes, Mikasa frappe plus vite, adversaire par adversaire, selon son palier de Mille Entailles contre lui : +10 % sans palier, +25 % à Force I, +45 % à Force II, +70 % à Force III.\nTemps de chargement : 30 secondes
