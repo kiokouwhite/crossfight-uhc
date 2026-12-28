@@ -30,7 +30,7 @@ STYLE = """<style id="cf-fiches">
 .armes th,.armes td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
 .armes th{color:var(--dim);font-weight:600;white-space:nowrap}
 .armes h3{margin-top:18px}
-@media(max-width:720px){.mrow{grid-template-columns:1fr}.mgifs{grid-template-columns:1fr 1fr}}
+@media(max-width:720px){.mrow{grid-template-columns:1fr}.mgifs{grid-template-columns:1fr 1fr}.move{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.move .mbody{width:100%;min-width:0}.move .tags{justify-content:center}.move p{margin-left:auto;margin-right:auto}}
 </style>"""
 GIFS = ('<div class="mrow"><div class="mgifs"><div class="mgif"><span>1re personne</span></div>'
         '<div class="mgif"><span>3e personne</span></div></div><div class="mtxt">')
