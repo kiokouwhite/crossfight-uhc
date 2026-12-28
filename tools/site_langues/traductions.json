@@ -4283,6 +4283,18 @@
 "en": "Myrtenaster switches Dust like its revolving chamber, and each color transforms the effect of her Glyphs: she is the most versatile character, but she takes preparation, just like Weiss herself. Her ultimate, Invocation, comes straight from her power: she brings back a defeated enemy to make them fight on her side.",
 "es": "Myrtenaster cambia de Polvo como su tambor, y cada color transforma el efecto de sus Glifos: es el personaje más versátil, pero requiere preparación, igual que ella. Su definitiva, la Invocation, retoma directamente su poder: trae de vuelta a un enemigo vencido para hacerlo luchar en su bando."
 },
+"Style Traque (Stance Chasse) : accrocher un adversaire donne un palier de Mille Entailles contre lui (30 s).": {
+"en": "Hunt Style (Hunt Stance): hooking an opponent grants one tier of Thousand Cuts against them (30 s).",
+"es": "Estilo Acecho (Postura Caza): enganchar a un adversario da un nivel de Mil Cortes contra él (30 s)."
+},
+"Style Garde (Stance Harmonie) : viser le porteur de l'écharpe, à 100 blocs au plus et en vue, fait foncer Mikasa sur lui, sans pouvoir être frappée ni arrêtée (20 s).": {
+"en": "Guard Style (Harmony Stance): aiming at the scarf bearer, within 100 blocks and in sight, makes Mikasa rush to them; she cannot be hit or stopped (20 s).",
+"es": "Estilo Guardia (Postura Armonía): apuntar al portador de la bufanda, a 100 bloques como máximo y a la vista, hace que Mikasa se lance hacia él, sin poder ser golpeada ni detenida (20 s)."
+},
+"Style Deuil (Stance Nihilité) : accrocher un adversaire lui pose 3 Plaies (30 s).": {
+"en": "Mourning Style (Nihility Stance): hooking an opponent inflicts 3 Wounds on them (30 s).",
+"es": "Estilo Duelo (Postura Nihilidad): enganchar a un adversario le inflige 3 Llagas (30 s)."
+},
 "Menu": {
 "en": "Menu",
 "es": "Menú"

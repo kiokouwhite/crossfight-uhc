@@ -944,7 +944,8 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
         groups.append("<h3>Arme</h3>" + "".join(ability(a, desc, private) for a in armed))
     elif c.get("weapon"):
         groups.append(f'<h3>Arme</h3><article class="move"><span class="aicon t-arme">⚔</span><div class="mbody"><h4>{esc(c["weapon"])}</h4>'
-                      f'<p>{esc(c.get("weaponNote") or "L&#39;arme du personnage, sans capacité propre.")}</p></div></article>'.replace("&amp;#39;", "'"))
+                      + "".join(f"<p>{esc(t)}</p>" for t in desc.get(c["id"] + ".arme.site", c.get("weaponNote") or "L'arme du personnage, sans capacité propre.").split("\n"))
+                      + '</div></article>')
     loose = [a for a in c["abilities"] if not a.get("weapon")]
     ults = [a for a in loose if a["type"] == "Ultime"]
     bursts = [a for a in loose if a["id"] == "solo_burst"]
