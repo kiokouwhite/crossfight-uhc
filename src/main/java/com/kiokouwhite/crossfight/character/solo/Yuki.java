@@ -437,8 +437,8 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
         /**
          * Au premier dash, Yuki s'elance et disparait dans des flocons : elle se ramasse, s'elance en avant (son pantin,
          * que ses ennemis voient encore alors que son vrai corps est deja cache), et des flocons taches de sang (pack
-         * complet : tools/build_flocons.py) se levent autour d'elle et l'entourent, de plus en plus nombreux et serres,
-         * en la suivant dans sa course. Elle disparait d'un coup au milieu de son elan : les flocons s'envolent alors,
+         * complet : tools/build_flocons.py) la recouvrent des pieds a la tete des qu'elle se ramasse : elle n'est plus
+         * qu'une silhouette de flocons, qui s'elance. Elle disparait d'un coup au milieu de son elan : les flocons s'envolent alors,
          * chasses vers le haut et sur sa lancee, puis retombent comme de vrais flocons (lentement, en se balancant et
          * en papillonnant), se posent a plat sur le sol et fondent.
          */
@@ -448,10 +448,23 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
             if (dir.lengthSquared() < 0.01) dir = new Vector(1, 0, 0);
             dir.normalize();
             final Vector vers = dir;
-            java.util.function.Consumer<Location> flocons = entourer(depart, vers, 16);
             Puppet pu = Puppet.show(p, "yuki", null, "debout");
-            // Sans pantin (pack public) : les flocons l'entourent sur place, puis s'envolent.
-            if (pu == null) { Bukkit.getScheduler().runTaskLater(Solo.plugin(), () -> flocons.accept(null), PREND + DISPARAIT); return; }
+            // Sans pantin (pack public) : les flocons la recouvrent sur place, puis s'envolent.
+            if (pu == null) {
+                double c = Math.cos(Math.toRadians(depart.getYaw())), si = Math.sin(Math.toRadians(depart.getYaw()));
+                Runnable seuls = entourer(depart, vers, 52, part -> switch (part) {
+                    case "head" -> depart.clone().add(0, 1.75, 0);
+                    case "arm_r" -> depart.clone().add(-c * 0.36, 1.15, -si * 0.36);
+                    case "arm_l" -> depart.clone().add(c * 0.36, 1.15, si * 0.36);
+                    case "leg_r" -> depart.clone().add(-c * 0.12, 0.4, -si * 0.12);
+                    case "leg_l" -> depart.clone().add(c * 0.12, 0.4, si * 0.12);
+                    default -> depart.clone().add(0, 1.15, 0);
+                });
+                Bukkit.getScheduler().runTaskLater(Solo.plugin(), seuls, PREND + DISPARAIT);
+                return;
+            }
+            // Les flocons epousent son corps : chacun suit la partie du pantin sur laquelle il s'est pose.
+            Runnable lacher = entourer(depart, vers, 52, pu::center);
             pu.face(depart.getYaw());
             pu.pin(depart);
             // Elle garde ses ailes le temps de sa course : elles suivent sa silhouette, tirees en arriere, et ne
@@ -466,21 +479,22 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                 Location arrivee;
                 @Override public void run() {
                     t++;
-                    if (!p.isOnline() || Puppet.of(p) != pu) { replier.run(); flocons.accept(null); cancel(); return; }
+                    if (!p.isOnline() || Puppet.of(p) != pu) { replier.run(); lacher.run(); cancel(); return; }
                     if (t == PREND) {
                         // Son vrai corps, invisible, a deja fini son dash : la silhouette le rejoint.
                         arrivee = p.getLocation();
                         if (arrivee.getWorld() != depart.getWorld() || arrivee.distanceSquared(depart) > 36) arrivee = depart.clone().add(vers.clone().multiply(4));
                         pu.pose("yuki_elance", 3);
                     }
+                    // Recouverte, elle n'est plus qu'une silhouette de neige sous ses flocons.
+                    if (t == 3) for (String part : BleedingSnow.PARTIES) { pu.look(part, "plein"); pu.tint(part, Color.fromRGB(236, 244, 255)); }
                     if (t > PREND) {
                         double e = Math.min(1, (t - PREND) / (double) COURSE), va = e * e * (3 - 2 * e);
                         Location ici = depart.clone().add(arrivee.toVector().subtract(depart.toVector()).multiply(va));
                         pu.pin(ici);
                         if (ailes != null) ailes.pin(dos(ici, 0.55, -0.45));
-                        flocons.accept(ici);
                         // Elle disparait d'un coup, au milieu de son elan, et ses flocons s'envolent.
-                        if (t - PREND >= DISPARAIT) { flocons.accept(null); pu.endAfter(0, 0); replier.run(); cancel(); }
+                        if (t - PREND >= DISPARAIT) { lacher.run(); pu.endAfter(0, 0); replier.run(); cancel(); }
                     }
                 }
             }.runTaskTimer(Solo.plugin(), 1L, 1L);
@@ -494,16 +508,19 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
         }
 
         /**
-         * Des flocons qui se levent autour d'elle et tournent en l'entourant, puis s'envolent quand on les lache.
+         * Des flocons qui la recouvrent des pieds a la tete, colles a son corps, et qui s'envolent quand on les lache.
          *
-         * @param elan le sens de sa course : laches, les flocons continuent un peu sur sa lancee
-         * @return a qui dire ou elle est a chaque tick (ses pieds) ; null : elle a disparu, les flocons s'envolent
+         * @param elan   le sens de sa course : laches, les flocons continuent un peu sur sa lancee
+         * @param partie ou est, a cet instant, le milieu de chaque partie de son corps ("head", "body", "arm_r"...)
+         * @return de quoi les lacher : elle a disparu, les flocons s'envolent
          */
-        static java.util.function.Consumer<Location> entourer(Location debut, Vector elan, int nombre) {
+        static Runnable entourer(Location debut, Vector elan, int nombre, java.util.function.Function<String, Location> partie) {
             World w = debut.getWorld();
             java.util.Random rnd = java.util.concurrent.ThreadLocalRandom.current();
             Color sang = Color.fromRGB(170, 8, 22), vif = Color.fromRGB(220, 24, 42), neige = Color.fromRGB(240, 248, 255);
             Location[] ou = {debut.clone()};
+            // Ou va chaque flocon : la tete, le buste, les bras et les jambes, a proportion de leur taille.
+            String[] corps = {"head", "body", "body", "arm_r", "arm_l", "leg_r", "leg_l", "body", "head", "leg_r", "leg_l", "arm_r", "arm_l"};
             boolean[] lache = {false};
             List<ItemDisplay> flocons = new java.util.ArrayList<>();
             List<double[]> vols = new java.util.ArrayList<>();
@@ -515,78 +532,92 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                 var meta = it.getItemMeta();
                 meta.setItemModel(new org.bukkit.NamespacedKey(com.kiokouwhite.crossfight.util.Sounds.NS, sortes.get(k % sortes.size())));
                 it.setItemMeta(meta);
-                // Repartis de ses pieds a sa tete, pour l'entourer tout entiere.
-                double y = 0.15 + 1.75 * (k + rnd.nextDouble()) / nombre;
-                flocons.add(w.spawn(debut.clone().add(0, y, 0), ItemDisplay.class, d -> {
+                // Sur sa peau : un point pris au hasard a la surface de la partie qu'il recouvre.
+                String part = corps[k % corps.length];
+                double a = rnd.nextDouble() * Math.PI * 2, b = (rnd.nextDouble() - 0.5) * Math.PI;
+                double large = part.equals("head") ? 0.27 : part.equals("body") ? 0.26 : 0.15, haut = part.equals("head") ? 0.27 : 0.34;
+                double h = part.equals("head") ? 1.75 : part.startsWith("leg") ? 0.4 : 1.15;
+                flocons.add(w.spawn(debut.clone().add(0, h, 0), ItemDisplay.class, d -> {
                     d.setItemStack(it);
                     d.setPersistent(false);
+                    d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
                     d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
-                    d.setTeleportDuration(2);
+                    d.setTeleportDuration(1);
                     d.setInterpolationDuration(2);
                     d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(0, 0, 0), new org.joml.Quaternionf()));
                 }));
                 vols.add(new double[]{
-                        rnd.nextDouble() * Math.PI * 2,          // 0 angle autour d'elle
+                        0,                                       // 0 angle de son envol (connu quand on le lache)
                         rnd.nextBoolean() ? 1 : -1,              // 1 sens de rotation sur lui-meme
-                        y,                                       // 2 hauteur
-                        0.6 + rnd.nextDouble() * 1.5,            // 3 distance de l'envol
-                        0.5 + rnd.nextDouble() * 0.9,            // 4 hauteur de l'envol
+                        0,                                       // 2 hauteur d'ou il s'envole
+                        0.5 + rnd.nextDouble() * 1.7,            // 3 distance de l'envol
+                        0.3 + rnd.nextDouble() * 1.1,            // 4 hauteur de l'envol
                         0.032 + rnd.nextDouble() * 0.026,        // 5 vitesse de chute (blocs par tick)
                         0.14 + rnd.nextDouble() * 0.26,          // 6 ampleur du balancement
                         0.13 + rnd.nextDouble() * 0.1,           // 7 rythme du balancement
                         rnd.nextDouble() * Math.PI * 2,          // 8 dephasage
-                        0.3 + rnd.nextDouble() * 0.3,            // 9 taille
+                        0.42 + rnd.nextDouble() * 0.2,           // 9 taille
                         0.5 + rnd.nextDouble() * 0.7,            // 10 inclinaison de repos
                         0.05 + rnd.nextDouble() * 0.13,          // 11 vitesse de rotation sur lui-meme
                         rnd.nextInt(3) == 0 ? 0.035 : 0,         // 12 un sur trois descend en spirale
                         Double.NaN,                              // 13 hauteur du sol sous lui
                         -1, 0, 0,                                // 14 tick ou il s'est pose, 15-16 ou
-                        rnd.nextInt(Math.max(1, PREND + 1)),     // 17 tick ou il se leve autour d'elle
-                        0.55 + rnd.nextDouble() * 0.3,           // 18 rayon de sa ronde
-                        0.32 + rnd.nextDouble() * 0.16});        // 19 vitesse de sa ronde
+                        Math.floor(h / 1.92 * 2.5),              // 17 tick ou il se pose sur elle : des pieds vers la tete, en un instant
+                        Math.cos(a) * Math.cos(b) * large, Math.sin(a) * Math.cos(b) * large, Math.sin(b) * haut,   // 18-20 sa place sur cette partie (x, z, y)
+                        0, 0,                                    // 21-22 d'ou il s'envole
+                        k % corps.length});                      // 23 la partie qu'il recouvre
             }
             new BukkitRunnable() {
                 int ronde = 0, t = 0;
                 boolean parti = false;
-                Location avant;
+                final double[][] places = new double[vols.size()][3];
                 static final int JET = 9, POSE = 16, FONTE = 10;
                 @Override public void run() {
                     Location c = ou[0];
                     if (!lache[0] && ronde < 60) {
-                        // Elle court : on les place un peu en avant d'ou on l'a vue, sinon ils trainent derriere elle.
-                        Location vue = c;
-                        if (avant != null && avant.getWorld() == c.getWorld()) c = c.clone().add(c.toVector().subtract(avant.toVector()).multiply(2));
-                        avant = vue;
-                        // Ils l'entourent : chacun se leve a son tour et tourne autour d'elle, tous dans le meme sens, en la suivant.
+                        // Ils la recouvrent : chacun se pose a sa place sur elle, y fremit, et suit son corps qui s'elance.
                         ronde++;
+                        java.util.Map<String, Location> ouEst = new java.util.HashMap<>();
+                        Location buste = ouEst.computeIfAbsent("body", partie);
+                        c = debut.clone(); c.setX(buste.getX()); c.setZ(buste.getZ());
+                        ou[0] = c;
                         for (int k = 0; k < flocons.size(); k++) {
                             ItemDisplay d = flocons.get(k);
                             if (!d.isValid()) continue;
                             double[] v = vols.get(k);
                             double age = ronde - v[17];
                             if (age < 0) continue;
-                            double a = v[0] + v[19] * ronde, r = v[18] * (0.35 + 0.65 * Math.min(1, age / 4));
-                            d.teleport(c.clone().add(Math.cos(a) * r, v[2] + 0.06 * Math.sin(v[7] * 2 * ronde + v[8]), Math.sin(a) * r));
-                            float s = (float) (v[9] * Math.min(1, age / 3));
+                            Location la = ouEst.computeIfAbsent(corps[(int) v[23]], partie);
+                            double fremit = 0.02 * Math.sin(v[7] * 6 * ronde + v[8]);
+                            double x = la.getX() - c.getX() + v[18] + fremit, y = la.getY() - c.getY() + v[20], z = la.getZ() - c.getZ() + v[19] - fremit;
+                            places[k][0] = x; places[k][1] = y; places[k][2] = z;
+                            d.teleport(c.clone().add(x, y, z));
+                            float s = (float) (v[9] * Math.min(1, (age + 1) / 2));
                             d.setInterpolationDelay(0);
                             d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(),
-                                    new org.joml.Quaternionf().rotationY((float) (-a + v[8])).rotateX((float) (v[10] * 0.6)).rotateZ((float) (v[1] * 0.25 * ronde)),
-                                    new org.joml.Vector3f(s, s, s), new org.joml.Quaternionf()));
+                                    new org.joml.Quaternionf().rotationZ((float) (v[8] + v[1] * 0.12 * ronde)), new org.joml.Vector3f(s, s, s), new org.joml.Quaternionf()));
                         }
-                        w.spawnParticle(Particle.SNOWFLAKE, c.clone().add(0, 1, 0), 4, 0.35, 0.6, 0.35, 0.01);
-                        if (ronde % 2 == 0) w.spawnParticle(Particle.DUST, c.clone().add(0, 1, 0), 2, 0.35, 0.6, 0.35, 0, new Particle.DustOptions(sang, 1f));
+                        w.spawnParticle(Particle.SNOWFLAKE, c.clone().add(0, 1, 0), 5, 0.3, 0.6, 0.3, 0.01);
+                        if (ronde % 2 == 0) w.spawnParticle(Particle.DUST, c.clone().add(0, 1, 0), 2, 0.3, 0.6, 0.3, 0, new Particle.DustOptions(sang, 1f));
                         return;
                     }
                     if (!parti) {
-                        // Elle disparait : sa silhouette, d'un coup, en neige et en sang, et les flocons s'envolent d'ou ils sont.
+                        // Elle n'est plus la : il ne reste que les flocons, qui s'envolent d'ou ils etaient sur elle.
                         parti = true;
                         Location milieu = c.clone().add(0, 1.0, 0);
-                        w.spawnParticle(Particle.SNOWFLAKE, milieu, 60, 0.22, 0.6, 0.22, 0.09);
-                        w.spawnParticle(Particle.DUST, milieu, 45, 0.25, 0.65, 0.25, 0, new Particle.DustOptions(neige, 1.5f));
-                        w.spawnParticle(Particle.DUST, milieu, 35, 0.25, 0.65, 0.25, 0, new Particle.DustOptions(vif, 1.4f));
-                        w.spawnParticle(Particle.BLOCK, milieu, 25, 0.2, 0.5, 0.2, 0.4, Material.REDSTONE_BLOCK.createBlockData());
-                        w.spawnParticle(Particle.DUST_COLOR_TRANSITION, milieu, 30, 0.3, 0.7, 0.3, 0, new Particle.DustTransition(vif, neige, 1.6f));
-                        for (double[] v : vols) { v[0] += v[19] * ronde; if (ronde < v[17]) v[18] = 0.2; }
+                        w.spawnParticle(Particle.SNOWFLAKE, milieu, 50, 0.25, 0.6, 0.25, 0.09);
+                        w.spawnParticle(Particle.DUST, milieu, 30, 0.25, 0.65, 0.25, 0, new Particle.DustOptions(neige, 1.4f));
+                        w.spawnParticle(Particle.DUST, milieu, 25, 0.25, 0.65, 0.25, 0, new Particle.DustOptions(vif, 1.3f));
+                        w.spawnParticle(Particle.DUST_COLOR_TRANSITION, milieu, 20, 0.3, 0.7, 0.3, 0, new Particle.DustTransition(vif, neige, 1.5f));
+                        for (int k = 0; k < flocons.size(); k++) {
+                            double[] v = vols.get(k);
+                            // Celui qui n'avait pas encore eu le temps de se poser part de son corps quand meme.
+                            if (ronde < v[17]) { places[k][0] = v[18]; places[k][1] = 1 + v[20]; places[k][2] = v[19]; }
+                            v[21] = places[k][0]; v[2] = places[k][1]; v[22] = places[k][2];
+                            v[0] = Math.abs(v[21]) + Math.abs(v[22]) < 0.02 ? rnd.nextDouble() * Math.PI * 2 : Math.atan2(v[22], v[21]) + (rnd.nextDouble() - 0.5) * 0.8;
+                            ItemDisplay d = flocons.get(k);
+                            if (d.isValid()) { d.setBillboard(org.bukkit.entity.Display.Billboard.FIXED); d.setTeleportDuration(2); }
+                        }
                     }
                     t++;
                     boolean reste = false;
@@ -605,14 +636,14 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                             tourne = new org.joml.Quaternionf().rotationY((float) v[8]).rotateX((float) (Math.PI / 2));
                         } else {
                             double e = Math.min(1, t / (double) JET), sorti = 1 - (1 - e) * (1 - e), tf = Math.max(0, t - JET);
-                            // Il s'envole (vers le haut, vers le dehors, et sur sa lancee a elle, en finissant sa ronde),
-                            // puis retombe : la chute prend sa vitesse en quelques ticks.
+                            // Il s'envole (vers le haut, vers le dehors, et sur sa lancee a elle), puis retombe : la chute
+                            // prend sa vitesse en quelques ticks.
                             double chute = v[5] * (tf < 6 ? tf * tf / 12 : tf - 3);
-                            double a = v[0] + v[19] * 4 * sorti + v[1] * v[12] * tf, r = v[18] + v[3] * sorti;
+                            double a = v[0] + v[1] * (0.6 * sorti + v[12] * tf), r = v[3] * sorti;
                             double balance = v[6] * Math.min(1, tf / 8) * Math.sin(v[7] * tf + v[8]);
                             // Le balancement, en travers de sa course ; il ralentit sa chute au bout de chaque oscillation.
-                            x = Math.cos(a) * r - Math.sin(a) * balance + elan.getX() * 1.1 * sorti;
-                            z = Math.sin(a) * r + Math.cos(a) * balance + elan.getZ() * 1.1 * sorti;
+                            x = v[21] + Math.cos(a) * r - Math.sin(a) * balance + elan.getX() * 1.1 * sorti;
+                            z = v[22] + Math.sin(a) * r + Math.cos(a) * balance + elan.getZ() * 1.1 * sorti;
                             y = v[2] + v[4] * sorti - chute + 0.05 * Math.min(1, tf / 8) * Math.cos(2 * (v[7] * tf + v[8]));
                             if (Double.isNaN(v[13]) && t >= JET) {
                                 var sol = w.rayTraceBlocks(c.clone().add(x, y + 0.3, z), new Vector(0, -1, 0), 10, org.bukkit.FluidCollisionMode.NEVER, true);
@@ -620,10 +651,10 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                             }
                             if (!Double.isNaN(v[13]) && y <= v[13] + 0.02) {
                                 v[14] = t; v[15] = x; v[16] = z; y = v[13] + 0.02;
-                                w.spawnParticle(Particle.DUST, c.clone().add(x, y + 0.05, z), 2, 0.05, 0, 0.05, 0, new Particle.DustOptions(sang, 0.7f));
+                                if (k % 3 == 0) w.spawnParticle(Particle.DUST, c.clone().add(x, y + 0.05, z), 2, 0.05, 0, 0.05, 0, new Particle.DustOptions(sang, 0.7f));
                             }
                             // Il papillonne : il penche d'un cote puis de l'autre au rythme du balancement, en tournant.
-                            float penche = (float) (v[10] + 0.75 * Math.sin(v[7] * tf + v[8] + 1.2));
+                            float penche = (float) (v[10] * sorti + 0.75 * Math.sin(v[7] * tf + v[8] + 1.2) * Math.min(1, t / 6.0));
                             tourne = new org.joml.Quaternionf().rotationY((float) (v[1] * v[11] * t + v[8])).rotateX(penche).rotateZ((float) (v[1] * v[11] * 0.6 * t));
                         }
                         reste = true;
@@ -632,22 +663,16 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                         d.setInterpolationDelay(0);
                         d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), tourne, new org.joml.Vector3f(s, s, s), new org.joml.Quaternionf()));
                     }
-                    // Le nuage se disperse : de la neige qui s'eleve, du sang qui retombe.
-                    if (t <= 12) {
+                    // Un peu de neige qui s'eleve et de sang qui retombe, la ou elle etait.
+                    if (t <= 10) {
                         Location milieu = c.clone().add(0, 1.0, 0);
-                        double r = 0.3 + Math.min(1, t / 12.0) * 1.4;
-                        for (int k = 0; k < 6; k++) {
-                            double a = rnd.nextDouble() * Math.PI * 2;
-                            Location l = c.clone().add(Math.cos(a) * r, 0.3 + rnd.nextDouble() * 1.6, Math.sin(a) * r);
-                            w.spawnParticle(Particle.DUST, l, 1, 0, 0, 0, 0, new Particle.DustOptions(k % 2 == 0 ? sang : neige, 1.2f));
-                        }
-                        w.spawnParticle(Particle.SNOWFLAKE, milieu, 6, 0.5, 0.6, 0.5, 0.03);
-                        w.spawnParticle(Particle.FALLING_DUST, milieu.clone().add(0, 0.6, 0), 4, 0.5, 0.3, 0.5, 0, Material.REDSTONE_BLOCK.createBlockData());
+                        w.spawnParticle(Particle.SNOWFLAKE, milieu, 5, 0.5, 0.6, 0.5, 0.03);
+                        w.spawnParticle(Particle.FALLING_DUST, milieu.clone().add(0, 0.6, 0), 3, 0.5, 0.3, 0.5, 0, Material.REDSTONE_BLOCK.createBlockData());
                     }
                     if ((!reste && t > 12) || t > 400) { for (ItemDisplay d : flocons) d.remove(); cancel(); }
                 }
             }.runTaskTimer(Solo.plugin(), 1L, 1L);
-            return l -> { if (l == null) lache[0] = true; else if (!lache[0]) ou[0] = l.clone(); };
+            return () -> lache[0] = true;
         }
 
         static void dash(Player p) {
