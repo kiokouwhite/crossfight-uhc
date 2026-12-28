@@ -27,8 +27,10 @@ final class LivaiMath {
 
     /** Il reste toujours un demi-coeur a Livai : ses sacrifices ne le tuent pas. */
     static final double FLOOR = 0.5;
-    /** L'ultime lui laisse un coeur. */
+    /** L'ultime lui laisse un coeur, lui donne toujours 9 Flux, et le remet a 10 coeurs a la fin. */
     static final double ULT_LEFT = 1.0;
+    static final double ULT_FLUX = 9.0;
+    static final double ULT_RESTORE = 10.0;
 
     /** Le palier du Demembrement qu'atteint ce Flux : 0 (rien) a 4 (la nuque). */
     static int tier(double flux) {
@@ -45,9 +47,6 @@ final class LivaiMath {
 
     /** Vrai si la Deuxieme Lame se coupe : il ne reste qu'un demi-coeur. */
     static boolean drained(double hearts) { return hearts <= FLOOR + 1e-9; }
-
-    /** Les coeurs que l'ultime sacrifie : tous sauf un. */
-    static double offered(double hearts) { return Math.max(0, hearts - ULT_LEFT); }
 
     /** Vrai si le point touche est dans la tete : le quart du haut de la boite de collision. */
     static boolean head(double hitY, double minY, double maxY) {

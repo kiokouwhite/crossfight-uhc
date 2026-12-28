@@ -55,7 +55,7 @@ import java.util.UUID;
  *   <li>La Mise : une lame lancee, payee 3 coeurs, dont un tir a la tete rend la moitie ;</li>
  *   <li>Deuxieme Lame : un demi-coeur par seconde, et chaque coup est repete par l'autre lame, avec la meme ejection ;</li>
  *   <li>Eveil Ackermann : le prochain coup demembre, selon le Flux (yeux, bras, jambes, nuque) ;</li>
- *   <li>Ultime, Offrez vos coeurs : tous ses coeurs sauf un deviennent du Flux, et il ne peut pas mourir pendant 15 s.</li>
+ *   <li>Ultime, Offrez vos coeurs : il tombe a 1 coeur, gagne 9 Flux, ne peut pas mourir pendant 15 s, puis revient a 10 coeurs.</li>
  * </ul>
  */
 public final class Livai extends Character implements Listener {
@@ -130,7 +130,7 @@ public final class Livai extends Character implements Listener {
                 "<white>La Mise : lame lancee (-3 coeurs), la tete en rend 1,5",
                 "<white>Deuxieme Lame : -1/2 coeur par seconde, chaque coup en echo",
                 "<white>Eveil Ackermann : le prochain coup demembre selon le Flux",
-                "<light_purple>Ultime : tous ses coeurs sauf un en Flux, immortel 15 s");
+                "<light_purple>Ultime : 1 coeur, +9 Flux, immortel 15 s, puis 10 coeurs");
     }
 
     @Override
@@ -416,29 +416,38 @@ public final class Livai extends Character implements Listener {
 
     // ----------------------------------------------------------------- ultime
 
-    /** Tous ses coeurs sauf un deviennent du Flux, et pendant 15 secondes rien ne peut le tuer. */
+    /** Il tombe a 1 coeur et gagne 9 Flux ; pendant 15 secondes rien ne peut le tuer, puis il revient a 10 coeurs. */
     static final class OffrezVosCoeurs extends UltimateAbility {
         OffrezVosCoeurs() {
-            super("livai_ult", "Offrez vos coeurs", "Livai sacrifie d'un coup tous ses coeurs sauf un : chacun devient 1 Flux. Pendant 15 secondes, il est immortel : "
-                    + "aucun coup ne peut le faire descendre sous un demi-coeur.", Material.TOTEM_OF_UNDYING);
+            super("livai_ult", "Offrez vos coeurs", "Livai tombe a 1 coeur et gagne 9 Flux d'un coup, quelle que soit sa vie. Pendant 15 secondes, il est immortel : "
+                    + "aucun coup ne peut le faire descendre sous un demi-coeur. A la fin, il revient a 10 coeurs.", Material.TOTEM_OF_UNDYING);
         }
 
         @Override public boolean cast(Player p, CfPlayer cf, AbilityState st) {
             L l = of(p);
-            double offered = LivaiMath.offered(p.getHealth() / 2.0);
-            if (offered > 0) {
-                p.setHealth(LivaiMath.ULT_LEFT * 2.0);
-                l.flux += offered * LivaiMath.FLUX_PER_HEART;
-                p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT, 1f, 0.7f);
-            }
-            l.immortalUntil = System.currentTimeMillis() + IMMORTAL_SECONDS * 1000L;
+            // Il tombe a 1 coeur (s'il en avait plus) et gagne 9 Flux, quelle que soit la vie qu'il avait.
+            if (p.getHealth() > LivaiMath.ULT_LEFT * 2.0) p.setHealth(LivaiMath.ULT_LEFT * 2.0);
+            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT, 1f, 0.7f);
+            l.flux += LivaiMath.ULT_FLUX;
+            final long until = System.currentTimeMillis() + IMMORTAL_SECONDS * 1000L;
+            l.immortalUntil = until;
             showFor(p, IMMORTAL_SECONDS * 20);
+            // A la fin de l'ultime, il revient a 10 coeurs (s'il est toujours la, et que ce n'est pas un ultime plus recent).
+            Bukkit.getScheduler().runTaskLater(SNK.plugin(), () -> {
+                L now = peek(p);
+                if (now != l || l.immortalUntil != until || !p.isOnline() || p.isDead()) return;
+                l.immortalUntil = 0;
+                var max = p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+                p.setHealth(Math.min(max == null ? 20.0 : max.getValue(), LivaiMath.ULT_RESTORE * 2.0));
+                p.getWorld().spawnParticle(Particle.HEART, p.getLocation().add(0, 2.1, 0), 6, 0.4, 0.2, 0.4, 0);
+                Msg.actionBar(p, "<aqua>Offrez vos coeurs : tu reviens a 10 coeurs.");
+            }, IMMORTAL_SECONDS * 20L);
             World w = p.getWorld();
             w.spawnParticle(Particle.DUST, p.getLocation().add(0, 1.1, 0), 60, 0.5, 0.7, 0.5, 0, BLOOD);
             w.spawnParticle(Particle.HEART, p.getLocation().add(0, 2.1, 0), 5, 0.4, 0.2, 0.4, 0);
             // Il ouvre l'ultime par un coup en croix : les deux lames croisees au-dessus de lui, puis rabattues devant.
             Mikasa.crossSlash(p, cf, "livai", STEEL);
-            Msg.send(p, "<aqua><bold>Offrez vos coeurs :</bold> <gray>" + fluxText(offered) + " coeur(s) sacrifie(s), Flux " + fluxText(l.flux) + ". Immortel pendant " + IMMORTAL_SECONDS + " s.");
+            Msg.send(p, "<aqua><bold>Offrez vos coeurs :</bold> <gray>+" + fluxText(LivaiMath.ULT_FLUX) + " Flux (total " + fluxText(l.flux) + "). Immortel pendant " + IMMORTAL_SECONDS + " s.");
             return true;
         }
 

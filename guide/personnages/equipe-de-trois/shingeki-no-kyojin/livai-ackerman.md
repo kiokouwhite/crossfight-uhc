@@ -28,4 +28,4 @@ Temps de chargement : 10 secondes
 
 ### Offrez vos cœurs
 
-Livai sacrifie d'un coup tous ses cœurs sauf un : chacun devient 1 Flux. Pendant 15 secondes, il est immortel : aucun coup ne peut le faire descendre sous un demi-cœur.
+Livai tombe à 1 cœur et gagne 9 Flux d'un coup, quelle que soit sa vie. Pendant 15 secondes, il est immortel : aucun coup ne peut le faire descendre sous un demi-cœur. À la fin, il revient à 10 cœurs.

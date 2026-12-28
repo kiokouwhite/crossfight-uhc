@@ -41,11 +41,9 @@ class LivaiMathTest {
     }
 
     @Test
-    void lUltimeLaisseUnCoeur() {
-        assertEquals(9, LivaiMath.offered(10), 1e-9);
-        assertEquals(2.5, LivaiMath.offered(3.5), 1e-9);
-        assertEquals(0, LivaiMath.offered(1), 1e-9);
-        assertEquals(0, LivaiMath.offered(0.5), 1e-9);
+    void lUltimeDonneToujoursUnDemembrementPresqueComplet() {
+        assertEquals(3, LivaiMath.tier(LivaiMath.ULT_FLUX));
+        assertEquals(4, LivaiMath.tier(LivaiMath.ULT_FLUX + LivaiMath.MISE_COST));
     }
 
     @Test
