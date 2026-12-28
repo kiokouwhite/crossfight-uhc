@@ -4295,9 +4295,9 @@
 "en": "Mourning Style (Nihility Stance): hooking an opponent inflicts 3 Wounds on them (30 s).",
 "es": "Estilo Duelo (Postura Nihilidad): enganchar a un adversario le inflige 3 Llagas (30 s)."
 },
-"L'écharpe décide de la stance de Mikasa.": {
-"en": "The scarf decides Mikasa's stance.",
-"es": "La bufanda decide la postura de Mikasa."
+"L'écharpe décide de la stance de Mikasa. Chaque stance a ses propres capacités, son style d'arme et son effet d'ultime.": {
+"en": "The scarf decides Mikasa's stance. Each stance has its own abilities, weapon style and ultimate effect.",
+"es": "La bufanda decide la postura de Mikasa. Cada postura tiene sus propias habilidades, su estilo de arma y su efecto de definitiva."
 },
 "Clic droit, à 10 blocs au plus : elle peut donner l'écharpe à un allié (Stance Harmonie) ou la reprendre (Stance Chasse).": {
 "en": "Right-click, within 10 blocks: she can give the scarf to an ally (Harmony Stance) or take it back (Hunt Stance).",
