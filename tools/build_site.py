@@ -995,15 +995,16 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
         video = '<p class="none">Vidéo à venir.</p>'
     # Le site complet a un cinquième onglet pour un kit en discussion (prive/kits_prevus.json).
     prevu = kits_prevus().get(c["id"]) if private else None
+    # La fiche s'ouvre sur le texte de présentation (clé « strategy », tools/strategies.txt) ; les coups (clé « overview ») sont l'onglet Capacités.
     tabs = ('<div class="tabs" role="tablist">' + "".join(
-        f'<button type="button" role="tab" data-tab="{k}" aria-selected="{"true" if k == "overview" else "false"}">{label}</button>'
-        for k, label in [("overview", "Vue d'ensemble"), ("strategy", "Stratégie"), ("lore", "Histoire"), ("video", "Video")]
+        f'<button type="button" role="tab" data-tab="{k}" aria-selected="{"true" if k == "strategy" else "false"}">{label}</button>'
+        for k, label in [("strategy", "Vue d'ensemble"), ("overview", "Capacités"), ("lore", "Histoire"), ("video", "Video")]
         + ([("refonte", "Refonte" + WIP_TAG)] if prevu else [])) + "</div>")
     return (f'<section class="view" id="p-{c["id"]}" data-title="{esc(c["name"])}" hidden style="--c:{color}">'
             f'<nav class="crumbs"><a href="#accueil">Accueil</a> › <a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a> › {esc(c["name"])}</nav>'
             f'<div class="char"><aside class="infobox"><div class="portrait">{picture}</div><h2>{esc(c["name"])}{(SOON_TAG if c.get("soon") else APRES_TAG) + maj_tag(c.get("maj")) if c.get("soon") or c.get("apres") else WIP_TAG if c.get("wip") else ""}</h2><table>{box}</table></aside>'
-            f'<div class="moves">{tabs}<div class="tabpane" data-pane="overview">{note}{"".join(groups)}</div>'
-            f'<div class="tabpane panel strat" data-pane="strategy" hidden>{strategy}</div>'
+            f'<div class="moves">{tabs}<div class="tabpane" data-pane="overview" hidden>{note}{"".join(groups)}</div>'
+            f'<div class="tabpane panel strat" data-pane="strategy">{strategy}</div>'
             f'<div class="tabpane panel strat lore" data-pane="lore" hidden>{lore_html(c["id"])}</div>'
             f'<div class="tabpane" data-pane="video" hidden>{video}</div>'
             + (f'<div class="tabpane" data-pane="refonte" hidden>{refonte_html(prevu)}</div>' if prevu else "") +
@@ -1261,9 +1262,15 @@ span.aicon.t-arme{background:#6b7280}span.aicon.t-actif{background:var(--actif)}
 
 JS = """
 const views=[...document.querySelectorAll('.view')],find=document.getElementById('find');
+let coup='';
 function show(){const id=(location.hash||'#accueil').slice(1);const v=document.getElementById(id)||document.getElementById('accueil');
- views.forEach(x=>x.hidden=x!==v);document.title=(v.dataset.title?v.dataset.title+' · ':'')+'Crossfight UHC';requestAnimationFrame(()=>window.scrollTo(0,0));}
+ views.forEach(x=>x.hidden=x!==v);document.title=(v.dataset.title?v.dataset.title+' · ':'')+'Crossfight UHC';
+ // Un coup trouvé par la recherche : la fiche s'ouvre sur l'onglet Capacités, à sa carte.
+ const art=coup&&[...v.querySelectorAll('article[data-find]')].find(x=>x.dataset.find===coup);coup='';
+ if(art){const t=art.closest('.tabpane')&&v.querySelector('.tabs button[data-tab="overview"]');if(t)t.click();requestAnimationFrame(()=>art.scrollIntoView({block:'center'}));}
+ else requestAnimationFrame(()=>window.scrollTo(0,0));}
 addEventListener('hashchange',show);show();
+document.addEventListener('click',e=>{const a=e.target.closest('#resultats a[data-coup]');if(a)coup=a.dataset.coup;});
 const mn=document.querySelector('.mnav'),mb=mn.querySelector('button'),ml=mn.querySelector('.mnav-l'),home=document.querySelector('.home');
 function col(c){home.dataset.col=c;ml.querySelectorAll('button').forEach(x=>x.setAttribute('aria-current',x.dataset.col===c));}
 function menu(o){ml.hidden=!o;mb.setAttribute('aria-expanded',o);}
@@ -1280,8 +1287,8 @@ find.addEventListener('input',()=>{const q=find.value.trim().toLowerCase();const
  if(!q){if(location.hash==='#recherche')location.hash='#accueil';return;}
  const hits=[];document.querySelectorAll('[data-find]').forEach(el=>{if(el.dataset.find.includes(q)){const v=el.closest('.view');
   const direct=el.matches('.tile,.place-link');const label=direct?el.querySelector('.tname').textContent:el.querySelector('h4').textContent+' ('+v.dataset.title+')';
-  const href=direct?el.getAttribute('href'):'#'+v.id;if(!hits.some(h=>h[0]===label))hits.push([label,href]);}});
- res.innerHTML=hits.length?hits.slice(0,60).map(h=>'<a class="btn" href="'+h[1]+'">'+h[0].replace(/</g,'&lt;')+'</a>').join(''):'<p class="none">Rien ne correspond.</p>';
+  const href=direct?el.getAttribute('href'):'#'+v.id;if(!hits.some(h=>h[0]===label))hits.push([label,href,direct?'':el.dataset.find]);}});
+ res.innerHTML=hits.length?hits.slice(0,60).map(h=>'<a class="btn" href="'+h[1]+'"'+(h[2]?' data-coup="'+h[2].replace(/"/g,'&quot;')+'"':'')+'>'+h[0].replace(/</g,'&lt;')+'</a>').join(''):'<p class="none">Rien ne correspond.</p>';
  if(location.hash!=='#recherche')location.hash='#recherche';});
 """
 
