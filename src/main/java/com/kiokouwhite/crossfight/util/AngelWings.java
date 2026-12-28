@@ -127,6 +127,13 @@ public final class AngelWings {
         }
     }
 
+    /**
+     * Les ailes suivent ce point (les pieds d'un pantin qui joue une course a la place de son corps, tourne comme lui)
+     * au lieu de son vrai corps, tirees en arriere par la vitesse ; null : elles reviennent sur elle.
+     */
+    public void pin(Location feet) { pinned = feet == null ? null : feet.clone(); }
+    private Location pinned;
+
     /** Deployees en grand pendant {@code ticks} (l'ultime). */
     public void spread(int ticks) { spreadUntil = System.currentTimeMillis() + ticks * 50L; }
 
@@ -155,8 +162,8 @@ public final class AngelWings {
 
     /** Le point du dos ou s'attachent les ailes, tourne comme son corps. */
     private Location anchor(LivingEntity b) {
-        Location l = b.getLocation();
-        float yaw = b.getBodyYaw();
+        Location l = pinned != null ? pinned : b.getLocation();
+        float yaw = pinned != null ? pinned.getYaw() : b.getBodyYaw();
         double rad = Math.toRadians(yaw);
         boolean sneak = b instanceof Player pl && pl.isSneaking();
         Location at = l.clone().add(Math.sin(rad) * BACK, sneak ? HEIGHT_SNEAK : HEIGHT, -Math.cos(rad) * BACK);
@@ -168,11 +175,12 @@ public final class AngelWings {
     private void update() {
         LivingEntity b = body();
         Pose pose = b.getPose();
-        hiddenByPose = pose != Pose.STANDING && pose != Pose.SNEAKING;
+        hiddenByPose = pinned == null && pose != Pose.STANDING && pose != Pose.SNEAKING;
         // La cible : repliees, deployees, en vol (battement vif) ou au repos (battement lent).
         double targetSweep, targetRoll;
         boolean airborne = !b.isOnGround() && Math.abs(b.getVelocity().getY()) > 0.08;
-        if (folded) { targetSweep = 78; targetRoll = -6; }
+        if (pinned != null) { targetSweep = 58; targetRoll = 22; }
+        else if (folded) { targetSweep = 78; targetRoll = -6; }
         else if (System.currentTimeMillis() < spreadUntil) { targetSweep = 6; targetRoll = 6 + 4 * Math.sin(t * 2 * Math.PI / 40); }
         else if (airborne) { targetSweep = 18 + 10 * Math.sin(t * 2 * Math.PI / 12); targetRoll = 16 * Math.sin(t * 2 * Math.PI / 12); }
         else {

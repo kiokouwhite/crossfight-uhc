@@ -425,7 +425,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                 showFor(p, 100);
                 st.startCooldown((int) Math.ceil(cooldownSeconds() * cf.cooldownFactor()));
                 vanish(p, st, true);
-                elancer(p);
+                elancer(p, st);
             }
             dash(p);
             int left = st.get("dashes", 0) - 1;
@@ -442,7 +442,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
          * d'un cote a l'autre, en papillonnant et en tournant sur eux-memes, certains en spirale. Ils se posent a plat
          * sur le sol, y restent un instant, puis fondent.
          */
-        static void elancer(Player p) {
+        static void elancer(Player p, AbilityState st) {
             Location depart = p.getLocation();
             Vector dir = depart.getDirection().setY(0);
             if (dir.lengthSquared() < 0.01) dir = new Vector(1, 0, 0);
@@ -452,6 +452,11 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
             if (pu == null) { dissoudre(depart, dir); return; }
             pu.face(depart.getYaw());
             pu.pin(depart);
+            // Elle garde ses ailes le temps de sa course : elles suivent sa silhouette, tirees en arriere, et ne
+            // disparaissent qu'avec elle.
+            com.kiokouwhite.crossfight.util.AngelWings ailes = com.kiokouwhite.crossfight.util.AngelWings.of(p);
+            if (ailes != null) { ailes.fold(false, o -> false); ailes.pin(dos(depart, 0.1, -0.15)); }
+            Runnable replier = () -> { if (ailes != null) { ailes.pin(null); if (st.get("invisible", false)) ailes.fold(true, o -> Effects.isEnemy(p, o)); } };
             pu.pose("yuki_elance_prend", PREND);
             pu.endAfter(PREND + COURSE + 2, 0);
             final Vector vers = dir;
@@ -460,7 +465,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                 Location arrivee;
                 @Override public void run() {
                     t++;
-                    if (!p.isOnline() || Puppet.of(p) != pu) { cancel(); return; }
+                    if (!p.isOnline() || Puppet.of(p) != pu) { replier.run(); cancel(); return; }
                     if (t == PREND) {
                         // Son vrai corps, invisible, a deja fini son dash : la silhouette le rejoint.
                         arrivee = p.getLocation();
@@ -471,15 +476,22 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                         double e = Math.min(1, (t - PREND) / (double) COURSE), va = e * e * (3 - 2 * e);
                         Location ici = depart.clone().add(arrivee.toVector().subtract(depart.toVector()).multiply(va));
                         pu.pin(ici);
+                        if (ailes != null) ailes.pin(dos(ici, 0.55, -0.45));
                         // Elle s'effrite deja en courant : de la neige et un peu de sang dans son sillage.
                         depart.getWorld().spawnParticle(Particle.SNOWFLAKE, ici.clone().add(0, 1, 0), 6, 0.2, 0.45, 0.2, 0.02);
                         depart.getWorld().spawnParticle(Particle.DUST, ici.clone().add(0, 1, 0), 3, 0.2, 0.45, 0.2, 0, new Particle.DustOptions(Color.fromRGB(190, 14, 30), 1.1f));
-                        if (t >= PREND + COURSE) { dissoudre(ici, vers); pu.endAfter(0, 0); cancel(); }
+                        if (t >= PREND + COURSE) { dissoudre(ici, vers); pu.endAfter(0, 0); replier.run(); cancel(); }
                     }
                 }
             }.runTaskTimer(Solo.plugin(), 1L, 1L);
         }
         static final int PREND = 4, COURSE = 5;
+        /** Ou tombe son dos quand elle se penche : ses pieds, avances de {@code avant} blocs et baisses. */
+        static Location dos(Location pieds, double avant, double haut) {
+            Vector d = pieds.getDirection().setY(0);
+            if (d.lengthSquared() > 0.01) d.normalize(); else d = new Vector(0, 0, 0);
+            return pieds.clone().add(d.multiply(avant)).add(0, haut, 0);
+        }
 
         /** @param elan le sens de sa course : les flocons continuent un peu sur sa lancee (null : aucun) */
         static void dissoudre(Location ou, Vector elan) {
