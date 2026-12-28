@@ -3,6 +3,8 @@
 # Une ligne par capacite : son identifiant (celui du guide), une tabulation, puis le texte (\n : un retour a la ligne).
 # « <identifiant>.site » : un texte plus detaille, pour le site seul (tools/build_site.py), un paragraphe par ligne.
 # « <personnage>.arme.site » : le texte de la carte d'arme du personnage sur le site (sinon sa note d'arme du guide), un paragraphe par \n.
+# Carte au nouveau format : « <clé>.resume » (une phrase), « <clé>.etiquettes » (séparées par « ; »), « <clé>.site » (ses lignes : « - » en tête
+# fait une puce, **x** met x en gras). La clé est l'identifiant de la capacité, « <personnage>:<id> » pour un seul personnage, ou « <personnage>.arme ».
 # <id>.2, <id>.3... : les pages suivantes d'une description (tools/overlay_anime.py anime le passage de l'une a l'autre).
 # <id>.nom : le nom accentue de la capacite, pour le cartouche du haut (sinon celui du guide, sans accents).
 marth_falchion	Marth régénère 5 cœurs en 3 secondes, il ne peut pas bouger à ce moment-là.\nTemps de chargement : 1 minute
@@ -116,11 +118,44 @@ livai_echo.nom	Écho d'Acier
 livai_eveil.nom	L'Éveil Ackermann
 livai_ult.nom	Le Plus Fort de l'Humanité
 # Mikasa (refonte en trois stances)
-mikasa.arme.site	Style Traque (Stance Chasse) : accrocher un adversaire donne un palier de Mille Entailles contre lui (30 s).\nStyle Garde (Stance Harmonie) : viser le porteur de l'écharpe, à 100 blocs au plus et en vue, fait foncer Mikasa sur lui, sans pouvoir être frappée ni arrêtée (20 s).\nStyle Deuil (Stance Nihilité) : accrocher un adversaire lui pose 3 Plaies (30 s).
+mikasa.arme.resume	Ses lames donnent un effet de plus à son grappin, selon sa stance.
+mikasa.arme.etiquettes	Arme
+mikasa.arme.site	- **Stance Chasse, Style Traque :** accrocher un adversaire donne **1 palier** de Mille Entailles contre lui. Recharge : **30 s**.\n- **Stance Harmonie, Style Garde :** viser le porteur de l'écharpe, en vue et à **100 blocs** au plus, la fait foncer sur lui. Elle ne peut être ni frappée ni arrêtée pendant le trajet. Recharge : **20 s**.\n- **Stance Nihilité, Style Deuil :** accrocher un adversaire lui pose **3 Plaies**. Recharge : **30 s**.
+mikasa_echarpe.resume	Décide de la stance de Mikasa, donc de ses capacités.
+mikasa_echarpe.etiquettes	Portée : 10 blocs
+mikasa_echarpe.site	- **Clic droit sur un allié :** lui donne l'écharpe. Mikasa passe en **Stance Harmonie**.\n- **Clic droit sur le porteur :** reprend l'écharpe. Mikasa passe en **Stance Chasse**.\n- **Toute son équipe est morte :** **Stance Nihilité**. Les pommes dorées ne la régénèrent plus et lui donnent **Force I** à la place. Elle garde les cœurs d'absorption.\n- Changer de stance remet à zéro les effets de la stance quittée. Les temps de chargement continuent.\n- Si le porteur meurt, l'écharpe revient à Mikasa.
+mikasa:snk_odm.resume	Un grappin qui s'accroche et la tire dans les airs.
+mikasa:snk_odm.etiquettes	Portée : 30 blocs
+mikasa:snk_odm.site	- **Clic droit :** lance le grappin à **30 blocs**. S'accroupir lâche le câble.\n- **Gaz :** chaque utilisation en dépense **2 %**. Il remonte de **1 %** toutes les **2 s**.\n- Sur un adversaire ou sur le porteur de l'écharpe, il a un effet de plus selon la stance : voir Lames de Mikasa.
+mikasa_lames.resume	Frappe plus vite contre chaque adversaire, selon son palier de Mille Entailles.
+mikasa_lames.etiquettes	Durée : 15 s
+mikasa_lames.site	Vitesse d'attaque en plus, adversaire par adversaire :\n- Sans palier : **+10 %**\n- Force I : **+25 %**\n- Force II : **+45 %**\n- Force III : **+70 %**
+mikasa_ombre_rouge.resume	Une ombre qui lui donne Speed II tant qu'elle a du Flux.
+mikasa_ombre_rouge.site	- **Clic :** l'ombre colle à Mikasa. **Speed II** tant qu'elle est active.\n- **Flux :** chaque coup porté en donne **0,5 s**, sans plafond. L'ombre le consomme, et les coups n'en redonnent pas tant qu'elle est active.\n- **Nouveau clic :** arrête l'ombre. Le Flux restant est gardé.
+mikasa_mille_entailles.resume	Chaque coup sur le même adversaire la rapproche d'un palier de Force contre lui.
+mikasa_mille_entailles.site	- **Gain :** tous les **10 coups** portés au même adversaire, **1 palier** de Force contre lui.\n- **Paliers :** Force I à 10 coups, Force II à 20, Force III à 30.\n- **Perte :** le compteur contre un adversaire perd **1 coup** toutes les **3 s**.\n- Chaque coup donne aussi **0,5 s** de Flux.
+mikasa_offrande.resume	Sacrifie ses cœurs pour renforcer le porteur de l'écharpe.
+mikasa_offrande.etiquettes	Durée : 15 s ; Portée : 100 blocs
+mikasa_offrande.site	Selon les cœurs sacrifiés, le porteur gagne :\n- 2 cœurs : **Speed I**\n- 4 cœurs : **Speed I** et **Force I**\n- 6 cœurs : **Speed II** et **Force I**\n- 8 cœurs : **Speed III** et **Force II**\n- **S'accroupir et cliquer :** change le nombre de cœurs.\n- Les cœurs sacrifiés comptent pour sa Résistance (Serment de l'Écharpe Rouge).
+mikasa_ombre_ackermann.resume	Entre dans le sol : intouchable, elle fragilise les ennemis et renforce le porteur.
+mikasa_ombre_ackermann.site	- **Clic :** Mikasa devient une ombre de **3 blocs** au sol, avec **Speed II**. Elle ne peut ni frapper ni être frappée.\n- **Ennemi qui passe dans l'ombre :** Brittleness (**+20 %** de dégâts subis) pendant **5 s**.\n- **Porteur qui y passe :** **Force I** pendant **5 s**.\n- **Flux :** chaque cœur que perd le porteur en donne **1 s**, sans plafond. Pas de recharge pendant l'ombre.\n- **Nouveau clic :** arrête l'ombre. Le Flux restant est gardé.
+mikasa_serment.resume	Prend la moitié des dégâts du porteur et devient plus résistante en encaissant.
+mikasa_serment.etiquettes	Portée : 100 blocs
+mikasa_serment.site	- Le porteur de l'écharpe ne prend que **50 %** des dégâts. Mikasa prend l'autre moitié.\n- **Gain :** les cœurs qu'elle encaisse montent sa Résistance, à partir de 0.\n- **Paliers :** Résistance I à 5 cœurs, II à 10, III à 20, IV à 30.\n- **Perte :** remise à zéro quand elle reprend l'écharpe.
+mikasa_dernier_serment.resume	Frappe plus vite et résiste mieux contre chaque adversaire, selon ses Plaies.
+mikasa_dernier_serment.etiquettes	Durée : 8 s
+mikasa_dernier_serment.site	Vitesse d'attaque et Résistance, adversaire par adversaire :\n- 0 ou 1 Plaie : **+10 %**\n- 2 Plaies : **+20 %** et **Résistance I**\n- 4 Plaies : **+30 %** et **Résistance I**\n- 6 Plaies : **+45 %** et **Résistance II**\n- 8 Plaies : **+55 %** et **Résistance II**\n- 10 Plaies : **+70 %** et **Résistance III**\n- Les dégâts qui ne viennent d'aucun adversaire ne sont pas réduits.
+mikasa_ombre_sans_echarpe.resume	Une ombre au sol qui pose des Plaies aux ennemis qui y restent.
+mikasa_ombre_sans_echarpe.etiquettes	Portée : 3 blocs
+mikasa_ombre_sans_echarpe.site	- **Clic :** l'ombre s'étale à **3 blocs** autour de Mikasa. **Speed II**, et elle peut frapper.\n- **Ennemi dans l'ombre :** **1 Plaie** toutes les **2 s**. Ses Plaies ne se referment pas tant qu'il y reste.\n- **Flux :** **0,5 s** par coup porté et **1 s** par cœur que le saignement lui rend, sans plafond. Pas de recharge pendant l'ombre.\n- **Nouveau clic :** arrête l'ombre. Le Flux restant est gardé.
+mikasa_plaies.resume	Chaque coup fait saigner la cible, et ce saignement soigne Mikasa.
+mikasa_plaies.site	- **Gain :** chaque coup pose **1 Plaie**, jusqu'à **10** par adversaire.\n- **Effet :** chaque Plaie fait perdre un quart de cœur toutes les **2 s**. Mikasa est soignée d'autant.\n- **Perte :** après **4 s** sans frapper la cible, **1 Plaie** en moins par seconde.\nSelon les Plaies de la cible :\n- 2 Plaies : **Brittleness I**\n- 4 Plaies : **Brittleness II** et **Lenteur I**\n- 6 Plaies : **Brittleness III** et **Lenteur II**\n- 8 Plaies : **Faiblesse I** en plus\n- 10 Plaies : les pommes dorées ne régénèrent plus la cible
+mikasa_egale.resume	Tout ce que Mikasa accumule compte double.
+mikasa_egale.etiquettes	Charge : dégâts infligés et reçus ; Durée : 15 s
+mikasa_egale.site	- **Comptent double :** les coups de Mille Entailles, le Flux, les cœurs encaissés pour sa Résistance, les Plaies.\n- Changer de stance pendant l'ultime remet tout à zéro, mais l'ultime continue.
 mikasa_echarpe.nom	Écharpe Rouge
 mikasa_echarpe	L'écharpe décide de la stance de Mikasa. Clic droit : elle la donne à l'allié visé, à 10 blocs au plus (Stance Harmonie), ou la reprend au porteur à 10 blocs au plus (Stance Chasse). Changer de stance remet à zéro tous les effets de la stance quittée ; les temps de chargement continuent. Si le porteur meurt, l'écharpe lui revient. Si toute son équipe est morte, elle entre en Stance Nihilité : les pommes dorées ne la régénèrent plus et lui donnent Force I à la place (elle garde les cœurs jaunes).\nTemps de chargement : 10 secondes
 mikasa_lames	Stance Chasse. Pendant 15 secondes, Mikasa frappe plus vite, adversaire par adversaire, selon son palier de Mille Entailles contre lui : +10 % sans palier, +25 % à Force I, +45 % à Force II, +70 % à Force III.\nTemps de chargement : 30 secondes
-mikasa_echarpe.site	L'écharpe décide de la stance de Mikasa. Chaque stance a ses propres capacités, son style d'arme et son effet d'ultime.\nClic droit, à 10 blocs au plus : elle peut donner l'écharpe à un allié (Stance Harmonie) ou la reprendre (Stance Chasse).\nChanger de stance remet à zéro les effets de la stance quittée ; les temps de chargement continuent.\nSi le porteur meurt, l'écharpe revient à Mikasa.\nSi toute son équipe est morte : Stance Nihilité. Les pommes dorées ne la régénèrent plus et lui donnent Force I à la place (elle garde les cœurs d'absorption).
 mikasa_ombre_rouge.nom	Ombre de l'Écharpe Rouge
 mikasa_ombre_rouge	Stance Chasse. Une ombre colle à Mikasa : elle a Speed II tant que l'ombre est active. L'ombre consomme le Flux (0,5 seconde par coup porté, sans plafond) ; pendant qu'elle est active, les coups ne rechargent pas le Flux. Un nouveau clic l'arrête : le Flux restant est gardé.
 mikasa_offrande.nom	Offrande du Cœur

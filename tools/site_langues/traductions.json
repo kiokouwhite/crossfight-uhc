@@ -6587,6 +6587,326 @@
 "en": "<b>Motionless to revive</b>: Dieu du monde leaves her standing still for 10 seconds before giving her a life back: it should be used far from any danger.",
 "es": "<b>Inmóvil para revivir</b>: Dieu du monde la deja inmóvil 10 segundos antes de devolverle una vida: se lanza lejos de todo peligro."
 },
+"Sommaire": {
+"en": "Contents",
+"es": "Índice"
+},
+"Ses lames donnent un effet de plus à son grappin, selon sa stance.": {
+"en": "Her blades give her grappling hook one more effect, depending on her stance.",
+"es": "Sus hojas dan un efecto más a su gancho, según su postura."
+},
+"<b>Stance Chasse, Style Traque :</b> accrocher un adversaire donne <b>1 palier</b> de Mille Entailles contre lui. Recharge : <b>30 s</b>.": {
+"en": "<b>Hunt Stance, Style Traque:</b> hooking an opponent grants <b>1 tier</b> of Mille Entailles against them. Cooldown: <b>30 s</b>.",
+"es": "<b>Postura Caza, Style Traque:</b> enganchar a un adversario da <b>1 nivel</b> de Mille Entailles contra él. Recarga: <b>30 s</b>."
+},
+"<b>Stance Harmonie, Style Garde :</b> viser le porteur de l'écharpe, en vue et à <b>100 blocs</b> au plus, la fait foncer sur lui. Elle ne peut être ni frappée ni arrêtée pendant le trajet. Recharge : <b>20 s</b>.": {
+"en": "<b>Harmony Stance, Style Garde:</b> aiming at the scarf bearer, in sight and within <b>100 blocks</b>, makes her rush to them. She cannot be hit or stopped on the way. Cooldown: <b>20 s</b>.",
+"es": "<b>Postura Armonía, Style Garde:</b> apuntar al portador de la bufanda, a la vista y a <b>100 bloques</b> como máximo, la hace lanzarse hacia él. No puede ser golpeada ni detenida durante el trayecto. Recarga: <b>20 s</b>."
+},
+"<b>Stance Nihilité, Style Deuil :</b> accrocher un adversaire lui pose <b>3 Plaies</b>. Recharge : <b>30 s</b>.": {
+"en": "<b>Nihility Stance, Style Deuil:</b> hooking an opponent inflicts <b>3 Wounds</b> on them. Cooldown: <b>30 s</b>.",
+"es": "<b>Postura Nihilidad, Style Deuil:</b> enganchar a un adversario le inflige <b>3 Llagas</b>. Recarga: <b>30 s</b>."
+},
+"Portée : 10 blocs": {
+"en": "Range: 10 blocks",
+"es": "Alcance: 10 bloques"
+},
+"Décide de la stance de Mikasa, donc de ses capacités.": {
+"en": "Decides Mikasa's stance, and therefore her abilities.",
+"es": "Decide la postura de Mikasa y, por tanto, sus habilidades."
+},
+"<b>Clic droit sur un allié :</b> lui donne l'écharpe. Mikasa passe en <b>Stance Harmonie</b>.": {
+"en": "<b>Right-click an ally:</b> gives them the scarf. Mikasa enters <b>Harmony Stance</b>.",
+"es": "<b>Clic derecho sobre un aliado:</b> le da la bufanda. Mikasa pasa a <b>Postura Armonía</b>."
+},
+"<b>Clic droit sur le porteur :</b> reprend l'écharpe. Mikasa passe en <b>Stance Chasse</b>.": {
+"en": "<b>Right-click the bearer:</b> takes the scarf back. Mikasa enters <b>Hunt Stance</b>.",
+"es": "<b>Clic derecho sobre el portador:</b> recupera la bufanda. Mikasa pasa a <b>Postura Caza</b>."
+},
+"<b>Toute son équipe est morte :</b> <b>Stance Nihilité</b>. Les pommes dorées ne la régénèrent plus et lui donnent <b>Force I</b> à la place. Elle garde les cœurs d'absorption.": {
+"en": "<b>Her whole team is dead:</b> <b>Nihility Stance</b>. Golden apples no longer regenerate her and give her <b>Strength I</b> instead. She keeps the absorption hearts.",
+"es": "<b>Todo su equipo ha muerto:</b> <b>Postura Nihilidad</b>. Las manzanas doradas ya no la regeneran y le dan <b>Fuerza I</b> en su lugar. Conserva los corazones de absorción."
+},
+"Changer de stance remet à zéro les effets de la stance quittée. Les temps de chargement continuent.": {
+"en": "Changing stance resets the effects of the stance she leaves. Cooldowns keep running.",
+"es": "Cambiar de postura reinicia los efectos de la postura abandonada. Los tiempos de recarga siguen corriendo."
+},
+"Portée : 30 blocs": {
+"en": "Range: 30 blocks",
+"es": "Alcance: 30 bloques"
+},
+"Un grappin qui s'accroche et la tire dans les airs.": {
+"en": "A grappling hook that latches on and pulls her through the air.",
+"es": "Un gancho que se engancha y la lanza por los aires."
+},
+"<b>Clic droit :</b> lance le grappin à <b>30 blocs</b>. S'accroupir lâche le câble.": {
+"en": "<b>Right-click:</b> fires the hook up to <b>30 blocks</b>. Sneaking releases the cable.",
+"es": "<b>Clic derecho:</b> lanza el gancho a <b>30 bloques</b>. Agacharse suelta el cable."
+},
+"<b>Gaz :</b> chaque utilisation en dépense <b>2 %</b>. Il remonte de <b>1 %</b> toutes les <b>2 s</b>.": {
+"en": "<b>Gas:</b> each use spends <b>2%</b>. It refills by <b>1%</b> every <b>2 s</b>.",
+"es": "<b>Gas:</b> cada uso gasta un <b>2 %</b>. Se recupera un <b>1 %</b> cada <b>2 s</b>."
+},
+"Sur un adversaire ou sur le porteur de l'écharpe, il a un effet de plus selon la stance : voir Lames de Mikasa.": {
+"en": "On an opponent or on the scarf bearer, it has one more effect depending on the stance: see Lames de Mikasa.",
+"es": "Sobre un adversario o sobre el portador de la bufanda, tiene un efecto más según la postura: ver Lames de Mikasa."
+},
+"Durée : 15 s": {
+"en": "Duration: 15 s",
+"es": "Duración: 15 s"
+},
+"Frappe plus vite contre chaque adversaire, selon son palier de Mille Entailles.": {
+"en": "Attacks faster against each opponent, according to her Mille Entailles tier.",
+"es": "Golpea más rápido contra cada adversario, según su nivel de Mille Entailles."
+},
+"Vitesse d'attaque en plus, adversaire par adversaire :": {
+"en": "Bonus attack speed, opponent by opponent:",
+"es": "Velocidad de ataque adicional, adversario por adversario:"
+},
+"Sans palier : <b>+10 %</b>": {
+"en": "No tier: <b>+10%</b>",
+"es": "Sin nivel: <b>+10 %</b>"
+},
+"Force I : <b>+25 %</b>": {
+"en": "Strength I: <b>+25%</b>",
+"es": "Fuerza I: <b>+25 %</b>"
+},
+"Force II : <b>+45 %</b>": {
+"en": "Strength II: <b>+45%</b>",
+"es": "Fuerza II: <b>+45 %</b>"
+},
+"Force III : <b>+70 %</b>": {
+"en": "Strength III: <b>+70%</b>",
+"es": "Fuerza III: <b>+70 %</b>"
+},
+"Une ombre qui lui donne Speed II tant qu'elle a du Flux.": {
+"en": "A shadow that gives her Speed II as long as she has Flux.",
+"es": "Una sombra que le da Velocidad II mientras le quede Flux."
+},
+"<b>Clic :</b> l'ombre colle à Mikasa. <b>Speed II</b> tant qu'elle est active.": {
+"en": "<b>Click:</b> the shadow clings to Mikasa. <b>Speed II</b> while it is active.",
+"es": "<b>Clic:</b> la sombra se pega a Mikasa. <b>Velocidad II</b> mientras está activa."
+},
+"<b>Flux :</b> chaque coup porté en donne <b>0,5 s</b>, sans plafond. L'ombre le consomme, et les coups n'en redonnent pas tant qu'elle est active.": {
+"en": "<b>Flux:</b> each hit landed gives <b>0.5 s</b>, with no cap. The shadow consumes it, and hits give none back while it is active.",
+"es": "<b>Flux:</b> cada golpe dado da <b>0,5 s</b>, sin límite. La sombra lo consume, y los golpes no lo recargan mientras está activa."
+},
+"<b>Nouveau clic :</b> arrête l'ombre. Le Flux restant est gardé.": {
+"en": "<b>Click again:</b> stops the shadow. The remaining Flux is kept.",
+"es": "<b>Nuevo clic:</b> detiene la sombra. El Flux restante se conserva."
+},
+"Chaque coup sur le même adversaire la rapproche d'un palier de Force contre lui.": {
+"en": "Each hit on the same opponent brings her closer to a tier of Strength against them.",
+"es": "Cada golpe al mismo adversario la acerca a un nivel de Fuerza contra él."
+},
+"<b>Gain :</b> tous les <b>10 coups</b> portés au même adversaire, <b>1 palier</b> de Force contre lui.": {
+"en": "<b>Gain:</b> every <b>10 hits</b> landed on the same opponent, <b>1 tier</b> of Strength against them.",
+"es": "<b>Ganancia:</b> cada <b>10 golpes</b> dados al mismo adversario, <b>1 nivel</b> de Fuerza contra él."
+},
+"<b>Paliers :</b> Force I à 10 coups, Force II à 20, Force III à 30.": {
+"en": "<b>Tiers:</b> Strength I at 10 hits, Strength II at 20, Strength III at 30.",
+"es": "<b>Niveles:</b> Fuerza I a los 10 golpes, Fuerza II a los 20, Fuerza III a los 30."
+},
+"<b>Perte :</b> le compteur contre un adversaire perd <b>1 coup</b> toutes les <b>3 s</b>.": {
+"en": "<b>Loss:</b> the counter against an opponent loses <b>1 hit</b> every <b>3 s</b>.",
+"es": "<b>Pérdida:</b> el contador contra un adversario pierde <b>1 golpe</b> cada <b>3 s</b>."
+},
+"Chaque coup donne aussi <b>0,5 s</b> de Flux.": {
+"en": "Each hit also gives <b>0.5 s</b> of Flux.",
+"es": "Cada golpe da también <b>0,5 s</b> de Flux."
+},
+"Portée : 100 blocs": {
+"en": "Range: 100 blocks",
+"es": "Alcance: 100 bloques"
+},
+"Sacrifie ses cœurs pour renforcer le porteur de l'écharpe.": {
+"en": "Sacrifices her hearts to empower the scarf bearer.",
+"es": "Sacrifica sus corazones para reforzar al portador de la bufanda."
+},
+"Selon les cœurs sacrifiés, le porteur gagne :": {
+"en": "Depending on the hearts sacrificed, the bearer gains:",
+"es": "Según los corazones sacrificados, el portador gana:"
+},
+"2 cœurs : <b>Speed I</b>": {
+"en": "2 hearts: <b>Speed I</b>",
+"es": "2 corazones: <b>Velocidad I</b>"
+},
+"4 cœurs : <b>Speed I</b> et <b>Force I</b>": {
+"en": "4 hearts: <b>Speed I</b> and <b>Strength I</b>",
+"es": "4 corazones: <b>Velocidad I</b> y <b>Fuerza I</b>"
+},
+"6 cœurs : <b>Speed II</b> et <b>Force I</b>": {
+"en": "6 hearts: <b>Speed II</b> and <b>Strength I</b>",
+"es": "6 corazones: <b>Velocidad II</b> y <b>Fuerza I</b>"
+},
+"8 cœurs : <b>Speed III</b> et <b>Force II</b>": {
+"en": "8 hearts: <b>Speed III</b> and <b>Strength II</b>",
+"es": "8 corazones: <b>Velocidad III</b> y <b>Fuerza II</b>"
+},
+"<b>S'accroupir et cliquer :</b> change le nombre de cœurs.": {
+"en": "<b>Sneak and click:</b> changes the number of hearts.",
+"es": "<b>Agacharse y hacer clic:</b> cambia el número de corazones."
+},
+"Les cœurs sacrifiés comptent pour sa Résistance (Serment de l'Écharpe Rouge).": {
+"en": "The sacrificed hearts count toward her Resistance (Serment de l'Écharpe Rouge).",
+"es": "Los corazones sacrificados cuentan para su Resistencia (Serment de l'Écharpe Rouge)."
+},
+"Entre dans le sol : intouchable, elle fragilise les ennemis et renforce le porteur.": {
+"en": "Sinks into the ground: untouchable, she makes enemies fragile and empowers the bearer.",
+"es": "Entra en el suelo: intocable, vuelve frágiles a los enemigos y refuerza al portador."
+},
+"<b>Clic :</b> Mikasa devient une ombre de <b>3 blocs</b> au sol, avec <b>Speed II</b>. Elle ne peut ni frapper ni être frappée.": {
+"en": "<b>Click:</b> Mikasa becomes a <b>3-block</b> shadow on the ground, with <b>Speed II</b>. She can neither hit nor be hit.",
+"es": "<b>Clic:</b> Mikasa se convierte en una sombra de <b>3 bloques</b> en el suelo, con <b>Velocidad II</b>. No puede golpear ni ser golpeada."
+},
+"<b>Ennemi qui passe dans l'ombre :</b> Brittleness (<b>+20 %</b> de dégâts subis) pendant <b>5 s</b>.": {
+"en": "<b>Enemy passing through the shadow:</b> Brittleness (<b>+20%</b> damage taken) for <b>5 s</b>.",
+"es": "<b>Enemigo que pasa por la sombra:</b> Brittleness (<b>+20 %</b> de daño recibido) durante <b>5 s</b>."
+},
+"<b>Porteur qui y passe :</b> <b>Force I</b> pendant <b>5 s</b>.": {
+"en": "<b>Bearer passing through it:</b> <b>Strength I</b> for <b>5 s</b>.",
+"es": "<b>Portador que pasa por ella:</b> <b>Fuerza I</b> durante <b>5 s</b>."
+},
+"<b>Flux :</b> chaque cœur que perd le porteur en donne <b>1 s</b>, sans plafond. Pas de recharge pendant l'ombre.": {
+"en": "<b>Flux:</b> each heart the bearer loses gives <b>1 s</b>, with no cap. No recharge during the shadow.",
+"es": "<b>Flux:</b> cada corazón que pierde el portador da <b>1 s</b>, sin límite. No hay recarga durante la sombra."
+},
+"Prend la moitié des dégâts du porteur et devient plus résistante en encaissant.": {
+"en": "Takes half of the bearer's damage and grows more resistant as she takes hits.",
+"es": "Recibe la mitad del daño del portador y se vuelve más resistente al encajar."
+},
+"Le porteur de l'écharpe ne prend que <b>50 %</b> des dégâts. Mikasa prend l'autre moitié.": {
+"en": "The scarf bearer takes only <b>50%</b> of the damage. Mikasa takes the other half.",
+"es": "El portador de la bufanda solo recibe el <b>50 %</b> del daño. Mikasa recibe la otra mitad."
+},
+"<b>Gain :</b> les cœurs qu'elle encaisse montent sa Résistance, à partir de 0.": {
+"en": "<b>Gain:</b> the hearts she absorbs raise her Resistance, starting from 0.",
+"es": "<b>Ganancia:</b> los corazones que encaja suben su Resistencia, a partir de 0."
+},
+"<b>Paliers :</b> Résistance I à 5 cœurs, II à 10, III à 20, IV à 30.": {
+"en": "<b>Tiers:</b> Resistance I at 5 hearts, II at 10, III at 20, IV at 30.",
+"es": "<b>Niveles:</b> Resistencia I a los 5 corazones, II a los 10, III a los 20, IV a los 30."
+},
+"<b>Perte :</b> remise à zéro quand elle reprend l'écharpe.": {
+"en": "<b>Loss:</b> reset when she takes the scarf back.",
+"es": "<b>Pérdida:</b> se reinicia cuando recupera la bufanda."
+},
+"Durée : 8 s": {
+"en": "Duration: 8 s",
+"es": "Duración: 8 s"
+},
+"Frappe plus vite et résiste mieux contre chaque adversaire, selon ses Plaies.": {
+"en": "Attacks faster and resists better against each opponent, according to their Wounds.",
+"es": "Golpea más rápido y resiste mejor contra cada adversario, según sus Llagas."
+},
+"Vitesse d'attaque et Résistance, adversaire par adversaire :": {
+"en": "Attack speed and Resistance, opponent by opponent:",
+"es": "Velocidad de ataque y Resistencia, adversario por adversario:"
+},
+"0 ou 1 Plaie : <b>+10 %</b>": {
+"en": "0 or 1 Wound: <b>+10%</b>",
+"es": "0 o 1 Llaga: <b>+10 %</b>"
+},
+"2 Plaies : <b>+20 %</b> et <b>Résistance I</b>": {
+"en": "2 Wounds: <b>+20%</b> and <b>Resistance I</b>",
+"es": "2 Llagas: <b>+20 %</b> y <b>Resistencia I</b>"
+},
+"4 Plaies : <b>+30 %</b> et <b>Résistance I</b>": {
+"en": "4 Wounds: <b>+30%</b> and <b>Resistance I</b>",
+"es": "4 Llagas: <b>+30 %</b> y <b>Resistencia I</b>"
+},
+"6 Plaies : <b>+45 %</b> et <b>Résistance II</b>": {
+"en": "6 Wounds: <b>+45%</b> and <b>Resistance II</b>",
+"es": "6 Llagas: <b>+45 %</b> y <b>Resistencia II</b>"
+},
+"8 Plaies : <b>+55 %</b> et <b>Résistance II</b>": {
+"en": "8 Wounds: <b>+55%</b> and <b>Resistance II</b>",
+"es": "8 Llagas: <b>+55 %</b> y <b>Resistencia II</b>"
+},
+"10 Plaies : <b>+70 %</b> et <b>Résistance III</b>": {
+"en": "10 Wounds: <b>+70%</b> and <b>Resistance III</b>",
+"es": "10 Llagas: <b>+70 %</b> y <b>Resistencia III</b>"
+},
+"Les dégâts qui ne viennent d'aucun adversaire ne sont pas réduits.": {
+"en": "Damage that comes from no opponent is not reduced.",
+"es": "El daño que no viene de ningún adversario no se reduce."
+},
+"Portée : 3 blocs": {
+"en": "Range: 3 blocks",
+"es": "Alcance: 3 bloques"
+},
+"Une ombre au sol qui pose des Plaies aux ennemis qui y restent.": {
+"en": "A shadow on the ground that inflicts Wounds on enemies who stay in it.",
+"es": "Una sombra en el suelo que inflige Llagas a los enemigos que se quedan en ella."
+},
+"<b>Clic :</b> l'ombre s'étale à <b>3 blocs</b> autour de Mikasa. <b>Speed II</b>, et elle peut frapper.": {
+"en": "<b>Click:</b> the shadow spreads <b>3 blocks</b> around Mikasa. <b>Speed II</b>, and she can attack.",
+"es": "<b>Clic:</b> la sombra se extiende a <b>3 bloques</b> alrededor de Mikasa. <b>Velocidad II</b>, y puede golpear."
+},
+"<b>Ennemi dans l'ombre :</b> <b>1 Plaie</b> toutes les <b>2 s</b>. Ses Plaies ne se referment pas tant qu'il y reste.": {
+"en": "<b>Enemy in the shadow:</b> <b>1 Wound</b> every <b>2 s</b>. Their Wounds do not close while they stay in it.",
+"es": "<b>Enemigo en la sombra:</b> <b>1 Llaga</b> cada <b>2 s</b>. Sus Llagas no se cierran mientras permanezca en ella."
+},
+"<b>Flux :</b> <b>0,5 s</b> par coup porté et <b>1 s</b> par cœur que le saignement lui rend, sans plafond. Pas de recharge pendant l'ombre.": {
+"en": "<b>Flux:</b> <b>0.5 s</b> per hit landed and <b>1 s</b> per heart the bleeding gives back to her, with no cap. No recharge during the shadow.",
+"es": "<b>Flux:</b> <b>0,5 s</b> por golpe dado y <b>1 s</b> por corazón que el sangrado le devuelve, sin límite. No hay recarga durante la sombra."
+},
+"Chaque coup fait saigner la cible, et ce saignement soigne Mikasa.": {
+"en": "Each hit makes the target bleed, and that bleeding heals Mikasa.",
+"es": "Cada golpe hace sangrar al objetivo, y ese sangrado cura a Mikasa."
+},
+"<b>Gain :</b> chaque coup pose <b>1 Plaie</b>, jusqu'à <b>10</b> par adversaire.": {
+"en": "<b>Gain:</b> each hit inflicts <b>1 Wound</b>, up to <b>10</b> per opponent.",
+"es": "<b>Ganancia:</b> cada golpe inflige <b>1 Llaga</b>, hasta <b>10</b> por adversario."
+},
+"<b>Effet :</b> chaque Plaie fait perdre un quart de cœur toutes les <b>2 s</b>. Mikasa est soignée d'autant.": {
+"en": "<b>Effect:</b> each Wound drains a quarter of a heart every <b>2 s</b>. Mikasa is healed by the same amount.",
+"es": "<b>Efecto:</b> cada Llaga hace perder un cuarto de corazón cada <b>2 s</b>. Mikasa se cura en la misma cantidad."
+},
+"<b>Perte :</b> après <b>4 s</b> sans frapper la cible, <b>1 Plaie</b> en moins par seconde.": {
+"en": "<b>Loss:</b> after <b>4 s</b> without hitting the target, <b>1 Wound</b> fewer per second.",
+"es": "<b>Pérdida:</b> tras <b>4 s</b> sin golpear al objetivo, <b>1 Llaga</b> menos por segundo."
+},
+"Selon les Plaies de la cible :": {
+"en": "Depending on the target's Wounds:",
+"es": "Según las Llagas del objetivo:"
+},
+"2 Plaies : <b>Brittleness I</b>": {
+"en": "2 Wounds: <b>Brittleness I</b>",
+"es": "2 Llagas: <b>Brittleness I</b>"
+},
+"4 Plaies : <b>Brittleness II</b> et <b>Lenteur I</b>": {
+"en": "4 Wounds: <b>Brittleness II</b> and <b>Slowness I</b>",
+"es": "4 Llagas: <b>Brittleness II</b> y <b>Lentitud I</b>"
+},
+"6 Plaies : <b>Brittleness III</b> et <b>Lenteur II</b>": {
+"en": "6 Wounds: <b>Brittleness III</b> and <b>Slowness II</b>",
+"es": "6 Llagas: <b>Brittleness III</b> y <b>Lentitud II</b>"
+},
+"8 Plaies : <b>Faiblesse I</b> en plus": {
+"en": "8 Wounds: <b>Weakness I</b> as well",
+"es": "8 Llagas: además <b>Debilidad I</b>"
+},
+"10 Plaies : les pommes dorées ne régénèrent plus la cible": {
+"en": "10 Wounds: golden apples no longer regenerate the target",
+"es": "10 Llagas: las manzanas doradas ya no regeneran al objetivo"
+},
+"Charge : dégâts infligés et reçus": {
+"en": "Charge: damage dealt and taken",
+"es": "Carga: daño infligido y recibido"
+},
+"Tout ce que Mikasa accumule compte double.": {
+"en": "Everything Mikasa accumulates counts double.",
+"es": "Todo lo que Mikasa acumula cuenta doble."
+},
+"<b>Comptent double :</b> les coups de Mille Entailles, le Flux, les cœurs encaissés pour sa Résistance, les Plaies.": {
+"en": "<b>Count double:</b> the hits of Mille Entailles, Flux, the hearts absorbed for her Resistance, the Wounds.",
+"es": "<b>Cuentan doble:</b> los golpes de Mille Entailles, el Flux, los corazones encajados para su Resistencia, las Llagas."
+},
+"Changer de stance pendant l'ultime remet tout à zéro, mais l'ultime continue.": {
+"en": "Changing stance during the ultimate resets everything, but the ultimate continues.",
+"es": "Cambiar de postura durante la definitiva lo reinicia todo, pero la definitiva continúa."
+},
 "Menu": {
 "en": "Menu",
 "es": "Menú"
