@@ -34,7 +34,7 @@ STYLE = """<style id="cf-fiches">
 </style>"""
 GIFS = ('<div class="mrow"><div class="mgifs"><div class="mgif"><span>1re personne</span></div>'
         '<div class="mgif"><span>3e personne</span></div></div><div class="mtxt">')
-CARTE = re.compile(r'(<article class="move"[^>]*>.*?<div class="mbody"><h4>.*?</h4>(?:<div class="tags">.*?</div>)?)(.*?)(</div></article>)', re.S)
+CARTE = re.compile(r'(<article class="move"[^>]*>.*?<div class="mbody"><h4>.*?</h4>(?:<div class="tags">.*?</div>)?(?:<p class="resume">.*?</p>)?)(.*?)(</div></article>)', re.S)
 ANCRE = "achetees avec des credits.</p></div>"
 
 

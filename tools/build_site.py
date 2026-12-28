@@ -762,6 +762,30 @@ def strategies():
     return out
 
 
+def apercus():
+    """Onglet « Vue d'ensemble » : tools/apercus.txt, <id><TAB>étiquettes<TAB>accroche<TAB>paragraphes<TAB>forces<TAB>faiblesses<TAB>à jouer si<TAB>à éviter si."""
+    out, f = {}, ROOT / "tools" / "apercus.txt"
+    for line in f.read_text(encoding="utf-8").splitlines() if f.exists() else []:
+        if "\t" in line and not line.startswith("#"):
+            key, *parts = line.split("\t")
+            out[key.strip()] = [t.replace("\\n", "\n").strip() for t in parts]
+    return out
+
+
+def apercu_html(parts):
+    etiquettes, accroche, paragraphes, forces, faiblesses, joue, evite = (parts + [""] * 7)[:7]
+    paires = lambda texte: [(a.strip(), b.strip()) for a, b in (t.split(" : ", 1) for t in texte.split("\n") if " : " in t)]
+
+    def bloc(titre, classe, items):
+        return f'<div class="{classe}"><h4>{titre}</h4><ul>{items}</ul></div>' if items else ""
+    points = lambda texte: "".join(f"<li><b>{esc(a)}</b> : {esc(b)}</li>" for a, b in paires(texte))
+    phrases = lambda texte: "".join(f"<li>{esc(t)}</li>" for t in texte.split("\n") if t)
+    return ((f'<div class="etiq">{"".join(f"<span><small>{esc(a)}</small><b>{esc(b)}</b></span>" for a, b in paires(etiquettes))}</div>' if etiquettes else "")
+            + f'<p class="accroche">{esc(accroche)}</p>' + "".join(f"<p>{esc(t)}</p>" for t in paragraphes.split("\n") if t)
+            + f'<div class="pc">{bloc("Forces", "pour", points(forces))}{bloc("Faiblesses", "contre", points(faiblesses))}</div>'
+            + (f'<div class="pc qui">{bloc("À jouer si", "pour", phrases(joue))}{bloc("À éviter si", "contre", phrases(evite))}</div>' if joue or evite else ""))
+
+
 def histoires():
     """Onglet « Histoire » : tools/histoires.txt, <id><TAB>histoire<TAB>personnalité<TAB>dans Crossfight UHC."""
     out, f = {}, ROOT / "tools" / "histoires.txt"
@@ -908,7 +932,43 @@ def stance(a, desc):
     return m.group(1) if m else None
 
 
-def ability(a, desc, private):
+def riche(t):
+    """Le texte d'une carte : « **x** » met x en gras."""
+    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", esc(t))
+
+
+def corps(texte):
+    """Les lignes d'une carte au nouveau format : « - » en tête fait une puce, le reste un paragraphe."""
+    out, puces = [], []
+    for l in texte.split("\n") + [""]:
+        if l.startswith("- "):
+            puces.append(f"<li>{riche(l[2:])}</li>")
+            continue
+        if puces:
+            out.append("<ul>" + "".join(puces) + "</ul>")
+            puces = []
+        if l:
+            out.append(f"<p>{riche(l)}</p>")
+    return "".join(out)
+
+
+def fiche2(desc, cle):
+    """Une carte au nouveau format (tools/descriptions.txt) : « <clé>.resume » (une phrase), « <clé>.etiquettes »
+    (séparées par « ; ») et « <clé>.site » (ses lignes). La clé est l'identifiant de la capacité, « <personnage>:<id> »
+    quand le texte ne vaut que pour ce personnage, ou « <personnage>.arme » pour la carte de son arme."""
+    if cle + ".resume" not in desc:
+        return None
+    return desc[cle + ".resume"], [t.strip() for t in desc.get(cle + ".etiquettes", "").split(" ; ") if t.strip()], desc.get(cle + ".site", "")
+
+
+def sommaire(rubriques):
+    return ('<nav class="kit" aria-label="Sommaire">' + "".join(
+        f'<p class="kit-g">{titre}</p><div class="kit-l">' + "".join(
+            f'<button type="button" data-vers="{cid}"><i class="t-{slug(kind)}"></i><span>{esc(nom)}</span><small>{esc(kind)}</small></button>'
+            for cid, nom, kind in items) + "</div>" for titre, items in rubriques) + "</nav>")
+
+
+def ability(a, desc, private, perso=""):
     # (le temps de chargement a son étiquette : la phrase qui le redit en fin de description est retirée)
     text = re.sub(r"\s*Temps de chargement\s*:[^.]*\.?\s*$", "", desc.get(a["id"], a["description"]))
     # (une capacité de stance est rangée sous le titre de sa stance, voir character_page : le texte ne la redit pas)
@@ -925,15 +985,26 @@ def ability(a, desc, private):
     if a.get("weapon"):
         tags.append('<span class="tag">Sur l\'arme</span>')
     pic = f'<img class="aicon" src="{ic}" alt="">' if ic else f'<span class="aicon t-{slug(kind)}">{esc(kind[0])}</span>'
-    card = (f'<article class="move" data-find="{esc(name.lower())}">{pic}<div class="mbody"><h4>{esc(name)}</h4>'
-            f'<div class="tags">{"".join(tags)}</div>{"".join(f"<p>{esc(t)}</p>" for t in paragraphs)}</div></article>')
+    v2 = fiche2(desc, f'{perso}:{a["id"]}') or fiche2(desc, a["id"])
+    if v2:
+        tags += [f'<span class="tag">{esc(t)}</span>' for t in v2[1]]
+        card = (f'<article class="move" data-v2 data-c="{a["id"]}" data-find="{esc(name.lower())}">{pic}<div class="mbody"><h4>{esc(name)}</h4>'
+                f'<div class="tags">{"".join(tags)}</div><p class="resume">{esc(v2[0])}</p>{corps(v2[2])}</div></article>')
+    else:
+        card = (f'<article class="move" data-find="{esc(name.lower())}">{pic}<div class="mbody"><h4>{esc(name)}</h4>'
+                f'<div class="tags">{"".join(tags)}</div>{"".join(f"<p>{esc(t)}</p>" for t in paragraphs)}</div></article>')
     # Les formes d'une arme qui évolue (« <id>.forme.<n> » : nom | étiquettes séparées par « ; » | texte) : une carte chacune.
     n = 1
     while f'{a["id"]}.forme.{n}' in desc:
         fname, ftags, ftext = (x.strip() for x in desc[f'{a["id"]}.forme.{n}'].split("|", 2))
-        card += (f'<article class="move" data-find="{esc(fname.lower())}">{pic}<div class="mbody"><h4>{esc(fname)}</h4>'
-                 f'<div class="tags">{"".join(f"""<span class="tag">{esc(t.strip())}</span>""" for t in ftags.split(";") if t.strip())}</div>'
-                 f'<p>{esc(ftext)}</p></div></article>')
+        ftags = "".join(f"""<span class="tag">{esc(t.strip())}</span>""" for t in ftags.split(";") if t.strip())
+        f2 = fiche2(desc, f'{perso}:{a["id"]}.forme.{n}') or fiche2(desc, f'{a["id"]}.forme.{n}')
+        if f2:
+            card += (f'<article class="move" data-v2 data-c="{a["id"]}.forme.{n}" data-find="{esc(fname.lower())}">{pic}<div class="mbody"><h4>{esc(fname)}</h4>'
+                     f'<div class="tags">{ftags}{"".join(f"""<span class="tag">{esc(t)}</span>""" for t in f2[1])}</div><p class="resume">{esc(f2[0])}</p>{corps(f2[2])}</div></article>')
+        else:
+            card += (f'<article class="move" data-find="{esc(fname.lower())}">{pic}<div class="mbody"><h4>{esc(fname)}</h4>'
+                     f'<div class="tags">{ftags}</div><p>{esc(ftext)}</p></div></article>')
         n += 1
     return card
 
@@ -949,10 +1020,17 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     box = "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in rows if v)
     # Quatre catégories : l'arme (ce qui se lance avec elle, ou à défaut son nom), les capacités, l'ultime, puis le
     # Burst des solitaires (leur second ultime, « solo_burst » dans l'export).
-    groups = []
+    groups, rubriques = [], []
+    nom_de = lambda a: desc.get(a["id"] + ".nom", a["name"])
     armed = [a for a in c["abilities"] if a.get("weapon")]
+    arme2 = fiche2(desc, c["id"] + ".arme")
     if armed:
-        groups.append("<h3>Arme</h3>" + "".join(ability(a, desc, private) for a in armed))
+        groups.append("<h3>Arme</h3>" + "".join(ability(a, desc, private, c["id"]) for a in armed))
+        rubriques.append(("Arme", [(a["id"], nom_de(a), a["type"]) for a in armed]))
+    elif c.get("weapon") and arme2:
+        groups.append(f'<h3>Arme</h3><article class="move" data-v2 data-c="arme"><span class="aicon t-arme">⚔</span><div class="mbody"><h4>{esc(c["weapon"])}</h4>'
+                      f'<div class="tags">{"".join(f"""<span class="tag">{esc(t)}</span>""" for t in arme2[1])}</div><p class="resume">{esc(arme2[0])}</p>{corps(arme2[2])}</div></article>')
+        rubriques.append(("Arme", [("arme", c["weapon"], "Arme")]))
     elif c.get("weapon"):
         groups.append(f'<h3>Arme</h3><article class="move"><span class="aicon t-arme">⚔</span><div class="mbody"><h4>{esc(c["weapon"])}</h4>'
                       + "".join(f"<p>{esc(t)}</p>" for t in desc.get(c["id"] + ".arme.site", c.get("weaponNote") or "L'arme du personnage, sans capacité propre.").split("\n"))
@@ -969,7 +1047,10 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     communes = [a for a in others if not stance(a, desc)]
     for title, group in (("Capacités", communes), *par_stance.items(), ("Ultime", ults), ("Burst", bursts)):
         if group:
-            groups.append(f"<h3>{title}</h3>" + "".join(ability(a, desc, private) for a in group))
+            groups.append(f"<h3>{title}</h3>" + "".join(ability(a, desc, private, c["id"]) for a in group))
+            rubriques.append((title, [(a["id"], nom_de(a), a["type"]) for a in group]))
+    # Une fiche qui a des cartes au nouveau format ouvre l'onglet Capacités sur leur sommaire, et y ramène par un bouton.
+    kit, kit_haut = (sommaire(rubriques), '<button type="button" class="kit-haut">Sommaire</button>') if "data-v2" in "".join(groups) else ("", "")
     note = "".join(f'<p class="note">{esc(t)}</p>' for t in c.get("intro", []))
     note += f'<p class="note">{esc(c["weaponNote"])}</p>' if c.get("weaponNote") and armed else ""
     if c.get("wip") and c["abilities"]:
@@ -996,15 +1077,20 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     # Le site complet a un cinquième onglet pour un kit en discussion (prive/kits_prevus.json).
     prevu = kits_prevus().get(c["id"]) if private else None
     # La fiche s'ouvre sur le texte de présentation (clé « strategy », tools/strategies.txt) ; les coups (clé « overview ») sont l'onglet Capacités.
+    # Un personnage qui a sa ligne dans tools/apercus.txt ouvre sur elle, et son texte de stratégie retrouve son onglet.
+    ap = apercus().get(c["id"])
+    onglets = ([("apercu", "Vue d'ensemble"), ("overview", "Capacités"), ("strategy", "Stratégie")] if ap
+               else [("strategy", "Vue d'ensemble"), ("overview", "Capacités")]) + [("lore", "Histoire"), ("video", "Video")]
     tabs = ('<div class="tabs" role="tablist">' + "".join(
-        f'<button type="button" role="tab" data-tab="{k}" aria-selected="{"true" if k == "strategy" else "false"}">{label}</button>'
-        for k, label in [("strategy", "Vue d'ensemble"), ("overview", "Capacités"), ("lore", "Histoire"), ("video", "Video")]
+        f'<button type="button" role="tab" data-tab="{k}" aria-selected="{"true" if k == onglets[0][0] else "false"}">{label}</button>'
+        for k, label in onglets
         + ([("refonte", "Refonte" + WIP_TAG)] if prevu else [])) + "</div>")
     return (f'<section class="view" id="p-{c["id"]}" data-title="{esc(c["name"])}" hidden style="--c:{color}">'
             f'<nav class="crumbs"><a href="#accueil">Accueil</a> › <a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a> › {esc(c["name"])}</nav>'
             f'<div class="char"><aside class="infobox"><div class="portrait">{picture}</div><h2>{esc(c["name"])}{(SOON_TAG if c.get("soon") else APRES_TAG) + maj_tag(c.get("maj")) if c.get("soon") or c.get("apres") else WIP_TAG if c.get("wip") else ""}</h2><table>{box}</table></aside>'
-            f'<div class="moves">{tabs}<div class="tabpane" data-pane="overview" hidden>{note}{"".join(groups)}</div>'
-            f'<div class="tabpane panel strat" data-pane="strategy">{strategy}</div>'
+            f'<div class="moves">{tabs}<div class="tabpane" data-pane="overview" hidden>{note}{kit}{"".join(groups)}{kit_haut}</div>'
+            + (f'<div class="tabpane panel strat apercu" data-pane="apercu">{apercu_html(ap)}</div>' if ap else "") +
+            f'<div class="tabpane panel strat" data-pane="strategy"{" hidden" if ap else ""}>{strategy}</div>'
             f'<div class="tabpane panel strat lore" data-pane="lore" hidden>{lore_html(c["id"])}</div>'
             f'<div class="tabpane" data-pane="video" hidden>{video}</div>'
             + (f'<div class="tabpane" data-pane="refonte" hidden>{refonte_html(prevu)}</div>' if prevu else "") +
@@ -1228,6 +1314,8 @@ h2 .voie{font:inherit}
 .tabs button:hover{color:var(--fg)}
 .tabs button[aria-selected=true]{background:var(--panel2);color:var(--fg);border-color:var(--c)}
 .strat p{margin:0 0 10px;max-width:75ch}.strat p:last-child{margin-bottom:0}
+.resume{margin:8px 0 0;font-weight:700}.move[data-v2],.kit{scroll-margin-top:150px}.move[data-v2] .mtxt ul{margin:8px 0 0;padding-left:18px}.move[data-v2] .mtxt li{margin:5px 0}.move[data-v2] .mtxt ul+p{margin-top:10px}.vues{display:none}.kit{margin-bottom:18px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.kit-g{margin:10px 0 6px;color:var(--dim);font:600 .9rem var(--display);letter-spacing:.06em;text-transform:uppercase}.kit-g:first-child{margin-top:0}.kit-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}.kit-l button{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--fg);font:inherit;text-align:left;cursor:pointer}.kit-l button:hover{border-color:var(--c)}.kit-l small{margin-left:auto;color:var(--dim)}.kit-l i{flex:none;width:10px;height:10px;border-radius:50%;background:#6b7280}.kit-l i.t-actif{background:var(--actif)}.kit-l i.t-passif{background:var(--passif)}.kit-l i.t-ultime{background:var(--ultime)}.kit-haut{position:sticky;bottom:14px;display:block;margin:0 0 0 auto;padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--fg);font:600 .9rem var(--body);cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.etiq{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.etiq span{display:grid;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-align:left}.etiq small{color:var(--dim);font-size:.75em;letter-spacing:.06em;text-transform:uppercase}.pc.qui li{list-style:none}.pc.qui ul{padding-left:0}.accroche{font-size:1.12em;font-weight:700}.pc{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.pc>div{border:1px solid var(--line);border-top:3px solid var(--passif);border-radius:8px;padding:12px 14px;background:var(--bg)}.pc .contre{border-top-color:#e0564f}.pc h4{margin:0 0 6px;font-size:1.05em;letter-spacing:.06em;text-transform:uppercase;color:var(--passif)}.pc .contre h4{color:#e0564f}.pc ul{margin:0;padding-left:18px;text-align:left}.pc li{margin:6px 0}
 .lore h4{margin:18px 0 6px;font-size:1.05em;letter-spacing:.06em;text-transform:uppercase;color:var(--c);filter:brightness(1.6)}.lore h4:first-child{margin-top:0}
 .tabpane iframe.xpost{width:100%;max-width:560px;height:640px;border:0;border-radius:10px;display:block;margin:0 auto}
 .tabpane video{width:100%;border-radius:10px;border:1px solid var(--line);background:#000;display:block}
@@ -1256,7 +1344,7 @@ span.aicon.t-arme{background:#6b7280}span.aicon.t-actif{background:var(--actif)}
 .home h3.centre{text-align:center}.home h3.droite,.home .places .sorte{text-align:right}
 .mnav{display:none;position:relative;justify-self:start}.mnav>button{display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);cursor:pointer}.mnav-l{position:absolute;top:calc(100% + 8px);left:0;z-index:6;display:grid;gap:4px;min-width:200px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.5)}.mnav-l[hidden]{display:none}.mnav-l button{padding:11px 14px;border:0;border-radius:8px;background:none;color:var(--fg);font:600 1.1rem var(--display);letter-spacing:.06em;text-transform:uppercase;text-align:left;cursor:pointer}.mnav-l button[aria-current=true]{background:var(--panel2);color:var(--accent)}
 @media (max-width:1050px){.home{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.home>.panel:nth-child(3){grid-column:1/-1}.places{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (max-width:720px){.home,.char{grid-template-columns:minmax(0,1fr)}.infobox{display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-rows:auto 1fr}.infobox .portrait{grid-row:1/3}.portrait img{object-fit:cover}.portrait .initial{font-size:3rem}.infobox h2{font-size:1.5rem;padding:10px 12px 0}.infobox table{margin:6px 0 0;align-self:start}.infobox th,.infobox td{padding:6px 12px}#find{width:100%;margin-left:0}.places{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.mid>*{width:calc((100% - 24px)/4);max-width:84px}.top .in{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px}.mnav{display:block}.brand{justify-self:center}.top .lang{justify-self:end}.top .lang button{min-width:32px;padding:4px 6px}#find{grid-column:1/-1}.home[data-col="1"]>.panel:not(:nth-child(1)),.home[data-col="2"]>.panel:not(:nth-child(2)),.home[data-col="3"]>.panel:not(:nth-child(3)){display:none}.home h3,.home h3.droite,.home .places .sorte,.moves h3,.view[id^="l-"]>h3{text-align:center}}
+@media (max-width:720px){.home,.char{grid-template-columns:minmax(0,1fr)}.infobox{display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-rows:auto 1fr}.infobox .portrait{grid-row:1/3}.portrait img{object-fit:cover}.portrait .initial{font-size:3rem}.infobox h2{font-size:1.5rem;padding:10px 12px 0}.infobox table{margin:6px 0 0;align-self:start}.infobox th,.infobox td{padding:6px 12px}#find{width:100%;margin-left:0}.places{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.mid>*{width:calc((100% - 24px)/4);max-width:84px}.top .in{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px}.mnav{display:block}.brand{justify-self:center}.top .lang{justify-self:end}.top .lang button{min-width:32px;padding:4px 6px}#find{grid-column:1/-1}.home[data-col="1"]>.panel:not(:nth-child(1)),.home[data-col="2"]>.panel:not(:nth-child(2)),.home[data-col="3"]>.panel:not(:nth-child(3)){display:none}.home h3,.home h3.droite,.home .places .sorte,.moves h3,.view[id^="l-"]>h3,.strat{text-align:center}.strat p{margin-left:auto;margin-right:auto}.pc{grid-template-columns:1fr}.etiq{justify-content:center}.move[data-v2] .mtxt{text-align:left}.move[data-v2] .mtxt p{margin-left:0}.move[data-v2] .vues{display:flex;justify-content:center;gap:6px}.vues button{padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--dim);font:600 .8rem var(--body);cursor:pointer}.vues button[aria-pressed=true]{background:var(--panel2);color:var(--fg);border-color:var(--c)}.move[data-v2] .mgifs{grid-template-columns:1fr}.move[data-v2] .mgifs[data-vue="0"] .mgif:nth-child(2),.move[data-v2] .mgifs[data-vue="1"] .mgif:nth-child(1){display:none}}
 @media (prefers-reduced-motion:reduce){.tile:hover,.place-link:hover{transform:none}}
 """
 
@@ -1271,6 +1359,13 @@ function show(){const id=(location.hash||'#accueil').slice(1);const v=document.g
  else requestAnimationFrame(()=>window.scrollTo(0,0));}
 addEventListener('hashchange',show);show();
 document.addEventListener('click',e=>{const a=e.target.closest('#resultats a[data-coup]');if(a)coup=a.dataset.coup;});
+// Cartes au nouveau format : une seule zone d'image sur téléphone (bascule 1re / 3e personne), et le sommaire des capacités.
+document.querySelectorAll('.move[data-v2] .mgifs').forEach(g=>{g.dataset.vue='0';const t=document.createElement('div');t.className='vues';
+ t.innerHTML='<button type="button" aria-pressed="true">1re personne</button><button type="button" aria-pressed="false">3e personne</button>';g.before(t);});
+document.addEventListener('click',e=>{const b=e.target.closest('.vues button');
+ if(b){const t=b.parentNode;t.nextElementSibling.dataset.vue=[...t.children].indexOf(b);[...t.children].forEach(x=>x.setAttribute('aria-pressed',x===b));return;}
+ const k=e.target.closest('.kit [data-vers]');if(k){const a=k.closest('.tabpane').querySelector('article[data-c="'+k.dataset.vers+'"]');if(a)a.scrollIntoView({block:'start'});return;}
+ const h=e.target.closest('.kit-haut');if(h)h.closest('.tabpane').querySelector('.kit').scrollIntoView({block:'start'});});
 const mn=document.querySelector('.mnav'),mb=mn.querySelector('button'),ml=mn.querySelector('.mnav-l'),home=document.querySelector('.home');
 function col(c){home.dataset.col=c;ml.querySelectorAll('button').forEach(x=>x.setAttribute('aria-current',x.dataset.col===c));}
 function menu(o){ml.hidden=!o;mb.setAttribute('aria-expanded',o);}
