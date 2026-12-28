@@ -1572,6 +1572,8 @@ model.netsu_aile
 model.yuki_aile
 model.yuki_aile_sang
 model.yuki_flocon
+model.yuki_flocon_2
+model.yuki_flocon_3
 model.yumi_fujin
 model.zelda_pot
 model.zelda_rubis

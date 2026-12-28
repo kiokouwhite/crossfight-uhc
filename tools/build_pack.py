@@ -196,7 +196,7 @@ def models(base: Path):
     # Les ailes de papillon de Netsu (tools/build_ailes_papillon.py, pack prive) : "model.netsu_aile".
     out |= {"model." + name for name in ("netsu_aile",) if (folder / f"{name}.json").exists()}
     # Le flocon de neige de Yuki (tools/build_flocons.py, pack prive) : "model.yuki_flocon".
-    out |= {"model." + name for name in ("yuki_flocon",) if (folder / f"{name}.json").exists()}
+    out |= {"model." + name for name in ("yuki_flocon", "yuki_flocon_2", "yuki_flocon_3") if (folder / f"{name}.json").exists()}
     # Le rubis et le pot d'Hyrule (tools/build_zelda.py, pack prive) : "model.zelda_rubis", "model.zelda_pot".
     items = base / "assets" / NS / "items"
     out |= {"model." + name for name in ("zelda_rubis", "zelda_pot") if (items / f"{name}.json").exists()}

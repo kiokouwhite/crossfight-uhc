@@ -4,13 +4,15 @@
 Usage :  python3 -I tools/build_flocons.py [--apercu image.png]
 
 snowflake.fbx : un grand flocon en relief (le materiau « Mat_Snowflake » ; le reste, des particules, est
-ignore). Dessine vu de face, eclaire, en 128 x 128 : yuki_flocon. (L'autre modele, flake.png et son .blend, n'est
+ignore). Dessine vu de face, eclaire, en 128 x 128, puis tache de sang
+de trois facons : yuki_flocon, yuki_flocon_2, yuki_flocon_3. (L'autre modele, flake.png et son .blend, n'est
 qu'un fragment de feuille de particules : il n'est pas repris.)
 Ecrit dans resourcepack-prive/assets/crossfight/ l'image (textures/item/), le modele et l'objet ;
 le plugin en fait tourbillonner quand Yuki disparait (Insaisissable). Ensuite : python3 tools/build_pack.py
 """
 import importlib.util
 import json
+import random
 import sys
 from pathlib import Path
 
@@ -21,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "prive" / "modeles" / "flocons"
 ASSETS = ROOT / "resourcepack-prive" / "assets" / "crossfight"
 N, FIN = 128, 6
+SANG, SANG_S = np.array([176, 31, 44.0]), np.array([69, 11, 16.0])   # le sang seche des ailes de Yuki
 
 # Le lecteur de FBX binaire est celui de tools/build_ailes_fbx.py.
 _spec = importlib.util.spec_from_file_location("ailes_fbx", Path(__file__).with_name("build_ailes_fbx.py"))
@@ -60,10 +63,34 @@ def grand():
     return Image.fromarray(a, "RGBA")
 
 
+def tache(flocon, graine):
+    """Le flocon tache de sang : des eclaboussures de sang seche, qui gardent le relief du flocon, et des gouttes."""
+    rnd = random.Random(graine)
+    a = np.array(flocon).astype(float)
+    plein = np.argwhere(a[..., 3] > 0)
+    yy, xx = np.mgrid[0:N, 0:N]
+    force = np.zeros((N, N))
+    for _ in range(rnd.randint(3, 4)):                      # les eclaboussures : des taches aux bords irreguliers
+        cy, cx = plein[rnd.randrange(len(plein))]
+        r = rnd.uniform(9, 22)
+        ang = np.arctan2(yy - cy, xx - cx)
+        bord = r * (1 + 0.28 * np.sin(ang * rnd.randint(3, 6) + rnd.uniform(0, 6.3)) + 0.14 * np.sin(ang * rnd.randint(7, 11) + rnd.uniform(0, 6.3)))
+        force = np.maximum(force, np.clip((bord - np.hypot(yy - cy, xx - cx)) / 3 + 0.5, 0, 1))
+    for _ in range(rnd.randint(10, 16)):                    # les gouttes
+        cy, cx = plein[rnd.randrange(len(plein))]
+        force = np.maximum(force, (np.hypot(yy - cy, xx - cx) <= rnd.uniform(1.0, 2.6)).astype(float))
+    clair = a[..., :3].mean(-1, keepdims=True) / 255        # le relief d'origine
+    sang = SANG_S + (SANG - SANG_S) * np.clip((clair - 0.55) / 0.45, 0, 1)
+    f = force[..., None] * 0.94
+    a[..., :3] = a[..., :3] * (1 - f) + sang * f
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
 def main():
-    images = {"yuki_flocon": grand()}
+    net = grand()
+    images = {nom: tache(net, graine) for nom, graine in (("yuki_flocon", 11), ("yuki_flocon_2", 23), ("yuki_flocon_3", 37))}
     if "--apercu" in sys.argv:
-        vue = Image.new("RGB", (560, 300), (38, 36, 52))
+        vue = Image.new("RGB", (832, 300), (38, 36, 52))
         for k, im in enumerate(images.values()):
             g = im.resize((256, 256), Image.NEAREST); vue.paste(g, (16 + k * 272, 22), g)
         vue.save(sys.argv[sys.argv.index("--apercu") + 1]); return

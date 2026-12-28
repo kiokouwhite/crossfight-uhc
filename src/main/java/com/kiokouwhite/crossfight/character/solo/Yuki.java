@@ -435,8 +435,10 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
         }
         /**
          * Au premier dash, Yuki disparait dans de la neige et du sang : la ou elle se tenait, sa silhouette se defait
-         * en un nuage de neige traverse d'eclats de sang, et de grands flocons (pack complet : tools/build_flocons.py)
-         * s'en echappent en tourbillonnant, grandissent, puis fondent. Du sang retombe en pluie fine.
+         * en un nuage de neige traverse d'eclats de sang, et de grands flocons taches de sang (pack complet :
+         * tools/build_flocons.py) en jaillissent puis retombent comme de vrais flocons : lentement, en se balancant
+         * d'un cote a l'autre, en papillonnant et en tournant sur eux-memes, certains en spirale. Ils se posent a plat
+         * sur le sol, y restent un instant, puis fondent.
          */
         static void dissoudre(Location ou) {
             World w = ou.getWorld();
@@ -449,49 +451,92 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
             w.spawnParticle(Particle.DUST, milieu, 40, 0.25, 0.65, 0.25, 0, new Particle.DustOptions(vif, 1.4f));
             w.spawnParticle(Particle.BLOCK, milieu, 30, 0.2, 0.5, 0.2, 0.4, Material.REDSTONE_BLOCK.createBlockData());
             w.spawnParticle(Particle.DUST_COLOR_TRANSITION, milieu, 30, 0.3, 0.7, 0.3, 0, new Particle.DustTransition(vif, neige, 1.6f));
-            // Les flocons : chacun part d'un point de son corps, sur une spirale qui s'ouvre en montant.
             List<ItemDisplay> flocons = new java.util.ArrayList<>();
             List<double[]> vols = new java.util.ArrayList<>();
-            if (com.kiokouwhite.crossfight.util.Sounds.has("model.yuki_flocon")) {
+            List<String> sortes = new java.util.ArrayList<>();
+            for (String nom : new String[]{"yuki_flocon", "yuki_flocon_2", "yuki_flocon_3"})
+                if (com.kiokouwhite.crossfight.util.Sounds.has("model." + nom)) sortes.add(nom);
+            for (int k = 0; !sortes.isEmpty() && k < 14; k++) {
                 ItemStack it = new ItemStack(Material.PAPER);
                 var meta = it.getItemMeta();
-                meta.setItemModel(new org.bukkit.NamespacedKey(com.kiokouwhite.crossfight.util.Sounds.NS, "yuki_flocon"));
+                meta.setItemModel(new org.bukkit.NamespacedKey(com.kiokouwhite.crossfight.util.Sounds.NS, sortes.get(k % sortes.size())));
                 it.setItemMeta(meta);
-                for (int k = 0; k < 14; k++) {
-                    double y = 0.2 + rnd.nextDouble() * 1.6;
-                    flocons.add(w.spawn(ou.clone().add(0, y, 0), ItemDisplay.class, d -> {
-                        d.setItemStack(it);
-                        d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
-                        d.setPersistent(false);
-                        d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
-                        d.setTeleportDuration(2);
-                        d.setInterpolationDuration(2);
-                        d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(0, 0, 0), new org.joml.Quaternionf()));
-                    }));
-                    // angle, sens, hauteur de depart, vitesse de montee, taille, portee
-                    vols.add(new double[]{rnd.nextDouble() * Math.PI * 2, rnd.nextBoolean() ? 1 : -1, y, 0.03 + rnd.nextDouble() * 0.06, 0.35 + rnd.nextDouble() * 0.45, 0.9 + rnd.nextDouble() * 1.1});
-                }
+                double y = 0.3 + rnd.nextDouble() * 1.5;
+                flocons.add(w.spawn(ou.clone().add(0, y, 0), ItemDisplay.class, d -> {
+                    d.setItemStack(it);
+                    d.setPersistent(false);
+                    d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
+                    d.setTeleportDuration(2);
+                    d.setInterpolationDuration(2);
+                    d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(0, 0, 0), new org.joml.Quaternionf()));
+                }));
+                vols.add(new double[]{
+                        rnd.nextDouble() * Math.PI * 2,          // 0 direction du jaillissement
+                        rnd.nextBoolean() ? 1 : -1,              // 1 sens de rotation
+                        y,                                       // 2 hauteur de depart
+                        0.5 + rnd.nextDouble() * 1.3,            // 3 distance du jaillissement
+                        0.25 + rnd.nextDouble() * 0.6,           // 4 elan vers le haut
+                        0.032 + rnd.nextDouble() * 0.026,        // 5 vitesse de chute (blocs par tick)
+                        0.14 + rnd.nextDouble() * 0.26,          // 6 ampleur du balancement
+                        0.13 + rnd.nextDouble() * 0.1,           // 7 rythme du balancement
+                        rnd.nextDouble() * Math.PI * 2,          // 8 dephasage
+                        0.28 + rnd.nextDouble() * 0.3,           // 9 taille
+                        0.5 + rnd.nextDouble() * 0.7,            // 10 inclinaison de repos
+                        0.05 + rnd.nextDouble() * 0.13,          // 11 vitesse de rotation sur lui-meme
+                        rnd.nextInt(3) == 0 ? 0.035 : 0,         // 12 un sur trois descend en spirale
+                        Double.NaN,                              // 13 hauteur du sol sous lui
+                        -1, 0, 0});                              // 14 tick ou il s'est pose, 15-16 ou
             }
             new BukkitRunnable() {
                 int t = 0;
-                static final int VIE = 24;
+                static final int JET = 8, POSE = 16, FONTE = 10;
                 @Override public void run() {
                     t++;
-                    double e = t / (double) VIE, ouvert = 1 - (1 - e) * (1 - e);
+                    boolean reste = false;
                     for (int k = 0; k < flocons.size(); k++) {
                         ItemDisplay d = flocons.get(k);
                         if (!d.isValid()) continue;
                         double[] v = vols.get(k);
-                        double a = v[0] + v[1] * t * 0.22, r = 0.15 + ouvert * v[5];
-                        d.teleport(ou.clone().add(Math.cos(a) * r, v[2] + t * v[3], Math.sin(a) * r));
-                        // Il grandit vite, tourne sur lui-meme, puis fond.
-                        float s = (float) (v[4] * Math.min(1, t / 4.0) * (e > 0.6 ? Math.max(0, 1 - (e - 0.6) / 0.4) : 1));
+                        double x, y, z, taille = v[9] * Math.min(1, t / 4.0);
+                        org.joml.Quaternionf tourne;
+                        if (v[14] >= 0) {
+                            // Pose a plat sur le sol : il y reste un instant, puis fond.
+                            double depuis = t - v[14];
+                            if (depuis >= POSE + FONTE) { d.remove(); continue; }
+                            x = v[15]; z = v[16]; y = v[13] + 0.02;
+                            taille *= depuis > POSE ? 1 - (depuis - POSE) / FONTE : 1;
+                            tourne = new org.joml.Quaternionf().rotationY((float) v[8]).rotateX((float) (Math.PI / 2));
+                        } else {
+                            double e = Math.min(1, t / (double) JET), sorti = 1 - (1 - e) * (1 - e), tf = Math.max(0, t - JET);
+                            // Il jaillit, puis tombe : la chute prend sa vitesse en quelques ticks.
+                            double chute = v[5] * (tf < 6 ? tf * tf / 12 : tf - 3);
+                            double a = v[0] + v[1] * v[12] * tf, r = v[3] * sorti;
+                            double balance = v[6] * Math.min(1, tf / 8) * Math.sin(v[7] * tf + v[8]);
+                            // Le balancement, en travers de sa course ; il ralentit sa chute au bout de chaque oscillation.
+                            x = Math.cos(a) * r - Math.sin(a) * balance;
+                            z = Math.sin(a) * r + Math.cos(a) * balance;
+                            y = v[2] + v[4] * sorti - chute + 0.05 * Math.min(1, tf / 8) * Math.cos(2 * (v[7] * tf + v[8]));
+                            if (Double.isNaN(v[13]) && t >= JET) {
+                                var sol = w.rayTraceBlocks(ou.clone().add(x, y + 0.3, z), new Vector(0, -1, 0), 10, org.bukkit.FluidCollisionMode.NEVER, true);
+                                v[13] = sol != null ? sol.getHitPosition().getY() - ou.getY() : 0;
+                            }
+                            if (!Double.isNaN(v[13]) && y <= v[13] + 0.02) {
+                                v[14] = t; v[15] = x; v[16] = z; y = v[13] + 0.02;
+                                w.spawnParticle(Particle.DUST, ou.clone().add(x, y + 0.05, z), 2, 0.05, 0, 0.05, 0, new Particle.DustOptions(sang, 0.7f));
+                            }
+                            // Il papillonne : il penche d'un cote puis de l'autre au rythme du balancement, en tournant.
+                            float penche = (float) (v[10] + 0.75 * Math.sin(v[7] * tf + v[8] + 1.2));
+                            tourne = new org.joml.Quaternionf().rotationY((float) (v[1] * v[11] * t + v[8])).rotateX(penche).rotateZ((float) (v[1] * v[11] * 0.6 * t));
+                        }
+                        reste = true;
+                        d.teleport(ou.clone().add(x, y, z));
+                        float s = (float) Math.max(0, taille);
                         d.setInterpolationDelay(0);
-                        d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotationZ((float) (v[1] * t * 0.3)), new org.joml.Vector3f(s, s, s), new org.joml.Quaternionf()));
+                        d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), tourne, new org.joml.Vector3f(s, s, s), new org.joml.Quaternionf()));
                     }
                     // Le nuage se disperse : de la neige qui s'eleve, du sang qui retombe.
                     if (t <= 12) {
-                        double r = 0.3 + ouvert * 1.4;
+                        double r = 0.3 + Math.min(1, t / 12.0) * 1.4;
                         for (int k = 0; k < 6; k++) {
                             double a = rnd.nextDouble() * Math.PI * 2;
                             Location l = ou.clone().add(Math.cos(a) * r, 0.3 + rnd.nextDouble() * 1.6, Math.sin(a) * r);
@@ -500,7 +545,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                         w.spawnParticle(Particle.SNOWFLAKE, milieu, 6, 0.5, 0.6, 0.5, 0.03);
                         w.spawnParticle(Particle.FALLING_DUST, milieu.clone().add(0, 0.6, 0), 4, 0.5, 0.3, 0.5, 0, Material.REDSTONE_BLOCK.createBlockData());
                     }
-                    if (t >= VIE) { for (ItemDisplay d : flocons) d.remove(); cancel(); }
+                    if ((!reste && t > 12) || t > 400) { for (ItemDisplay d : flocons) d.remove(); cancel(); }
                 }
             }.runTaskTimer(Solo.plugin(), 1L, 1L);
         }
