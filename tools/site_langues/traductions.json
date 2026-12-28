@@ -4299,13 +4299,9 @@
 "en": "The scarf decides Mikasa's stance.",
 "es": "La bufanda decide la postura de Mikasa."
 },
-"Clic droit sur un allié, à 10 blocs au plus : elle lui donne l'écharpe (Stance Harmonie).": {
-"en": "Right-click an ally within 10 blocks: she gives them the scarf (Harmony Stance).",
-"es": "Clic derecho sobre un aliado, a 10 bloques como máximo: le da la bufanda (Postura Armonía)."
-},
-"Clic droit sur le porteur, à 10 blocs au plus : elle la reprend (Stance Chasse).": {
-"en": "Right-click the bearer within 10 blocks: she takes it back (Hunt Stance).",
-"es": "Clic derecho sobre el portador, a 10 bloques como máximo: la recupera (Postura Caza)."
+"Clic droit, à 10 blocs au plus : elle peut donner l'écharpe à un allié (Stance Harmonie) ou la reprendre (Stance Chasse).": {
+"en": "Right-click, within 10 blocks: she can give the scarf to an ally (Harmony Stance) or take it back (Hunt Stance).",
+"es": "Clic derecho, a 10 bloques como máximo: puede dar la bufanda a un aliado (Postura Armonía) o recuperarla (Postura Caza)."
 },
 "Changer de stance remet à zéro les effets de la stance quittée ; les temps de chargement continuent.": {
 "en": "Changing stance resets the effects of the stance she leaves; cooldowns keep running.",
