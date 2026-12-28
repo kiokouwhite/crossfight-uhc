@@ -427,6 +427,8 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                 vanish(p, st, true);
                 elancer(p, st);
             }
+            // Au deuxieme dash, on ne la voit pas : seuls des flocons a sa forme filent avec elle, puis s'envolent.
+            if (running && st.get("dashes", 0) == 2) filer(p);
             dash(p, st);
             int left = st.get("dashes", 0) - 1;
             st.set("dashes", left);
@@ -523,6 +525,41 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                 if (k % 4 == 0) w.spawnParticle(Particle.DUST_COLOR_TRANSITION, l, 1, 0.08, 0.08, 0.08, 0, new Particle.DustTransition(vif, seche, 1.8f));
                 k++;
             }
+        }
+
+        /**
+         * Le deuxieme dash, sans Yuki : des flocons taches de sang a sa forme (tete, buste, bras, jambes), sans pantin
+         * dessous, traversent le dash avec son corps invisible, puis s'envolent et retombent.
+         */
+        static void filer(Player p) {
+            Location depart = p.getLocation();
+            Vector d = depart.getDirection().setY(0);
+            if (d.lengthSquared() < 0.01) d = new Vector(1, 0, 0);
+            final Vector vers = d.normalize();
+            double c = Math.cos(Math.toRadians(depart.getYaw())), si = Math.sin(Math.toRadians(depart.getYaw()));
+            Location ici = depart.clone();
+            Runnable lacher = entourer(depart, vers, 52, part -> switch (part) {
+                case "head" -> ici.clone().add(0, 1.75, 0);
+                case "arm_r" -> ici.clone().add(-c * 0.36, 1.15, -si * 0.36);
+                case "arm_l" -> ici.clone().add(c * 0.36, 1.15, si * 0.36);
+                case "leg_r" -> ici.clone().add(-c * 0.12, 0.4, -si * 0.12);
+                case "leg_l" -> ici.clone().add(c * 0.12, 0.4, si * 0.12);
+                default -> ici.clone().add(0, 1.15, 0);
+            });
+            new BukkitRunnable() {
+                int t = 0;
+                Location arrivee = depart.clone().add(vers.clone().multiply(4));
+                @Override public void run() {
+                    t++;
+                    // Son vrai corps a fini son dash au bout de deux ticks : c'est la que les flocons vont.
+                    if (t == 3 && p.isOnline() && p.getWorld().equals(depart.getWorld())) arrivee = p.getLocation();
+                    double k = Math.min(1.0, (t - 1) / 5.0), a = k * k * (3 - 2 * k);
+                    ici.setX(depart.getX() + (arrivee.getX() - depart.getX()) * a);
+                    ici.setY(depart.getY() + (arrivee.getY() - depart.getY()) * a);
+                    ici.setZ(depart.getZ() + (arrivee.getZ() - depart.getZ()) * a);
+                    if (t >= 7) { lacher.run(); cancel(); }
+                }
+            }.runTaskTimer(Solo.plugin(), 1, 1);
         }
 
         /** Ou tombe son dos quand elle se penche : ses pieds, avances de {@code avant} blocs et baisses. */
