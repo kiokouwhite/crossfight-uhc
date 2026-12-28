@@ -1643,10 +1643,6 @@
 "en": "Arène de Regna Ferox <span class=\"tag\">Team duel</span>",
 "es": "Arène de Regna Ferox <span class=\"tag\">Duelo de equipos</span>"
 },
-"Assaut Impetueux": {
-"en": "Assaut Impetueux",
-"es": "Assaut Impetueux"
-},
 "Assommage": {
 "en": "Assommage",
 "es": "Assommage"
@@ -2035,10 +2031,6 @@
 "en": "Each character follows one of the four paths. The path changes nothing in game by itself: it's an indicator of their archetype, that is, the role they play in a team. It's written on their sheet and its symbol appears on their card.",
 "es": "Cada personaje sigue una de las cuatro sendas. La senda no cambia nada en el juego por sí misma: es un indicador de su arquetipo, es decir, del papel que desempeña en un equipo. Está escrita en su ficha y su símbolo figura en su carta."
 },
-"Charge Destructrice": {
-"en": "Charge Destructrice",
-"es": "Charge Destructrice"
-},
 "Charge tridimensionnelle": {
 "en": "Charge tridimensionnelle",
 "es": "Charge tridimensionnelle"
@@ -2134,10 +2126,6 @@
 "Clic droit : lance un grappin a 30 blocs ; il s'accroche et te tire dans les airs (s'accroupir lache le cable). Style Soutien : quand son grappin attrape un allie (20 blocs), Armin fonce sur lui (10 s). Chaque utilisation depense 2 % de gaz, qui remonte de 1 % toutes les 2 secondes.": {
 "en": "Right-click: fires a grappling hook up to 30 blocks; it latches on and pulls you through the air (sneaking releases the cable). Style Soutien: when his grappling hook catches an ally (20 blocks), Armin rushes to them (10 s). Each use spends 2% gas, which refills by 1% every 2 seconds.",
 "es": "Clic derecho: lanza un gancho a 30 bloques; se engancha y tira de ti por el aire (agacharte suelta el cable). Style Soutien: cuando su gancho atrapa a un aliado (20 bloques), Armin se lanza hacia él (10 s). Cada uso gasta un 2 % de gas, que se recupera un 1 % cada 2 segundos."
-},
-"Clic droit : lance un grappin a 30 blocs ; il s'accroche et te tire dans les airs (s'accroupir lache le cable). Style Toupie : clic droit avec les lames dans les airs pour une toupie de 5 secondes. Chaque utilisation depense 2 % de gaz, qui remonte de 1 % toutes les 2 secondes.": {
-"en": "Right-click: fires a grappling hook up to 30 blocks; it latches on and pulls you through the air (sneaking releases the cable). Style Toupie: right-click with the blades in mid-air for a 5-second spin. Each use spends 2% gas, which refills by 1% every 2 seconds.",
-"es": "Clic derecho: lanza un gancho a 30 bloques; se engancha y tira de ti por el aire (agacharte suelta el cable). Style Toupie: clic derecho con las cuchillas en el aire para girar como una peonza durante 5 segundos. Cada uso gasta un 2 % de gas, que se recupera un 1 % cada 2 segundos."
 },
 "Clic droit : le prochain coup donne Lenteur et Faiblesse 4 s (recharge 10 s)": {
 "en": "Right click: the next hit gives Slowness and Weakness 4 s (cooldown 10 s)",
@@ -3143,10 +3131,6 @@
 "en": "He moves with the Équipement tridimensionnel, like all the soldiers in the series, in a Style Haine that makes him rush at his prey. His passives follow his journey: by eliminating the designated opponents, he steals the powers of the Titans primordiaux, and his ultimate transforms him for good into the Titan Assaillant.",
 "es": "Se desplaza con el Équipement tridimensionnel, como todos los soldados de la serie, en un Style Haine que lo hace lanzarse sobre su presa. Sus pasivas retoman su recorrido: al eliminar a los adversarios designados, roba los poderes de los Titans primordiaux, y su definitiva lo transforma para siempre en el Titan Assaillant."
 },
-"Il se renforce à chaque allié éliminé, jusqu'à Vitesse, Force et Résistance quand il reste seul : il peut retourner un combat perdu. L'ultime rend l'équipement beaucoup plus rapide et sans gaz pendant 30 secondes, avec Force et 2 cœurs à chaque ennemi attrapé : il enchaîne alors les grappins d'une cible à l'autre.": {
-"en": "He grows stronger with each ally eliminated, up to Speed, Strength and Resistance when he is the last one left: he can turn a lost fight around. The ultimate makes the gear much faster and gas-free for 30 seconds, with Strength and 2 hearts on every enemy hooked: he then chains grapples from one target to the next.",
-"es": "Se fortalece con cada aliado eliminado, hasta tener Velocidad, Fuerza y Resistencia cuando se queda solo: puede darle la vuelta a un combate perdido. La definitiva vuelve el equipo mucho más rápido y sin gasto de gas durante 30 segundos, con Fuerza y 2 corazones a cada enemigo enganchado: entonces encadena ganchos de un objetivo a otro."
-},
 "Il tient la mêlée : solide, il encaisse et frappe au corps à corps.": {
 "en": "They hold the melee: sturdy, they soak up hits and strike in close combat.",
 "es": "Aguanta el cuerpo a cuerpo: sólido, encaja los golpes y pega de cerca."
@@ -3479,14 +3463,6 @@
 "en": "Tempête de Lames gives 5 knives at 2 hearts each, thrown from range: it's for finishing off a weakened target or applying pressure from the air, without needing to get close.",
 "es": "La Tempête de Lames da 5 cuchillos de 2 corazones cada uno, lanzados a distancia: sirve para rematar a un objetivo debilitado o presionar desde el aire, sin necesidad de acercarse."
 },
-"La Toupie reprend son attaque tournoyante, sa signature dans la série. Son passif, « Mes camarades tombés au combat », le renforce à chaque allié perdu : il porte la volonté de ceux qui sont morts. Son ultime en fait le maître de l'équipement tridimensionnel, plus rapide que tous les autres et sans dépense de gaz.": {
-"en": "Toupie recreates his spinning attack, his signature move in the series. His passive, \"Mes camarades tombés au combat\", strengthens him with each ally lost: he carries the will of those who died. His ultimate makes him the master of the ODM gear, faster than everyone else and with no gas cost.",
-"es": "La Toupie retoma su ataque giratorio, su seña de identidad en la serie. Su pasiva, «Mes camarades tombés au combat», lo fortalece con cada aliado perdido: carga con la voluntad de los que murieron. Su definitiva lo convierte en el maestro del equipo de maniobras tridimensionales, más rápido que todos los demás y sin gasto de gas."
-},
-"La Toupie se lance dans les airs, après un grappin, au milieu des ennemis : 1 cœur toutes les demi-secondes à 2,5 blocs pendant 5 secondes. L'Assaut Impétueux inflige 3 cœurs à l'impact mais lui en coûte 3 s'il rate : à utiliser sur une cible immobile ou ralentie.": {
-"en": "Toupie is launched in mid-air, after a grapple, in the middle of the enemies: 1 heart every half second within 2.5 blocks for 5 seconds. Assaut Impétueux deals 3 hearts on impact but costs him 3 if he misses: use it on a target that is standing still or slowed.",
-"es": "La Toupie se lanza en el aire, tras un gancho, en medio de los enemigos: 1 corazón cada medio segundo a 2,5 bloques durante 5 segundos. El Assaut Impétueux inflige 3 corazones en el impacto, pero le cuesta 3 si falla: úsalo contra un objetivo inmóvil o ralentizado."
-},
 "La Triforce": {
 "en": "La Triforce",
 "es": "La Triforce"
@@ -3606,10 +3582,6 @@
 "Lames (Style Soutien)": {
 "en": "Lames (Style Soutien)",
 "es": "Lames (Style Soutien)"
-},
-"Lames (Style Toupie)": {
-"en": "Lames (Style Toupie)",
-"es": "Lames (Style Toupie)"
 },
 "Lance (coup d'estoc)": {
 "en": "Spear (jab)",
@@ -4075,21 +4047,9 @@
 "en": "Livai is cold, curt and brutally frank. He is obsessed with cleanliness and never minces his words.",
 "es": "Livai es frío, seco y de una franqueza brutal. Es un maniático de la limpieza y nunca se muerde la lengua."
 },
-"Livai fonce en avant sur 10 blocs en s'infligeant 3 coeurs. Chaque adversaire touche perd 5 coeurs.": {
-"en": "Livai charges 10 blocks forward, dealing 3 hearts to himself. Every opponent hit loses 5 hearts.",
-"es": "Livai embiste 10 bloques hacia delante y se inflige 3 corazones. Cada adversario alcanzado pierde 5 corazones."
-},
-"Livai se propulse a 5 blocs dans les airs puis retombe : 3 coeurs aux adversaires a 2 blocs de l'impact. S'il rate, il perd 3 coeurs.": {
-"en": "Livai launches himself 5 blocks into the air, then drops back down: 3 hearts to opponents within 2 blocks of the impact. If he misses, he loses 3 hearts.",
-"es": "Livai se impulsa 5 bloques en el aire y vuelve a caer: 3 corazones a los adversarios a 2 bloques del impacto. Si falla, pierde 3 corazones."
-},
 "Livaï (Lames)": {
 "en": "Livaï (Lames)",
 "es": "Livaï (Lames)"
-},
-"Livaï inflige de gros dégâts mais paie certaines capacités avec sa propre vie. La Charge Destructrice lui coûte 3 cœurs et en retire 5 à chaque ennemi traversé : elle n'est rentable que sur plusieurs ennemis alignés ou pour achever.": {
-"en": "Livaï deals heavy damage but pays for some abilities with his own health. Charge Destructrice costs him 3 hearts and takes 5 from every enemy he passes through: it only pays off on several enemies in a line or to finish someone off.",
-"es": "Livaï inflige mucho daño, pero paga algunas habilidades con su propia vida. La Charge Destructrice le cuesta 3 corazones y le quita 5 a cada enemigo que atraviesa: solo compensa contra varios enemigos alineados o para rematar."
 },
 "Livre enchanté « Scénarios »": {
 "en": "\"Scenarios\" enchanted book",
@@ -4190,10 +4150,6 @@
 "Menu des adversaires a 100 blocs : la cible choisie est en surbrillance 1 minute et Mikasa gagne Speed 30 secondes. Si Eren a moins de 5 coeurs, Mikasa gagne aussi Force contre cette cible.": {
 "en": "Menu of opponents within 100 blocks: the chosen target is highlighted for 1 minute and Mikasa gains Speed for 30 seconds. If Eren has fewer than 5 hearts, Mikasa also gains Strength against that target.",
 "es": "Menú de los adversarios a 100 bloques: el objetivo elegido queda resaltado 1 minuto y Mikasa obtiene Velocidad 30 segundos. Si Eren tiene menos de 5 corazones, Mikasa también obtiene Fuerza contra ese objetivo."
-},
-"Mes camarades tombes au combat": {
-"en": "Mes camarades tombes au combat",
-"es": "Mes camarades tombes au combat"
 },
 "Met le plugin à jour d'un coup (admin, ou la console) : télécharge le dernier jar publié (<code>dist/CrossfightUHC.jar</code> du dépôt), le compare au jar en service (SHA-1) et, s'il diffère, le range dans <code>plugins/update/</code> sous le nom du jar en service : le serveur le met en place à son prochain démarrage. Avec <code>redemarrer</code>, le serveur redémarre 5 secondes après (commande <code>restart</code> : il se relance si un script de redémarrage est réglé dans <code>spigot.yml</code>, sinon il s'arrête et il faut le relancer). Le jar est pris au dernier commit précis (l'adresse de la branche passe par un cache de quelques minutes) et le résultat est aussi écrit dans la console. Le pack complet n'est pas en ligne : il se pose toujours à la main (<code>util/Updater</code>)": {
 "en": "Updates the plugin in one go (admin, or the console): downloads the latest published jar (<code>dist/CrossfightUHC.jar</code> from the repository), compares it with the running jar (SHA-1) and, if it differs, puts it in <code>plugins/update/</code> under the name of the running jar: the server installs it at its next startup. With <code>redemarrer</code>, the server restarts 5 seconds later (<code>restart</code> command: it comes back up if a restart script is set in <code>spigot.yml</code>, otherwise it stops and has to be started again). The jar is taken at the exact latest commit (the branch address goes through a cache of a few minutes) and the result is also written to the console. The full pack is not online: it is still installed by hand (<code>util/Updater</code>)",
@@ -4567,10 +4523,6 @@
 "en": "For 25 seconds, Yang cannot die. At the end, she regenerates all her health.",
 "es": "Durante 25 segundos, Yang no puede morir. Al final, regenera toda su vida."
 },
-"Pendant 30 secondes : l'equipement tridimensionnel de Livai est beaucoup plus rapide (grappin et traction) et ne depense pas de gaz. S'il attrape un ennemi, il le frappe en arrivant sur lui (2 coeurs). Il gagne Force.": {
-"en": "For 30 seconds: Livai's ODM gear is much faster (hook and pull) and uses no gas. If he hooks an enemy, he strikes them on arrival (2 hearts). He gains Strength.",
-"es": "Durante 30 segundos: el equipo de maniobras tridimensionales de Livai es mucho más rápido (gancho y tracción) y no gasta gas. Si engancha a un enemigo, lo golpea al llegar hasta él (2 corazones). Obtiene Fuerza."
-},
 "Pendant 30 secondes : portee 4 et Speed II, la distance de chaque ennemi a 100 blocs s'affiche au-dessus de lui, et un clic droit en visant un ennemi teleporte Netsu a 4 blocs de lui.": {
 "en": "For 30 seconds: reach 4 and Speed II, the distance of each enemy within 100 blocks is displayed above them, and a right click while aiming at an enemy teleports Netsu to 4 blocks from them.",
 "es": "Durante 30 segundos: alcance 4 y Velocidad II, la distancia de cada enemigo a 100 bloques se muestra encima de él, y un clic derecho apuntando a un enemigo teletransporta a Netsu a 4 bloques de él."
@@ -4731,10 +4683,6 @@
 "en": "Pluie bouillante",
 "es": "Pluie bouillante"
 },
-"Plus Livai perd d'allies, plus il se renforce : 1 allie elimine = Speed ; 2 = Force et Speed ; 3 = Speed, Force et Resistance.": {
-"en": "The more allies Livai loses, the stronger he gets: 1 ally eliminated = Speed; 2 = Strength and Speed; 3 = Speed, Strength and Resistance.",
-"es": "Cuantos más aliados pierde Livai, más fuerte se vuelve: 1 aliado eliminado = Velocidad; 2 = Fuerza y Velocidad; 3 = Velocidad, Fuerza y Resistencia."
-},
 "Plus aucun degat et Speed pendant 10 secondes.": {
 "en": "No more damage taken and Speed for 10 seconds.",
 "es": "Ya no recibe daño y Velocidad durante 10 segundos."
@@ -4802,10 +4750,6 @@
 "Prix": {
 "en": "Price",
 "es": "Precio"
-},
-"Pro de l'equipement tridimensionnel": {
-"en": "Pro de l'equipement tridimensionnel",
-"es": "Pro de l'equipement tridimensionnel"
 },
 "Protection chevaleresque": {
 "en": "Protection chevaleresque",
@@ -5439,10 +5383,6 @@
 "en": "Style Soutien: when his grappling hook catches an ally (20 blocks), Armin rushes to them (10 s).",
 "es": "Style Soutien: cuando su gancho atrapa a un aliado (20 bloques), Armin se lanza hacia él (10 s)."
 },
-"Style Toupie : clic droit avec les lames dans les airs pour une toupie de 5 secondes.": {
-"en": "Style Toupie: right-click with the blades in mid-air for a 5-second spin.",
-"es": "Style Toupie: clic derecho con las cuchillas en el aire para girar como una peonza durante 5 segundos."
-},
 "Sun-Speckled Terrace": {
 "en": "Sun-Speckled Terrace",
 "es": "Sun-Speckled Terrace"
@@ -5710,10 +5650,6 @@
 "Tomes et enchantement d'arc de Hano (test)": {
 "en": "Hano's tomes and bow enchantment (test)",
 "es": "Tomos y encantamiento de arco de Hano (prueba)"
-},
-"Toupie": {
-"en": "Toupie",
-"es": "Toupie"
 },
 "Tous : Épée d'Aura d'immunité": {
 "en": "All: Épée d'Aura d'immunité",
@@ -6546,5 +6482,49 @@
 "À son arrivée dans ce monde, Marth était perdu. Ce monde ressemblait au sien, et pourtant tout y était différent. Fidèle à lui-même, il a d'abord cherché le bon côté des choses, il devait bien exister un moyen pacifique d'en sortir. Puis il a retrouvé des Héros venus d'un monde semblable au sien, et il s'est fait une raison : une nouvelle guerre est en marche, et cette fois ils ne sont que quatre. Il en est devenu moins optimiste, plus froid, plus calculateur. Pour survivre dans ce monde et retrouver le sien, il n'a pas le choix.": {
 "en": "When he arrived in this world, Marth was lost. This world resembled his own, and yet everything in it was different. True to himself, he first looked for the bright side of things, there had to be a peaceful way out. Then he found Heroes who came from a world similar to his own, and he came to terms with it: a new war is underway, and this time there are only four of them. It has made him less optimistic, colder, more calculating. To survive in this world and find his own again, he has no choice.",
 "es": "Al llegar a este mundo, Marth estaba perdido. Este mundo se parecía al suyo y, sin embargo, todo en él era diferente. Fiel a sí mismo, primero buscó el lado bueno de las cosas, tenía que existir una manera pacífica de salir de allí. Luego encontró a unos Héroes venidos de un mundo parecido al suyo, y se resignó: una nueva guerra está en marcha, y esta vez solo son cuatro. Eso lo ha vuelto menos optimista, más frío, más calculador. Para sobrevivir en este mundo y volver al suyo, no tiene elección."
+},
+"Style Predateur : si le grappin se plante sur un adversaire ou a moins de 10 blocs de l'un d'eux, il ne depense pas de gaz.": {
+"en": "Style Predateur: if the grappling hook lands on an opponent or within 10 blocks of one, it spends no gas.",
+"es": "Style Predateur: si el gancho se clava en un adversario o a menos de 10 bloques de uno, no gasta gas."
+},
+"Clic droit : lance un grappin a 30 blocs ; il s'accroche et te tire dans les airs (s'accroupir lache le cable). Style Predateur : si le grappin se plante sur un adversaire ou a moins de 10 blocs de l'un d'eux, il ne depense pas de gaz. Chaque utilisation depense 2 % de gaz, qui remonte de 1 % toutes les 2 secondes.": {
+"en": "Right-click: fires a grappling hook up to 30 blocks; it latches on and pulls you through the air (sneaking releases the cable). Style Predateur: if the grappling hook lands on an opponent or within 10 blocks of one, it spends no gas. Each use spends 2% gas, which refills by 1% every 2 seconds.",
+"es": "Clic derecho: lanza un gancho a 30 bloques; se engancha y tira de ti por el aire (agacharte suelta el cable). Style Predateur: si el gancho se clava en un adversario o a menos de 10 bloques de uno, no gasta gas. Cada uso gasta un 2 % de gas, que se recupera un 1 % cada 2 segundos."
+},
+"Livaï sacrifie 3 cœurs et lance une lame en ligne droite, à 30 blocs : 3 cœurs de dégâts au premier adversaire atteint. Si la lame l'atteint à la tête, 1,5 cœur lui est rendu. Sinon, rien ne lui est rendu.": {
+"en": "Livai sacrifices 3 hearts and throws a blade in a straight line, up to 30 blocks: 3 hearts of damage to the first opponent hit. If the blade hits the head, 1.5 hearts are given back to him. Otherwise, nothing is given back.",
+"es": "Livai sacrifica 3 corazones y lanza una cuchilla en línea recta, a 30 bloques: 3 corazones de daño al primer adversario alcanzado. Si la cuchilla le da en la cabeza, recupera 1,5 corazones. Si no, no recupera nada."
+},
+"Un clic l'active, un autre l'arrête. Tant qu'il est actif, Livaï perd un demi-cœur par seconde, et chacun de ses coups est répété une demi-seconde plus tard par l'autre lame : les mêmes dégâts et la même éjection, dans la même direction, même si la cible s'est éloignée. Il ne peut pas en mourir : quand il ne lui reste qu'un demi-cœur, l'Écho d'Acier se coupe.": {
+"en": "One click turns it on, another turns it off. While it is active, Livai loses half a heart per second, and each of his hits is repeated half a second later by the other blade: the same damage and the same knockback, in the same direction, even if the target has moved away. It cannot kill him: when he has only half a heart left, Écho d'Acier shuts off.",
+"es": "Un clic lo activa, otro lo detiene. Mientras está activo, Livai pierde medio corazón por segundo, y cada uno de sus golpes se repite medio segundo después con la otra cuchilla: el mismo daño y el mismo empuje, en la misma dirección, aunque el objetivo se haya alejado. No puede matarlo: cuando solo le queda medio corazón, Écho d'Acier se apaga."
+},
+"Chaque cœur que Livaï sacrifie lui donne 1 Flux, sans plafond. Il arme son prochain coup et doit le placer dans les 30 secondes : le Démembrement dépense le Flux du palier atteint, et il garde le reste. 3 Flux, les yeux : Cécité 3 secondes. 6 Flux, les bras en plus : la cible ne peut plus frapper pendant 2 secondes. 9 Flux, les jambes en plus : elle est clouée sur place 2 secondes. 12 Flux, la nuque en plus : 4 cœurs de dégâts bruts. S'il ne place pas le coup dans ce délai, tout son Flux est perdu.": {
+"en": "Each heart Livai sacrifices gives him 1 Flux, with no cap. He primes his next hit and must land it within 30 seconds: the Démembrement spends the Flux of the tier reached, and he keeps the rest. 3 Flux, the eyes: Blindness for 3 seconds. 6 Flux, the arms as well: the target cannot strike for 2 seconds. 9 Flux, the legs as well: it is rooted in place for 2 seconds. 12 Flux, the nape as well: 4 hearts of raw damage. If he does not land the hit in time, all his Flux is lost.",
+"es": "Cada corazón que Livai sacrifica le da 1 Flux, sin límite. Prepara su próximo golpe y debe asestarlo en 30 segundos: el Démembrement gasta el Flux del nivel alcanzado, y conserva el resto. 3 Flux, los ojos: Ceguera 3 segundos. 6 Flux, además los brazos: el objetivo no puede golpear durante 2 segundos. 9 Flux, además las piernas: queda clavado en el sitio 2 segundos. 12 Flux, además la nuca: 4 corazones de daño bruto. Si no asesta el golpe a tiempo, pierde todo su Flux."
+},
+"Livaï tombe à 1 cœur et gagne 9 Flux d'un coup, quelle que soit sa vie. Pendant 15 secondes, il est immortel : aucun coup ne peut le faire descendre sous un demi-cœur. À la fin, il revient à 10 cœurs.": {
+"en": "Livai drops to 1 heart and gains 9 Flux at once, whatever his health. For 15 seconds, he is immortal: no hit can take him below half a heart. At the end, he returns to 10 hearts.",
+"es": "Livai baja a 1 corazón y gana 9 Flux de golpe, sea cual sea su vida. Durante 15 segundos es inmortal: ningún golpe puede dejarlo por debajo de medio corazón. Al final, vuelve a 10 corazones."
+},
+"Livaï est un canon de verre : il paie ses capacités avec sa propre vie, et chaque cœur sacrifié devient 1 Flux. Plus il s'est vidé, plus L'Éveil Ackermann frappe fort.": {
+"en": "Livaï is a glass cannon: he pays for his abilities with his own health, and each heart sacrificed becomes 1 Flux. The more he has drained himself, the harder L'Éveil Ackermann hits.",
+"es": "Livaï es un cañón de cristal: paga sus habilidades con su propia vida, y cada corazón sacrificado se convierte en 1 Flux. Cuanto más se ha vaciado, más fuerte golpea L'Éveil Ackermann."
+},
+"Un Choix Sans Regret lui coûte 3 cœurs et en retire 3 : seul, il ne vaut le coup que dans la tête, qui lui rend 1,5 cœur. L'Écho d'Acier double chacun de ses coups, écho et éjection compris, pour un demi-cœur par seconde : il l'allume au contact et l'éteint dès que la cible s'échappe. Son grappin ne dépense pas de gaz à moins de 10 blocs d'un adversaire : il a tout intérêt à rester collé à sa proie.": {
+"en": "Un Choix Sans Regret costs him 3 hearts and takes 3 away: on its own, it only pays off on a headshot, which gives him back 1.5 hearts. Écho d'Acier doubles each of his hits, echo and knockback included, for half a heart per second: he turns it on at close range and off as soon as the target gets away. His grappling hook spends no gas within 10 blocks of an opponent: he has every reason to stay glued to his prey.",
+"es": "Un Choix Sans Regret le cuesta 3 corazones y quita 3: por sí solo, solo compensa si da en la cabeza, que le devuelve 1,5 corazones. Écho d'Acier duplica cada uno de sus golpes, eco y empuje incluidos, por medio corazón por segundo: lo enciende en el cuerpo a cuerpo y lo apaga en cuanto el objetivo se escapa. Su gancho no gasta gas a menos de 10 bloques de un adversario: le conviene quedarse pegado a su presa."
+},
+"L'Éveil Ackermann arme son prochain coup, qu'il a 30 secondes pour placer : 3 Flux aveuglent, 6 empêchent la cible de frapper, 9 la clouent sur place, 12 ajoutent 4 cœurs de dégâts bruts. Un coup manqué lui fait perdre tout son Flux.": {
+"en": "L'Éveil Ackermann primes his next hit, which he has 30 seconds to land: 3 Flux blinds, 6 stops the target from striking, 9 roots it in place, 12 adds 4 hearts of raw damage. A missed hit costs him all his Flux.",
+"es": "L'Éveil Ackermann prepara su próximo golpe, que tiene 30 segundos para asestar: 3 Flux ciegan, 6 impiden al objetivo golpear, 9 lo clavan en el sitio, 12 añaden 4 corazones de daño bruto. Un golpe fallado le hace perder todo su Flux."
+},
+"Le Plus Fort de l'Humanité le fait tomber à 1 cœur, lui donne 9 Flux d'un coup et le rend immortel 15 secondes, puis le remet à 10 cœurs : lancé à bout de vie, il retourne un combat perdu, et il ouvre tout de suite un Démembrement à trois paliers.": {
+"en": "Le Plus Fort de l'Humanité drops him to 1 heart, gives him 9 Flux at once and makes him immortal for 15 seconds, then brings him back to 10 hearts: cast at low health, it turns a lost fight around, and it opens a three-tier Démembrement straight away.",
+"es": "Le Plus Fort de l'Humanité lo deja en 1 corazón, le da 9 Flux de golpe y lo vuelve inmortal 15 segundos, y después lo devuelve a 10 corazones: lanzado con poca vida, da la vuelta a un combate perdido, y abre de inmediato un Démembrement de tres niveles."
+},
+"Le Flux a fait du soldat le plus fort de l'humanité le plus terrifiant : il paie chacune de ses capacités avec sa propre vie, et chaque cœur sacrifié nourrit L'Éveil Ackermann. Le Démembrement reprend son combat contre le Titan Bestial, taillé membre après membre : les yeux, les bras, les jambes, puis la nuque. Un Choix Sans Regret est la lame qu'il lance sans se retourner, et son ultime porte son titre : Le Plus Fort de l'Humanité.": {
+"en": "The Flux has turned humanity's strongest soldier into its most terrifying one: he pays for each of his abilities with his own health, and each heart sacrificed feeds L'Éveil Ackermann. The Démembrement recreates his fight against the Beast Titan, cut down limb by limb: the eyes, the arms, the legs, then the nape. Un Choix Sans Regret is the blade he throws without looking back, and his ultimate bears his title: Le Plus Fort de l'Humanité.",
+"es": "El Flux ha convertido al soldado más fuerte de la humanidad en el más aterrador: paga cada una de sus habilidades con su propia vida, y cada corazón sacrificado alimenta L'Éveil Ackermann. El Démembrement retoma su combate contra el Titán Bestia, cortado miembro a miembro: los ojos, los brazos, las piernas y luego la nuca. Un Choix Sans Regret es la cuchilla que lanza sin mirar atrás, y su definitiva lleva su título: Le Plus Fort de l'Humanité."
 }
 }
