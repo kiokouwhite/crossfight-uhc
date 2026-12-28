@@ -73,7 +73,7 @@ def greffer(page):
         i = page.index("</style>") + len("</style>")
         page = page[:i] + STYLE + page[i:]
     page = CARTE.sub(lambda m: m.group(0) if 'class="mrow"' in m.group(2) else m.group(1) + GIFS + m.group(2) + "</div></div>" + m.group(3), page)
-    if 'class="armes"' not in page and ANCRE in page:
+    if 'class="panel armes"' not in page and ANCRE in page:
         assert page.count(ANCRE) == 1
         bloc = ('<div class="panel armes"><h3>Armes blanches</h3><p>Une catégorie choisie en début de partie ; l\'arme monte d\'un palier tous les 2 niveaux d\'arme.</p>'
                 + armes_blanches() + '<h3>Armes à feu</h3><p>Achetées à la Boutique avec des crédits : 500 au départ, +100 toutes les 10 minutes, +100 par élimination, +400 par équipe éliminée.</p>'

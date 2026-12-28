@@ -1235,8 +1235,9 @@ span.aicon.t-arme{background:#6b7280}span.aicon.t-actif{background:var(--actif)}
 .doc th{background:var(--panel2);font:600 1rem var(--display);letter-spacing:.04em;text-transform:uppercase}
 .none{color:var(--dim);padding:20px 0}
 .home h3.centre{text-align:center}.home h3.droite,.home .places .sorte{text-align:right}
+.mnav{display:none;position:relative;justify-self:start}.mnav>button{display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);cursor:pointer}.mnav-l{position:absolute;top:calc(100% + 8px);left:0;z-index:6;display:grid;gap:4px;min-width:200px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.5)}.mnav-l[hidden]{display:none}.mnav-l button{padding:11px 14px;border:0;border-radius:8px;background:none;color:var(--fg);font:600 1.1rem var(--display);letter-spacing:.06em;text-transform:uppercase;text-align:left;cursor:pointer}.mnav-l button[aria-current=true]{background:var(--panel2);color:var(--accent)}
 @media (max-width:1050px){.home{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.home>.panel:nth-child(3){grid-column:1/-1}.places{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (max-width:720px){.home,.char{grid-template-columns:minmax(0,1fr)}.infobox{max-width:340px}#find{width:100%;margin-left:0}.places{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.mid>*{width:calc((100% - 24px)/4);max-width:84px}}
+@media (max-width:720px){.home,.char{grid-template-columns:minmax(0,1fr)}.infobox{max-width:340px}#find{width:100%;margin-left:0}.places{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.mid>*{width:calc((100% - 24px)/4);max-width:84px}.top .in{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px}.mnav{display:block}.brand{justify-self:center}.top .lang{justify-self:end}.top .lang button{min-width:32px;padding:4px 6px}#find{grid-column:1/-1}.home[data-col="1"]>.panel:not(:nth-child(1)),.home[data-col="2"]>.panel:not(:nth-child(2)),.home[data-col="3"]>.panel:not(:nth-child(3)){display:none}}
 @media (prefers-reduced-motion:reduce){.tile:hover,.place-link:hover{transform:none}}
 """
 
@@ -1245,6 +1246,15 @@ const views=[...document.querySelectorAll('.view')],find=document.getElementById
 function show(){const id=(location.hash||'#accueil').slice(1);const v=document.getElementById(id)||document.getElementById('accueil');
  views.forEach(x=>x.hidden=x!==v);document.title=(v.dataset.title?v.dataset.title+' · ':'')+'Crossfight UHC';requestAnimationFrame(()=>window.scrollTo(0,0));}
 addEventListener('hashchange',show);show();
+const mn=document.querySelector('.mnav'),mb=mn.querySelector('button'),ml=mn.querySelector('.mnav-l'),home=document.querySelector('.home');
+function col(c){home.dataset.col=c;ml.querySelectorAll('button').forEach(x=>x.setAttribute('aria-current',x.dataset.col===c));}
+function menu(o){ml.hidden=!o;mb.setAttribute('aria-expanded',o);}
+try{col(sessionStorage.getItem('cf-col')||'2')}catch(e){col('2')}
+mb.addEventListener('click',()=>menu(ml.hidden));
+ml.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;col(b.dataset.col);try{sessionStorage.setItem('cf-col',b.dataset.col)}catch(x){}menu(false);
+ if((location.hash||'#accueil')!=='#accueil')location.hash='#accueil';else window.scrollTo(0,0);});
+document.addEventListener('click',e=>{if(!e.target.closest('.mnav'))menu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
 document.addEventListener('click',e=>{const b=e.target.closest('.tabs button');if(!b)return;const m=b.closest('.moves');
  m.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
  m.querySelectorAll('.tabpane').forEach(x=>{x.hidden=x.dataset.pane!==b.dataset.tab;if(x.hidden)x.querySelectorAll('video').forEach(v=>v.pause());else x.querySelectorAll('iframe[data-src]').forEach(f=>{if(!f.src)f.src=f.dataset.src;});});});
@@ -1305,7 +1315,7 @@ def build(private):
              + (f'<div><h3>Dernières mises à jour</h3><ul class="log">{log}</ul></div>' if log else ""))
     places = places_html()
     home = (f'<section class="view" id="accueil" data-title="">'
-            f'<div class="home"><div class="panel">{left}</div><div class="panel"><h3 class="centre">Personnages</h3>{middle}</div>'
+            f'<div class="home" data-col="2"><div class="panel">{left}</div><div class="panel"><h3 class="centre">Personnages</h3>{middle}</div>'
             f'<div class="panel"><h3 class="droite">Lieux</h3><div class="places">{places}</div></div></div>'
             f'</section>')
     pages = [home, '<section class="view" id="recherche" data-title="Recherche" hidden><h2>Recherche</h2><div class="btns doc" id="resultats"></div></section>']
@@ -1325,7 +1335,7 @@ def build(private):
     page = (f'<title>Crossfight UHC</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n'
             f'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">\n'
             f'<style>{police_jeu()}{CSS}</style>\n'
-            f'<header class="top"><div class="in"><a class="brand" href="#accueil"><img src="{logo_entete()}" alt="Crossfight UHC"></a>'
+            f'<header class="top"><div class="in"><div class="mnav"><button type="button" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div class="mnav-l" hidden><button type="button" data-col="1">Mécaniques</button><button type="button" data-col="2">Personnages</button><button type="button" data-col="3">Lieux</button></div></div><a class="brand" href="#accueil"><img src="{logo_entete()}" alt="Crossfight UHC"></a>'
             f'<input id="find" type="search" placeholder="Chercher un personnage, une capacité" aria-label="Chercher"></div></header>\n'
             f'<main class="wrap">\n' + "\n".join(pages) + f'\n</main>\n<script>{JS}</script>\n')
     return page, count
