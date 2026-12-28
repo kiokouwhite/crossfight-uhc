@@ -4295,6 +4295,30 @@
 "en": "Mourning Style (Nihility Stance): hooking an opponent inflicts 3 Wounds on them (30 s).",
 "es": "Estilo Duelo (Postura Nihilidad): enganchar a un adversario le inflige 3 Llagas (30 s)."
 },
+"L'écharpe décide de la stance de Mikasa.": {
+"en": "The scarf decides Mikasa's stance.",
+"es": "La bufanda decide la postura de Mikasa."
+},
+"Clic droit sur un allié, à 10 blocs au plus : elle lui donne l'écharpe (Stance Harmonie).": {
+"en": "Right-click an ally within 10 blocks: she gives them the scarf (Harmony Stance).",
+"es": "Clic derecho sobre un aliado, a 10 bloques como máximo: le da la bufanda (Postura Armonía)."
+},
+"Clic droit sur le porteur, à 10 blocs au plus : elle la reprend (Stance Chasse).": {
+"en": "Right-click the bearer within 10 blocks: she takes it back (Hunt Stance).",
+"es": "Clic derecho sobre el portador, a 10 bloques como máximo: la recupera (Postura Caza)."
+},
+"Changer de stance remet à zéro les effets de la stance quittée ; les temps de chargement continuent.": {
+"en": "Changing stance resets the effects of the stance she leaves; cooldowns keep running.",
+"es": "Cambiar de postura reinicia los efectos de la postura abandonada; los tiempos de recarga siguen corriendo."
+},
+"Si le porteur meurt, l'écharpe revient à Mikasa.": {
+"en": "If the bearer dies, the scarf returns to Mikasa.",
+"es": "Si el portador muere, la bufanda vuelve a Mikasa."
+},
+"Si toute son équipe est morte : Stance Nihilité. Les pommes dorées ne la régénèrent plus et lui donnent Force I à la place (elle garde les cœurs jaunes).": {
+"en": "If her whole team is dead: Nihility Stance. Golden apples no longer regenerate her and give her Strength I instead (she keeps the yellow hearts).",
+"es": "Si todo su equipo ha muerto: Postura Nihilidad. Las manzanas doradas ya no la regeneran y le dan Fuerza I en su lugar (conserva los corazones amarillos)."
+},
 "Menu": {
 "en": "Menu",
 "es": "Menú"
