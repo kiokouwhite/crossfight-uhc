@@ -4363,6 +4363,66 @@
 "en": "Each hit inflicts 1 Wound on the target, up to 10 per opponent. Each Wound makes them lose a quarter of a heart every 2 seconds, and this bleeding heals Mikasa by the same amount. After 4 seconds without hitting the target, it loses 1 Wound per second. 2 Wounds: Brittleness I. 4 Wounds: Brittleness II and Slowness I. 6 Wounds: Brittleness III and Slowness II. 8 Wounds: Weakness I as well. 10 Wounds: golden apples no longer regenerate the target.",
 "es": "Cada golpe inflige 1 Llaga al objetivo, hasta 10 por adversario. Cada Llaga le hace perder un cuarto de corazón cada 2 segundos, y ese sangrado cura a Mikasa en la misma cantidad. Tras 4 segundos sin golpear al objetivo, este pierde 1 Llaga por segundo. 2 Llagas: Brittleness I. 4 Llagas: Brittleness II y Lentitud I. 6 Llagas: Brittleness III y Lentitud II. 8 Llagas: además Debilidad I. 10 Llagas: las manzanas doradas ya no regeneran al objetivo."
 },
+"Mikasa est une combattante de mêlée à trois stances : elle traque une cible, protège un allié ou fait saigner, selon ce que devient son écharpe.": {
+"en": "Mikasa is a melee fighter with three stances: she hunts a target, protects an ally or makes enemies bleed, depending on what becomes of her scarf.",
+"es": "Mikasa es una luchadora cuerpo a cuerpo con tres posturas: acecha a un objetivo, protege a un aliado o hace sangrar, según lo que pase con su bufanda."
+},
+"Son écharpe décide de sa stance. Gardée, Mikasa chasse (Stance Chasse). Donnée à un allié, elle le protège (Stance Harmonie). Quand toute son équipe est morte, elle se bat seule en faisant saigner (Stance Nihilité).": {
+"en": "Her scarf decides her stance. When she keeps it, Mikasa hunts (Hunt Stance). When she gives it to an ally, she protects them (Harmony Stance). When her whole team is dead, she fights alone by making enemies bleed (Nihility Stance).",
+"es": "Su bufanda decide su postura. Si la conserva, Mikasa caza (Postura Caza). Si se la da a un aliado, lo protege (Postura Armonía). Cuando todo su equipo ha muerto, lucha sola haciendo sangrar (Postura Nihilidad)."
+},
+"Chaque stance récompense la durée : les paliers de Mille Entailles, la Résistance du Serment et les Plaies montent coup après coup. En échange, changer de stance remet tout à zéro. Elle est la plus forte quand elle choisit sa stance avant le combat et s'y tient.": {
+"en": "Every stance rewards staying in it: the Mille Entailles tiers, the Resistance from the Serment and the Wounds build up hit after hit. In exchange, changing stance resets everything. She is at her strongest when she picks her stance before the fight and sticks to it.",
+"es": "Cada postura premia la constancia: los niveles de Mille Entailles, la Resistencia del Serment y las Llagas suben golpe a golpe. A cambio, cambiar de postura lo reinicia todo. Es más fuerte cuando elige su postura antes del combate y la mantiene."
+},
+"Elle peine contre les adversaires qui refusent le contact : ce qu'elle accumule retombe vite, et elle n'a aucune attaque à distance.": {
+"en": "She struggles against opponents who refuse close combat: what she builds up drops quickly, and she has no ranged attack.",
+"es": "Le cuesta contra los adversarios que rehúyen el cuerpo a cuerpo: lo que acumula se pierde rápido, y no tiene ningún ataque a distancia."
+},
+"Forces": {
+"en": "Strengths",
+"es": "Fortalezas"
+},
+"Faiblesses": {
+"en": "Weaknesses",
+"es": "Debilidades"
+},
+"<b>Monte en puissance</b> : plus le combat dure, plus elle frappe fort, jusqu'à Force III contre sa cible.": {
+"en": "<b>Grows stronger</b>: the longer the fight lasts, the harder she hits, up to Strength III against her target.",
+"es": "<b>Se hace más fuerte</b>: cuanto más dura el combate, más fuerte golpea, hasta Fuerza III contra su objetivo."
+},
+"<b>Trois rôles en un</b> : dégâts, protection d'un allié ou survie en solitaire, selon la stance.": {
+"en": "<b>Three roles in one</b>: damage, protecting an ally or surviving alone, depending on the stance.",
+"es": "<b>Tres roles en uno</b>: daño, protección de un aliado o supervivencia en solitario, según la postura."
+},
+"<b>Très mobile</b> : le grappin de l'équipement tridimensionnel, et Speed II avec ses ombres.": {
+"en": "<b>Very mobile</b>: the grappling hook of the omni-directional gear, and Speed II with her shadows.",
+"es": "<b>Muy móvil</b>: el gancho del equipo tridimensional, y Velocidad II con sus sombras."
+},
+"<b>Dangereuse même seule</b> : en Stance Nihilité, ses Plaies la soignent et affaiblissent la cible.": {
+"en": "<b>Dangerous even alone</b>: in Nihility Stance, her Wounds heal her and weaken the target.",
+"es": "<b>Peligrosa incluso sola</b>: en Postura Nihilidad, sus Llagas la curan y debilitan al objetivo."
+},
+"<b>Lente à démarrer</b> : sans palier ni Plaie, ses capacités apportent peu.": {
+"en": "<b>Slow to get going</b>: with no tier and no Wound, her abilities bring little.",
+"es": "<b>Lenta al empezar</b>: sin niveles ni Llagas, sus habilidades aportan poco."
+},
+"<b>Changer de stance coûte cher</b> : tout ce qu'elle avait accumulé repart de zéro.": {
+"en": "<b>Changing stance is costly</b>: everything she had built up starts again from zero.",
+"es": "<b>Cambiar de postura sale caro</b>: todo lo que había acumulado vuelve a cero."
+},
+"<b>Doit rester au contact</b> : ses compteurs retombent dès qu'elle lâche sa cible.": {
+"en": "<b>Must stay in close combat</b>: her counters drop as soon as she lets go of her target.",
+"es": "<b>Debe quedarse cuerpo a cuerpo</b>: sus contadores bajan en cuanto suelta a su objetivo."
+},
+"<b>Encaisse pour les autres</b> : en Stance Harmonie, elle prend la moitié des dégâts du porteur de l'écharpe.": {
+"en": "<b>Takes hits for others</b>: in Harmony Stance, she takes half of the scarf bearer's damage.",
+"es": "<b>Encaja por los demás</b>: en Postura Armonía, recibe la mitad del daño del portador de la bufanda."
+},
+"<b>Soins limités en Nihilité</b> : les pommes dorées ne la régénèrent plus.": {
+"en": "<b>Limited healing in Nihility</b>: golden apples no longer regenerate her.",
+"es": "<b>Curación limitada en Nihilidad</b>: las manzanas doradas ya no la regeneran."
+},
 "Menu": {
 "en": "Menu",
 "es": "Menú"
