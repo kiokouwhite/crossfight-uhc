@@ -30,7 +30,7 @@ STYLE = """<style id="cf-fiches">
 .armes th,.armes td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
 .armes th{color:var(--dim);font-weight:600;white-space:nowrap}
 .armes h3{margin-top:18px}
-@media(max-width:720px){.mrow{grid-template-columns:1fr}.mgifs{grid-template-columns:1fr 1fr}}
+@media(max-width:720px){.mrow{grid-template-columns:1fr}.mgifs{grid-template-columns:1fr 1fr}.move{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 10px;text-align:center}.move .aicon{flex:none;width:40px;height:40px;font-size:1.15rem}.move .mbody{display:contents}.move h4{min-width:0;max-width:calc(100% - 50px)}.move .mbody>:not(h4){flex:0 0 100%;min-width:0}.move .tags{justify-content:center}.move p{margin-left:auto;margin-right:auto}}
 </style>"""
 GIFS = ('<div class="mrow"><div class="mgifs"><div class="mgif"><span>1re personne</span></div>'
         '<div class="mgif"><span>3e personne</span></div></div><div class="mtxt">')
@@ -73,7 +73,7 @@ def greffer(page):
         i = page.index("</style>") + len("</style>")
         page = page[:i] + STYLE + page[i:]
     page = CARTE.sub(lambda m: m.group(0) if 'class="mrow"' in m.group(2) else m.group(1) + GIFS + m.group(2) + "</div></div>" + m.group(3), page)
-    if 'class="armes"' not in page and ANCRE in page:
+    if 'class="panel armes"' not in page and ANCRE in page:
         assert page.count(ANCRE) == 1
         bloc = ('<div class="panel armes"><h3>Armes blanches</h3><p>Une catégorie choisie en début de partie ; l\'arme monte d\'un palier tous les 2 niveaux d\'arme.</p>'
                 + armes_blanches() + '<h3>Armes à feu</h3><p>Achetées à la Boutique avec des crédits : 500 au départ, +100 toutes les 10 minutes, +100 par élimination, +400 par équipe éliminée.</p>'
