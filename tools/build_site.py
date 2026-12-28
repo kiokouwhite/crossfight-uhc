@@ -899,9 +899,20 @@ def tile(c, colors, thumbs, big=False):
             f'{face}{wip}<span class="tname">{esc(short)}</span></a>')
 
 
+# Une capacité dont le texte commence par « Stance <nom>. » (Mikasa) n'existe que dans cette stance.
+STANCE = re.compile(r"^(Stance [^.]{1,20})\.\s*")
+
+
+def stance(a, desc):
+    m = STANCE.match(desc.get(a["id"], a["description"]))
+    return m.group(1) if m else None
+
+
 def ability(a, desc, private):
     # (le temps de chargement a son étiquette : la phrase qui le redit en fin de description est retirée)
     text = re.sub(r"\s*Temps de chargement\s*:[^.]*\.?\s*$", "", desc.get(a["id"], a["description"]))
+    # (une capacité de stance est rangée sous le titre de sa stance, voir character_page : le texte ne la redit pas)
+    text = STANCE.sub("", text)
     # Une capacité peut avoir un texte plus détaillé pour le site seul (« <id>.site » dans tools/descriptions.txt,
     # un paragraphe par ligne) : les overlays et les récapitulatifs gardent le texte court.
     paragraphs = desc.get(a["id"] + ".site", text).split("\n")
@@ -934,7 +945,7 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     tall = talls.get(c["id"])
     picture = f'<img src="{tall}" alt="Illustration de {esc(c["name"])}">' if tall else f'<span class="initial">{esc((c.get("court") or c["name"])[0])}</span>'
     rows = [("Licence", f'<a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a>'), ("Format", TEAM.get(lic["team"], lic["team"])),
-            ("Voie", f'<a class="voie" href="#v-{vkey}" style="--v:{VOIE_COLOR.get(vkey, "#888")}">{esc(voie)}</a>' if vkey else esc(voie)), ("Arme", esc(c.get("weapon", ""))), ("Jeu d'origine", esc(c.get("origine", "")))]
+            ("Voie", f'<a class="voie" href="#v-{vkey}" style="--v:{VOIE_COLOR.get(vkey, "#888")}">{esc(voie)}</a>' if vkey else esc(voie)), ("Jeu d'origine", esc(c.get("origine", "")))]
     box = "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in rows if v)
     # Quatre catégories : l'arme (ce qui se lance avec elle, ou à défaut son nom), les capacités, l'ultime, puis le
     # Burst des solitaires (leur second ultime, « solo_burst » dans l'export).
@@ -950,7 +961,13 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     ults = [a for a in loose if a["type"] == "Ultime"]
     bursts = [a for a in loose if a["id"] == "solo_burst"]
     others = sorted((a for a in loose if a not in ults and a not in bursts), key=lambda a: TYPE_ORDER.index(a["type"]) if a["type"] in TYPE_ORDER else 9)
-    for title, group in (("Capacités", others), ("Ultime", ults), ("Burst", bursts)):
+    # Les capacités propres à une stance ont leur catégorie, après les capacités communes.
+    par_stance = {}
+    for a in others:
+        if stance(a, desc):
+            par_stance.setdefault(stance(a, desc), []).append(a)
+    communes = [a for a in others if not stance(a, desc)]
+    for title, group in (("Capacités", communes), *par_stance.items(), ("Ultime", ults), ("Burst", bursts)):
         if group:
             groups.append(f"<h3>{title}</h3>" + "".join(ability(a, desc, private) for a in group))
     note = "".join(f'<p class="note">{esc(t)}</p>' for t in c.get("intro", []))
@@ -1238,7 +1255,7 @@ span.aicon.t-arme{background:#6b7280}span.aicon.t-actif{background:var(--actif)}
 .home h3.centre{text-align:center}.home h3.droite,.home .places .sorte{text-align:right}
 .mnav{display:none;position:relative;justify-self:start}.mnav>button{display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);cursor:pointer}.mnav-l{position:absolute;top:calc(100% + 8px);left:0;z-index:6;display:grid;gap:4px;min-width:200px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.5)}.mnav-l[hidden]{display:none}.mnav-l button{padding:11px 14px;border:0;border-radius:8px;background:none;color:var(--fg);font:600 1.1rem var(--display);letter-spacing:.06em;text-transform:uppercase;text-align:left;cursor:pointer}.mnav-l button[aria-current=true]{background:var(--panel2);color:var(--accent)}
 @media (max-width:1050px){.home{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.home>.panel:nth-child(3){grid-column:1/-1}.places{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (max-width:720px){.home,.char{grid-template-columns:minmax(0,1fr)}.infobox{max-width:340px}#find{width:100%;margin-left:0}.places{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.mid>*{width:calc((100% - 24px)/4);max-width:84px}.top .in{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px}.mnav{display:block}.brand{justify-self:center}.top .lang{justify-self:end}.top .lang button{min-width:32px;padding:4px 6px}#find{grid-column:1/-1}.home[data-col="1"]>.panel:not(:nth-child(1)),.home[data-col="2"]>.panel:not(:nth-child(2)),.home[data-col="3"]>.panel:not(:nth-child(3)){display:none}.home h3,.home h3.droite,.home .places .sorte{text-align:center}}
+@media (max-width:720px){.home,.char{grid-template-columns:minmax(0,1fr)}.infobox{display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-rows:auto 1fr}.infobox .portrait{grid-row:1/3}.portrait img{object-fit:cover}.portrait .initial{font-size:3rem}.infobox h2{font-size:1.5rem;padding:10px 12px 0}.infobox table{margin:6px 0 0;align-self:start}.infobox th,.infobox td{padding:6px 12px}#find{width:100%;margin-left:0}.places{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.mid>*{width:calc((100% - 24px)/4);max-width:84px}.top .in{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px}.mnav{display:block}.brand{justify-self:center}.top .lang{justify-self:end}.top .lang button{min-width:32px;padding:4px 6px}#find{grid-column:1/-1}.home[data-col="1"]>.panel:not(:nth-child(1)),.home[data-col="2"]>.panel:not(:nth-child(2)),.home[data-col="3"]>.panel:not(:nth-child(3)){display:none}.home h3,.home h3.droite,.home .places .sorte,.moves h3,.view[id^="l-"]>h3{text-align:center}}
 @media (prefers-reduced-motion:reduce){.tile:hover,.place-link:hover{transform:none}}
 """
 

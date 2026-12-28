@@ -4284,8 +4284,8 @@
 "es": "Myrtenaster cambia de Polvo como su tambor, y cada color transforma el efecto de sus Glifos: es el personaje más versátil, pero requiere preparación, igual que ella. Su definitiva, la Invocation, retoma directamente su poder: trae de vuelta a un enemigo vencido para hacerlo luchar en su bando."
 },
 "Style Traque (Stance Chasse) : accrocher un adversaire donne un palier de Mille Entailles contre lui (30 s).": {
-"en": "Hunt Style (Hunt Stance): hooking an opponent grants one tier of Thousand Cuts against them (30 s).",
-"es": "Estilo Acecho (Postura Caza): enganchar a un adversario da un nivel de Mil Cortes contra él (30 s)."
+"en": "Hunt Style (Hunt Stance): hooking an opponent grants one tier of Mille Entailles against them (30 s).",
+"es": "Estilo Acecho (Postura Caza): enganchar a un adversario da un nivel de Mille Entailles contra él (30 s)."
 },
 "Style Garde (Stance Harmonie) : viser le porteur de l'écharpe, à 100 blocs au plus et en vue, fait foncer Mikasa sur lui, sans pouvoir être frappée ni arrêtée (20 s).": {
 "en": "Guard Style (Harmony Stance): aiming at the scarf bearer, within 100 blocks and in sight, makes Mikasa rush to them; she cannot be hit or stopped (20 s).",
@@ -4294,6 +4294,74 @@
 "Style Deuil (Stance Nihilité) : accrocher un adversaire lui pose 3 Plaies (30 s).": {
 "en": "Mourning Style (Nihility Stance): hooking an opponent inflicts 3 Wounds on them (30 s).",
 "es": "Estilo Duelo (Postura Nihilidad): enganchar a un adversario le inflige 3 Llagas (30 s)."
+},
+"L'écharpe décide de la stance de Mikasa. Chaque stance a ses propres capacités, son style d'arme et son effet d'ultime.": {
+"en": "The scarf decides Mikasa's stance. Each stance has its own abilities, weapon style and ultimate effect.",
+"es": "La bufanda decide la postura de Mikasa. Cada postura tiene sus propias habilidades, su estilo de arma y su efecto de definitiva."
+},
+"Clic droit, à 10 blocs au plus : elle peut donner l'écharpe à un allié (Stance Harmonie) ou la reprendre (Stance Chasse).": {
+"en": "Right-click, within 10 blocks: she can give the scarf to an ally (Harmony Stance) or take it back (Hunt Stance).",
+"es": "Clic derecho, a 10 bloques como máximo: puede dar la bufanda a un aliado (Postura Armonía) o recuperarla (Postura Caza)."
+},
+"Changer de stance remet à zéro les effets de la stance quittée ; les temps de chargement continuent.": {
+"en": "Changing stance resets the effects of the stance she leaves; cooldowns keep running.",
+"es": "Cambiar de postura reinicia los efectos de la postura abandonada; los tiempos de recarga siguen corriendo."
+},
+"Si le porteur meurt, l'écharpe revient à Mikasa.": {
+"en": "If the bearer dies, the scarf returns to Mikasa.",
+"es": "Si el portador muere, la bufanda vuelve a Mikasa."
+},
+"Si toute son équipe est morte : Stance Nihilité. Les pommes dorées ne la régénèrent plus et lui donnent Force I à la place (elle garde les cœurs d'absorption).": {
+"en": "If her whole team is dead: Nihility Stance. Golden apples no longer regenerate her and give her Strength I instead (she keeps the absorption hearts).",
+"es": "Si todo su equipo ha muerto: Postura Nihilidad. Las manzanas doradas ya no la regeneran y le dan Fuerza I en su lugar (conserva los corazones de absorción)."
+},
+"Stance Chasse": {
+"en": "Hunt Stance",
+"es": "Postura Caza"
+},
+"Stance Harmonie": {
+"en": "Harmony Stance",
+"es": "Postura Armonía"
+},
+"Stance Nihilité": {
+"en": "Nihility Stance",
+"es": "Postura Nihilidad"
+},
+"Pendant 15 secondes, Mikasa frappe plus vite, adversaire par adversaire, selon son palier de Mille Entailles contre lui : +10 % sans palier, +25 % à Force I, +45 % à Force II, +70 % à Force III.": {
+"en": "For 15 seconds, Mikasa attacks faster, opponent by opponent, according to her Mille Entailles tier against them: +10% with no tier, +25% at Strength I, +45% at Strength II, +70% at Strength III.",
+"es": "Durante 15 segundos, Mikasa golpea más rápido, adversario por adversario, según su nivel de Mille Entailles contra él: +10 % sin nivel, +25 % con Fuerza I, +45 % con Fuerza II, +70 % con Fuerza III."
+},
+"Une ombre colle à Mikasa : elle a Speed II tant que l'ombre est active. L'ombre consomme le Flux (0,5 seconde par coup porté, sans plafond) ; pendant qu'elle est active, les coups ne rechargent pas le Flux. Un nouveau clic l'arrête : le Flux restant est gardé.": {
+"en": "A shadow clings to Mikasa: she has Speed II while the shadow is active. The shadow consumes Flux (0.5 second per hit landed, no cap); while it is active, hits do not recharge Flux. Clicking again stops it: the remaining Flux is kept.",
+"es": "Una sombra se pega a Mikasa: tiene Velocidad II mientras la sombra está activa. La sombra consume el Flux (0,5 segundos por golpe dado, sin límite); mientras está activa, los golpes no recargan el Flux. Un nuevo clic la detiene: el Flux restante se conserva."
+},
+"Mikasa sacrifie des cœurs pour renforcer le porteur de l'écharpe pendant 15 secondes, jusqu'à 100 blocs : 2 cœurs, Speed I ; 4 cœurs, Speed I et Force I ; 6 cœurs, Speed II et Force I ; 8 cœurs, Speed III et Force II. Les cœurs sacrifiés comptent pour sa Résistance. S'accroupir et cliquer change le nombre de cœurs.": {
+"en": "Mikasa sacrifices hearts to empower the scarf bearer for 15 seconds, up to 100 blocks away: 2 hearts, Speed I; 4 hearts, Speed I and Strength I; 6 hearts, Speed II and Strength I; 8 hearts, Speed III and Strength II. The sacrificed hearts count toward her Resistance. Sneaking and clicking changes the number of hearts.",
+"es": "Mikasa sacrifica corazones para reforzar al portador de la bufanda durante 15 segundos, hasta 100 bloques: 2 corazones, Velocidad I; 4 corazones, Velocidad I y Fuerza I; 6 corazones, Velocidad II y Fuerza I; 8 corazones, Velocidad III y Fuerza II. Los corazones sacrificados cuentan para su Resistencia. Agacharse y hacer clic cambia el número de corazones."
+},
+"Les cœurs que perd le porteur de l'écharpe deviennent du Flux : 1 cœur donne 1 seconde, sans plafond ; pas de recharge pendant l'ombre. Activée, Mikasa entre dans le sol en ombre de 3 blocs, avec Speed II : elle ne peut ni frapper ni être frappée. Les ennemis qui passent dans l'ombre prennent Brittleness (+20 % de dégâts subis) pendant 5 secondes ; le porteur qui y passe gagne Force I pendant 5 secondes. Un nouveau clic l'arrête : le Flux restant est gardé.": {
+"en": "The hearts the scarf bearer loses become Flux: 1 heart gives 1 second, no cap; no recharge during the shadow. When activated, Mikasa sinks into the ground as a 3-block shadow, with Speed II: she can neither hit nor be hit. Enemies who pass through the shadow get Brittleness (+20% damage taken) for 5 seconds; the bearer who passes through it gains Strength I for 5 seconds. Clicking again stops it: the remaining Flux is kept.",
+"es": "Los corazones que pierde el portador de la bufanda se convierten en Flux: 1 corazón da 1 segundo, sin límite; no hay recarga durante la sombra. Al activarla, Mikasa entra en el suelo como una sombra de 3 bloques, con Velocidad II: no puede golpear ni ser golpeada. Los enemigos que pasan por la sombra reciben Brittleness (+20 % de daño recibido) durante 5 segundos; el portador que pasa por ella gana Fuerza I durante 5 segundos. Un nuevo clic la detiene: el Flux restante se conserva."
+},
+"Pendant 8 secondes, Mikasa frappe plus vite et résiste mieux, adversaire par adversaire, selon les Plaies de chacun : 0 ou 1 Plaie, +10 % ; 2 Plaies, +20 % et Résistance I ; 4 Plaies, +30 % et Résistance I ; 6 Plaies, +45 % et Résistance II ; 8 Plaies, +55 % et Résistance II ; 10 Plaies, +70 % et Résistance III. Les dégâts qui ne viennent d'aucun adversaire ne sont pas réduits.": {
+"en": "For 8 seconds, Mikasa attacks faster and resists better, opponent by opponent, according to each one's Wounds: 0 or 1 Wound, +10%; 2 Wounds, +20% and Resistance I; 4 Wounds, +30% and Resistance I; 6 Wounds, +45% and Resistance II; 8 Wounds, +55% and Resistance II; 10 Wounds, +70% and Resistance III. Damage that comes from no opponent is not reduced.",
+"es": "Durante 8 segundos, Mikasa golpea más rápido y resiste mejor, adversario por adversario, según las Llagas de cada uno: 0 o 1 Llaga, +10 %; 2 Llagas, +20 % y Resistencia I; 4 Llagas, +30 % y Resistencia I; 6 Llagas, +45 % y Resistencia II; 8 Llagas, +55 % y Resistencia II; 10 Llagas, +70 % y Resistencia III. El daño que no viene de ningún adversario no se reduce."
+},
+"L'ombre colle à Mikasa et s'étale au sol à 3 blocs autour d'elle : elle a Speed II et peut frapper. Un ennemi dans l'ombre prend 1 Plaie toutes les 2 secondes, et ses Plaies ne se referment pas tant qu'il y reste. Flux : 0,5 seconde par coup porté et 1 seconde par cœur que le saignement lui rend, sans plafond ; pas de recharge pendant l'ombre. Un nouveau clic l'arrête : le Flux restant est gardé.": {
+"en": "The shadow clings to Mikasa and spreads on the ground 3 blocks around her: she has Speed II and can attack. An enemy in the shadow takes 1 Wound every 2 seconds, and their Wounds do not close while they stay in it. Flux: 0.5 second per hit landed and 1 second per heart the bleeding gives back to her, no cap; no recharge during the shadow. Clicking again stops it: the remaining Flux is kept.",
+"es": "La sombra se pega a Mikasa y se extiende por el suelo a 3 bloques a su alrededor: tiene Velocidad II y puede golpear. Un enemigo en la sombra recibe 1 Llaga cada 2 segundos, y sus Llagas no se cierran mientras permanezca en ella. Flux: 0,5 segundos por golpe dado y 1 segundo por corazón que el sangrado le devuelve, sin límite; no hay recarga durante la sombra. Un nuevo clic la detiene: el Flux restante se conserva."
+},
+"Mikasa compte ses coups, adversaire par adversaire : tous les 10 coups portés au même adversaire, elle gagne un palier de Force contre lui (Force I à 10 coups, II à 20, III à 30). Le compteur contre un adversaire perd 1 coup toutes les 3 secondes. Chaque coup donne aussi 0,5 seconde de Flux.": {
+"en": "Mikasa counts her hits, opponent by opponent: every 10 hits landed on the same opponent, she gains one tier of Strength against them (Strength I at 10 hits, II at 20, III at 30). The counter against an opponent loses 1 hit every 3 seconds. Each hit also gives 0.5 second of Flux.",
+"es": "Mikasa cuenta sus golpes, adversario por adversario: cada 10 golpes dados al mismo adversario, gana un nivel de Fuerza contra él (Fuerza I a los 10 golpes, II a los 20, III a los 30). El contador contra un adversario pierde 1 golpe cada 3 segundos. Cada golpe da también 0,5 segundos de Flux."
+},
+"Le porteur de l'écharpe ne prend que 50 % des dégâts : Mikasa prend l'autre moitié, jusqu'à 100 blocs. Elle part de Résistance 0 et gagne de vrais niveaux de Résistance avec les cœurs encaissés : Résistance I à 5 cœurs, II à 10, III à 20, IV à 30. Remise à zéro quand elle reprend l'écharpe.": {
+"en": "The scarf bearer takes only 50% of the damage: Mikasa takes the other half, up to 100 blocks away. She starts at Resistance 0 and gains real Resistance levels with the hearts she absorbs: Resistance I at 5 hearts, II at 10, III at 20, IV at 30. Reset when she takes the scarf back.",
+"es": "El portador de la bufanda solo recibe el 50 % del daño: Mikasa recibe la otra mitad, hasta 100 bloques. Empieza con Resistencia 0 y gana niveles reales de Resistencia con los corazones encajados: Resistencia I a los 5 corazones, II a los 10, III a los 20, IV a los 30. Se reinicia cuando recupera la bufanda."
+},
+"Chaque coup pose 1 Plaie sur la cible, jusqu'à 10 par adversaire. Chaque Plaie lui fait perdre un quart de cœur toutes les 2 secondes, et ce saignement soigne Mikasa d'autant. Après 4 secondes sans frapper la cible, elle perd 1 Plaie par seconde. 2 Plaies : Brittleness I. 4 Plaies : Brittleness II et Lenteur I. 6 Plaies : Brittleness III et Lenteur II. 8 Plaies : Faiblesse I en plus. 10 Plaies : les pommes dorées ne régénèrent plus la cible.": {
+"en": "Each hit inflicts 1 Wound on the target, up to 10 per opponent. Each Wound makes them lose a quarter of a heart every 2 seconds, and this bleeding heals Mikasa by the same amount. After 4 seconds without hitting the target, it loses 1 Wound per second. 2 Wounds: Brittleness I. 4 Wounds: Brittleness II and Slowness I. 6 Wounds: Brittleness III and Slowness II. 8 Wounds: Weakness I as well. 10 Wounds: golden apples no longer regenerate the target.",
+"es": "Cada golpe inflige 1 Llaga al objetivo, hasta 10 por adversario. Cada Llaga le hace perder un cuarto de corazón cada 2 segundos, y ese sangrado cura a Mikasa en la misma cantidad. Tras 4 segundos sin golpear al objetivo, este pierde 1 Llaga por segundo. 2 Llagas: Brittleness I. 4 Llagas: Brittleness II y Lentitud I. 6 Llagas: Brittleness III y Lentitud II. 8 Llagas: además Debilidad I. 10 Llagas: las manzanas doradas ya no regeneran al objetivo."
 },
 "Menu": {
 "en": "Menu",
