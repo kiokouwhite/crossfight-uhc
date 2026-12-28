@@ -30,7 +30,7 @@ class LivaiMathTest {
     }
 
     @Test
-    void laDeuxiemeLameNeTuePas() {
+    void lEchoDAcierNeTuePas() {
         assertEquals(0.5, LivaiMath.drain(10), 1e-9);
         assertEquals(0.5, LivaiMath.drain(1), 1e-9);
         assertEquals(0.25, LivaiMath.drain(0.75), 1e-9);
@@ -43,7 +43,7 @@ class LivaiMathTest {
     @Test
     void lUltimeDonneToujoursUnDemembrementPresqueComplet() {
         assertEquals(3, LivaiMath.tier(LivaiMath.ULT_FLUX));
-        assertEquals(4, LivaiMath.tier(LivaiMath.ULT_FLUX + LivaiMath.MISE_COST));
+        assertEquals(4, LivaiMath.tier(LivaiMath.ULT_FLUX + LivaiMath.CHOIX_COST));
     }
 
     @Test

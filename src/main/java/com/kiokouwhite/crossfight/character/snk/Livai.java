@@ -52,19 +52,19 @@ import java.util.UUID;
  * que l'Eveil Ackermann depense en un seul coup, le Demembrement.
  * <ul>
  *   <li>Style Predateur : le grappin plante pres d'un adversaire ne coute pas de gaz ;</li>
- *   <li>La Mise : une lame lancee, payee 3 coeurs, dont un tir a la tete rend la moitie ;</li>
- *   <li>Deuxieme Lame : un demi-coeur par seconde, et chaque coup est repete par l'autre lame, avec la meme ejection ;</li>
- *   <li>Eveil Ackermann : le prochain coup demembre, selon le Flux (yeux, bras, jambes, nuque) ;</li>
- *   <li>Ultime, Offrez vos coeurs : il tombe a 1 coeur, gagne 9 Flux, ne peut pas mourir pendant 15 s, puis revient a 10 coeurs.</li>
+ *   <li>Un Choix Sans Regret : une lame lancee, payee 3 coeurs, dont un tir a la tete rend la moitie ;</li>
+ *   <li>Echo d'Acier : un demi-coeur par seconde, et chaque coup est repete par l'autre lame, avec la meme ejection ;</li>
+ *   <li>L'Eveil Ackermann : le prochain coup demembre, selon le Flux (yeux, bras, jambes, nuque) ;</li>
+ *   <li>Ultime, Le Plus Fort de l'Humanite : il tombe a 1 coeur, gagne 9 Flux, ne peut pas mourir pendant 15 s, puis revient a 10 coeurs.</li>
  * </ul>
  */
 public final class Livai extends Character implements Listener {
 
     /** Le grappin plante a cette distance d'un adversaire ne coute pas de gaz. */
     static final double PREDATEUR_RANGE = 10.0;
-    /** La lame de la Mise : sa portee, et les blocs parcourus par tick. */
-    static final double MISE_RANGE = 30.0, MISE_SPEED = 2.0;
-    /** Le coup en echo de la Deuxieme Lame part une demi-seconde apres le coup. */
+    /** La lame du Choix Sans Regret : sa portee, et les blocs parcourus par tick. */
+    static final double CHOIX_RANGE = 30.0, CHOIX_SPEED = 2.0;
+    /** Le coup en echo de l'Echo d'Acier part une demi-seconde apres le coup. */
     static final int ECHO_TICKS = 10;
     /** Le temps qu'il a pour placer le coup de l'Eveil ; passe ce delai, le Flux est perdu. */
     static final int ARM_SECONDS = 15;
@@ -80,13 +80,13 @@ public final class Livai extends Character implements Listener {
         boolean lame;
         long armedUntil;
         long immortalUntil;
-        /** Son dernier coup pendant la Deuxieme Lame : l'ejection qu'il a causee, pour l'echo. */
+        /** Son dernier coup pendant l'Echo d'Acier : l'ejection qu'il a causee, pour l'echo. */
         Hit last;
         boolean armed() { return System.currentTimeMillis() < armedUntil; }
         boolean immortal() { return System.currentTimeMillis() < immortalUntil; }
     }
 
-    /** Un coup porte pendant la Deuxieme Lame, et la vitesse que son recul a donnee a la cible. */
+    /** Un coup porte pendant l'Echo d'Acier, et la vitesse que son recul a donnee a la cible. */
     static final class Hit {
         final UUID victim;
         final int tick;
@@ -112,10 +112,10 @@ public final class Livai extends Character implements Listener {
     public Livai() {
         super("livai", "Livai Ackerman", Voie.CHASSE, Material.DIAMOND_SWORD);
         addAbility(new Gear());
-        addAbility(new Mise());
-        addAbility(new DeuxiemeLame());
+        addAbility(new Choix());
+        addAbility(new EchoDAcier());
         addAbility(new Eveil());
-        setUltimate(new OffrezVosCoeurs());
+        setUltimate(new PlusFort());
     }
 
     @Override
@@ -126,10 +126,10 @@ public final class Livai extends Character implements Listener {
     @Override
     public List<String> summary() {
         return List.of(
-                "<white>Il paie en coeurs : 1 coeur sacrifie = 1 Flux",
-                "<white>La Mise : lame lancee (-3 coeurs), la tete en rend 1,5",
-                "<white>Deuxieme Lame : -1/2 coeur par seconde, chaque coup en echo",
-                "<white>Eveil Ackermann : le prochain coup demembre selon le Flux",
+                "<white>Il paie en coeurs : 1 coeur = 1 Flux",
+                "<white>Un Choix Sans Regret : -3 coeurs, une lame ; la tete en rend 1,5",
+                "<white>Echo d'Acier : -1/2 coeur par seconde, chaque coup frappe deux fois",
+                "<white>L'Eveil Ackermann : le prochain coup demembre selon le Flux",
                 "<light_purple>Ultime : 1 coeur, +9 Flux, immortel 15 s, puis 10 coeurs");
     }
 
@@ -179,18 +179,18 @@ public final class Livai extends Character implements Listener {
         @Override public void onUnequip(Player p, CfPlayer cf) { cleanup(p); }
     }
 
-    // --------------------------------------------------------------- la Mise
+    // --------------------------------------------------------------- le Choix Sans Regret
 
     /** Une lame lancee droit devant, payee en coeurs : la tete en rend la moitie. */
-    static final class Mise extends ActiveAbility {
-        Mise() {
-            super("livai_mise", "La Mise", "Livai sacrifie 3 coeurs et lance une lame en ligne droite, a 30 blocs : 3 coeurs de degats au premier adversaire touche. "
-                    + "S'il le touche a la tete, 1,5 coeur lui est rendu. Sinon, rien ne lui est rendu.", Material.PRISMARINE_SHARD, 10);
+    static final class Choix extends ActiveAbility {
+        Choix() {
+            super("livai_choix", "Un Choix Sans Regret", "Livai sacrifie 3 coeurs et lance une lame en ligne droite, a 30 blocs : 3 coeurs de degats au premier adversaire atteint. "
+                    + "Si la lame l'atteint a la tete, 1,5 coeur lui est rendu. Sinon, rien ne lui est rendu.", Material.PRISMARINE_SHARD, 10);
         }
 
         @Override public boolean activate(Player p, CfPlayer cf, AbilityState st) {
-            if (p.getHealth() <= LivaiMath.MISE_COST * 2.0) { Msg.actionBar(p, "<red>La Mise : pas assez de vie pour sacrifier 3 coeurs."); return false; }
-            sacrifice(p, LivaiMath.MISE_COST);
+            if (p.getHealth() <= LivaiMath.CHOIX_COST * 2.0) { Msg.actionBar(p, "<red>Un Choix Sans Regret : pas assez de vie pour sacrifier 3 coeurs."); return false; }
+            sacrifice(p, LivaiMath.CHOIX_COST);
             throwBlade(p, cf);
             return true;
         }
@@ -209,13 +209,13 @@ public final class Livai extends Character implements Listener {
                 d.setTeleportDuration(1);
                 d.setPersistent(false);
             });
-            fallback(start, "livai_mise", Sound.ITEM_TRIDENT_THROW, 1f, 1.5f);
+            fallback(start, "livai_choix", Sound.ITEM_TRIDENT_THROW, 1f, 1.5f);
             new BukkitRunnable() {
                 Location pos = start.clone();
                 double done = 0;
                 @Override public void run() {
-                    if (!p.isOnline() || done >= MISE_RANGE) { end(); return; }
-                    RayTraceResult r = w.rayTrace(pos, dir, MISE_SPEED, FluidCollisionMode.NEVER, true, 0.15,
+                    if (!p.isOnline() || done >= CHOIX_RANGE) { end(); return; }
+                    RayTraceResult r = w.rayTrace(pos, dir, CHOIX_SPEED, FluidCollisionMode.NEVER, true, 0.15,
                             en -> en instanceof LivingEntity le && Effects.isEnemy(p, le));
                     if (r != null && r.getHitEntity() instanceof LivingEntity victim) { hit(victim, r.getHitPosition()); end(); return; }
                     if (r != null) {
@@ -225,8 +225,8 @@ public final class Livai extends Character implements Listener {
                         end();
                         return;
                     }
-                    pos.add(dir.clone().multiply(MISE_SPEED));
-                    done += MISE_SPEED;
+                    pos.add(dir.clone().multiply(CHOIX_SPEED));
+                    done += CHOIX_SPEED;
                     shown.teleport(pos.clone().setDirection(dir));
                     w.spawnParticle(Particle.DUST, pos, 2, 0.05, 0.05, 0.05, 0, STEEL);
                 }
@@ -234,16 +234,16 @@ public final class Livai extends Character implements Listener {
                     BoundingBox box = victim.getBoundingBox();
                     boolean head = LivaiMath.head(where.getY(), box.getMinY(), box.getMaxY());
                     Location at = where.toLocation(w);
-                    Effects.damage(victim, LivaiMath.MISE_DAMAGE * 2.0, p);
+                    Effects.damage(victim, LivaiMath.CHOIX_DAMAGE * 2.0, p);
                     w.spawnParticle(Particle.DUST, at, 10, 0.15, 0.15, 0.15, 0, BLOOD);
                     w.playSound(at, Sound.ITEM_TRIDENT_HIT, 1f, 1.3f);
                     if (head) {
-                        if (!p.isDead()) Effects.heal(p, LivaiMath.MISE_REFUND * 2.0);
+                        if (!p.isDead()) Effects.heal(p, LivaiMath.CHOIX_REFUND * 2.0);
                         w.spawnParticle(Particle.CRIT, at, 14, 0.2, 0.2, 0.2, 0.2);
                         p.playSound(p.getLocation(), Sound.ENTITY_ARROW_HIT_PLAYER, 1f, 1.2f);
-                        Msg.actionBar(p, "<green>La Mise : en pleine tete, 1,5 coeur rendu.");
+                        Msg.actionBar(p, "<green>Un Choix Sans Regret : en pleine tete, 1,5 coeur rendu.");
                     } else {
-                        Msg.actionBar(p, "<gray>La Mise : touche, rien de rendu.");
+                        Msg.actionBar(p, "<gray>Un Choix Sans Regret : dans le corps, rien de rendu.");
                     }
                 }
                 void end() {
@@ -254,14 +254,14 @@ public final class Livai extends Character implements Listener {
         }
     }
 
-    // --------------------------------------------------------- Deuxieme Lame
+    // --------------------------------------------------------- Echo d'Acier
 
     /** Tant qu'elle est active, elle lui coute un demi-coeur par seconde et repete chacun de ses coups. */
-    static final class DeuxiemeLame extends ActiveAbility implements CustomUse {
-        DeuxiemeLame() {
-            super("livai_deuxieme_lame", "Deuxieme Lame", "Un clic l'active, un autre l'arrete. Tant qu'elle est active, Livai perd un demi-coeur par seconde, "
+    static final class EchoDAcier extends ActiveAbility implements CustomUse {
+        EchoDAcier() {
+            super("livai_echo", "Echo d'Acier", "Un clic l'active, un autre l'arrete. Tant qu'il est actif, Livai perd un demi-coeur par seconde, "
                     + "et chacun de ses coups est repete une demi-seconde plus tard par l'autre lame : les memes degats et la meme ejection, dans la meme direction, "
-                    + "meme si la cible s'est eloignee. Elle ne peut pas le tuer : a un demi-coeur, elle se coupe.", Material.FLINT, 0);
+                    + "meme si la cible s'est eloignee. Il ne peut pas en mourir : quand il ne lui reste qu'un demi-coeur, l'Echo d'Acier se coupe.", Material.FLINT, 0);
         }
 
         @Override public boolean activate(Player p, CfPlayer cf, AbilityState st) { return false; }
@@ -269,14 +269,14 @@ public final class Livai extends Character implements Listener {
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             L l = of(p);
             st.set("on", false);
-            if (l.lame) { off(p, l, "<gray>Deuxieme Lame arretee"); return true; }
-            if (LivaiMath.drained(p.getHealth() / 2.0)) { Msg.actionBar(p, "<red>Deuxieme Lame : plus assez de vie."); return true; }
+            if (l.lame) { off(p, l, "<gray>Echo d'Acier coupe"); return true; }
+            if (LivaiMath.drained(p.getHealth() / 2.0)) { Msg.actionBar(p, "<red>Echo d'Acier : plus assez de vie."); return true; }
             l.lame = true;
             st.set("on", true);
             showWhile(p, () -> { L now = peek(p); return now != null && now.lame; });
             p.getWorld().spawnParticle(Particle.SWEEP_ATTACK, p.getLocation().add(0, 1.1, 0), 2, 0.4, 0.2, 0.4, 0);
             fallback(p.getLocation(), id(), Sound.ITEM_ARMOR_EQUIP_NETHERITE, 1f, 1.5f);
-            Msg.actionBar(p, "<aqua>Deuxieme Lame");
+            Msg.actionBar(p, "<aqua>Echo d'Acier");
             return true;
         }
 
@@ -292,7 +292,7 @@ public final class Livai extends Character implements Listener {
             L l = peek(p);
             if (l == null || !l.lame) return;
             sacrifice(p, LivaiMath.drain(p.getHealth() / 2.0));
-            if (LivaiMath.drained(p.getHealth() / 2.0)) off(p, l, "<red>Deuxieme Lame : a bout de vie, elle se coupe.");
+            if (LivaiMath.drained(p.getHealth() / 2.0)) off(p, l, "<red>Echo d'Acier : plus assez de vie, il se coupe.");
         }
 
         /** Tous ses coups d'arme passent par ici : l'Eveil et l'echo se jouent une fois les degats arretes. */
@@ -307,7 +307,7 @@ public final class Livai extends Character implements Listener {
 
         @Override public String barText(Player p, CfPlayer cf, AbilityState st) {
             L l = peek(p);
-            return l != null && l.lame ? "<aqua>Deuxieme Lame <white>-1/2 coeur/s" : null;
+            return l != null && l.lame ? "<aqua>Echo d'Acier <white>-1/2 coeur/s" : null;
         }
 
         /** Sur son icone : les secondes avant qu'elle se coupe d'elle-meme. */
@@ -333,7 +333,7 @@ public final class Livai extends Character implements Listener {
         Location at = victim.getLocation().add(0, 1.1, 0);
         w.spawnParticle(Particle.SWEEP_ATTACK, at, 1, 0.1, 0.1, 0.1, 0);
         w.spawnParticle(Particle.DUST, at, 6, 0.3, 0.3, 0.3, 0, STEEL);
-        fallback(at, "livai_deuxieme_lame_echo", Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.9f, 1.6f);
+        fallback(at, "livai_echo_echo", Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.9f, 1.6f);
         if (knock != null && !victim.isDead()) victim.setVelocity(knock);
     }
 
@@ -342,25 +342,25 @@ public final class Livai extends Character implements Listener {
     /** Il arme son prochain coup : le Demembrement depense le Flux, palier par palier. */
     static final class Eveil extends ActiveAbility implements CustomUse {
         Eveil() {
-            super("livai_eveil", "Eveil Ackermann", "Chaque coeur que Livai sacrifie lui donne 1 Flux, sans plafond. Il arme son prochain coup, qu'il a 15 secondes pour placer : "
+            super("livai_eveil", "L'Eveil Ackermann", "Chaque coeur que Livai sacrifie lui donne 1 Flux, sans plafond. Il arme son prochain coup et doit le placer dans les 15 secondes : "
                     + "le Demembrement depense le Flux du palier atteint, et il garde le reste. "
                     + "3 Flux, les yeux : cecite 3 secondes. 6 Flux, les bras en plus : la cible ne peut plus frapper pendant 2 secondes. "
                     + "9 Flux, les jambes en plus : elle est clouee sur place 2 secondes. 12 Flux, la nuque en plus : 4 coeurs de degats bruts. "
-                    + "S'il ne place pas le coup a temps, tout son Flux est perdu.", Material.ECHO_SHARD, 0);
+                    + "S'il ne place pas le coup dans ce delai, tout son Flux est perdu.", Material.ECHO_SHARD, 0);
         }
 
         @Override public boolean activate(Player p, CfPlayer cf, AbilityState st) { return false; }
 
         @Override public boolean onUse(Player p, CfPlayer cf, AbilityState st, boolean sneaking) {
             L l = of(p);
-            if (l.armed()) { Msg.actionBar(p, "<red>Eveil Ackermann : le coup est deja arme."); return true; }
+            if (l.armed()) { Msg.actionBar(p, "<red>L'Eveil Ackermann : le coup est deja pret."); return true; }
             int tier = LivaiMath.tier(l.flux);
-            if (tier < 1) { Msg.actionBar(p, "<red>Eveil Ackermann : il faut au moins 3 Flux (" + fluxText(l.flux) + ")."); return true; }
+            if (tier < 1) { Msg.actionBar(p, "<red>L'Eveil Ackermann : il faut au moins 3 Flux (" + fluxText(l.flux) + ")."); return true; }
             l.armedUntil = System.currentTimeMillis() + ARM_SECONDS * 1000L;
             showWhile(p, () -> { L now = peek(p); return now != null && now.armed(); });
             p.getWorld().spawnParticle(Particle.DUST, p.getLocation().add(0, 1.1, 0), 30, 0.4, 0.6, 0.4, 0, STEEL);
             fallback(p.getLocation(), id(), Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 0.9f, 1.6f);
-            Msg.actionBar(p, "<aqua>Eveil Ackermann : <white>" + LivaiMath.tierLabel(tier) + " <gray>(" + ARM_SECONDS + " s)");
+            Msg.actionBar(p, "<aqua>L'Eveil Ackermann : <white>" + LivaiMath.tierLabel(tier) + " <gray>(" + ARM_SECONDS + " s)");
             return true;
         }
 
@@ -370,14 +370,14 @@ public final class Livai extends Character implements Listener {
             if (l == null || l.armedUntil == 0 || l.armed()) return;
             l.armedUntil = 0;
             l.flux = 0;
-            Msg.actionBar(p, "<red>Eveil Ackermann : coup manque, tout le Flux est perdu.");
+            Msg.actionBar(p, "<red>L'Eveil Ackermann : trop tard, tout le Flux est perdu.");
             p.playSound(p.getLocation(), Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, 0.8f, 1.2f);
         }
 
         @Override public String barText(Player p, CfPlayer cf, AbilityState st) {
             L l = peek(p);
             if (l == null) return null;
-            String armed = l.armed() ? " <aqua>arme " + Math.max(1, (int) Math.ceil((l.armedUntil - System.currentTimeMillis()) / 1000.0)) + "s" : "";
+            String armed = l.armed() ? " <aqua>coup pret " + Math.max(1, (int) Math.ceil((l.armedUntil - System.currentTimeMillis()) / 1000.0)) + "s" : "";
             return "<aqua>Flux <white>" + fluxText(l.flux) + " <gray>(" + LivaiMath.tierLabel(LivaiMath.tier(l.flux)) + ")" + armed;
         }
 
@@ -417,9 +417,9 @@ public final class Livai extends Character implements Listener {
     // ----------------------------------------------------------------- ultime
 
     /** Il tombe a 1 coeur et gagne 9 Flux ; pendant 15 secondes rien ne peut le tuer, puis il revient a 10 coeurs. */
-    static final class OffrezVosCoeurs extends UltimateAbility {
-        OffrezVosCoeurs() {
-            super("livai_ult", "Offrez vos coeurs", "Livai tombe a 1 coeur et gagne 9 Flux d'un coup, quelle que soit sa vie. Pendant 15 secondes, il est immortel : "
+    static final class PlusFort extends UltimateAbility {
+        PlusFort() {
+            super("livai_ult", "Le Plus Fort de l'Humanite", "Livai tombe a 1 coeur et gagne 9 Flux d'un coup, quelle que soit sa vie. Pendant 15 secondes, il est immortel : "
                     + "aucun coup ne peut le faire descendre sous un demi-coeur. A la fin, il revient a 10 coeurs.", Material.TOTEM_OF_UNDYING);
         }
 
@@ -440,14 +440,14 @@ public final class Livai extends Character implements Listener {
                 var max = p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
                 p.setHealth(Math.min(max == null ? 20.0 : max.getValue(), LivaiMath.ULT_RESTORE * 2.0));
                 p.getWorld().spawnParticle(Particle.HEART, p.getLocation().add(0, 2.1, 0), 6, 0.4, 0.2, 0.4, 0);
-                Msg.actionBar(p, "<aqua>Offrez vos coeurs : tu reviens a 10 coeurs.");
+                Msg.actionBar(p, "<aqua>Le Plus Fort de l'Humanite : tu reviens a 10 coeurs.");
             }, IMMORTAL_SECONDS * 20L);
             World w = p.getWorld();
             w.spawnParticle(Particle.DUST, p.getLocation().add(0, 1.1, 0), 60, 0.5, 0.7, 0.5, 0, BLOOD);
             w.spawnParticle(Particle.HEART, p.getLocation().add(0, 2.1, 0), 5, 0.4, 0.2, 0.4, 0);
             // Il ouvre l'ultime par un coup en croix : les deux lames croisees au-dessus de lui, puis rabattues devant.
             Mikasa.crossSlash(p, cf, "livai", STEEL);
-            Msg.send(p, "<aqua><bold>Offrez vos coeurs :</bold> <gray>+" + fluxText(LivaiMath.ULT_FLUX) + " Flux (total " + fluxText(l.flux) + "). Immortel pendant " + IMMORTAL_SECONDS + " s.");
+            Msg.send(p, "<aqua><bold>Le Plus Fort de l'Humanite :</bold> <gray>+" + fluxText(LivaiMath.ULT_FLUX) + " Flux (total " + fluxText(l.flux) + "). Immortel pendant " + IMMORTAL_SECONDS + " s.");
             return true;
         }
 
@@ -498,7 +498,7 @@ public final class Livai extends Character implements Listener {
         body.getWorld().spawnParticle(Particle.DUST, body.getLocation().add(0, 1.1, 0), 12, 0.3, 0.4, 0.3, 0, STEEL);
     }
 
-    /** Une fois les degats du coup arretes : le Demembrement s'il etait arme, puis l'echo de la Deuxieme Lame. */
+    /** Une fois les degats du coup arretes : le Demembrement s'il etait arme, puis l'echo de l'Echo d'Acier. */
     @SuppressWarnings("deprecation")
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHitDone(EntityDamageByEntityEvent e) {

@@ -39,12 +39,7 @@ bot.once('spawn', async () => {
   // ---------------- MIKASA
   // (Mikasa et ses trois stances ont leur script : node mikasa.js)
   // ---------------- LIVAI
-  bot.chat('/cf change livai'); await sleep(2000); log('LIVAI hotbar:', hotbar());
-  const zz = zomb(); await bot.lookAt(zz.position.offset(0, 1, 0), true);
-  const hp0 = bot.health; await click(2, 800); log(' charge destructrice: vie', hp0, '->', bot.health, 'pos', await pos(), 'mannequin', zomb() ? pct(zomb()) : '-');
-  await click(3, 2500); log(' assaut:', lastBar(/Assaut/), 'vie', bot.health);
-  bot.setQuickBarSlot(0); await sleep(100); bot.setControlState('jump', true); await sleep(250); bot.setControlState('jump', false); bot.activateItem(); await sleep(60); bot.deactivateItem(); await sleep(800); log(' toupie (saut + clic):', lastBar(/Toupie/) );
-  await click(8, 500); await bot.look(Math.PI, 0, true); await sleep(200); const lp = await pos(); await click(8, 600); log(' ult pro 3D:', lp, '->', await pos(), lastBar(/PRO/));
+  // (Livai et sa refonte ont leur script : node livai.js)
   // ---------------- ARMIN
   bot.chat('/cf change armin'); await sleep(2000); log('ARMIN hotbar:', hotbar());
   await click(2, 500); log(' regroupement:', lastBar(/allie/));

@@ -11,12 +11,12 @@ final class LivaiMath {
     /** Le Flux que donne un coeur sacrifie. */
     static final double FLUX_PER_HEART = 1.0;
 
-    /** La Mise : les coeurs payes au lancer, ceux rendus par un tir a la tete, et les degats de la lame. */
-    static final double MISE_COST = 3.0;
-    static final double MISE_REFUND = 1.5;
-    static final double MISE_DAMAGE = 3.0;
+    /** Un Choix Sans Regret : les coeurs payes au lancer, ceux rendus par un tir a la tete, et les degats de la lame. */
+    static final double CHOIX_COST = 3.0;
+    static final double CHOIX_REFUND = 1.5;
+    static final double CHOIX_DAMAGE = 3.0;
 
-    /** La Deuxieme Lame : les coeurs qu'elle coute par seconde. */
+    /** L'Echo d'Acier : les coeurs qu'il coute par seconde. */
     static final double LAME_DRAIN = 0.5;
 
     /** Le Flux d'un palier du Demembrement, et le nombre de paliers. */
@@ -40,12 +40,12 @@ final class LivaiMath {
     /** Le Flux que depense le coup : celui du palier atteint, pas plus ; le reste est garde. */
     static double spent(double flux) { return tier(flux) * TIER_FLUX; }
 
-    /** Les coeurs que la Deuxieme Lame prend cette seconde : un demi-coeur, sans descendre sous un demi-coeur. */
+    /** Les coeurs que l'Echo d'Acier prend cette seconde : un demi-coeur, sans descendre sous un demi-coeur. */
     static double drain(double hearts) {
         return Math.max(0, Math.min(LAME_DRAIN, hearts - FLOOR));
     }
 
-    /** Vrai si la Deuxieme Lame se coupe : il ne reste qu'un demi-coeur. */
+    /** Vrai si l'Echo d'Acier se coupe : il ne reste qu'un demi-coeur. */
     static boolean drained(double hearts) { return hearts <= FLOOR + 1e-9; }
 
     /** Vrai si le point touche est dans la tete : le quart du haut de la boite de collision. */
