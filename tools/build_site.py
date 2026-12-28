@@ -899,9 +899,20 @@ def tile(c, colors, thumbs, big=False):
             f'{face}{wip}<span class="tname">{esc(short)}</span></a>')
 
 
+# Une capacité dont le texte commence par « Stance <nom>. » (Mikasa) n'existe que dans cette stance.
+STANCE = re.compile(r"^(Stance [^.]{1,20})\.\s*")
+
+
+def stance(a, desc):
+    m = STANCE.match(desc.get(a["id"], a["description"]))
+    return m.group(1) if m else None
+
+
 def ability(a, desc, private):
     # (le temps de chargement a son étiquette : la phrase qui le redit en fin de description est retirée)
     text = re.sub(r"\s*Temps de chargement\s*:[^.]*\.?\s*$", "", desc.get(a["id"], a["description"]))
+    # (une capacité de stance est rangée sous le titre de sa stance, voir character_page : le texte ne la redit pas)
+    text = STANCE.sub("", text)
     # Une capacité peut avoir un texte plus détaillé pour le site seul (« <id>.site » dans tools/descriptions.txt,
     # un paragraphe par ligne) : les overlays et les récapitulatifs gardent le texte court.
     paragraphs = desc.get(a["id"] + ".site", text).split("\n")
@@ -934,7 +945,7 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     tall = talls.get(c["id"])
     picture = f'<img src="{tall}" alt="Illustration de {esc(c["name"])}">' if tall else f'<span class="initial">{esc((c.get("court") or c["name"])[0])}</span>'
     rows = [("Licence", f'<a href="#l-{lic["id"]}">{esc(lic_title(lic))}</a>'), ("Format", TEAM.get(lic["team"], lic["team"])),
-            ("Voie", f'<a class="voie" href="#v-{vkey}" style="--v:{VOIE_COLOR.get(vkey, "#888")}">{esc(voie)}</a>' if vkey else esc(voie)), ("Arme", esc(c.get("weapon", ""))), ("Jeu d'origine", esc(c.get("origine", "")))]
+            ("Voie", f'<a class="voie" href="#v-{vkey}" style="--v:{VOIE_COLOR.get(vkey, "#888")}">{esc(voie)}</a>' if vkey else esc(voie)), ("Jeu d'origine", esc(c.get("origine", "")))]
     box = "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in rows if v)
     # Quatre catégories : l'arme (ce qui se lance avec elle, ou à défaut son nom), les capacités, l'ultime, puis le
     # Burst des solitaires (leur second ultime, « solo_burst » dans l'export).
@@ -950,7 +961,13 @@ def character_page(c, lic, colors, thumbs, talls, desc, frames, private):
     ults = [a for a in loose if a["type"] == "Ultime"]
     bursts = [a for a in loose if a["id"] == "solo_burst"]
     others = sorted((a for a in loose if a not in ults and a not in bursts), key=lambda a: TYPE_ORDER.index(a["type"]) if a["type"] in TYPE_ORDER else 9)
-    for title, group in (("Capacités", others), ("Ultime", ults), ("Burst", bursts)):
+    # Les capacités propres à une stance ont leur catégorie, après les capacités communes.
+    par_stance = {}
+    for a in others:
+        if stance(a, desc):
+            par_stance.setdefault(stance(a, desc), []).append(a)
+    communes = [a for a in others if not stance(a, desc)]
+    for title, group in (("Capacités", communes), *par_stance.items(), ("Ultime", ults), ("Burst", bursts)):
         if group:
             groups.append(f"<h3>{title}</h3>" + "".join(ability(a, desc, private) for a in group))
     note = "".join(f'<p class="note">{esc(t)}</p>' for t in c.get("intro", []))
