@@ -528,24 +528,29 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
         }
 
         /**
-         * Le deuxieme dash, sans Yuki : des flocons taches de sang a sa forme (tete, buste, bras, jambes), sans pantin
-         * dessous, traversent le dash avec son corps invisible, puis s'envolent et retombent.
+         * Le deuxieme dash, sans Yuki : des flocons taches de sang ranges en pointe de fleche, a hauteur de poitrine,
+         * la pointe en avant, comme une fleche humaine qui transperce. Ils traversent le dash avec son corps invisible,
+         * puis s'envolent et retombent.
          */
         static void filer(Player p) {
             Location depart = p.getLocation();
             Vector d = depart.getDirection().setY(0);
             if (d.lengthSquared() < 0.01) d = new Vector(1, 0, 0);
             final Vector vers = d.normalize();
-            double c = Math.cos(Math.toRadians(depart.getYaw())), si = Math.sin(Math.toRadians(depart.getYaw()));
+            final double cx = -vers.getZ(), cz = vers.getX();        // en travers de sa course
             Location ici = depart.clone();
-            Runnable lacher = entourer(depart, vers, 52, part -> switch (part) {
-                case "head" -> ici.clone().add(0, 1.75, 0);
-                case "arm_r" -> ici.clone().add(-c * 0.36, 1.15, -si * 0.36);
-                case "arm_l" -> ici.clone().add(c * 0.36, 1.15, si * 0.36);
-                case "leg_r" -> ici.clone().add(-c * 0.12, 0.4, -si * 0.12);
-                case "leg_l" -> ici.clone().add(c * 0.12, 0.4, si * 0.12);
-                default -> ici.clone().add(0, 1.15, 0);
-            });
+            final int N = 72, FER = 46;                              // le fer de la fleche, puis sa hampe
+            String[] forme = new String[N];
+            for (int k = 0; k < N; k++) forme[k] = "p" + k;
+            Runnable lacher = entourer(depart, vers, N, part -> {
+                if (part.equals("body")) return ici.clone().add(0, 1.1, 0);     // le milieu de la fleche
+                int k = Integer.parseInt(part.substring(1));
+                double avant, rayon, angle = k * 2.399963;
+                if (k < FER) { double le = Math.sqrt((k + 0.5) / FER); avant = 2.3 - 1.7 * le; rayon = 0.44 * le; }
+                else { double le = (k - FER + 0.5) / (N - FER); avant = 0.6 - 2.2 * le; rayon = 0.07; }
+                double cote = Math.cos(angle) * rayon, haut = Math.sin(angle) * rayon;
+                return ici.clone().add(vers.getX() * avant + cx * cote, 1.1 + haut, vers.getZ() * avant + cz * cote);
+            }, forme);
             new BukkitRunnable() {
                 int t = 0;
                 Location arrivee = depart.clone().add(vers.clone().multiply(4));
@@ -577,12 +582,17 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
          * @return de quoi les lacher : elle a disparu, les flocons s'envolent
          */
         static Runnable entourer(Location debut, Vector elan, int nombre, java.util.function.Function<String, Location> partie) {
+            return entourer(debut, elan, nombre, partie, null);
+        }
+
+        /** Les memes flocons, mais ranges selon une forme : {@code forme} nomme la place de chacun ("p0", "p1"...), sans ecart au hasard. */
+        static Runnable entourer(Location debut, Vector elan, int nombre, java.util.function.Function<String, Location> partie, String[] forme) {
             World w = debut.getWorld();
             java.util.Random rnd = java.util.concurrent.ThreadLocalRandom.current();
             Color sang = Color.fromRGB(170, 8, 22), vif = Color.fromRGB(220, 24, 42), neige = Color.fromRGB(240, 248, 255);
             Location[] ou = {debut.clone()};
             // Ou va chaque flocon : la tete, le buste, les bras et les jambes, a proportion de leur taille.
-            String[] corps = {"head", "body", "body", "arm_r", "arm_l", "leg_r", "leg_l", "body", "head", "leg_r", "leg_l", "arm_r", "arm_l"};
+            String[] corps = forme != null ? forme : new String[]{"head", "body", "body", "arm_r", "arm_l", "leg_r", "leg_l", "body", "head", "leg_r", "leg_l", "arm_r", "arm_l"};
             boolean[] lache = {false};
             List<ItemDisplay> flocons = new java.util.ArrayList<>();
             List<double[]> vols = new java.util.ArrayList<>();
@@ -597,8 +607,8 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                 // Sur sa peau : un point pris au hasard a la surface de la partie qu'il recouvre.
                 String part = corps[k % corps.length];
                 double a = rnd.nextDouble() * Math.PI * 2, b = (rnd.nextDouble() - 0.5) * Math.PI;
-                double large = part.equals("head") ? 0.27 : part.equals("body") ? 0.26 : 0.15, haut = part.equals("head") ? 0.27 : 0.34;
-                double h = part.equals("head") ? 1.75 : part.startsWith("leg") ? 0.4 : 1.15;
+                double large = forme != null ? 0.03 : part.equals("head") ? 0.27 : part.equals("body") ? 0.26 : 0.15, haut = forme != null ? 0.03 : part.equals("head") ? 0.27 : 0.34;
+                double h = forme != null ? 0 : part.equals("head") ? 1.75 : part.startsWith("leg") ? 0.4 : 1.15;
                 flocons.add(w.spawn(debut.clone().add(0, h, 0), ItemDisplay.class, d -> {
                     d.setItemStack(it);
                     d.setPersistent(false);
@@ -618,7 +628,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                         0.14 + rnd.nextDouble() * 0.26,          // 6 ampleur du balancement
                         0.13 + rnd.nextDouble() * 0.1,           // 7 rythme du balancement
                         rnd.nextDouble() * Math.PI * 2,          // 8 dephasage
-                        0.42 + rnd.nextDouble() * 0.2,           // 9 taille
+                        forme != null ? 0.2 + rnd.nextDouble() * 0.1 : 0.42 + rnd.nextDouble() * 0.2,   // 9 taille (petits pour dessiner une forme)
                         0.5 + rnd.nextDouble() * 0.7,            // 10 inclinaison de repos
                         0.05 + rnd.nextDouble() * 0.13,          // 11 vitesse de rotation sur lui-meme
                         rnd.nextInt(3) == 0 ? 0.035 : 0,         // 12 un sur trois descend en spirale
