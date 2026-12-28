@@ -598,6 +598,9 @@ public final class Puppet {
      */
     public void remove() { remove(true); }
 
+    /** Le pantin disparait a l'instant, sans rester quelques ticks le temps que le corps revienne (une disparition). */
+    public void removeNow() { remove(false); }
+
     private void remove(boolean linger) {
         if (task != null) { task.cancel(); task = null; }
         ACTIVE.remove(entity.getUniqueId(), this);

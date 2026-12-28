@@ -494,7 +494,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                         pu.pin(ici);
                         if (ailes != null) ailes.pin(dos(ici, 0.55, -0.45));
                         // Elle disparait d'un coup, au milieu de son elan, et ses flocons s'envolent.
-                        if (t - PREND >= DISPARAIT) { lacher.run(); pu.endAfter(0, 0); replier.run(); cancel(); }
+                        if (t - PREND >= DISPARAIT) { lacher.run(); pu.removeNow(); replier.run(); cancel(); }
                     }
                 }
             }.runTaskTimer(Solo.plugin(), 1L, 1L);

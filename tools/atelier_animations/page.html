@@ -677,11 +677,27 @@ async function ouvrirScene(perso, cap) {
     const mo = $("moments"); mo.textContent = ""; J3.moments = d.ev.filter(e => e[0] === "c");
     if (J3.moments.length > 1) { const t = document.createElement("span"); t.className = "note"; t.style.margin = "0"; t.textContent = "Animation :"; mo.append(t);
       J3.moments.forEach((m, i) => { const b = document.createElement("button"); b.textContent = m[2]; b.onclick = () => moment(i); mo.append(b); }); }
-    J3.parts = d.ev.filter(e => e[0] === "f"); J3.duree = d.duree; moment(0);
-    J3.vue = { lacet: 2.5, tangage: 0.35, recul: 11, cx: 0, cy: 1.1, cz: 1.5 }; $("rejeuJouer").textContent = "Pause"; $("rejeuEtat").textContent = "";
+    J3.parts = d.ev.filter(e => e[0] === "f"); J3.duree = d.duree; J3.cle = null;
+    // On reprend où elle en était : le moment de cette capacité, sa vue, et l'instant si elle l'avait mise en pause.
+    const mi = memo.moments && memo.moments[cap.scene]; moment(mi > 0 && mi < J3.moments.length ? mi : 0); J3.cle = cap.scene;
+    const mv = memo.vue; J3.vue = mv && [mv.lacet, mv.tangage, mv.recul, mv.cx, mv.cy, mv.cz].every(Number.isFinite) ? { lacet: mv.lacet, tangage: mv.tangage, recul: mv.recul, cx: mv.cx, cy: mv.cy, cz: mv.cz } : { lacet: 2.5, tangage: 0.35, recul: 11, cx: 0, cy: 1.1, cz: 1.5 };
+    $("rejeuJouer").textContent = "Pause"; $("rejeuEtat").textContent = "";
+    if (memo.pause && memo.pause.cle === cap.scene && memo.pause.t >= J3.debut && memo.pause.t < J3.fin) { J3.t = memo.pause.t; J3.marche = false; $("rejeuJouer").textContent = "Lecture"; curseur(); }
   } catch (e) { $("rejeuEtat").textContent = "La scène n'a pas pu être chargée."; }
 }
 try { if (memo.fond) $("fond").value = memo.fond; if (memo.camera) $("camera").value = memo.camera; } catch (e) {}
+// Les autres réglages du lecteur sont retenus aussi : vitesse, boucle, scène qui tourne, ce qui est affiché.
+for (const id of ["rejeuVitesse", "rejeuBoucle", "rejeuTourne", "c-perso", "c-objets", "c-blocs", "c-textes", "c-particules", "c-mannequin", "c-ecrans", "c-autres"]) {
+  const el = $(id); if (!el) continue; const coche = el.type === "checkbox", r = memo.reglages && memo.reglages[id];
+  if (r != null) { if (coche) el.checked = !!r; else el.value = r; }
+  el.addEventListener("change", () => { try { memo.reglages = memo.reglages || {}; memo.reglages[id] = coche ? el.checked : el.value; garder(); } catch (e) {} });
+}
+// La vue (angle, zoom), l'instant en pause et l'endroit de la page : notés une fois par seconde s'ils ont changé.
+{ let dernier = "";
+  setInterval(() => { try { if (!J3.vue || !J3.cle) return;
+    const v = J3.vue, r = x => Math.round(x * 1000) / 1000, etat = { vue: { lacet: r(v.lacet), tangage: r(v.tangage), recul: r(v.recul), cx: r(v.cx), cy: r(v.cy), cz: r(v.cz) }, pause: J3.marche ? null : { cle: J3.cle, t: Math.round(J3.t) }, haut: Math.round(window.scrollY || document.documentElement.scrollTop || 0) };
+    const s = JSON.stringify(etat); if (s === dernier) return; dernier = s; memo.vue = etat.vue; memo.pause = etat.pause; memo.haut = etat.haut; garder(); } catch (e) {} }, 1000);
+  const haut = memo.haut; if (haut > 0) { let n = 0; const remettre = () => { window.scrollTo(0, haut); if (++n < 6 && Math.abs((window.scrollY || 0) - haut) > 4) setTimeout(remettre, 250); }; setTimeout(remettre, 300); } }
 $("camera").onchange = e => { J3.vue.dl = 0; J3.vue.dt = 0; try { memo.camera = e.target.value; garder(); } catch (x) {} };
 $("fond").onchange = e => { if (J3.pret) poserFond(e.target.value); };
 $("rejeuDebut").onclick = () => { J3.t = J3.debut; J3.marche = true; $("rejeuJouer").textContent = "Pause"; };
@@ -694,6 +710,7 @@ function moment(i) {
   J3.debut = un && i > 0 ? Math.max(0, m[i][1] - 150) : 0; J3.fin = un && i + 1 < m.length ? m[i + 1][1] - 150 : J3.duree;
   J3.t = J3.debut; J3.marche = true; $("rejeuJouer").textContent = "Pause"; curseur();
   $("moments").querySelectorAll("button").forEach((b, k) => b.setAttribute("aria-pressed", k === i));
+  if (J3.cle) try { memo.moments = memo.moments || {}; memo.moments[J3.cle] = i; garder(); } catch (e) {}
 }
 $("temps").oninput = () => { arret(); J3.t = J3.debut + $("temps").value / 1000 * (J3.fin - J3.debut); };
 $("recule").onclick = () => { arret(); J3.t = Math.max(J3.debut, J3.t - 50); curseur(); };
@@ -705,8 +722,8 @@ function capacites(id) {
   const c = avecScenes.find(c => c.id === id) || avecScenes[0], l = $("capsScene"); l.textContent = ""; if (!c) return;
   const caps = c.caps.filter(a => a.scene);
   caps.forEach(a => { const b = document.createElement("button"), t = document.createElement("b"), sm = document.createElement("small"); t.textContent = a.nom; sm.textContent = a.type; b.append(t, sm);
-    b.onclick = () => { l.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); ouvrirScene(c, a); }; l.append(b); });
-  const d = caps.find(a => a.type.startsWith("Ultime")) || caps[0]; if (d) l.children[caps.indexOf(d)].click();
+    b.onclick = () => { l.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); try { memo.caps = memo.caps || {}; memo.caps[c.id] = a.scene; garder(); } catch (e) {} ouvrirScene(c, a); }; l.append(b); });
+  const d = caps.find(a => memo.caps && a.scene === memo.caps[c.id]) || caps.find(a => a.type.startsWith("Ultime")) || caps[0]; if (d) l.children[caps.indexOf(d)].click();
   try { memo.scene = c.id; garder(); } catch (e) {}
 }
 { let licence = null, groupe = null;
