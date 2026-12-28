@@ -22,7 +22,7 @@ Temps de chargement : 10 secondes
 
 ### L'Éveil Ackermann
 
-(Actif) Chaque cœur que Livai sacrifie lui donne 1 Flux, sans plafond. Il arme son prochain coup et doit le placer dans les 15 secondes : le Démembrement dépense le Flux du palier atteint, et il garde le reste. 3 Flux, les yeux : cécité 3 secondes. 6 Flux, les bras en plus : la cible ne peut plus frapper pendant 2 secondes. 9 Flux, les jambes en plus : elle est clouée sur place 2 secondes. 12 Flux, la nuque en plus : 4 cœurs de dégâts bruts. S'il ne place pas le coup dans ce délai, tout son Flux est perdu.
+(Actif) Chaque cœur que Livai sacrifie lui donne 1 Flux, sans plafond. Il arme son prochain coup et doit le placer dans les 30 secondes : le Démembrement dépense le Flux du palier atteint, et il garde le reste. 3 Flux, les yeux : cécité 3 secondes. 6 Flux, les bras en plus : la cible ne peut plus frapper pendant 2 secondes. 9 Flux, les jambes en plus : elle est clouée sur place 2 secondes. 12 Flux, la nuque en plus : 4 cœurs de dégâts bruts. S'il ne place pas le coup dans ce délai, tout son Flux est perdu.
 
 ## Ultime
 

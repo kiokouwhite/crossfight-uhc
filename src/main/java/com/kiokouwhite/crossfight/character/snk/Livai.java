@@ -67,7 +67,7 @@ public final class Livai extends Character implements Listener {
     /** Le coup en echo de l'Echo d'Acier part une demi-seconde apres le coup. */
     static final int ECHO_TICKS = 10;
     /** Le temps qu'il a pour placer le coup de l'Eveil ; passe ce delai, le Flux est perdu. */
-    static final int ARM_SECONDS = 15;
+    static final int ARM_SECONDS = 30;
     static final int IMMORTAL_SECONDS = 15;
     static final int BLIND_TICKS = 60, DISARM_TICKS = 40, ROOT_TICKS = 40;
 
@@ -342,7 +342,7 @@ public final class Livai extends Character implements Listener {
     /** Il arme son prochain coup : le Demembrement depense le Flux, palier par palier. */
     static final class Eveil extends ActiveAbility implements CustomUse {
         Eveil() {
-            super("livai_eveil", "L'Eveil Ackermann", "Chaque coeur que Livai sacrifie lui donne 1 Flux, sans plafond. Il arme son prochain coup et doit le placer dans les 15 secondes : "
+            super("livai_eveil", "L'Eveil Ackermann", "Chaque coeur que Livai sacrifie lui donne 1 Flux, sans plafond. Il arme son prochain coup et doit le placer dans les 30 secondes : "
                     + "le Demembrement depense le Flux du palier atteint, et il garde le reste. "
                     + "3 Flux, les yeux : cecite 3 secondes. 6 Flux, les bras en plus : la cible ne peut plus frapper pendant 2 secondes. "
                     + "9 Flux, les jambes en plus : elle est clouee sur place 2 secondes. 12 Flux, la nuque en plus : 4 coeurs de degats bruts. "

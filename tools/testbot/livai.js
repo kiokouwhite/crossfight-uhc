@@ -59,7 +59,7 @@ bot.once('spawn', async () => {
   await sleep(1500); log('Echo drain: vie', hp(), '| flux', lastBar(/Flux/));
   await click(ECHO, 600); log('Echo coupe:', lastBar(/Echo|cho/)); const h1 = hp(); await sleep(2200); log('plus de drain:', h1, '->', hp());
   // ---- Eveil expire
-  await click(EVEIL, 500); log('Eveil arme:', lastBar(/veil/)); await sleep(16500); log('apres 16 s:', lastBar(/veil/), '| flux', lastBar(/Flux/));
+  await click(EVEIL, 500); log('Eveil arme:', lastBar(/veil/)); await sleep(31500); log('apres 31 s:', lastBar(/veil/), '| flux', lastBar(/Flux/));
   // ---- Ultime : 1 coeur, +9 Flux, immortel, puis 10 coeurs
   bot.chat('/cf mannequin clear'); await sleep(500);
   b = hp(); await click(ULT, 1200); log('Ultime: vie', b, '->', hp(), '|', lastChat(/Plus Fort/), '| barre', lastBar(/IMMORTEL|Flux/));
@@ -79,4 +79,4 @@ bot.once('spawn', async () => {
   log('messages:', chat.slice(-6).join(' // ').slice(0, 500));
   bot.quit(); setTimeout(() => process.exit(0), 500);
 });
-setTimeout(() => { log('TIMEOUT'); process.exit(1); }, 150000);
+setTimeout(() => { log('TIMEOUT'); process.exit(1); }, 170000);
