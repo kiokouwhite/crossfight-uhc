@@ -49,6 +49,19 @@ public final class AbilityState {
         if (left > 0) cooldownEndMillis = System.currentTimeMillis() + (long) (left * (1.0 - fraction));
     }
 
+    /**
+     * Reduit tout ce qui recharge encore dans cette capacite (le Second Souffle du Bataillon d'Armin) : son temps de
+     * chargement, et les temps tenus a part dans le sac de donnees (les cles en "At" : haineAt, regenAt, backAt).
+     */
+    public void reduceTimers(double fraction) {
+        reduceCooldown(fraction);
+        long now = System.currentTimeMillis();
+        for (Map.Entry<String, Object> en : data.entrySet()) {
+            if (!en.getKey().endsWith("At") || !(en.getValue() instanceof Long at) || at <= now) continue;
+            en.setValue(now + (long) ((at - now) * (1.0 - fraction)));
+        }
+    }
+
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
 

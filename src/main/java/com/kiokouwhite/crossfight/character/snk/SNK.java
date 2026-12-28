@@ -68,6 +68,7 @@ public final class SNK {
         l.listener(eren);
         l.listener(mikasa);
         l.listener(livai);
+        l.listener(armin);
         return l;
     }
 
@@ -257,8 +258,6 @@ public final class SNK {
                 if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(where, "ability.snk_odm_accroche");
                 else p.getWorld().playSound(where, Sound.BLOCK_CHAIN_HIT, 1f, 1.2f);
                 if (style == Style.HAINE && Effects.isEnemy(p, target) && Eren.haineReady(p, st)) { Eren.haineDash(p, st, target); return; }
-                if (style == Style.SOUTIEN && Effects.isAlly(p, target) && Armin.soutienReady(p, st)
-                        && target.getLocation().distance(p.getLocation()) <= 20) { Armin.soutienDash(p, st, target); return; }
                 // Mikasa : accrocher un adversaire lui donne un palier de Mille Entailles (Style Traque) ou des Plaies (Style Deuil).
                 if (style == Style.MIKASA && Effects.isEnemy(p, target)) Mikasa.hooked(p, st, target);
                 pull(p, st, () -> target.isDead() ? null : target.getLocation().add(0, 1, 0));

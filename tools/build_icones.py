@@ -133,7 +133,7 @@ RECIPES = {
         # L'equipement tridimensionnel, commun aux quatre personnages : un grappin au bout de sa chaine.
         "Commun": [
             ("Équipement tridimensionnel", "snk_odm", "Rogue 30 gris"),
-            # Les trois bonus des menus d'Armin (Strategie, Abnegation), aux couleurs de leurs particules.
+            # Les trois bonus d'Armin (Strategie des Murs), aux couleurs de leurs particules.
             ("Bonus Force", "bonus_force", "Warrior 31 rouge"),
             ("Bonus Résistance", "bonus_resistance", "Warrior 27 gris"),
             ("Bonus Speed", "bonus_speed", "Rogue 3 bleu"),
@@ -161,11 +161,11 @@ RECIPES = {
             ("Titan Assaillant", "eren_ult", "Wizard 11 vert"),
         ],
         "Armin Arlert": [
-            ("Regroupement Militaire", "armin_regroupement", "Rogue 5 or"),
-            ("Stratégie", "armin_strategie", "Wizard 23 or"),
-            ("Soutien", "armin_soutien", "Warrior 31 or"),
-            ("Annulation Tactique", "armin_annulation", "Warrior 24 or"),
-            ("Abnégation", "armin_ult", "Acolyte 5 or"),
+            ("Les Deux Ailes", "armin_regroupement", "Rogue 5 or"),
+            ("Stratégie des Murs", "armin_strategie", "Wizard 23 or"),
+            ("Flux Résiduel", "armin_flux", "Warrior 31 or"),
+            ("Second Souffle du Bataillon", "armin_souffle", "Warrior 24 or"),
+            ("Le Rêve Au-delà des Murs", "armin_ult", "Acolyte 5 or"),
         ],
         "Mikasa Ackerman": [
             ("Assommage", "mikasa_assommage", "Warrior 5 rouge"),

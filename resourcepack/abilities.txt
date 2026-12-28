@@ -82,6 +82,7 @@ livai_ult = whoosh
 livai_ult_fonce = whoosh                    # bond pendant l'ultime
 armin_regroupement = teleport
 armin_strategie = magic
+armin_souffle = magic
 armin_ult = shield
 
 # -------------------------------------------------------------- unOrdinary

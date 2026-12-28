@@ -6,30 +6,28 @@ Voie de l'Harmonie
 
 ### Lames (Style Soutien)
 
-Style Soutien : quand son grappin attrape un allié (20 blocs), Armin fonce sur lui (10 s).
+Style Soutien : soutenir un allié sous 5 cœurs fait monter le Flux Résiduel moitié moins.
 
 ## Pouvoirs
 
-### Regroupement Militaire
+### Stratégie des Murs
 
-(Actif) Menu : Armin téléporte un allié au choix, ou tous ses alliés, à côté de lui.
+(Actif) Clic droit sur un allié (100 blocs) : il gagne Speed (niveau I), Speed et Force (niveau II) ou Speed, Force et Résistance (niveau III) pendant 20 secondes. Un nouveau don remplace l'ancien. Accroupi + clic droit change le niveau.
 
-Temps de chargement : 5 secondes
+### Second Souffle du Bataillon
 
-### Stratégie
+(Actif) Clic droit sur un allié (100 blocs) : ses temps de chargement en cours baissent de 25 % (niveau I), 50 % (niveau II) ou 100 % (niveau III). Sans effet sur son ultime. Accroupi + clic droit change le niveau.
 
-(Intervertible) Menu : Armin donne a un allié Force, Résistance ou Speed. Il peut changer d'allié ou d'effet quand il le souhaite.
+### Les Deux Ailes
 
-### Soutien
+(Actif) Clic droit sur un allié : Armin se téléporte près de lui (forme Rejoindre) ou le téléporte à côté de lui (forme Rappeler). Accroupi + clic droit change de forme. Tant qu'il tient l'un de ses actifs, ses alliés sont en surbrillance à travers les murs.
 
-(Passif) Quand un allié passe sous 5 cœurs, Armin gagne Force.
+### Flux Résiduel
 
-### Annulation Tactique
-
-(Passif) Tous les 5 coups infligés, Armin annule toutes les capacités de l'adversaire touche pendant 5 secondes.
+(Passif) Chaque soutien d'Armin fait monter sa jauge (0 à 100), qui redescend de 1 par seconde. Un allié qu'il vient de soutenir la fait baisser pendant 10 secondes : -1 tous les 2 cœurs infligés. Pleine, c'est la Surcharge : pendant 15 secondes, Armin gagne Force, Speed et une vapeur brûlante (un demi-cœur par seconde aux adversaires à 3 blocs), mais ne peut plus utiliser ses trois actifs. Les bonus en cours restent. Ensuite la jauge repart de zéro.
 
 ## Ultime
 
-### Abnégation
+### Le Rêve Au-delà des Murs
 
-Armin renforce toute l'équipe pendant 1 minute : Speed II, Résistance ou Force, au choix (cumulable).
+Armin donne son ultime : il remplit entièrement celui de l'allié qu'il vise (forme Un allié), ou de moitié celui de ses deux alliés (forme Deux alliés ; s'il n'en reste qu'un, il le remplit entièrement). Accroupi + clic droit change de forme. Utilisable pendant la Surcharge, sans effet sur le Flux Résiduel.

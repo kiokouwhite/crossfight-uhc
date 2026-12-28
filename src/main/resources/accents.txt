@@ -378,6 +378,7 @@ retiree=retirée
 reussit=réussit
 reussite=réussite
 reve=rêve
+residuel=résiduel
 reveil=réveil
 revele=révèle
 reves=rêves
