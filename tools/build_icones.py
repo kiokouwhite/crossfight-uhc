@@ -175,10 +175,10 @@ RECIPES = {
             ("Je le sauverai", "mikasa_ult", "Acolyte 1 rouge"),
         ],
         "Livai Ackerman": [
-            ("Charge Destructrice", "livai_charge", "Warrior 29 acier"),
-            ("Assaut Impétueux", "livai_assaut", "Warrior 3 acier"),
-            ("Mes camarades tombés au combat", "livai_camarades", "Acolyte 17 gris"),
-            ("Pro de l'équipement tridimensionnel", "livai_ult", "Acolyte 24 gris"),
+            ("La Mise", "livai_mise", "Warrior 29 acier"),
+            ("Deuxième Lame", "livai_deuxieme_lame", "Warrior 3 acier"),
+            ("Éveil Ackermann", "livai_eveil", "Acolyte 17 gris"),
+            ("Offrez vos cœurs", "livai_ult", "Acolyte 24 gris"),
         ],
     },
     "unOrdinary": {

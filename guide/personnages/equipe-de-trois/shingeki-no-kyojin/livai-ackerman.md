@@ -4,36 +4,28 @@ Voie de la Chasse
 
 ## Arme
 
-### Lames (Style Toupie)
+### Lames (Style Predateur)
 
-Style Toupie : clic droit avec les lames dans les airs pour une toupie de 5 secondes.
-
-#### Toupie
-
-(Actif) Clic droit dans les airs : Livai tournoie pendant 5 secondes en infligeant 1 cœur toutes les demi-secondes aux adversaires à 2.5 blocs.
-
-Temps de chargement : 30 secondes
+Style Predateur : si le grappin se plante sur un adversaire ou à moins de 10 blocs de l'un d'eux, il ne dépense pas de gaz.
 
 ## Pouvoirs
 
-### Charge Destructrice
+### La Mise
 
-(Actif) Livai fonce en avant sur 10 blocs en s'infligeant 3 cœurs. Chaque adversaire touche perd 5 cœurs.
+(Actif) Livai sacrifie 3 cœurs et lance une lame en ligne droite, à 30 blocs : 3 cœurs de dégâts au premier adversaire touche. S'il le touche à la tête, 1,5 cœur lui est rendu. Sinon, rien ne lui est rendu.
 
 Temps de chargement : 10 secondes
 
-### Assaut Impetueux
+### Deuxième Lame
 
-(Actif) Livai se propulse à 5 blocs dans les airs puis retombe : 3 cœurs aux adversaires à 2 blocs de l'impact. S'il rate, il perd 3 cœurs.
+(Actif) Un clic l'active, un autre l'arrête. Tant qu'elle est active, Livai perd un demi-cœur par seconde, et chacun de ses coups est repete une demi-seconde plus tard par l'autre lame : les mêmes dégâts et la même ejection, dans la même direction, même si la cible s'est eloignee. Elle ne peut pas le tuer : a un demi-cœur, elle se coupe.
 
-Temps de chargement : 15 secondes
+### Éveil Ackermann
 
-### Mes camarades tombes au combat
-
-(Passif) Plus Livai perd d'alliés, plus il se renforce : 1 allié élimine = Speed ; 2 = Force et Speed ; 3 = Speed, Force et Résistance.
+(Actif) Chaque cœur que Livai sacrifie lui donne 1 Flux, sans plafond. Il arme son prochain coup, qu'il à 15 secondes pour placer : le Demembrement dépense le Flux du palier atteint, et il garde le reste. 3 Flux, les yeux : cécité 3 secondes. 6 Flux, les bras en plus : la cible ne peut plus frapper pendant 2 secondes. 9 Flux, les jambes en plus : elle est clouee sur place 2 secondes. 12 Flux, la nuque en plus : 4 cœurs de dégâts bruts. S'il ne place pas le coup a temps, tout son Flux est perdu.
 
 ## Ultime
 
-### Pro de l'équipement tridimensionnel
+### Offrez vos cœurs
 
-Pendant 30 secondes : l'équipement tridimensionnel de Livai est beaucoup plus rapide (grappin et traction) et ne dépense pas de gaz. S'il attrape un ennemi, il le frappe en arrivant sur lui (2 cœurs). Il gagne Force.
+Livai sacrifie d'un coup tous ses cœurs sauf un : chacun devient 1 Flux. Pendant 15 secondes, il est immortel : aucun coup ne peut le faire descendre sous un demi-cœur.
