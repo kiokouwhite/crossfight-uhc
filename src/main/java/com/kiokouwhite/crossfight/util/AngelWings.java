@@ -160,6 +160,32 @@ public final class AngelWings {
         });
     }
 
+    /**
+     * Des points pris sur les ailes elles-memes, la ou elles sont a cet instant (meme ancrage, meme battement et meme
+     * balayage que les images affichees) : la premiere moitie sur l'aile droite, la seconde sur la gauche. L'aile est
+     * une bande en biais dans son image, de la racine (en bas a gauche) a la pointe (en haut a droite), plus fine au bout.
+     */
+    public java.util.List<Location> surface(int perWing) {
+        java.util.List<Location> out = new java.util.ArrayList<>();
+        Location at = lastAt != null ? lastAt : anchor(body());
+        double rad = Math.toRadians(at.getYaw());
+        double gx = Math.cos(rad), gz = Math.sin(rad), fx = -Math.sin(rad), fz = Math.cos(rad);   // sa gauche, son avant
+        java.util.Random rnd = java.util.concurrent.ThreadLocalRandom.current();
+        for (boolean isRight : new boolean[]{true, false}) {
+            Transformation tr = transformation(isRight, (float) sweep, (float) roll);
+            for (int k = 0; k < perWing; k++) {
+                double le = (k + rnd.nextDouble()) / perWing, ecart = (rnd.nextDouble() * 2 - 1) * (0.12 - 0.07 * le);
+                // La ligne de l'aile dans l'image (0..1, v vers le bas), et l'ecart en travers d'elle.
+                double u = 0.08 + 0.78 * le + ecart * 0.59, v = 0.62 - 0.57 * le + ecart * 0.81;
+                Vector3f m = new Vector3f((float) (u - 0.5), (float) (0.5 - v), 0).mul(tr.getScale());
+                tr.getLeftRotation().transform(m);
+                m.add(tr.getTranslation());
+                out.add(at.clone().add(gx * m.x + fx * m.z, m.y, gz * m.x + fz * m.z));
+            }
+        }
+        return out;
+    }
+
     /** Le point du dos ou s'attachent les ailes, tourne comme son corps. */
     private Location anchor(LivingEntity b) {
         Location l = pinned != null ? pinned : b.getLocation();

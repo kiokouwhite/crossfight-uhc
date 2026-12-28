@@ -494,37 +494,34 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                         pu.pin(ici);
                         if (ailes != null) ailes.pin(dos(ici, 0.55, -0.45));
                         // Elle disparait d'un coup, au milieu de son elan, et ses flocons s'envolent.
-                        if (t - PREND >= DISPARAIT) { lacher.run(); if (ailes != null) eclater(dos(ici, 0.55, -0.45), vers); pu.removeNow(); replier.run(); cancel(); }
+                        if (t - PREND >= DISPARAIT) { lacher.run(); if (ailes != null) eclater(ailes.surface(22), dos(ici, 0.55, -0.45).add(0, 1.4, 0), vers); pu.removeNow(); replier.run(); cancel(); }
                     }
                 }
             }.runTaskTimer(Solo.plugin(), 1L, 1L);
         }
         static final int PREND = 5, COURSE = 6, DISPARAIT = 4;
         /**
-         * Ses ailes volent en eclats de sang : le long de chacune (de la racine, dans son dos, a la pointe, en haut et
-         * sur le cote), des eclats rouges projetes vers le dehors, une brume de sang, et des gouttes qui retombent.
+         * Ses ailes volent en eclats de sang : sur les ailes elles-memes (des points pris sur leur surface, la ou elles
+         * sont), des eclats rouges projetes depuis son dos vers le dehors, une brume de sang, et des gouttes qui retombent.
          *
-         * @param pieds sous son dos, tourne comme elle ; @param elan le sens de sa course, qui emporte les eclats
+         * @param points sur les ailes ; @param dos d'ou partent les eclats ; @param elan le sens de sa course
          */
-        static void eclater(Location pieds, Vector elan) {
-            World w = pieds.getWorld();
+        static void eclater(java.util.List<Location> points, Location dos, Vector elan) {
+            World w = dos.getWorld();
             java.util.Random rnd = java.util.concurrent.ThreadLocalRandom.current();
-            double lacet = Math.toRadians(pieds.getYaw()), cx = Math.cos(lacet), cz = Math.sin(lacet);
             Color sang = Color.fromRGB(150, 6, 18), vif = Color.fromRGB(215, 20, 38), seche = Color.fromRGB(80, 8, 14);
             var bloc = Material.REDSTONE_BLOCK.createBlockData();
-            for (int cote = -1; cote <= 1; cote += 2) {
-                for (int k = 0; k < 16; k++) {
-                    // Un point de l'aile : elle part du dos, monte et s'ecarte, tiree en arriere.
-                    double le = (k + rnd.nextDouble()) / 16, large = 0.25 + 1.9 * le, haut = 1.25 + 0.9 * le - 0.5 * le * le + (rnd.nextDouble() - 0.5) * 0.5 * (1 - le * 0.5), arriere = 0.25 + 0.5 * le;
-                    Location l = pieds.clone().add(cx * cote * large - elan.getX() * arriere, haut, cz * cote * large - elan.getZ() * arriere);
-                    // Les eclats partent vers le dehors et vers le haut, emportes par sa course.
-                    Vector v = new Vector(cx * cote * (0.25 + rnd.nextDouble() * 0.35) + elan.getX() * 0.25, 0.12 + rnd.nextDouble() * 0.3, cz * cote * (0.25 + rnd.nextDouble() * 0.35) + elan.getZ() * 0.25);
-                    for (int n = 0; n < 3; n++)
-                        w.spawnParticle(Particle.BLOCK, l, 0, v.getX() + (rnd.nextDouble() - 0.5) * 0.3, v.getY() + (rnd.nextDouble() - 0.5) * 0.2, v.getZ() + (rnd.nextDouble() - 0.5) * 0.3, 1.0, bloc);
-                    w.spawnParticle(Particle.DUST, l, 3, 0.12, 0.14, 0.12, 0, new Particle.DustOptions(k % 3 == 0 ? seche : k % 2 == 0 ? sang : vif, 1.3f + (float) rnd.nextDouble() * 0.6f));
-                    if (k % 2 == 0) w.spawnParticle(Particle.FALLING_DUST, l, 1, 0.1, 0.1, 0.1, 0, bloc);
-                    if (k % 4 == 0) w.spawnParticle(Particle.DUST_COLOR_TRANSITION, l, 2, 0.15, 0.15, 0.15, 0, new Particle.DustTransition(vif, seche, 1.8f));
-                }
+            int k = 0;
+            for (Location l : points) {
+                Vector v = l.toVector().subtract(dos.toVector());
+                if (v.lengthSquared() < 1e-4) v = new Vector(0, 1, 0);
+                v.normalize().multiply(0.3 + rnd.nextDouble() * 0.35).add(elan.clone().multiply(0.2)).add(new Vector(0, 0.1, 0));
+                for (int n = 0; n < 3; n++)
+                    w.spawnParticle(Particle.BLOCK, l, 0, v.getX() + (rnd.nextDouble() - 0.5) * 0.25, v.getY() + (rnd.nextDouble() - 0.5) * 0.2, v.getZ() + (rnd.nextDouble() - 0.5) * 0.25, 1.0, bloc);
+                w.spawnParticle(Particle.DUST, l, 2, 0.05, 0.05, 0.05, 0, new Particle.DustOptions(k % 3 == 0 ? seche : k % 2 == 0 ? sang : vif, 1.3f + (float) rnd.nextDouble() * 0.6f));
+                if (k % 2 == 0) w.spawnParticle(Particle.FALLING_DUST, l, 1, 0.05, 0.05, 0.05, 0, bloc);
+                if (k % 4 == 0) w.spawnParticle(Particle.DUST_COLOR_TRANSITION, l, 1, 0.08, 0.08, 0.08, 0, new Particle.DustTransition(vif, seche, 1.8f));
+                k++;
             }
         }
 
