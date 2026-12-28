@@ -6907,6 +6907,2610 @@
 "en": "Changing stance during the ultimate resets everything, but the ultimate continues.",
 "es": "Cambiar de postura durante la definitiva lo reinicia todo, pero la definitiva continúa."
 },
+"Fonce sur l'adversaire que son grappin attrape et le blesse.": {
+"en": "Rushes at the opponent his grappling hook catches and hurts them.",
+"es": "Se lanza sobre el adversario que atrapa su gancho y lo hiere."
+},
+"<b>Style Haine :</b> si le grappin attrape un adversaire, Eren lui fonce dessus et lui inflige <b>2 cœurs</b> à l'impact (<b>10 s</b>).": {
+"en": "<b>Style Haine:</b> if the hook catches an opponent, Eren rushes at them and deals <b>2 hearts</b> on impact (<b>10 s</b>).",
+"es": "<b>Style Haine:</b> si el gancho atrapa a un adversario, Eren se lanza sobre él y le inflige <b>2 corazones</b> en el impacto (<b>10 s</b>)."
+},
+"Portée : 15 blocs": {
+"en": "Range: 15 blocks",
+"es": "Alcance: 15 bloques"
+},
+"Un dash qui le porte jusqu'à l'adversaire le plus proche.": {
+"en": "A dash that carries him to the nearest opponent.",
+"es": "Un dash que lo lleva hasta el adversario más cercano."
+},
+"Dash vers l'adversaire le plus proche, à <b>15 blocs</b> maximum.": {
+"en": "Dashes toward the nearest opponent, <b>15 blocks</b> away at most.",
+"es": "Dash hacia el adversario más cercano, a <b>15 bloques</b> como máximo."
+},
+"Une vapeur brûlante qui blesse et enflamme les adversaires proches.": {
+"en": "A scalding steam that hurts nearby opponents and sets them on fire.",
+"es": "Un vapor ardiente que hiere y prende fuego a los adversarios cercanos."
+},
+"<b>Vapeur brûlante :</b> les adversaires à <b>5 blocs</b> prennent <b>1 cœur</b> et brûlent.": {
+"en": "<b>Scalding steam:</b> opponents within <b>5 blocks</b> take <b>1 heart</b> and burn.",
+"es": "<b>Vapor ardiente:</b> los adversarios a <b>5 bloques</b> reciben <b>1 corazón</b> y arden."
+},
+"<b>À la mort du Titan :</b> zone de chaleur de <b>7 blocs</b> pendant <b>5 s</b>.": {
+"en": "<b>When the Titan dies:</b> a <b>7-block</b> heat zone for <b>5 s</b>.",
+"es": "<b>Al morir el Titán:</b> zona de calor de <b>7 bloques</b> durante <b>5 s</b>."
+},
+"Durée : 10 s": {
+"en": "Duration: 10 s",
+"es": "Duración: 10 s"
+},
+"Donne Speed et plus aucun dégât, pour un court moment.": {
+"en": "Grants Speed and no more damage, for a short time.",
+"es": "Da Velocidad y ya ningún daño, durante un momento breve."
+},
+"Plus aucun dégât et Speed pendant toute la durée.": {
+"en": "No more damage and Speed for the whole duration.",
+"es": "Ya ningún daño y Velocidad durante toda la duración."
+},
+"Donne Résistance ou Speed, et passe de l'une à l'autre.": {
+"en": "Grants Resistance or Speed, and switches from one to the other.",
+"es": "Da Resistencia o Velocidad, y pasa de una a otra."
+},
+"<b>Intervertible :</b> Résistance ou Speed.": {
+"en": "<b>Switchable:</b> Resistance or Speed.",
+"es": "<b>Intercambiable:</b> Resistencia o Velocidad."
+},
+"Un rocher lancé qui inflige des dégâts et éjecte au loin.": {
+"en": "A thrown boulder that deals damage and knocks far away.",
+"es": "Una roca lanzada que inflige daño y expulsa lejos."
+},
+"Lance un rocher : <b>2 cœurs</b> et éjection de <b>10 blocs</b>.": {
+"en": "Throws a boulder: <b>2 hearts</b> and a <b>10-block</b> knockback.",
+"es": "Lanza una roca: <b>2 corazones</b> y expulsión de <b>10 bloques</b>."
+},
+"Portée : 2 blocs": {
+"en": "Range: 2 blocks",
+"es": "Alcance: 2 bloques"
+},
+"Un coup de griffe à courte portée qui inflige des dégâts.": {
+"en": "A short-range claw strike that deals damage.",
+"es": "Un zarpazo de corto alcance que inflige daño."
+},
+"Coup de griffe : <b>4 cœurs</b>.": {
+"en": "Claw strike: <b>4 hearts</b>.",
+"es": "Zarpazo: <b>4 corazones</b>."
+},
+"Un dash suivi d'un court bonus de vitesse.": {
+"en": "A dash followed by a short speed boost.",
+"es": "Un dash seguido de un breve aumento de velocidad."
+},
+"Dash de <b>10 blocs</b>.": {
+"en": "A <b>10-block</b> dash.",
+"es": "Dash de <b>10 bloques</b>."
+},
+"Puis <b>Speed II</b> pendant <b>5 s</b>.": {
+"en": "Then <b>Speed II</b> for <b>5 s</b>.",
+"es": "Después <b>Velocidad II</b> durante <b>5 s</b>."
+},
+"Crée au hasard une épée, une arbalète ou une lance.": {
+"en": "Creates a sword, a crossbow or a spear at random.",
+"es": "Crea al azar una espada, una ballesta o una lanza."
+},
+"Crée une arme au hasard :": {
+"en": "Creates a random weapon:",
+"es": "Crea un arma al azar:"
+},
+"Épée : <b>12 dégâts</b> / <b>4 coups</b>": {
+"en": "Sword: <b>12 damage</b> / <b>4 hits</b>",
+"es": "Espada: <b>12 de daño</b> / <b>4 golpes</b>"
+},
+"Arbalète : <b>4 cœurs</b> / <b>1 tir</b>": {
+"en": "Crossbow: <b>4 hearts</b> / <b>1 shot</b>",
+"es": "Ballesta: <b>4 corazones</b> / <b>1 disparo</b>"
+},
+"Lance : <b>8 dégâts</b> à <b>5 blocs</b> / <b>5 coups</b>": {
+"en": "Spear: <b>8 damage</b> at <b>5 blocks</b> / <b>5 hits</b>",
+"es": "Lanza: <b>8 de daño</b> a <b>5 bloques</b> / <b>5 golpes</b>"
+},
+"Frappe plus fort les adversaires qui ont déjà tué.": {
+"en": "Hits harder against opponents who have already killed.",
+"es": "Golpea más fuerte a los adversarios que ya han matado."
+},
+"<b>Gain :</b> <b>0,2 point</b> de Force supplémentaire par kill de l'adversaire qu'il frappe.": {
+"en": "<b>Gain:</b> <b>0.2 point</b> of extra Strength per kill of the opponent he hits.",
+"es": "<b>Ganancia:</b> <b>0,2 punto</b> de Fuerza adicional por cada kill del adversario al que golpea."
+},
+"Tuer l'une de ses 4 cibles lui donne les pouvoirs d'un titan.": {
+"en": "Killing one of his 4 targets gives him the powers of a titan.",
+"es": "Matar a uno de sus 4 objetivos le da los poderes de un titán."
+},
+"<b>Début de la partie :</b> <b>4 adversaires</b> sont choisis au hasard.": {
+"en": "<b>Start of the game:</b> <b>4 opponents</b> are chosen at random.",
+"es": "<b>Inicio de la partida:</b> se eligen <b>4 adversarios</b> al azar."
+},
+"<b>Chaque fois qu'Eren en tue un :</b> il vole les pouvoirs d'un des <b>7 titans</b> primordiaux.": {
+"en": "<b>Each time Eren kills one of them:</b> he steals the powers of one of the <b>7 primordial titans</b>.",
+"es": "<b>Cada vez que Eren mata a uno:</b> roba los poderes de uno de los <b>7 titanes</b> primordiales."
+},
+"<b>Sous forme de Titan :</b> chaque pouvoir volé devient un item dans la barre.": {
+"en": "<b>In Titan form:</b> each stolen power becomes an item in the hotbar.",
+"es": "<b>En forma de Titán:</b> cada poder robado se convierte en un objeto en la barra."
+},
+"Un grappin qui s'accroche et le tire dans les airs.": {
+"en": "A grappling hook that latches on and pulls him through the air.",
+"es": "Un gancho que se engancha y lo lanza por los aires."
+},
+"<b>Clic droit :</b> lance le grappin à <b>30 blocs</b>. Il s'accroche et te tire dans les airs. S'accroupir lâche le câble.": {
+"en": "<b>Right-click:</b> fires the hook up to <b>30 blocks</b>. It latches on and pulls you through the air. Sneaking releases the cable.",
+"es": "<b>Clic derecho:</b> lanza el gancho a <b>30 bloques</b>. Se engancha y te lanza por los aires. Agacharse suelta el cable."
+},
+"<b>Style Haine :</b> sur un adversaire, il a un effet de plus : voir Lames (Style Haine).": {
+"en": "<b>Style Haine:</b> on an opponent, it has one more effect: see Lames (Style Haine).",
+"es": "<b>Style Haine:</b> sobre un adversario, tiene un efecto más: ver Lames (Style Haine)."
+},
+"Se transforme en Titan jusqu'à sa mort, plus fort mais privé d'équipement.": {
+"en": "Turns into a Titan until his death, stronger but stripped of his gear.",
+"es": "Se transforma en Titán hasta su muerte, más fuerte pero sin su equipo."
+},
+"Se transforme en Titan jusqu'à sa mort : Force et Speed.": {
+"en": "Turns into a Titan until his death: Strength and Speed.",
+"es": "Se transforma en Titán hasta su muerte: Fuerza y Velocidad."
+},
+"Régénère <b>15 %</b> des dégâts qu'il inflige.": {
+"en": "Regenerates <b>15%</b> of the damage he deals.",
+"es": "Regenera el <b>15 %</b> del daño que inflige."
+},
+"Obtient les pouvoirs des titans volés.": {
+"en": "Gets the powers of the stolen titans.",
+"es": "Obtiene los poderes de los titanes robados."
+},
+"Ne peut plus manger de pommes dorées, ni utiliser son équipement ou sa Charge.": {
+"en": "Can no longer eat golden apples, nor use his gear or his Charge.",
+"es": "Ya no puede comer manzanas doradas, ni usar su equipo o su Charge."
+},
+"<b>Clic droit sous cette forme :</b> immobile <b>3 s</b>, régénère <b>5 cœurs</b> (<b>50 s</b>).": {
+"en": "<b>Right-click in this form:</b> immobile for <b>3 s</b>, regenerates <b>5 hearts</b> (<b>50 s</b>).",
+"es": "<b>Clic derecho en esta forma:</b> inmóvil <b>3 s</b>, regenera <b>5 corazones</b> (<b>50 s</b>)."
+},
+"Une épée qui évolue avec les éliminations, selon la voie choisie.": {
+"en": "A sword that evolves with eliminations, depending on the chosen path.",
+"es": "Una espada que evoluciona con las eliminaciones, según la senda elegida."
+},
+"<b>Au départ :</b> la Yato, l'épée de Corrin, fait <b>8,5 points</b> de dégâts.": {
+"en": "<b>At the start:</b> the Yato, Corrin's sword, deals <b>8.5 points</b> of damage.",
+"es": "<b>Al inicio:</b> la Yato, la espada de Corrin, hace <b>8,5 puntos</b> de daño."
+},
+"<b>Début de partie :</b> Corrin choisit une voie pour elle, la Lumière ou les Ténèbres. Ce choix est définitif.": {
+"en": "<b>Start of the game:</b> Corrin chooses a path for it, Light or Darkness. This choice is final.",
+"es": "<b>Inicio de la partida:</b> Corrin elige una senda para ella, la Luz o las Tinieblas. Esta elección es definitiva."
+},
+"<b>Voie de la Lumière :</b> la Yato évolue avec les éliminations de toute l'équipe (<b>2</b>, puis <b>5</b>) et donne des bonus à Corrin : Vitesse, Résistance, puis des cœurs en plus.": {
+"en": "<b>Path of Light:</b> the Yato evolves with the whole team's eliminations (<b>2</b>, then <b>5</b>) and gives Corrin bonuses: Speed, Resistance, then extra hearts.",
+"es": "<b>Senda de la Luz:</b> la Yato evoluciona con las eliminaciones de todo el equipo (<b>2</b>, luego <b>5</b>) y da bonificaciones a Corrin: Velocidad, Resistencia y luego corazones adicionales."
+},
+"<b>Voie des Ténèbres :</b> la Yato évolue avec les éliminations de Corrin seule (<b>1</b>, puis <b>5</b>) et gagne des dégâts, sans autre bonus.": {
+"en": "<b>Path of Darkness:</b> the Yato evolves with Corrin's eliminations alone (<b>1</b>, then <b>5</b>) and gains damage, with no other bonus.",
+"es": "<b>Senda de las Tinieblas:</b> la Yato evoluciona solo con las eliminaciones de Corrin (<b>1</b>, luego <b>5</b>) y gana daño, sin otra bonificación."
+},
+"Rend Corrin plus rapide et plus résistante en permanence.": {
+"en": "Makes Corrin faster and more resistant at all times.",
+"es": "Vuelve a Corrin más rápida y más resistente de forma permanente."
+},
+"<b>Vitesse I</b> et <b>Résistance I</b> en permanence.": {
+"en": "<b>Speed I</b> and <b>Resistance I</b> at all times.",
+"es": "<b>Velocidad I</b> y <b>Resistencia I</b> de forma permanente."
+},
+"Rend Corrin plus rapide, plus résistante, et augmente sa vie maximale.": {
+"en": "Makes Corrin faster, more resistant, and raises her maximum health.",
+"es": "Vuelve a Corrin más rápida, más resistente, y aumenta su vida máxima."
+},
+"<b>Vitesse II</b> et <b>Résistance I</b> en permanence.": {
+"en": "<b>Speed II</b> and <b>Resistance I</b> at all times.",
+"es": "<b>Velocidad II</b> y <b>Resistencia I</b> de forma permanente."
+},
+"Sa vie maximale passe à <b>15 cœurs</b>.": {
+"en": "Her maximum health goes up to <b>15 hearts</b>.",
+"es": "Su vida máxima pasa a <b>15 corazones</b>."
+},
+"Augmente un peu les dégâts de la Yato.": {
+"en": "Slightly raises the damage of the Yato.",
+"es": "Aumenta un poco el daño de la Yato."
+},
+"La Yato gagne <b>1 point</b> de dégâts.": {
+"en": "The Yato gains <b>1 point</b> of damage.",
+"es": "La Yato gana <b>1 punto</b> de daño."
+},
+"La dernière forme des Ténèbres, qui augmente les dégâts de la Yato.": {
+"en": "The last form of Darkness, which raises the damage of the Yato.",
+"es": "La última forma de las Tinieblas, que aumenta el daño de la Yato."
+},
+"<b>2 points</b> de dégâts de plus que la Yato de départ.": {
+"en": "<b>2 points</b> of damage more than the starting Yato.",
+"es": "<b>2 puntos</b> de daño más que la Yato inicial."
+},
+"Durée : 5 s": {
+"en": "Duration: 5 s",
+"es": "Duración: 5 s"
+},
+"Un vol court qui laisse un carré d'eau à l'atterrissage.": {
+"en": "A short flight that leaves a square of water on landing.",
+"es": "Un vuelo corto que deja un cuadrado de agua al aterrizar."
+},
+"Corrin vole pendant toute la durée.": {
+"en": "Corrin flies for the whole duration.",
+"es": "Corrin vuela durante toda la duración."
+},
+"<b>À l'atterrissage :</b> un carré d'eau de <b>4x4</b> apparaît là où elle atterrit.": {
+"en": "<b>On landing:</b> a <b>4x4</b> square of water appears where she lands.",
+"es": "<b>Al aterrizar:</b> aparece un cuadrado de agua de <b>4x4</b> donde aterriza."
+},
+"Donne Résistance à Corrin tant qu'un allié est proche.": {
+"en": "Gives Corrin Resistance as long as an ally is nearby.",
+"es": "Da Resistencia a Corrin mientras haya un aliado cerca."
+},
+"<b>À moins de 10 blocs d'un allié :</b> Corrin a Résistance.": {
+"en": "<b>Less than 10 blocks from an ally:</b> Corrin has Resistance.",
+"es": "<b>A menos de 10 bloques de un aliado:</b> Corrin tiene Resistencia."
+},
+"Rend très rapide dans l'eau et permet de respirer dessous.": {
+"en": "Makes her very fast in water and lets her breathe under it.",
+"es": "La vuelve muy rápida en el agua y le permite respirar bajo ella."
+},
+"<b>Agilité aquatique IV</b> et respiration sous l'eau.": {
+"en": "<b>Depth Strider IV</b> and underwater breathing.",
+"es": "<b>Agilidad acuática IV</b> y respiración bajo el agua."
+},
+"<b>Dans l'eau :</b> <b>Vitesse IV</b>.": {
+"en": "<b>In water:</b> <b>Speed IV</b>.",
+"es": "<b>En el agua:</b> <b>Velocidad IV</b>."
+},
+"Portée : 40 blocs": {
+"en": "Range: 40 blocks",
+"es": "Alcance: 40 bloques"
+},
+"Une vague qui projette les ennemis en l'air et les ralentit.": {
+"en": "A wave that launches enemies into the air and slows them.",
+"es": "Una ola que lanza a los enemigos por los aires y los ralentiza."
+},
+"Corrin est d'abord immobile <b>1,5 s</b>.": {
+"en": "Corrin is first immobile for <b>1.5 s</b>.",
+"es": "Corrin queda primero inmóvil <b>1,5 s</b>."
+},
+"Puis une vague de <b>10 blocs</b> de large déferle sur <b>40 blocs</b> dans la direction où elle regarde.": {
+"en": "Then a wave <b>10 blocks</b> wide sweeps over <b>40 blocks</b> in the direction she is looking.",
+"es": "Después una ola de <b>10 bloques</b> de ancho barre <b>40 bloques</b> en la dirección en la que mira."
+},
+"<b>Ennemis touchés :</b> projetés à <b>30 blocs</b> de haut, et <b>Lenteur III</b> pendant <b>10 s</b>.": {
+"en": "<b>Enemies hit:</b> launched <b>30 blocks</b> high, and <b>Slowness III</b> for <b>10 s</b>.",
+"es": "<b>Enemigos alcanzados:</b> lanzados a <b>30 bloques</b> de altura, y <b>Lentitud III</b> durante <b>10 s</b>."
+},
+"Durée : 3 s": {
+"en": "Duration: 3 s",
+"es": "Duración: 3 s"
+},
+"Régénère ses cœurs, mais reste immobile le temps du soin.": {
+"en": "Regenerates his hearts, but stays immobile while healing.",
+"es": "Regenera sus corazones, pero queda inmóvil mientras se cura."
+},
+"Régénère <b>5 cœurs</b> en <b>3 s</b>.": {
+"en": "Regenerates <b>5 hearts</b> in <b>3 s</b>.",
+"es": "Regenera <b>5 corazones</b> en <b>3 s</b>."
+},
+"Ne peut pas bouger à ce moment-là.": {
+"en": "Cannot move during that time.",
+"es": "No puede moverse en ese momento."
+},
+"Annule un coup reçu juste après l'activation, le renvoie et immobilise l'attaquant.": {
+"en": "Cancels a hit taken right after activation, returns it and immobilizes the attacker.",
+"es": "Anula un golpe recibido justo tras la activación, lo devuelve e inmoviliza al atacante."
+},
+"<b>Frappé dans la seconde qui suit l'activation :</b> ne subit aucun dégât et renvoie les dégâts du coup à l'adversaire.": {
+"en": "<b>Hit within the second after activation:</b> takes no damage and returns the damage of the hit to the opponent.",
+"es": "<b>Golpeado en el segundo que sigue a la activación:</b> no recibe ningún daño y devuelve el daño del golpe al adversario."
+},
+"L'adversaire est aussi immobilisé pendant <b>1 s</b>.": {
+"en": "The opponent is also immobilized for <b>1 s</b>.",
+"es": "El adversario queda además inmovilizado durante <b>1 s</b>."
+},
+"Rend Marth et ses alliés proches plus rapides.": {
+"en": "Makes Marth and his nearby allies faster.",
+"es": "Vuelve más rápidos a Marth y a sus aliados cercanos."
+},
+"Marth a <b>Vitesse I</b> en permanence.": {
+"en": "Marth has <b>Speed I</b> at all times.",
+"es": "Marth tiene <b>Velocidad I</b> de forma permanente."
+},
+"<b>Alliés à moins de 10 blocs de lui :</b> <b>Vitesse I</b> en permanence aussi.": {
+"en": "<b>Allies less than 10 blocks from him:</b> <b>Speed I</b> at all times too.",
+"es": "<b>Aliados a menos de 10 bloques de él:</b> <b>Velocidad I</b> de forma permanente también."
+},
+"Renforce tous ses alliés tant que Marth garde assez de vie.": {
+"en": "Empowers all his allies as long as Marth keeps enough health.",
+"es": "Refuerza a todos sus aliados mientras Marth conserve suficiente vida."
+},
+"<b>Marth a plus de 5 cœurs :</b> tous ses alliés ont <b>Force I</b>.": {
+"en": "<b>Marth has more than 5 hearts:</b> all his allies have <b>Strength I</b>.",
+"es": "<b>Marth tiene más de 5 corazones:</b> todos sus aliados tienen <b>Fuerza I</b>."
+},
+"Fonce à travers les ennemis, les blesse et donne Force à son équipe.": {
+"en": "Dashes through enemies, hurts them and gives Strength to his team.",
+"es": "Se lanza a través de los enemigos, los hiere y da Fuerza a su equipo."
+},
+"Fonce de <b>10 blocs</b> dans la direction où il regarde, invulnérable.": {
+"en": "Dashes <b>10 blocks</b> in the direction he is looking, invulnerable.",
+"es": "Se lanza <b>10 bloques</b> en la dirección en la que mira, invulnerable."
+},
+"<b>Chaque ennemi touché :</b> perd <b>5 cœurs</b>.": {
+"en": "<b>Each enemy hit:</b> loses <b>5 hearts</b>.",
+"es": "<b>Cada enemigo alcanzado:</b> pierde <b>5 corazones</b>."
+},
+"Marth et ses alliés gagnent Force pendant <b>1 min</b> : <b>1 niveau</b> par ennemi touché, jusqu'à <b>Force V</b>.": {
+"en": "Marth and his allies gain Strength for <b>1 min</b>: <b>1 level</b> per enemy hit, up to <b>Strength V</b>.",
+"es": "Marth y sus aliados ganan Fuerza durante <b>1 min</b>: <b>1 nivel</b> por enemigo alcanzado, hasta <b>Fuerza V</b>."
+},
+"Une épée dont l'effet dépend de son craft.": {
+"en": "A sword whose effect depends on its craft.",
+"es": "Una espada cuyo efecto depende de su crafteo."
+},
+"Copie les pouvoirs des personnages qu'il frappe, pour un temps limité.": {
+"en": "Copies the powers of the characters he hits, for a limited time.",
+"es": "Copia los poderes de los personajes a los que golpea, por un tiempo limitado."
+},
+"<b>John frappe un personnage d'une équipe de trois :</b> il peut utiliser ses pouvoirs.": {
+"en": "<b>John hits a character from a team of three:</b> he can use their powers.",
+"es": "<b>John golpea a un personaje de un equipo de tres:</b> puede usar sus poderes."
+},
+"Il en garde <b>3</b> au maximum, chacun pendant <b>5 min</b>.": {
+"en": "He keeps <b>3</b> at most, each for <b>5 min</b>.",
+"es": "Conserva <b>3</b> como máximo, cada uno durante <b>5 min</b>."
+},
+"<b>/cf choose :</b> pour choisir.": {
+"en": "<b>/cf choose:</b> to choose.",
+"es": "<b>/cf choose:</b> para elegir."
+},
+"Emprunte l'ultime de n'importe quel personnage encore en vie.": {
+"en": "Borrows the ultimate of any character still alive.",
+"es": "Toma prestada la definitiva de cualquier personaje que siga con vida."
+},
+"Lance l'ultime d'un personnage en vie, au choix.": {
+"en": "Casts the ultimate of a living character of his choice.",
+"es": "Lanza la definitiva de un personaje con vida, a elección."
+},
+"Ralentit les cibles touchées par ses flèches.": {
+"en": "Slows the targets hit by his arrows.",
+"es": "Ralentiza a los objetivos alcanzados por sus flechas."
+},
+"Chaque flèche inflige Lenteur à la cible pendant <b>10 s</b>.": {
+"en": "Each arrow inflicts Slowness on the target for <b>10 s</b>.",
+"es": "Cada flecha inflige Lentitud al objetivo durante <b>10 s</b>."
+},
+"Durée : 30 s": {
+"en": "Duration: 30 s",
+"es": "Duración: 30 s"
+},
+"Échange l'arc contre une épée pour se battre au contact.": {
+"en": "Swaps the bow for a sword to fight up close.",
+"es": "Cambia el arco por una espada para luchar cuerpo a cuerpo."
+},
+"Le Yumi Fujin est remplacé par une épée de <b>9 points</b> de dégâts.": {
+"en": "The Yumi Fujin is replaced by a sword with <b>9 points</b> of damage.",
+"es": "El Yumi Fujin se sustituye por una espada de <b>9 puntos</b> de daño."
+},
+"Transforme les cœurs perdus en niveaux de Puissance.": {
+"en": "Turns lost hearts into levels of Power.",
+"es": "Convierte los corazones perdidos en niveles de Poder."
+},
+"<b>Gain :</b> <b>1 niveau</b> de Puissance par tranche de <b>3 cœurs</b> perdus.": {
+"en": "<b>Gain:</b> <b>1 level</b> of Power per <b>3 hearts</b> lost.",
+"es": "<b>Ganancia:</b> <b>1 nivel</b> de Poder por cada <b>3 corazones</b> perdidos."
+},
+"Paie en cœurs pour tirer plus fort et courir plus vite.": {
+"en": "Pays in hearts to shoot harder and run faster.",
+"es": "Paga con corazones para disparar más fuerte y correr más rápido."
+},
+"Perd <b>5 cœurs</b> et gagne <b>Puissance I</b> et <b>Vitesse II</b>.": {
+"en": "Loses <b>5 hearts</b> and gains <b>Power I</b> and <b>Speed II</b>.",
+"es": "Pierde <b>5 corazones</b> y gana <b>Poder I</b> y <b>Velocidad II</b>."
+},
+"Un large rayon qui blesse tous les ennemis visibles devant lui.": {
+"en": "A wide beam that hurts every visible enemy in front of him.",
+"es": "Un rayo ancho que hiere a todos los enemigos visibles delante de él."
+},
+"<b>Après 4 s de charge :</b> un rayon de <b>10 blocs</b> de large part dans la direction où Takumi regarde.": {
+"en": "<b>After 4 s of charging:</b> a beam <b>10 blocks</b> wide fires in the direction Takumi is looking.",
+"es": "<b>Tras 4 s de carga:</b> un rayo de <b>10 bloques</b> de ancho sale en la dirección en la que mira Takumi."
+},
+"<b>Ennemis visibles sur son passage :</b> tous perdent <b>5 cœurs</b>.": {
+"en": "<b>Visible enemies in its path:</b> all lose <b>5 hearts</b>.",
+"es": "<b>Enemigos visibles a su paso:</b> todos pierden <b>5 corazones</b>."
+},
+"Une épée qui s'allonge et ramène à elle le joueur touché.": {
+"en": "A sword that extends and pulls the player it hits back to her.",
+"es": "Una espada que se alarga y trae hasta ella al jugador alcanzado."
+},
+"Byleth est immobile un instant et son épée s'étend tout droit.": {
+"en": "Byleth stands still for a moment and her sword extends in a straight line.",
+"es": "Byleth queda inmóvil un instante y su espada se extiende en línea recta."
+},
+"<b>Joueur touché :</b> il est ramené jusqu'à elle.": {
+"en": "<b>Player hit:</b> they are pulled all the way to her.",
+"es": "<b>Jugador alcanzado:</b> es traído hasta ella."
+},
+"Forme un allié dans une catégorie pour lui donner des bonus permanents.": {
+"en": "Trains an ally in a category to give them permanent bonuses.",
+"es": "Entrena a un aliado en una categoría para darle bonificaciones permanentes."
+},
+"Ouvre son livre, choisit un allié en vie, où qu'il soit sur la carte, puis l'une des 3 catégories à lui enseigner.": {
+"en": "Opens her book, picks a living ally, wherever they are on the map, then one of the 3 categories to teach them.",
+"es": "Abre su libro, elige a un aliado vivo, esté donde esté en el mapa, y luego una de las 3 categorías que enseñarle."
+},
+"<b>Gain :</b> l'allié gagne entre <b>50</b> et <b>90 XP</b> dans cette catégorie. Chaque catégorie a sa propre jauge.": {
+"en": "<b>Gain:</b> the ally gains between <b>50</b> and <b>90 XP</b> in that category. Each category has its own gauge.",
+"es": "<b>Ganancia:</b> el aliado gana entre <b>50</b> y <b>90 XP</b> en esa categoría. Cada categoría tiene su propia barra."
+},
+"<b>Paliers :</b> <b>1 niveau</b> tous les <b>100 XP</b>, jusqu'au <b>niveau 4</b>.": {
+"en": "<b>Tiers:</b> <b>1 level</b> every <b>100 XP</b>, up to <b>level 4</b>.",
+"es": "<b>Niveles:</b> <b>1 nivel</b> cada <b>100 XP</b>, hasta el <b>nivel 4</b>."
+},
+"<b>Maîtrise d'arme :</b> <b>+0,2</b> dégât sur toutes ses attaques par niveau.": {
+"en": "<b>Weapon mastery:</b> <b>+0.2</b> damage on all their attacks per level.",
+"es": "<b>Maestría de arma:</b> <b>+0,2</b> de daño en todos sus ataques por nivel."
+},
+"<b>Entraînement physique :</b> <b>+0,2</b> en Force, en Résistance ou en Vitesse par niveau, tiré au sort à chaque niveau.": {
+"en": "<b>Physical training:</b> <b>+0.2</b> Strength, Resistance or Speed per level, drawn at random at each level.",
+"es": "<b>Entrenamiento físico:</b> <b>+0,2</b> de Fuerza, de Resistencia o de Velocidad por nivel, sorteado en cada nivel."
+},
+"<b>Amélioration de capacité :</b> <b>−5 %</b> sur les temps de chargement de ses capacités par niveau.": {
+"en": "<b>Ability improvement:</b> <b>−5%</b> on the cooldowns of their abilities per level.",
+"es": "<b>Mejora de habilidad:</b> <b>−5 %</b> en los tiempos de recarga de sus habilidades por nivel."
+},
+"L'allié garde ces bonus après une mort.": {
+"en": "The ally keeps these bonuses after a death.",
+"es": "El aliado conserva estas bonificaciones tras una muerte."
+},
+"Un allié déjà au niveau 4 dans une catégorie ne peut plus y être formé. Le Tutorat n'est alors pas dépensé.": {
+"en": "An ally already at level 4 in a category can no longer be trained in it. Tutorat is then not spent.",
+"es": "Un aliado que ya está en el nivel 4 de una categoría no puede seguir entrenándose en ella. Entonces el Tutorat no se gasta."
+},
+"Repousse et blesse les ennemis qui se trouvent devant elle.": {
+"en": "Pushes back and hurts the enemies in front of her.",
+"es": "Repele y hiere a los enemigos que están delante de ella."
+},
+"<b>Ennemis dans une zone de 5 blocs devant Byleth :</b> ils sont projetés à <b>10 blocs</b> et perdent <b>3 cœurs</b>.": {
+"en": "<b>Enemies in a 5-block area in front of Byleth:</b> they are thrown <b>10 blocks</b> away and lose <b>3 hearts</b>.",
+"es": "<b>Enemigos en una zona de 5 bloques delante de Byleth:</b> son lanzados a <b>10 bloques</b> y pierden <b>3 corazones</b>."
+},
+"Soigne Byleth et ses alliés proches grâce aux dégâts infligés.": {
+"en": "Heals Byleth and her nearby allies through damage dealt.",
+"es": "Cura a Byleth y a sus aliados cercanos gracias al daño infligido."
+},
+"Régénère <b>25 %</b> des dégâts qu'elle inflige.": {
+"en": "Regenerates <b>25%</b> of the damage she deals.",
+"es": "Regenera el <b>25 %</b> del daño que inflige."
+},
+"Ses alliés à moins de <b>10 blocs</b> en régénèrent <b>10 %</b>.": {
+"en": "Her allies within <b>10 blocks</b> regenerate <b>10%</b> of it.",
+"es": "Sus aliados a menos de <b>10 bloques</b> regeneran el <b>10 %</b> de él."
+},
+"Portée : 20 blocs": {
+"en": "Range: 20 blocks",
+"es": "Alcance: 20 bloques"
+},
+"Emporte les ennemis proches dans une autre dimension, loin de son équipe.": {
+"en": "Takes nearby enemies into another dimension, away from her team.",
+"es": "Se lleva a los enemigos cercanos a otra dimensión, lejos de su equipo."
+},
+"<b>Condition :</b> au moins un ennemi à moins de <b>20 blocs</b> d'elle, sinon l'ultime ne peut pas être lancé.": {
+"en": "<b>Condition:</b> at least one enemy within <b>20 blocks</b> of her, otherwise the ultimate cannot be cast.",
+"es": "<b>Condición:</b> al menos un enemigo a menos de <b>20 bloques</b> de ella; si no, la definitiva no puede lanzarse."
+},
+"Les Ténèbres l'enveloppent : elle est immobile et ne reçoit aucun dégât pendant <b>4 s</b>.": {
+"en": "The Darkness envelops her: she stands still and takes no damage for <b>4 s</b>.",
+"es": "Las Tinieblas la envuelven: queda inmóvil y no recibe ningún daño durante <b>4 s</b>."
+},
+"Une vague violette part d'elle et s'étend jusqu'à 20 blocs. Chaque ennemi qu'elle atteint est immobilisé.": {
+"en": "A purple wave leaves her and spreads up to 20 blocks. Each enemy it reaches is immobilised.",
+"es": "Una ola violeta sale de ella y se extiende hasta 20 bloques. Cada enemigo que alcanza queda inmovilizado."
+},
+"<b>À la fin :</b> Byleth et tous les ennemis pris par la vague sont téléportés dans une autre dimension, les ennemis répartis autour d'elle.": {
+"en": "<b>At the end:</b> Byleth and all the enemies caught by the wave are teleported to another dimension, the enemies spread around her.",
+"es": "<b>Al final:</b> Byleth y todos los enemigos atrapados por la ola son teletransportados a otra dimensión, con los enemigos repartidos a su alrededor."
+},
+"<b>Dans cette dimension :</b> Byleth a <b>Force I</b>, <b>Vitesse I</b> et <b>Résistance I</b>, mais elle ne peut manger aucune pomme dorée.": {
+"en": "<b>In this dimension:</b> Byleth has <b>Strength I</b>, <b>Speed I</b> and <b>Resistance I</b>, but she cannot eat any golden apple.",
+"es": "<b>En esta dimensión:</b> Byleth tiene <b>Fuerza I</b>, <b>Velocidad I</b> y <b>Resistencia I</b>, pero no puede comer ninguna manzana dorada."
+},
+"<b>Byleth meurt :</b> les ennemis reviennent à l'endroit où ils se tenaient, et Byleth réapparaît à sa position de départ sans perdre de vie. Ils n'en sortent pas autrement.": {
+"en": "<b>Byleth dies:</b> the enemies return to where they were standing, and Byleth reappears at her starting position without losing a life. They do not get out any other way.",
+"es": "<b>Byleth muere:</b> los enemigos vuelven al lugar donde estaban, y Byleth reaparece en su posición inicial sin perder vida. No salen de otra manera."
+},
+"<b>Plus aucun ennemi en vie dans la dimension :</b> Byleth revient à sa position de départ.": {
+"en": "<b>No enemy left alive in the dimension:</b> Byleth returns to her starting position.",
+"es": "<b>Ningún enemigo vivo en la dimensión:</b> Byleth vuelve a su posición inicial."
+},
+"Tire des balles aussi puissantes qu'une flèche Puissance III.": {
+"en": "Fires bullets as powerful as a Power III arrow.",
+"es": "Dispara balas tan potentes como una flecha Poder III."
+},
+"Tire <b>1 balle</b>, de la puissance d'une flèche <b>Puissance III</b>.": {
+"en": "Fires <b>1 bullet</b>, with the power of a <b>Power III</b> arrow.",
+"es": "Dispara <b>1 bala</b>, con la potencia de una flecha <b>Poder III</b>."
+},
+"<b>Réserve :</b> <b>3 balles</b>. <b>1 balle</b> revient toutes les <b>7 s</b>.": {
+"en": "<b>Reserve:</b> <b>3 bullets</b>. <b>1 bullet</b> comes back every <b>7 s</b>.",
+"es": "<b>Reserva:</b> <b>3 balas</b>. <b>1 bala</b> vuelve cada <b>7 s</b>."
+},
+"Portée : 8 blocs": {
+"en": "Range: 8 blocks",
+"es": "Alcance: 8 bloques"
+},
+"Fonce droit devant et blesse le premier adversaire touché.": {
+"en": "Dashes straight ahead and hurts the first opponent hit.",
+"es": "Se lanza hacia delante y hiere al primer adversario alcanzado."
+},
+"Fonce sur <b>8 blocs</b> devant elle.": {
+"en": "Dashes <b>8 blocks</b> in front of her.",
+"es": "Se lanza <b>8 bloques</b> hacia delante."
+},
+"<b>Adversaire touché :</b> elle s'arrête et lui inflige <b>2 cœurs</b>.": {
+"en": "<b>Opponent hit:</b> she stops and deals <b>2 hearts</b> to them.",
+"es": "<b>Adversario alcanzado:</b> se detiene y le inflige <b>2 corazones</b>."
+},
+"Un ultime partagé qui se charge quand deux alliés de RWBY combattent côte à côte.": {
+"en": "A shared ultimate that charges when two RWBY allies fight side by side.",
+"es": "Una definitiva compartida que se carga cuando dos aliados de RWBY luchan juntos."
+},
+"<b>Charge :</b> les dégâts infligés par 2 alliés de RWBY à moins de <b>10 blocs</b> l'un de l'autre (<b>300 %</b>).": {
+"en": "<b>Charge:</b> the damage dealt by 2 RWBY allies within <b>10 blocks</b> of each other (<b>300%</b>).",
+"es": "<b>Carga:</b> el daño infligido por 2 aliados de RWBY a menos de <b>10 bloques</b> el uno del otro (<b>300 %</b>)."
+},
+"L'effet dépend de la paire.": {
+"en": "The effect depends on the pair.",
+"es": "El efecto depende de la pareja."
+},
+"Blesse les ennemis proches quand sa vie devient basse.": {
+"en": "Hurts nearby enemies when her health gets low.",
+"es": "Hiere a los enemigos cercanos cuando su vida baja."
+},
+"<b>En passant sous 5 cœurs :</b> tous les ennemis à moins de 10 blocs perdent <b>3 cœurs</b>.": {
+"en": "<b>On dropping below 5 hearts:</b> all enemies within 10 blocks lose <b>3 hearts</b>.",
+"es": "<b>Al bajar de 5 corazones:</b> todos los enemigos a menos de 10 bloques pierden <b>3 corazones</b>."
+},
+"Une seule fois toutes les <b>1 min 30 s</b>.": {
+"en": "Only once every <b>1 min 30 s</b>.",
+"es": "Solo una vez cada <b>1 min 30 s</b>."
+},
+"Rend Ruby rapide et invisible tant que sa jauge tient.": {
+"en": "Makes Ruby fast and invisible as long as her gauge lasts.",
+"es": "Vuelve a Ruby rápida e invisible mientras dure su barra."
+},
+"<b>Tant que c'est actif :</b> <b>Vitesse II</b> et invisible.": {
+"en": "<b>While it is active:</b> <b>Speed II</b> and invisible.",
+"es": "<b>Mientras está activo:</b> <b>Velocidad II</b> e invisible."
+},
+"<b>Jauge :</b> <b>5 s</b>. <b>1 s</b> revient toutes les <b>3 s</b>.": {
+"en": "<b>Gauge:</b> <b>5 s</b>. <b>1 s</b> comes back every <b>3 s</b>.",
+"es": "<b>Barra:</b> <b>5 s</b>. <b>1 s</b> vuelve cada <b>3 s</b>."
+},
+"Une course très rapide et invisible, impossible à arrêter.": {
+"en": "A very fast, invisible run that cannot be stopped.",
+"es": "Una carrera muy rápida e invisible, imposible de detener."
+},
+"<b>Vitesse III</b> et invisible.": {
+"en": "<b>Speed III</b> and invisible.",
+"es": "<b>Velocidad III</b> e invisible."
+},
+"Elle ne peut pas s'arrêter.": {
+"en": "She cannot stop.",
+"es": "No puede detenerse."
+},
+"Portée : 4 blocs": {
+"en": "Range: 4 blocks",
+"es": "Alcance: 4 bloques"
+},
+"Tire deux décharges de feu sur l'adversaire le plus proche.": {
+"en": "Fires two blasts of fire at the nearest opponent.",
+"es": "Dispara dos descargas de fuego al adversario más cercano."
+},
+"<b>1re décharge :</b> <b>1 cœur</b>.": {
+"en": "<b>1st blast:</b> <b>1 heart</b>.",
+"es": "<b>1.ª descarga:</b> <b>1 corazón</b>."
+},
+"<b>2e décharge :</b> <b>1 cœur</b> et une explosion qui l'enflamme.": {
+"en": "<b>2nd blast:</b> <b>1 heart</b> and an explosion that sets them on fire.",
+"es": "<b>2.ª descarga:</b> <b>1 corazón</b> y una explosión que lo prende fuego."
+},
+"Frappe plus fort selon les cœurs perdus depuis la dernière utilisation.": {
+"en": "Hits harder according to the hearts lost since the last use.",
+"es": "Golpea más fuerte según los corazones perdidos desde el último uso."
+},
+"<b>Gain :</b> <b>0,5 point</b> d'attaque par cœur perdu depuis la dernière Brûlure.": {
+"en": "<b>Gain:</b> <b>0.5 point</b> of attack per heart lost since the last Brûlure.",
+"es": "<b>Ganancia:</b> <b>0,5 punto</b> de ataque por corazón perdido desde la última Brûlure."
+},
+"Met le feu aux adversaires frappés quand sa vie est basse.": {
+"en": "Sets the opponents she hits on fire when her health is low.",
+"es": "Prende fuego a los adversarios golpeados cuando su vida es baja."
+},
+"<b>Sous 5 cœurs :</b> ses coups enflamment ses adversaires.": {
+"en": "<b>Below 5 hearts:</b> her hits set her opponents on fire.",
+"es": "<b>Por debajo de 5 corazones:</b> sus golpes prenden fuego a sus adversarios."
+},
+"Donne de la Force en échange de sa vie, seconde après seconde.": {
+"en": "Gives Strength in exchange for her health, second after second.",
+"es": "Da Fuerza a cambio de su vida, segundo a segundo."
+},
+"<b>Tant que c'est actif :</b> <b>Force I</b>, mais elle perd <b>0,5 cœur</b> par seconde.": {
+"en": "<b>While it is active:</b> <b>Strength I</b>, but she loses <b>0.5 heart</b> per second.",
+"es": "<b>Mientras está activo:</b> <b>Fuerza I</b>, pero pierde <b>0,5 corazón</b> por segundo."
+},
+"Durée : 25 s": {
+"en": "Duration: 25 s",
+"es": "Duración: 25 s"
+},
+"Empêche Yang de mourir, puis lui rend toute sa vie.": {
+"en": "Keeps Yang from dying, then restores all her health.",
+"es": "Impide que Yang muera y luego le devuelve toda su vida."
+},
+"Elle ne peut pas mourir.": {
+"en": "She cannot die.",
+"es": "No puede morir."
+},
+"<b>À la fin :</b> elle régénère toute sa vie.": {
+"en": "<b>At the end:</b> she regenerates all her health.",
+"es": "<b>Al final:</b> regenera toda su vida."
+},
+"Change de Dust pour changer l'effet de ses Glyphs.": {
+"en": "Switches Dust to change the effect of her Glyphs.",
+"es": "Cambia de Dust para cambiar el efecto de sus Glyphs."
+},
+"Change de Dust : Rouge, Bleue, Jaune, Cyan, Blanche, Violette.": {
+"en": "Switches Dust: Red, Blue, Yellow, Cyan, White, Purple.",
+"es": "Cambia de Dust: Roja, Azul, Amarilla, Cian, Blanca, Violeta."
+},
+"La Dust change l'effet des 3 Glyphs.": {
+"en": "The Dust changes the effect of the 3 Glyphs.",
+"es": "La Dust cambia el efecto de los 3 Glyphs."
+},
+"<b>Accroupi :</b> Dust précédente.": {
+"en": "<b>Sneaking:</b> previous Dust.",
+"es": "<b>Agachado:</b> Dust anterior."
+},
+"Un Glyph dont l'effet dépend de la Dust choisie.": {
+"en": "A Glyph whose effect depends on the chosen Dust.",
+"es": "Un Glyph cuyo efecto depende de la Dust elegida."
+},
+"<b>Rouge :</b> aura de feu pendant <b>10 s</b>.": {
+"en": "<b>Red:</b> fire aura for <b>10 s</b>.",
+"es": "<b>Roja:</b> aura de fuego durante <b>10 s</b>."
+},
+"<b>Bleue :</b> le prochain ennemi touché est enfermé dans une cage de glace à casser.": {
+"en": "<b>Blue:</b> the next enemy hit is locked in an ice cage that must be broken.",
+"es": "<b>Azul:</b> el próximo enemigo alcanzado queda encerrado en una jaula de hielo que hay que romper."
+},
+"<b>Jaune :</b> une zone de <b>Vitesse II</b> pour l'équipe pendant <b>10 s</b>.": {
+"en": "<b>Yellow:</b> a <b>Speed II</b> zone for the team for <b>10 s</b>.",
+"es": "<b>Amarilla:</b> una zona de <b>Velocidad II</b> para el equipo durante <b>10 s</b>."
+},
+"Un second Glyph dont l'effet dépend de la Dust choisie.": {
+"en": "A second Glyph whose effect depends on the chosen Dust.",
+"es": "Un segundo Glyph cuyo efecto depende de la Dust elegida."
+},
+"<b>Rouge :</b> une flèche qui enflamme une zone de <b>5x5</b>.": {
+"en": "<b>Red:</b> an arrow that sets a <b>5x5</b> area on fire.",
+"es": "<b>Roja:</b> una flecha que prende fuego a una zona de <b>5x5</b>."
+},
+"<b>Bleue :</b> une patinoire de <b>10x10</b> qui donne Vitesse pendant <b>10 s</b>.": {
+"en": "<b>Blue:</b> a <b>10x10</b> ice rink that gives Speed for <b>10 s</b>.",
+"es": "<b>Azul:</b> una pista de hielo de <b>10x10</b> que da Velocidad durante <b>10 s</b>."
+},
+"<b>Jaune :</b> un éclair frappe tous les ennemis à moins de <b>10 blocs</b>.": {
+"en": "<b>Yellow:</b> a lightning bolt strikes all enemies within <b>10 blocks</b>.",
+"es": "<b>Amarilla:</b> un rayo golpea a todos los enemigos a menos de <b>10 bloques</b>."
+},
+"Un effet permanent qui dépend de la Dust choisie.": {
+"en": "A permanent effect that depends on the chosen Dust.",
+"es": "Un efecto permanente que depende de la Dust elegida."
+},
+"<b>Rouge :</b> <b>25 %</b> de chances d'enflammer.": {
+"en": "<b>Red:</b> <b>25%</b> chance to set on fire.",
+"es": "<b>Roja:</b> <b>25 %</b> de probabilidad de prender fuego."
+},
+"<b>Bleue :</b> <b>Vitesse 0,5</b>.": {
+"en": "<b>Blue:</b> <b>Speed 0.5</b>.",
+"es": "<b>Azul:</b> <b>Velocidad 0,5</b>."
+},
+"<b>Jaune :</b> <b>10 %</b> de chances de foudroyer qui la frappe.": {
+"en": "<b>Yellow:</b> <b>10%</b> chance to strike with lightning whoever hits her.",
+"es": "<b>Amarilla:</b> <b>10 %</b> de probabilidad de fulminar a quien la golpea."
+},
+"<b>Cyan :</b> <b>Résistance 0,5</b>.": {
+"en": "<b>Cyan:</b> <b>Resistance 0.5</b>.",
+"es": "<b>Cian:</b> <b>Resistencia 0,5</b>."
+},
+"<b>Blanche :</b> <b>Recul I</b>.": {
+"en": "<b>White:</b> <b>Knockback I</b>.",
+"es": "<b>Blanca:</b> <b>Empuje I</b>."
+},
+"<b>Violette :</b> <b>25 %</b> de chances de ralentir.": {
+"en": "<b>Purple:</b> <b>25%</b> chance to slow.",
+"es": "<b>Violeta:</b> <b>25 %</b> de probabilidad de ralentizar."
+},
+"Ramène un ennemi éliminé définitivement et le fait combattre pour son équipe.": {
+"en": "Brings back a permanently eliminated enemy and makes them fight for her team.",
+"es": "Trae de vuelta a un enemigo eliminado definitivamente y lo hace luchar para su equipo."
+},
+"Ramène un ennemi que son équipe a éliminé définitivement : il rejoint son équipe.": {
+"en": "Brings back an enemy her team has permanently eliminated: they join her team.",
+"es": "Trae de vuelta a un enemigo que su equipo ha eliminado definitivamente: se une a su equipo."
+},
+"Il revient avec <b>1 vie</b>, avec Faiblesse et sans pouvoir porter de plastron.": {
+"en": "They come back with <b>1 life</b>, with Weakness and unable to wear a chestplate.",
+"es": "Vuelve con <b>1 vida</b>, con Debilidad y sin poder llevar pechera."
+},
+"Copie sur son épée les enchantements de l'arme de sa première victime.": {
+"en": "Copies onto her sword the enchantments of her first victim's weapon.",
+"es": "Copia en su espada los encantamientos del arma de su primera víctima."
+},
+"<b>Premier ennemi tué par Shoja :</b> il lui lègue les enchantements de l'arme qu'il tenait. Ils sont copiés sur son épée.": {
+"en": "<b>First enemy killed by Shoja:</b> they bequeath her the enchantments of the weapon they were holding. They are copied onto her sword.",
+"es": "<b>Primer enemigo matado por Shoja:</b> le lega los encantamientos del arma que sostenía. Se copian en su espada."
+},
+"Ouvre l'arbre où se débloquent et s'équipent ses capacités.": {
+"en": "Opens the tree where her abilities are unlocked and equipped.",
+"es": "Abre el árbol donde se desbloquean y se equipan sus habilidades."
+},
+"Ouvre l'arbre : <b>59 capacités</b> en <b>6 éléments</b> (Feu, Eau, Foudre, Vent, Espace, Temps).": {
+"en": "Opens the tree: <b>59 abilities</b> in <b>6 elements</b> (Fire, Water, Lightning, Wind, Space, Time).",
+"es": "Abre el árbol: <b>59 habilidades</b> en <b>6 elementos</b> (Fuego, Agua, Rayo, Viento, Espacio, Tiempo)."
+},
+"Chaque capacité est débloquée par un objectif.": {
+"en": "Each ability is unlocked by an objective.",
+"es": "Cada habilidad se desbloquea con un objetivo."
+},
+"<b>3 capacités</b> équipées au plus, d'éléments différents.": {
+"en": "At most <b>3 abilities</b> equipped, from different elements.",
+"es": "<b>3 habilidades</b> equipadas como máximo, de elementos distintos."
+},
+"Durée : 20 s": {
+"en": "Duration: 20 s",
+"es": "Duración: 20 s"
+},
+"Un ultime qui change selon la vie qu'il lui reste.": {
+"en": "An ultimate that changes depending on the health she has left.",
+"es": "Una definitiva que cambia según la vida que le queda."
+},
+"<b>Plus de 5 cœurs :</b> Couronne Angelique. Shoja vole et régénère.": {
+"en": "<b>More than 5 hearts:</b> Couronne Angelique. Shoja flies and regenerates.",
+"es": "<b>Más de 5 corazones:</b> Couronne Angelique. Shoja vuela y se regenera."
+},
+"<b>5 cœurs ou moins :</b> Araignee Malefique. <b>Vitesse II</b> et <b>Force IV</b>, mais elle perd <b>1 cœur</b> toutes les <b>2 s</b>.": {
+"en": "<b>5 hearts or fewer:</b> Araignee Malefique. <b>Speed II</b> and <b>Strength IV</b>, but she loses <b>1 heart</b> every <b>2 s</b>.",
+"es": "<b>5 corazones o menos:</b> Araignee Malefique. <b>Velocidad II</b> y <b>Fuerza IV</b>, pero pierde <b>1 corazón</b> cada <b>2 s</b>."
+},
+"Un Burst qui change selon la vie qu'il lui reste.": {
+"en": "A Burst that changes depending on the health she has left.",
+"es": "Un Burst que cambia según la vida que le queda."
+},
+"<b>Plus de 5 cœurs :</b> Dieu du monde. Shoja reste immobile <b>10 s</b>, puis gagne <b>1 vie</b>.": {
+"en": "<b>More than 5 hearts:</b> Dieu du monde. Shoja stays still for <b>10 s</b>, then gains <b>1 life</b>.",
+"es": "<b>Más de 5 corazones:</b> Dieu du monde. Shoja queda inmóvil <b>10 s</b> y luego gana <b>1 vida</b>."
+},
+"<b>5 cœurs ou moins :</b> Dieu des enfers. Elle perd définitivement <b>4 cœurs</b> et a <b>Force IV</b> jusqu'à sa mort.": {
+"en": "<b>5 hearts or fewer:</b> Dieu des enfers. She permanently loses <b>4 hearts</b> and has <b>Strength IV</b> until her death.",
+"es": "<b>5 corazones o menos:</b> Dieu des enfers. Pierde definitivamente <b>4 corazones</b> y tiene <b>Fuerza IV</b> hasta su muerte."
+},
+"<b>Charge :</b> <b>1000 %</b> de dégâts infligés. Le compteur est conservé entre les morts.": {
+"en": "<b>Charge:</b> <b>1000%</b> of damage dealt. The counter is kept between deaths.",
+"es": "<b>Carga:</b> <b>1000 %</b> de daño infligido. El contador se conserva entre muertes."
+},
+"Une arme à deux formes : le Couperet pour résister, le Katana pour se déplacer.": {
+"en": "A weapon with two forms: the Couperet to resist, the Katana to move.",
+"es": "Un arma con dos formas: el Couperet para resistir, el Katana para desplazarse."
+},
+"<b>Accroupi :</b> change de forme.": {
+"en": "<b>Sneak:</b> switches form.",
+"es": "<b>Agachado:</b> cambia de forma."
+},
+"<b>Couperet :</b> <b>9,5 points de dégâts</b>, et <b>Résistance</b>.": {
+"en": "<b>Couperet:</b> <b>9.5 damage points</b>, and <b>Resistance</b>.",
+"es": "<b>Couperet:</b> <b>9,5 puntos de daño</b>, y <b>Resistencia</b>."
+},
+"<b>Katana :</b> <b>8 points de dégâts</b>. Lance la lame et se rend là où elle tombe, toutes les <b>10 s</b>.": {
+"en": "<b>Katana:</b> <b>8 damage points</b>. Throws the blade and goes to where it lands, every <b>10 s</b>.",
+"es": "<b>Katana:</b> <b>8 puntos de daño</b>. Lanza la hoja y va adonde cae, cada <b>10 s</b>."
+},
+"Envoie des copies vers l'adversaire, qui est aveuglé s'il en frappe une.": {
+"en": "Sends copies toward the opponent, who is blinded if they hit one.",
+"es": "Envía copias hacia el adversario, que queda cegado si golpea una."
+},
+"Crée <b>3 copies</b> de Blake qui courent vers l'adversaire sans attaquer.": {
+"en": "Creates <b>3 copies</b> of Blake that run toward the opponent without attacking.",
+"es": "Crea <b>3 copias</b> de Blake que corren hacia el adversario sin atacar."
+},
+"<b>Adversaire qui frappe une copie :</b> aveuglé pendant <b>4 s</b>.": {
+"en": "<b>Opponent hitting a copy:</b> blinded for <b>4 s</b>.",
+"es": "<b>Adversario que golpea una copia:</b> cegado durante <b>4 s</b>."
+},
+"<b>Copie qui atteint l'adversaire :</b> elle disparaît.": {
+"en": "<b>Copy reaching the opponent:</b> it disappears.",
+"es": "<b>Copia que alcanza al adversario:</b> desaparece."
+},
+"Un ultime à deux, chargé par deux alliés de RWBY proches l'un de l'autre.": {
+"en": "A two-player ultimate, charged by two RWBY allies close to each other.",
+"es": "Una definitiva en pareja, cargada por dos aliados de RWBY cercanos entre sí."
+},
+"<b>Charge :</b> les dégâts infligés par deux alliés de RWBY à moins de <b>10 blocs</b> l'un de l'autre (<b>300 %</b>).": {
+"en": "<b>Charge:</b> the damage dealt by two RWBY allies less than <b>10 blocks</b> from each other (<b>300%</b>).",
+"es": "<b>Carga:</b> el daño infligido por dos aliados de RWBY a menos de <b>10 bloques</b> el uno del otro (<b>300 %</b>)."
+},
+"Cache Blake aux ennemis éloignés, pour approcher sans être vue.": {
+"en": "Hides Blake from distant enemies, to approach without being seen.",
+"es": "Oculta a Blake de los enemigos lejanos, para acercarse sin ser vista."
+},
+"<b>À plus de 20 blocs d'un ennemi :</b> Blake est invisible pour lui.": {
+"en": "<b>More than 20 blocks from an enemy:</b> Blake is invisible to them.",
+"es": "<b>A más de 20 bloques de un enemigo:</b> Blake es invisible para él."
+},
+"Rend invisible jusqu'au prochain coup porté, en vidant une jauge.": {
+"en": "Grants invisibility until the next hit landed, draining a gauge.",
+"es": "Vuelve invisible hasta el próximo golpe dado, vaciando un medidor."
+},
+"Devient invisible.": {
+"en": "Becomes invisible.",
+"es": "Se vuelve invisible."
+},
+"<b>Dès qu'elle frappe :</b> redevient visible.": {
+"en": "<b>As soon as she hits:</b> becomes visible again.",
+"es": "<b>En cuanto golpea:</b> vuelve a ser visible."
+},
+"<b>Gain :</b> la jauge de <b>100</b> remonte de <b>1</b> par seconde au repos.": {
+"en": "<b>Gain:</b> the gauge of <b>100</b> refills by <b>1</b> per second at rest.",
+"es": "<b>Ganancia:</b> el medidor de <b>100</b> recupera <b>1</b> por segundo en reposo."
+},
+"<b>Perte :</b> elle baisse de <b>5</b> par seconde active.": {
+"en": "<b>Loss:</b> it drops by <b>5</b> per active second.",
+"es": "<b>Pérdida:</b> baja <b>5</b> por segundo activo."
+},
+"Donne Vitesse II et des bonds en avant, pour coller une cible.": {
+"en": "Grants Speed II and forward leaps, to stick to a target.",
+"es": "Da Velocidad II y saltos hacia delante, para pegarse a un objetivo."
+},
+"Donne <b>Vitesse II</b>.": {
+"en": "Grants <b>Speed II</b>.",
+"es": "Da <b>Velocidad II</b>."
+},
+"Peut bondir de <b>2 blocs</b> en avant.": {
+"en": "Can leap <b>2 blocks</b> forward.",
+"es": "Puede saltar <b>2 bloques</b> hacia delante."
+},
+"Elle ne porte aucune capacité.": {
+"en": "It carries no ability.",
+"es": "No lleva ninguna habilidad."
+},
+"Un éclair qui rebondit et immobilise les adversaires pris dans ses explosions.": {
+"en": "A lightning bolt that bounces and immobilizes opponents caught in its explosions.",
+"es": "Un rayo que rebota e inmoviliza a los adversarios atrapados en sus explosiones."
+},
+"Lance un éclair qui rebondit <b>1 fois</b> sur le sol.": {
+"en": "Throws a lightning bolt that bounces <b>once</b> off the ground.",
+"es": "Lanza un rayo que rebota <b>1 vez</b> en el suelo."
+},
+"<b>À chaque impact :</b> un cercle électrique apparaît, puis explose <b>1 s</b> plus tard sur <b>15 blocs</b> de large.": {
+"en": "<b>On each impact:</b> an electric circle appears, then explodes <b>1 s</b> later over <b>15 blocks</b> wide.",
+"es": "<b>En cada impacto:</b> aparece un círculo eléctrico, que explota <b>1 s</b> después sobre <b>15 bloques</b> de ancho."
+},
+"<b>Adversaires touchés :</b> immobilisés pendant <b>3 s</b>.": {
+"en": "<b>Opponents hit:</b> immobilized for <b>3 s</b>.",
+"es": "<b>Adversarios alcanzados:</b> inmovilizados durante <b>3 s</b>."
+},
+"Dresse deux murs incassables, un de chaque côté, pour former un couloir.": {
+"en": "Raises two unbreakable walls, one on each side, to form a corridor.",
+"es": "Levanta dos muros irrompibles, uno a cada lado, para formar un pasillo."
+},
+"Deux murs d'énergie incassables se déploient à <b>2 blocs</b> à droite et à gauche de Neon.": {
+"en": "Two unbreakable energy walls deploy <b>2 blocks</b> to the right and left of Neon.",
+"es": "Dos muros de energía irrompibles se despliegan a <b>2 bloques</b> a la derecha y a la izquierda de Neon."
+},
+"Ils font <b>50 blocs</b> de long et <b>8</b> de haut.": {
+"en": "They are <b>50 blocks</b> long and <b>8</b> high.",
+"es": "Miden <b>50 bloques</b> de largo y <b>8</b> de alto."
+},
+"Permet d'acheter une arme à feu avec les crédits gagnés en partie.": {
+"en": "Lets you buy a firearm with the credits earned during the game.",
+"es": "Permite comprar un arma de fuego con los créditos ganados en la partida."
+},
+"Achète une arme à feu avec tes crédits.": {
+"en": "Buy a firearm with your credits.",
+"es": "Compra un arma de fuego con tus créditos."
+},
+"Tes crédits :": {
+"en": "Your credits:",
+"es": "Tus créditos:"
+},
+"<b>500</b> au départ": {
+"en": "<b>500</b> at the start",
+"es": "<b>500</b> al inicio"
+},
+"<b>+100</b> toutes les <b>10 min</b>": {
+"en": "<b>+100</b> every <b>10 min</b>",
+"es": "<b>+100</b> cada <b>10 min</b>"
+},
+"<b>+100</b> par kill (max <b>400</b>)": {
+"en": "<b>+100</b> per kill (max <b>400</b>)",
+"es": "<b>+100</b> por kill (máx. <b>400</b>)"
+},
+"<b>+400</b> par équipe éliminée (max <b>900</b>)": {
+"en": "<b>+400</b> per team eliminated (max <b>900</b>)",
+"es": "<b>+400</b> por equipo eliminado (máx. <b>900</b>)"
+},
+"Sert à tirer et à recharger avec l'arme à feu tenue en main.": {
+"en": "Used to fire and reload the firearm held in hand.",
+"es": "Sirve para disparar y recargar el arma de fuego que llevas en la mano."
+},
+"<b>Clic droit :</b> tire avec l'arme à feu en main.": {
+"en": "<b>Right-click:</b> fires the firearm in hand.",
+"es": "<b>Clic derecho:</b> dispara con el arma de fuego en la mano."
+},
+"<b>Accroupi + clic droit :</b> recharge.": {
+"en": "<b>Sneak + right-click:</b> reloads.",
+"es": "<b>Agachado + clic derecho:</b> recarga."
+},
+"Donne Vitesse II pour se déplacer, mais empêche de frapper au corps à corps.": {
+"en": "Grants Speed II for moving around, but prevents melee attacks.",
+"es": "Da Velocidad II para desplazarse, pero impide golpear cuerpo a cuerpo."
+},
+"Neon ne peut pas frapper au corps à corps.": {
+"en": "Neon cannot attack in melee.",
+"es": "Neon no puede golpear cuerpo a cuerpo."
+},
+"Donne Force et une lame qui permet enfin de frapper au contact.": {
+"en": "Grants Strength and a blade that finally allows melee attacks.",
+"es": "Da Fuerza y una hoja que por fin permite golpear cuerpo a cuerpo."
+},
+"Donne <b>Force</b>.": {
+"en": "Grants <b>Strength</b>.",
+"es": "Da <b>Fuerza</b>."
+},
+"Vitesse Superieure s'active toute seule jusqu'à vider la jauge.": {
+"en": "Vitesse Superieure activates by itself until the gauge is empty.",
+"es": "Vitesse Superieure se activa sola hasta vaciar el medidor."
+},
+"Sa Lame électrique remplace son couteau le temps de l'effet : Neon peut frapper.": {
+"en": "Her Lame électrique replaces her knife for the duration of the effect: Neon can attack.",
+"es": "Su Lame électrique sustituye a su cuchillo mientras dura el efecto: Neon puede golpear."
+},
+"Soigne un allié en quelques secondes, pour le garder en vie en combat.": {
+"en": "Heals an ally over a few seconds, to keep them alive in a fight.",
+"es": "Cura a un aliado en unos segundos, para mantenerlo con vida en combate."
+},
+"Soigne de <b>3 cœurs</b> l'allié visé (ou le plus proche), en <b>3 s</b>.": {
+"en": "Heals the targeted ally (or the nearest one) for <b>3 hearts</b>, over <b>3 s</b>.",
+"es": "Cura <b>3 corazones</b> al aliado apuntado (o al más cercano), en <b>3 s</b>."
+},
+"Un orbe qui couvre le sol de cristaux et ralentit les ennemis.": {
+"en": "An orb that covers the ground with crystals and slows enemies.",
+"es": "Un orbe que cubre el suelo de cristales y ralentiza a los enemigos."
+},
+"Tire un orbe au sol qui éclate en un tapis de cristaux.": {
+"en": "Fires an orb at the ground that bursts into a carpet of crystals.",
+"es": "Dispara un orbe al suelo que estalla en una alfombra de cristales."
+},
+"<b>Ennemis dans la zone :</b> <b>Lenteur II</b>. La zone fait <b>10 blocs</b> de large.": {
+"en": "<b>Enemies in the area:</b> <b>Slowness II</b>. The area is <b>10 blocks</b> wide.",
+"es": "<b>Enemigos en la zona:</b> <b>Lentitud II</b>. La zona mide <b>10 bloques</b> de ancho."
+},
+"Dresse un mur d'émeraude devant elle, pour bloquer un passage.": {
+"en": "Raises an emerald wall in front of her, to block a passage.",
+"es": "Levanta un muro de esmeralda delante de ella, para bloquear un paso."
+},
+"Le mur apparaît <b>1 bloc</b> devant Sage.": {
+"en": "The wall appears <b>1 block</b> in front of Sage.",
+"es": "El muro aparece <b>1 bloque</b> delante de Sage."
+},
+"Il est en blocs d'émeraude : <b>8</b> de long, <b>4</b> de haut et <b>3</b> de profondeur.": {
+"en": "It is made of emerald blocks: <b>8</b> long, <b>4</b> high and <b>3</b> deep.",
+"es": "Está hecho de bloques de esmeralda: <b>8</b> de largo, <b>4</b> de alto y <b>3</b> de profundidad."
+},
+"Ramène un allié à la vie, mais affaibli et sans plastron.": {
+"en": "Brings an ally back to life, but weakened and without a chestplate.",
+"es": "Devuelve a un aliado a la vida, pero debilitado y sin pechera."
+},
+"Ressuscite l'allié de son choix.": {
+"en": "Resurrects the ally of her choice.",
+"es": "Resucita al aliado que ella elija."
+},
+"Il revient avec une vie.": {
+"en": "They come back with one life.",
+"es": "Vuelve con una vida."
+},
+"Il a <b>Faiblesse</b> en permanence.": {
+"en": "They have permanent <b>Weakness</b>.",
+"es": "Tiene <b>Debilidad</b> permanente."
+},
+"Il ne peut pas porter de plastron.": {
+"en": "They cannot wear a chestplate.",
+"es": "No puede llevar pechera."
+},
+"Une flèche qui explose en sphère électrique, blesse et immobilise.": {
+"en": "An arrow that explodes into an electric sphere, wounds and immobilizes.",
+"es": "Una flecha que explota en una esfera eléctrica, hiere e inmoviliza."
+},
+"Bande son arc : la flèche se plante, clignote <b>1 s</b>, puis explose en une sphère électrique de <b>6 blocs</b>.": {
+"en": "Draws his bow: the arrow sticks, blinks for <b>1 s</b>, then explodes into an electric sphere of <b>6 blocks</b>.",
+"es": "Tensa su arco: la flecha se clava, parpadea <b>1 s</b> y luego explota en una esfera eléctrica de <b>6 bloques</b>."
+},
+"La sphère inflige <b>2 cœurs</b> et immobilise <b>1 s</b>.": {
+"en": "The sphere deals <b>2 hearts</b> and immobilizes for <b>1 s</b>.",
+"es": "La esfera inflige <b>2 corazones</b> e inmoviliza <b>1 s</b>."
+},
+"<b>Réserve :</b> <b>2 flèches</b>. Une revient toutes les <b>6 s</b>.": {
+"en": "<b>Reserve:</b> <b>2 arrows</b>. One comes back every <b>6 s</b>.",
+"es": "<b>Reserva:</b> <b>2 flechas</b>. Una vuelve cada <b>6 s</b>."
+},
+"Durée : 6 s": {
+"en": "Duration: 6 s",
+"es": "Duración: 6 s"
+},
+"Une flèche qui révèle et ralentit les ennemis autour de son point d'impact.": {
+"en": "An arrow that reveals and slows enemies around its point of impact.",
+"es": "Una flecha que revela y ralentiza a los enemigos alrededor de su punto de impacto."
+},
+"Bande son arc : là où la flèche se plante, elle émet <b>3 impulsions</b>.": {
+"en": "Draws his bow: where the arrow sticks, it emits <b>3 pulses</b>.",
+"es": "Tensa su arco: donde la flecha se clava, emite <b>3 pulsos</b>."
+},
+"<b>Ennemis à 40 blocs :</b> révélés et ralentis par les impulsions.": {
+"en": "<b>Enemies within 40 blocks:</b> revealed and slowed by the pulses.",
+"es": "<b>Enemigos a 40 bloques:</b> revelados y ralentizados por los pulsos."
+},
+"Un drone qui suit Sova et affaiblit les adversaires proches.": {
+"en": "A drone that follows Sova and weakens nearby opponents.",
+"es": "Un dron que sigue a Sova y debilita a los adversarios cercanos."
+},
+"Un drone suit Sova.": {
+"en": "A drone follows Sova.",
+"es": "Un dron sigue a Sova."
+},
+"<b>Adversaires à moins de 20 blocs :</b> le drone leur tire des flèches de Faiblesse.": {
+"en": "<b>Opponents less than 20 blocks away:</b> the drone shoots Weakness arrows at them.",
+"es": "<b>Adversarios a menos de 20 bloques:</b> el dron les dispara flechas de Debilidad."
+},
+"Portée : 60 blocs": {
+"en": "Range: 60 blocks",
+"es": "Alcance: 60 bloques"
+},
+"Des tirs d'énergie qui traversent les murs, blessent et révèlent les adversaires.": {
+"en": "Energy shots that pass through walls, wound and reveal opponents.",
+"es": "Disparos de energía que atraviesan los muros, hieren y revelan a los adversarios."
+},
+"Dispose de <b>3 tirs</b> d'énergie.": {
+"en": "Has <b>3 energy shots</b>.",
+"es": "Dispone de <b>3 disparos</b> de energía."
+},
+"<b>Clic droit :</b> tire un rayon qui traverse les murs sur <b>60 blocs</b>.": {
+"en": "<b>Right-click:</b> fires a beam that passes through walls over <b>60 blocks</b>.",
+"es": "<b>Clic derecho:</b> dispara un rayo que atraviesa los muros a lo largo de <b>60 bloques</b>."
+},
+"Chaque rayon inflige <b>3 cœurs</b> et révèle les adversaires touchés.": {
+"en": "Each beam deals <b>3 hearts</b> and reveals the opponents hit.",
+"es": "Cada rayo inflige <b>3 corazones</b> y revela a los adversarios alcanzados."
+},
+"Un dash court pour entrer dans un combat ou en sortir.": {
+"en": "A short dash to get into a fight or out of it.",
+"es": "Un dash corto para entrar en un combate o salir de él."
+},
+"Fait un dash de <b>5 blocs</b> dans la direction où elle se déplace (ou regarde).": {
+"en": "Dashes <b>5 blocks</b> in the direction she is moving (or looking).",
+"es": "Hace un dash de <b>5 bloques</b> en la dirección en la que se mueve (o mira)."
+},
+"Propulse Jett vers le haut, pour prendre de la hauteur.": {
+"en": "Propels Jett upward, to gain height.",
+"es": "Impulsa a Jett hacia arriba, para ganar altura."
+},
+"Se propulse de <b>5 blocs</b> en hauteur.": {
+"en": "Propels herself <b>5 blocks</b> up.",
+"es": "Se impulsa <b>5 bloques</b> hacia arriba."
+},
+"Ralentit la chute de Jett, pour rester en l'air plus longtemps.": {
+"en": "Slows Jett's fall, to stay in the air longer.",
+"es": "Ralentiza la caída de Jett, para permanecer más tiempo en el aire."
+},
+"<b>Tant que c'est actif :</b> <b>Chute lente</b>.": {
+"en": "<b>While active:</b> <b>Slow Falling</b>.",
+"es": "<b>Mientras está activo:</b> <b>Caída lenta</b>."
+},
+"Invoque des couteaux à lancer un par un, sans avoir à s'approcher.": {
+"en": "Summons knives to throw one by one, without having to get close.",
+"es": "Invoca cuchillos para lanzarlos uno a uno, sin tener que acercarse."
+},
+"Invoque <b>5 couteaux</b> autour de Jett.": {
+"en": "Summons <b>5 knives</b> around Jett.",
+"es": "Invoca <b>5 cuchillos</b> alrededor de Jett."
+},
+"<b>Clic droit sur cet item :</b> lance <b>1 couteau</b>, qui inflige <b>2 cœurs</b>.": {
+"en": "<b>Right-click on this item:</b> throws <b>1 knife</b>, which deals <b>2 hearts</b>.",
+"es": "<b>Clic derecho sobre este objeto:</b> lanza <b>1 cuchillo</b>, que inflige <b>2 corazones</b>."
+},
+"Ses lames évitent au grappin de dépenser du gaz près d'un adversaire.": {
+"en": "His blades keep the grappling hook from spending gas near an opponent.",
+"es": "Sus hojas evitan que el gancho gaste gas cerca de un adversario."
+},
+"<b>Style Predateur :</b> si le grappin se plante sur un adversaire ou à moins de <b>10 blocs</b> de l'un d'eux, il ne dépense pas de gaz.": {
+"en": "<b>Style Predateur:</b> if the hook lands on an opponent or within <b>10 blocks</b> of one, it spends no gas.",
+"es": "<b>Style Predateur:</b> si el gancho se clava en un adversario o a menos de <b>10 bloques</b> de uno de ellos, no gasta gas."
+},
+"Sacrifie ses cœurs pour lancer une lame qui blesse le premier adversaire atteint.": {
+"en": "Sacrifices his hearts to throw a blade that hurts the first opponent reached.",
+"es": "Sacrifica sus corazones para lanzar una hoja que hiere al primer adversario alcanzado."
+},
+"Sacrifie <b>3 cœurs</b> et lance une lame en ligne droite : <b>3 cœurs</b> de dégâts au premier adversaire atteint.": {
+"en": "Sacrifices <b>3 hearts</b> and throws a blade in a straight line: <b>3 hearts</b> of damage to the first opponent reached.",
+"es": "Sacrifica <b>3 corazones</b> y lanza una hoja en línea recta: <b>3 corazones</b> de daño al primer adversario alcanzado."
+},
+"<b>Lame qui l'atteint à la tête :</b> <b>1,5 cœur</b> est rendu à Livai.": {
+"en": "<b>Blade reaching them in the head:</b> <b>1.5 hearts</b> are given back to Livai.",
+"es": "<b>Hoja que lo alcanza en la cabeza:</b> se devuelve <b>1,5 corazones</b> a Livai."
+},
+"<b>Sinon :</b> rien ne lui est rendu.": {
+"en": "<b>Otherwise:</b> nothing is given back to him.",
+"es": "<b>Si no:</b> no se le devuelve nada."
+},
+"Répète chacun de ses coups avec l'autre lame, en échange de sa vie.": {
+"en": "Repeats each of his hits with the other blade, in exchange for his health.",
+"es": "Repite cada uno de sus golpes con la otra hoja, a cambio de su vida."
+},
+"<b>Clic :</b> l'active. Tant qu'il est actif, Livai perd <b>un demi-cœur</b> par seconde.": {
+"en": "<b>Click:</b> turns it on. While it is active, Livai loses <b>half a heart</b> per second.",
+"es": "<b>Clic:</b> lo activa. Mientras está activo, Livai pierde <b>medio corazón</b> por segundo."
+},
+"<b>Effet :</b> chacun de ses coups est répété une demi-seconde plus tard par l'autre lame. Mêmes dégâts et même éjection, dans la même direction, même si la cible s'est éloignée.": {
+"en": "<b>Effect:</b> each of his hits is repeated half a second later by the other blade. Same damage and same knockback, in the same direction, even if the target has moved away.",
+"es": "<b>Efecto:</b> cada uno de sus golpes es repetido medio segundo después por la otra hoja. Mismo daño y mismo empuje, en la misma dirección, aunque el objetivo se haya alejado."
+},
+"<b>Nouveau clic :</b> l'arrête.": {
+"en": "<b>Click again:</b> turns it off.",
+"es": "<b>Nuevo clic:</b> lo detiene."
+},
+"Il ne peut pas en mourir : quand il ne lui reste qu'un demi-cœur, l'Écho d'Acier se coupe.": {
+"en": "He cannot die from it: when he has only half a heart left, Écho d'Acier shuts off.",
+"es": "No puede morir por ello: cuando solo le queda medio corazón, Écho d'Acier se corta."
+},
+"Change les cœurs sacrifiés en Flux pour armer un coup qui démembre la cible.": {
+"en": "Turns sacrificed hearts into Flux to arm a hit that dismembers the target.",
+"es": "Convierte los corazones sacrificados en Flux para armar un golpe que desmiembra al objetivo."
+},
+"<b>Gain :</b> chaque cœur sacrifié donne <b>1 Flux</b>, sans plafond.": {
+"en": "<b>Gain:</b> each heart sacrificed gives <b>1 Flux</b>, with no cap.",
+"es": "<b>Ganancia:</b> cada corazón sacrificado da <b>1 Flux</b>, sin límite."
+},
+"Arme son prochain coup, à placer dans les <b>30 s</b>. Le Démembrement dépense le Flux du palier atteint, et Livai garde le reste.": {
+"en": "Arms his next hit, to be landed within <b>30 s</b>. The Démembrement spends the Flux of the tier reached, and Livai keeps the rest.",
+"es": "Arma su próximo golpe, que debe acertar en <b>30 s</b>. El Démembrement gasta el Flux del nivel alcanzado, y Livai conserva el resto."
+},
+"Selon le Flux, le Démembrement touche :": {
+"en": "Depending on the Flux, the Démembrement strikes:",
+"es": "Según el Flux, el Démembrement golpea:"
+},
+"3 Flux, les yeux : cécité pendant <b>3 s</b>": {
+"en": "3 Flux, the eyes: blindness for <b>3 s</b>",
+"es": "3 Flux, los ojos: ceguera durante <b>3 s</b>"
+},
+"6 Flux, les bras en plus : la cible ne peut plus frapper pendant <b>2 s</b>": {
+"en": "6 Flux, the arms as well: the target can no longer hit for <b>2 s</b>",
+"es": "6 Flux, además los brazos: el objetivo ya no puede golpear durante <b>2 s</b>"
+},
+"9 Flux, les jambes en plus : elle est clouée sur place <b>2 s</b>": {
+"en": "9 Flux, the legs as well: they are pinned in place for <b>2 s</b>",
+"es": "9 Flux, además las piernas: queda clavado en el sitio <b>2 s</b>"
+},
+"12 Flux, la nuque en plus : <b>4 cœurs</b> de dégâts bruts": {
+"en": "12 Flux, the nape as well: <b>4 hearts</b> of raw damage",
+"es": "12 Flux, además la nuca: <b>4 corazones</b> de daño bruto"
+},
+"<b>Perte :</b> s'il ne place pas le coup dans ce délai, tout son Flux est perdu.": {
+"en": "<b>Loss:</b> if he does not land the hit within that time, all his Flux is lost.",
+"es": "<b>Pérdida:</b> si no acierta el golpe en ese plazo, pierde todo su Flux."
+},
+"<b>Style Predateur :</b> voir Lames (Style Predateur).": {
+"en": "<b>Style Predateur:</b> see Lames (Style Predateur).",
+"es": "<b>Style Predateur:</b> ver Lames (Style Predateur)."
+},
+"Tombe à 1 cœur, gagne du Flux et devient immortel un moment.": {
+"en": "Drops to 1 heart, gains Flux and becomes immortal for a while.",
+"es": "Cae a 1 corazón, gana Flux y se vuelve inmortal un momento."
+},
+"Tombe à <b>1 cœur</b> et gagne <b>9 Flux</b> d'un coup, quelle que soit sa vie.": {
+"en": "Drops to <b>1 heart</b> and gains <b>9 Flux</b> at once, whatever his health.",
+"es": "Cae a <b>1 corazón</b> y gana <b>9 Flux</b> de golpe, sea cual sea su vida."
+},
+"<b>Pendant l'ultime :</b> il est immortel. Aucun coup ne peut le faire descendre sous un demi-cœur.": {
+"en": "<b>During the ultimate:</b> he is immortal. No hit can bring him below half a heart.",
+"es": "<b>Durante la definitiva:</b> es inmortal. Ningún golpe puede hacerlo bajar de medio corazón."
+},
+"<b>À la fin :</b> il revient à <b>10 cœurs</b>.": {
+"en": "<b>At the end:</b> he returns to <b>10 hearts</b>.",
+"es": "<b>Al final:</b> vuelve a <b>10 corazones</b>."
+},
+"Ses lames réduisent le Flux Residuel gagné en soutenant un allié blessé.": {
+"en": "His blades reduce the Flux Residuel gained by supporting a wounded ally.",
+"es": "Sus hojas reducen el Flux Residuel ganado al apoyar a un aliado herido."
+},
+"<b>Style Soutien :</b> soutenir un allié sous <b>5 cœurs</b> fait monter le Flux Residuel moitié moins.": {
+"en": "<b>Style Soutien:</b> supporting an ally below <b>5 hearts</b> raises the Flux Residuel half as much.",
+"es": "<b>Style Soutien:</b> apoyar a un aliado con menos de <b>5 corazones</b> hace subir el Flux Residuel la mitad."
+},
+"Donne à un allié des effets de combat, selon le niveau choisi.": {
+"en": "Gives an ally combat effects, depending on the chosen level.",
+"es": "Da a un aliado efectos de combate, según el nivel elegido."
+},
+"<b>Clic droit sur un allié :</b> il gagne les effets du niveau choisi.": {
+"en": "<b>Right-click an ally:</b> they gain the effects of the chosen level.",
+"es": "<b>Clic derecho sobre un aliado:</b> gana los efectos del nivel elegido."
+},
+"Niveau I : <b>Speed</b>": {
+"en": "Level I: <b>Speed</b>",
+"es": "Nivel I: <b>Velocidad</b>"
+},
+"Niveau II : <b>Speed</b> et <b>Force</b>": {
+"en": "Level II: <b>Speed</b> and <b>Strength</b>",
+"es": "Nivel II: <b>Velocidad</b> y <b>Fuerza</b>"
+},
+"Niveau III : <b>Speed</b>, <b>Force</b> et <b>Résistance</b>": {
+"en": "Level III: <b>Speed</b>, <b>Strength</b> and <b>Resistance</b>",
+"es": "Nivel III: <b>Velocidad</b>, <b>Fuerza</b> y <b>Resistencia</b>"
+},
+"<b>Accroupi + clic droit :</b> change le niveau.": {
+"en": "<b>Sneak + right-click:</b> changes the level.",
+"es": "<b>Agachado + clic derecho:</b> cambia el nivel."
+},
+"Un nouveau don remplace l'ancien.": {
+"en": "A new gift replaces the old one.",
+"es": "Un nuevo don reemplaza al anterior."
+},
+"Raccourcit les temps de chargement en cours d'un allié, selon le niveau choisi.": {
+"en": "Shortens an ally's running cooldowns, depending on the chosen level.",
+"es": "Acorta los tiempos de recarga en curso de un aliado, según el nivel elegido."
+},
+"<b>Clic droit sur un allié :</b> ses temps de chargement en cours baissent selon le niveau choisi.": {
+"en": "<b>Right-click an ally:</b> their running cooldowns drop according to the chosen level.",
+"es": "<b>Clic derecho sobre un aliado:</b> sus tiempos de recarga en curso bajan según el nivel elegido."
+},
+"Niveau I : <b>25 %</b>": {
+"en": "Level I: <b>25%</b>",
+"es": "Nivel I: <b>25 %</b>"
+},
+"Niveau II : <b>50 %</b>": {
+"en": "Level II: <b>50%</b>",
+"es": "Nivel II: <b>50 %</b>"
+},
+"Niveau III : <b>100 %</b>": {
+"en": "Level III: <b>100%</b>",
+"es": "Nivel III: <b>100 %</b>"
+},
+"Sans effet sur son ultime.": {
+"en": "No effect on their ultimate.",
+"es": "Sin efecto sobre su definitiva."
+},
+"Téléporte Armin près d'un allié, ou cet allié à côté de lui.": {
+"en": "Teleports Armin near an ally, or that ally next to him.",
+"es": "Teletransporta a Armin cerca de un aliado, o a ese aliado junto a él."
+},
+"<b>Clic droit sur un allié, forme Rejoindre :</b> Armin se téléporte près de lui.": {
+"en": "<b>Right-click an ally, Join form:</b> Armin teleports near them.",
+"es": "<b>Clic derecho sobre un aliado, forma Reunirse:</b> Armin se teletransporta cerca de él."
+},
+"<b>Clic droit sur un allié, forme Rappeler :</b> Armin le téléporte à côté de lui.": {
+"en": "<b>Right-click an ally, Recall form:</b> Armin teleports them next to him.",
+"es": "<b>Clic derecho sobre un aliado, forma Llamar:</b> Armin lo teletransporta a su lado."
+},
+"<b>Accroupi + clic droit :</b> change de forme.": {
+"en": "<b>Sneak + right-click:</b> changes form.",
+"es": "<b>Agachado + clic derecho:</b> cambia de forma."
+},
+"<b>Tant qu'il tient l'un de ses actifs :</b> ses alliés sont en surbrillance à travers les murs.": {
+"en": "<b>While he holds one of his actives:</b> his allies are highlighted through walls.",
+"es": "<b>Mientras sostiene uno de sus activos:</b> sus aliados aparecen resaltados a través de los muros."
+},
+"Une jauge que ses soutiens remplissent et qui, pleine, déclenche la Surcharge.": {
+"en": "A gauge that his supports fill and that, once full, triggers the Overload.",
+"es": "Un medidor que sus apoyos llenan y que, lleno, desata la Sobrecarga."
+},
+"<b>Gain :</b> chaque soutien d'Armin fait monter sa jauge, de 0 à 100.": {
+"en": "<b>Gain:</b> each of Armin's supports raises his gauge, from 0 to 100.",
+"es": "<b>Ganancia:</b> cada apoyo de Armin hace subir su medidor, de 0 a 100."
+},
+"<b>Perte :</b> elle redescend de <b>1</b> par seconde. Un allié qu'il vient de soutenir la fait baisser pendant <b>10 s</b> : <b>-1</b> tous les <b>2 cœurs</b> infligés.": {
+"en": "<b>Loss:</b> it drops by <b>1</b> per second. An ally he has just supported lowers it for <b>10 s</b>: <b>-1</b> for every <b>2 hearts</b> dealt.",
+"es": "<b>Pérdida:</b> baja <b>1</b> por segundo. Un aliado al que acaba de apoyar lo hace bajar durante <b>10 s</b>: <b>-1</b> por cada <b>2 corazones</b> infligidos."
+},
+"<b>Jauge pleine :</b> c'est la Surcharge, pendant <b>15 s</b>. Armin gagne <b>Force</b>, <b>Speed</b> et une vapeur brûlante : <b>un demi-cœur</b> par seconde aux adversaires à <b>3 blocs</b>.": {
+"en": "<b>Gauge full:</b> the Overload begins, for <b>15 s</b>. Armin gains <b>Strength</b>, <b>Speed</b> and a scalding steam: <b>half a heart</b> per second to opponents within <b>3 blocks</b>.",
+"es": "<b>Medidor lleno:</b> es la Sobrecarga, durante <b>15 s</b>. Armin gana <b>Fuerza</b>, <b>Velocidad</b> y un vapor ardiente: <b>medio corazón</b> por segundo a los adversarios a <b>3 bloques</b>."
+},
+"Pendant la Surcharge, il ne peut plus utiliser ses 3 actifs. Les bonus en cours restent.": {
+"en": "During the Overload, he can no longer use his 3 actives. Bonuses already running stay.",
+"es": "Durante la Sobrecarga, ya no puede usar sus 3 activos. Las bonificaciones en curso se mantienen."
+},
+"Ensuite, la jauge repart de zéro.": {
+"en": "Afterwards, the gauge restarts from zero.",
+"es": "Después, el medidor vuelve a empezar de cero."
+},
+"<b>Style Soutien :</b> voir Lames (Style Soutien).": {
+"en": "<b>Style Soutien:</b> see Lames (Style Soutien).",
+"es": "<b>Style Soutien:</b> ver Lames (Style Soutien)."
+},
+"Donne son ultime : remplit celui d'un allié, ou à moitié celui de deux.": {
+"en": "Gives away his ultimate: fills one ally's, or half of two allies'.",
+"es": "Da su definitiva: llena la de un aliado, o la mitad de la de dos."
+},
+"<b>Forme Un allié :</b> remplit entièrement l'ultime de l'allié qu'il vise.": {
+"en": "<b>One ally form:</b> fully fills the ultimate of the ally he aims at.",
+"es": "<b>Forma Un aliado:</b> llena por completo la definitiva del aliado al que apunta."
+},
+"<b>Forme Deux alliés :</b> remplit de moitié l'ultime de ses 2 alliés. S'il n'en reste qu'un, il le remplit entièrement.": {
+"en": "<b>Two allies form:</b> fills half of the ultimate of his 2 allies. If only one is left, he fills it fully.",
+"es": "<b>Forma Dos aliados:</b> llena la mitad de la definitiva de sus 2 aliados. Si solo queda uno, la llena por completo."
+},
+"Utilisable pendant la Surcharge. Sans effet sur le Flux Residuel.": {
+"en": "Usable during the Overload. No effect on the Flux Residuel.",
+"es": "Utilizable durante la Sobrecarga. Sin efecto sobre el Flux Residuel."
+},
+"Une épée dont l'effet change selon son craft.": {
+"en": "A sword whose effect changes depending on its craft.",
+"es": "Una espada cuyo efecto cambia según su craft."
+},
+"<b>Crafts :</b> Soin, Immunité, Laser, Chaleur augmentée, Glue.": {
+"en": "<b>Crafts:</b> Soin, Immunité, Laser, Chaleur augmentée, Glue.",
+"es": "<b>Crafts:</b> Soin, Immunité, Laser, Chaleur augmentée, Glue."
+},
+"Enferme l'adversaire visé dans une bulle infranchissable, payée en Aura.": {
+"en": "Locks the targeted opponent in an impassable bubble, paid for in Aura.",
+"es": "Encierra al adversario apuntado en una burbuja infranqueable, pagada con Aura."
+},
+"L'adversaire visé est enfermé dans une bulle infranchissable, pour <b>5 points</b> d'Aura par seconde.": {
+"en": "The targeted opponent is locked in an impassable bubble, for <b>5 points</b> of Aura per second.",
+"es": "El adversario apuntado queda encerrado en una burbuja infranqueable, por <b>5 puntos</b> de Aura por segundo."
+},
+"<b>Accroupi en le visant :</b> il est relâché.": {
+"en": "<b>Sneaking while aiming at them:</b> they are released.",
+"es": "<b>Agachado apuntándole:</b> queda liberado."
+},
+"Plusieurs bulles possibles.": {
+"en": "Several bubbles possible.",
+"es": "Varias burbujas posibles."
+},
+"Plaque l'adversaire visé au sol et lui fait perdre des cœurs.": {
+"en": "Pins the targeted opponent to the ground and makes them lose hearts.",
+"es": "Aplasta al adversario apuntado contra el suelo y le hace perder corazones."
+},
+"L'adversaire visé est plaqué au sol et perd <b>1 cœur</b> par seconde, pour <b>10 points</b> d'Aura par seconde.": {
+"en": "The targeted opponent is pinned to the ground and loses <b>1 heart</b> per second, for <b>10 points</b> of Aura per second.",
+"es": "El adversario apuntado queda aplastado contra el suelo y pierde <b>1 corazón</b> por segundo, por <b>10 puntos</b> de Aura por segundo."
+},
+"La jauge qui paie les barrières et les bulles d'Arlo.": {
+"en": "The gauge that pays for Arlo's barriers and bubbles.",
+"es": "El medidor que paga las barreras y las burbujas de Arlo."
+},
+"La jauge d'Aura compte <b>100 points</b>.": {
+"en": "The Aura gauge holds <b>100 points</b>.",
+"es": "El medidor de Aura tiene <b>100 puntos</b>."
+},
+"<b>Gain :</b> <b>+3</b> par seconde.": {
+"en": "<b>Gain:</b> <b>+3</b> per second.",
+"es": "<b>Ganancia:</b> <b>+3</b> por segundo."
+},
+"<b>Perte :</b> les barrières et les bulles la consomment.": {
+"en": "<b>Loss:</b> barriers and bubbles consume it.",
+"es": "<b>Pérdida:</b> las barreras y las burbujas lo consumen."
+},
+"Divise par deux les dégâts subis tant qu'elle est active.": {
+"en": "Halves the damage taken while it is active.",
+"es": "Reduce a la mitad el daño recibido mientras está activa."
+},
+"<b>Tant qu'elle est active :</b> Arlo ne subit que la moitié des dégâts, pour <b>5 points</b> d'Aura par seconde.": {
+"en": "<b>While it is active:</b> Arlo takes only half of the damage, for <b>5 points</b> of Aura per second.",
+"es": "<b>Mientras está activa:</b> Arlo solo recibe la mitad del daño, por <b>5 puntos</b> de Aura por segundo."
+},
+"Annule tous les dégâts subis et les renvoie à celui qui frappe.": {
+"en": "Cancels all damage taken and sends it back to whoever hits.",
+"es": "Anula todo el daño recibido y lo devuelve a quien golpea."
+},
+"<b>Tant qu'elle est active :</b> Arlo ne subit aucun dégât, pour <b>10 points</b> d'Aura par seconde.": {
+"en": "<b>While it is active:</b> Arlo takes no damage, for <b>10 points</b> of Aura per second.",
+"es": "<b>Mientras está activa:</b> Arlo no recibe ningún daño, por <b>10 puntos</b> de Aura por segundo."
+},
+"Celui qui le frappe subit les dégâts à sa place.": {
+"en": "Whoever hits him takes the damage in his place.",
+"es": "Quien lo golpea recibe el daño en su lugar."
+},
+"Durée : 1 min": {
+"en": "Duration: 1 min",
+"es": "Duración: 1 min"
+},
+"Entoure Arlo d'une cage de verre indestructible où ses alliés ont Force.": {
+"en": "Surrounds Arlo with an indestructible glass cage where his allies have Strength.",
+"es": "Rodea a Arlo con una jaula de cristal indestructible donde sus aliados tienen Fuerza."
+},
+"Une cage de verre indestructible de <b>30 blocs</b> de rayon entoure Arlo.": {
+"en": "An indestructible glass cage with a <b>30-block</b> radius surrounds Arlo.",
+"es": "Una jaula de cristal indestructible de <b>30 bloques</b> de radio rodea a Arlo."
+},
+"<b>Allié à l'intérieur :</b> il a <b>Force</b>.": {
+"en": "<b>Ally inside:</b> they have <b>Strength</b>.",
+"es": "<b>Aliado en el interior:</b> tiene <b>Fuerza</b>."
+},
+"Fonce en avant et laisse une traînée qui ralentit et blesse les ennemis.": {
+"en": "Dashes forward and leaves a trail that slows and hurts enemies.",
+"es": "Se lanza hacia delante y deja una estela que ralentiza y hiere a los enemigos."
+},
+"Fonce de <b>10 blocs</b> en avant et laisse une traînée électrique pendant <b>5 s</b>.": {
+"en": "Dashes <b>10 blocks</b> forward and leaves an electric trail for <b>5 s</b>.",
+"es": "Se lanza <b>10 bloques</b> hacia delante y deja una estela eléctrica durante <b>5 s</b>."
+},
+"<b>Ennemi dans la traînée :</b> il a <b>Lenteur</b> et perd <b>1 cœur</b> par seconde.": {
+"en": "<b>Enemy in the trail:</b> they have <b>Slowness</b> and lose <b>1 heart</b> per second.",
+"es": "<b>Enemigo en la estela:</b> tiene <b>Lentitud</b> y pierde <b>1 corazón</b> por segundo."
+},
+"Un éclair qui immobilise et blesse l'adversaire le plus proche devant elle.": {
+"en": "A lightning bolt that immobilizes and hurts the nearest opponent in front of her.",
+"es": "Un rayo que inmoviliza y hiere al adversario más cercano delante de ella."
+},
+"Lance un éclair vers l'adversaire le plus proche devant elle.": {
+"en": "Fires a lightning bolt at the nearest opponent in front of her.",
+"es": "Lanza un rayo hacia el adversario más cercano delante de ella."
+},
+"<b>S'il est touché :</b> il est immobilisé <b>2 s</b> et perd <b>1,5 cœur</b>.": {
+"en": "<b>If they are hit:</b> they are immobilized for <b>2 s</b> and lose <b>1.5 hearts</b>.",
+"es": "<b>Si es alcanzado:</b> queda inmovilizado <b>2 s</b> y pierde <b>1,5 corazones</b>."
+},
+"Blesse et affaiblit chaque ennemi qui la frappe.": {
+"en": "Hurts and weakens every enemy who hits her.",
+"es": "Hiere y debilita a cada enemigo que la golpea."
+},
+"<b>Ennemi qui frappe Remi :</b> il perd <b>un demi-cœur</b> et a <b>Faiblesse</b> pendant <b>10 s</b>.": {
+"en": "<b>Enemy who hits Remi:</b> they lose <b>half a heart</b> and have <b>Weakness</b> for <b>10 s</b>.",
+"es": "<b>Enemigo que golpea a Remi:</b> pierde <b>medio corazón</b> y tiene <b>Debilidad</b> durante <b>10 s</b>."
+},
+"Un grand dôme électrique qui blesse et ralentit les ennemis à l'intérieur.": {
+"en": "A large electric dome that hurts and slows the enemies inside.",
+"es": "Una gran cúpula eléctrica que hiere y ralentiza a los enemigos de su interior."
+},
+"Un dôme électrique de <b>40 blocs</b> de large apparaît.": {
+"en": "An electric dome <b>40 blocks</b> wide appears.",
+"es": "Aparece una cúpula eléctrica de <b>40 bloques</b> de ancho."
+},
+"<b>Ennemi à l'intérieur :</b> il perd <b>1 cœur</b> par seconde, a <b>Lenteur</b> et est électrisé.": {
+"en": "<b>Enemy inside:</b> they lose <b>1 heart</b> per second, have <b>Slowness</b> and are electrified.",
+"es": "<b>Enemigo en el interior:</b> pierde <b>1 corazón</b> por segundo, tiene <b>Lentitud</b> y queda electrizado."
+},
+"Remonte le temps pour revenir à sa position d'il y a quelques secondes.": {
+"en": "Rewinds time to return to her position from a few seconds ago.",
+"es": "Retrocede en el tiempo para volver a su posición de hace unos segundos."
+},
+"Revient là où elle était <b>5 s</b> plus tôt, en refaisant son trajet à l'envers.": {
+"en": "Returns to where she was <b>5 s</b> earlier, retracing her path backwards.",
+"es": "Vuelve a donde estaba <b>5 s</b> antes, rehaciendo su trayecto al revés."
+},
+"Immobilise et aveugle les ennemis proches, sans pouvoir les frapper.": {
+"en": "Immobilizes and blinds nearby enemies, without being able to hit them.",
+"es": "Inmoviliza y ciega a los enemigos cercanos, sin poder golpearlos."
+},
+"<b>Ennemi à moins de 10 blocs :</b> il est immobilisé et aveuglé.": {
+"en": "<b>Enemy within 10 blocks:</b> they are immobilized and blinded.",
+"es": "<b>Enemigo a menos de 10 bloques:</b> queda inmovilizado y cegado."
+},
+"Seraphina a <b>Vitesse III</b>, mais ne peut pas les frapper pendant ce temps.": {
+"en": "Seraphina has <b>Speed III</b>, but cannot hit them during that time.",
+"es": "Seraphina tiene <b>Velocidad III</b>, pero no puede golpearlos durante ese tiempo."
+},
+"Ses coups répétés finissent par immobiliser l'adversaire touché.": {
+"en": "Her repeated hits end up immobilizing the opponent hit.",
+"es": "Sus golpes repetidos acaban inmovilizando al adversario golpeado."
+},
+"<b>Tous les 6 coups infligés :</b> l'adversaire touché est immobilisé pendant <b>2 s</b>.": {
+"en": "<b>Every 6 hits dealt:</b> the opponent hit is immobilized for <b>2 s</b>.",
+"es": "<b>Cada 6 golpes infligidos:</b> el adversario golpeado queda inmovilizado durante <b>2 s</b>."
+},
+"Une onde qui immobilise chaque ennemi qu'elle atteint autour de Seraphina.": {
+"en": "A wave that immobilizes every enemy it reaches around Seraphina.",
+"es": "Una onda que inmoviliza a cada enemigo que alcanza alrededor de Seraphina."
+},
+"Une onde part de Seraphina sur <b>30 blocs</b>.": {
+"en": "A wave spreads from Seraphina over <b>30 blocks</b>.",
+"es": "Una onda parte de Seraphina a lo largo de <b>30 bloques</b>."
+},
+"<b>Ennemi atteint :</b> il est immobilisé pendant <b>5 s</b>.": {
+"en": "<b>Enemy reached:</b> they are immobilized for <b>5 s</b>.",
+"es": "<b>Enemigo alcanzado:</b> queda inmovilizado durante <b>5 s</b>."
+},
+"Charge la Puissance, la jauge qui alimente ses pouvoirs.": {
+"en": "Charges Puissance, the gauge that fuels his powers.",
+"es": "Carga la Puissance, el medidor que alimenta sus poderes."
+},
+"Pyra-Mira donne Fire Aspect et Fire Resistance.": {
+"en": "Pyra-Mira grants Fire Aspect and Fire Resistance.",
+"es": "Pyra-Mira da Fire Aspect y Fire Resistance."
+},
+"<b>Clic droit :</b> charge sa Puissance.": {
+"en": "<b>Right-click:</b> charges his Puissance.",
+"es": "<b>Clic derecho:</b> carga su Puissance."
+},
+"<b>Gain :</b> <b>+3</b> par seconde, <b>100</b> au maximum.": {
+"en": "<b>Gain:</b> <b>+3</b> per second, <b>100</b> at most.",
+"es": "<b>Ganancia:</b> <b>+3</b> por segundo, <b>100</b> como máximo."
+},
+"<b>Nouveau clic :</b> arrête la charge.": {
+"en": "<b>Click again:</b> stops charging.",
+"es": "<b>Nuevo clic:</b> detiene la carga."
+},
+"La Puissance alimente ses pouvoirs.": {
+"en": "Puissance fuels his powers.",
+"es": "La Puissance alimenta sus poderes."
+},
+"Lance une grenade qui explose, plus forte selon la Puissance.": {
+"en": "Throws a grenade that explodes, stronger depending on Puissance.",
+"es": "Lanza una granada que explota, más fuerte según la Puissance."
+},
+"Selon la Puissance :": {
+"en": "Depending on Puissance:",
+"es": "Según la Puissance:"
+},
+"15 : grenade à <b>5 blocs</b> qui enflamme son chemin, explosion de <b>4 blocs</b>": {
+"en": "15: grenade at <b>5 blocks</b> that sets its path on fire, <b>4-block</b> explosion",
+"es": "15: granada a <b>5 bloques</b> que incendia su camino, explosión de <b>4 bloques</b>"
+},
+"40 : grenade à <b>10 blocs</b>, explosion de <b>10 blocs</b>": {
+"en": "40: grenade at <b>10 blocks</b>, <b>10-block</b> explosion",
+"es": "40: granada a <b>10 bloques</b>, explosión de <b>10 bloques</b>"
+},
+"70 : explosion de <b>12 blocs</b> avec de la lave": {
+"en": "70: <b>12-block</b> explosion with lava",
+"es": "70: explosión de <b>12 bloques</b> con lava"
+},
+"100 : une boule qui explose tous les <b>2 blocs</b> sur <b>20 blocs</b>, puis une explosion de <b>20 blocs</b>": {
+"en": "100: a ball that explodes every <b>2 blocks</b> over <b>20 blocks</b>, then a <b>20-block</b> explosion",
+"es": "100: una bola que explota cada <b>2 bloques</b> a lo largo de <b>20 bloques</b>, y luego una explosión de <b>20 bloques</b>"
+},
+"Se donne des effets de combat, plus forts et plus longs selon la Puissance.": {
+"en": "Gives himself combat effects, stronger and longer depending on Puissance.",
+"es": "Se da efectos de combate, más fuertes y más largos según la Puissance."
+},
+"15 : <b>Force</b> pendant <b>10 s</b>": {
+"en": "15: <b>Strength</b> for <b>10 s</b>",
+"es": "15: <b>Fuerza</b> durante <b>10 s</b>"
+},
+"40 : <b>Force II</b> et <b>Speed</b> pendant <b>20 s</b>": {
+"en": "40: <b>Strength II</b> and <b>Speed</b> for <b>20 s</b>",
+"es": "40: <b>Fuerza II</b> y <b>Velocidad</b> durante <b>20 s</b>"
+},
+"70 : <b>Force III</b> et <b>Speed II</b> pendant <b>30 s</b>": {
+"en": "70: <b>Strength III</b> and <b>Speed II</b> for <b>30 s</b>",
+"es": "70: <b>Fuerza III</b> y <b>Velocidad II</b> durante <b>30 s</b>"
+},
+"100 : <b>Force IV</b>, <b>Speed III</b> et <b>Résistance II</b> pendant <b>1 min</b>": {
+"en": "100: <b>Strength IV</b>, <b>Speed III</b> and <b>Resistance II</b> for <b>1 min</b>",
+"es": "100: <b>Fuerza IV</b>, <b>Velocidad III</b> y <b>Resistencia II</b> durante <b>1 min</b>"
+},
+"Un second ultime, commun aux deux partenaires du duo.": {
+"en": "A second ultimate, shared by both partners of the duo.",
+"es": "Una segunda definitiva, común a los dos compañeros del dúo."
+},
+"<b>Charge :</b> les dégâts infligés par les deux partenaires (<b>200 %</b>).": {
+"en": "<b>Charge:</b> the damage dealt by both partners (<b>200%</b>).",
+"es": "<b>Carga:</b> el daño infligido por los dos compañeros (<b>200 %</b>)."
+},
+"Vole en avant en dépensant sa Puissance, et peut finir par une explosion.": {
+"en": "Flies forward while spending his Puissance, and can end with an explosion.",
+"es": "Vuela hacia delante gastando su Puissance, y puede acabar con una explosión."
+},
+"<b>Activation :</b> vole en avant à <b>3 blocs</b> par seconde.": {
+"en": "<b>Activation:</b> flies forward at <b>3 blocks</b> per second.",
+"es": "<b>Activación:</b> vuela hacia delante a <b>3 bloques</b> por segundo."
+},
+"<b>Perte :</b> <b>3 Puissance</b> par seconde.": {
+"en": "<b>Loss:</b> <b>3 Puissance</b> per second.",
+"es": "<b>Pérdida:</b> <b>3 Puissance</b> por segundo."
+},
+"<b>Plus de 3 s de vol :</b> une explosion éclate quand il s'arrête.": {
+"en": "<b>More than 3 s of flight:</b> an explosion bursts when he stops.",
+"es": "<b>Más de 3 s de vuelo:</b> estalla una explosión cuando se detiene."
+},
+"Provoque une explosion immense qui laisse un cratère de magma.": {
+"en": "Causes a huge explosion that leaves a crater of magma.",
+"es": "Provoca una explosión inmensa que deja un cráter de magma."
+},
+"Provoque une explosion de <b>50 blocs</b> de large.": {
+"en": "Causes an explosion <b>50 blocks</b> wide.",
+"es": "Provoca una explosión de <b>50 bloques</b> de ancho."
+},
+"Le cratère est rempli de blocs de magma.": {
+"en": "The crater is filled with magma blocks.",
+"es": "El cráter queda lleno de bloques de magma."
+},
+"Change les dégâts qu'elle inflige en soins pour elle et son allié.": {
+"en": "Turns the damage she deals into healing for herself and her ally.",
+"es": "Convierte el daño que inflige en curación para ella y su aliado."
+},
+"Les cœurs infligés par Pinkou sont répartis en soins entre elle et son allié.": {
+"en": "The hearts Pinkou deals are split as healing between her and her ally.",
+"es": "Los corazones que inflige Pinkou se reparten en curación entre ella y su aliado."
+},
+"S'enferme avec un adversaire dans un cocon où ses soins sont doublés.": {
+"en": "Shuts herself in with an opponent in a cocoon where her healing is doubled.",
+"es": "Se encierra con un adversario en un capullo donde su curación se duplica."
+},
+"S'enferme dans un cocon de <b>5x5</b> avec l'adversaire le plus proche.": {
+"en": "Shuts herself in a <b>5x5</b> cocoon with the nearest opponent.",
+"es": "Se encierra en un capullo de <b>5x5</b> con el adversario más cercano."
+},
+"Ses soins sont doublés pendant ce temps.": {
+"en": "Her healing is doubled during that time.",
+"es": "Su curación se duplica durante ese tiempo."
+},
+"Entoure un allié de ronces qui blessent ceux qui le frappent.": {
+"en": "Wraps an ally in brambles that hurt whoever hits them.",
+"es": "Rodea a un aliado de zarzas que hieren a quien lo golpea."
+},
+"<b>Clic droit sur un allié :</b> une armure de ronces l'entoure, avec <b>Thorns IV</b>.": {
+"en": "<b>Right-click an ally:</b> a bramble armor surrounds them, with <b>Thorns IV</b>.",
+"es": "<b>Clic derecho sobre un aliado:</b> una armadura de zarzas lo rodea, con <b>Thorns IV</b>."
+},
+"<b>Effet :</b> qui le frappe perd <b>2 cœurs</b>.": {
+"en": "<b>Effect:</b> whoever hits them loses <b>2 hearts</b>.",
+"es": "<b>Efecto:</b> quien lo golpea pierde <b>2 corazones</b>."
+},
+"Une zone de vignes qui empoisonne les ennemis et soigne le duo.": {
+"en": "A zone of vines that poisons enemies and heals the duo.",
+"es": "Una zona de enredaderas que envenena a los enemigos y cura al dúo."
+},
+"Crée une zone de vignes de <b>5x5</b>.": {
+"en": "Creates a <b>5x5</b> zone of vines.",
+"es": "Crea una zona de enredaderas de <b>5x5</b>."
+},
+"<b>Ennemi dans la zone :</b> Poison pendant <b>5 s</b>.": {
+"en": "<b>Enemy in the zone:</b> Poison for <b>5 s</b>.",
+"es": "<b>Enemigo en la zona:</b> Veneno durante <b>5 s</b>."
+},
+"Les dégâts du poison soignent Pinkou et son allié.": {
+"en": "The poison's damage heals Pinkou and her ally.",
+"es": "El daño del veneno cura a Pinkou y a su aliado."
+},
+"Couvre le sol de ronces qui empoisonnent les ennemis pendant que ses alliés régénèrent.": {
+"en": "Covers the ground with brambles that poison enemies while her allies regenerate.",
+"es": "Cubre el suelo de zarzas que envenenan a los enemigos mientras sus aliados se regeneran."
+},
+"S'enferme dans un cocon énorme et couvre le sol de ronces sur <b>12 blocs</b>.": {
+"en": "Shuts herself in a huge cocoon and covers the ground with brambles over <b>12 blocks</b>.",
+"es": "Se encierra en un capullo enorme y cubre el suelo de zarzas a lo largo de <b>12 bloques</b>."
+},
+"<b>Ennemi qui y marche :</b> Poison pendant <b>5 s</b>.": {
+"en": "<b>Enemy walking on them:</b> Poison for <b>5 s</b>.",
+"es": "<b>Enemigo que camina sobre ellas:</b> Veneno durante <b>5 s</b>."
+},
+"Ses alliés régénèrent.": {
+"en": "Her allies regenerate.",
+"es": "Sus aliados se regeneran."
+},
+"Portée : 5 blocs": {
+"en": "Range: 5 blocks",
+"es": "Alcance: 5 bloques"
+},
+"Un jet d'eau qui ralentit et blesse les adversaires devant elle.": {
+"en": "A water jet that slows and hurts the opponents in front of her.",
+"es": "Un chorro de agua que ralentiza y hiere a los adversarios frente a ella."
+},
+"<b>Clic droit :</b> lance un jet d'eau de <b>5 blocs</b> devant Aida.": {
+"en": "<b>Right-click:</b> fires a <b>5-block</b> water jet in front of Aida.",
+"es": "<b>Clic derecho:</b> lanza un chorro de agua de <b>5 bloques</b> delante de Aida."
+},
+"<b>Adversaire touché :</b> Lenteur pendant <b>5 s</b> et <b>1 cœur</b> perdu.": {
+"en": "<b>Opponent hit:</b> Slowness for <b>5 s</b> and <b>1 heart</b> lost.",
+"es": "<b>Adversario alcanzado:</b> Lentitud durante <b>5 s</b> y <b>1 corazón</b> perdido."
+},
+"Pose une bulle qui immobilise le premier adversaire qui la touche.": {
+"en": "Places a bubble that immobilizes the first opponent who touches it.",
+"es": "Coloca una burbuja que inmoviliza al primer adversario que la toca."
+},
+"Pose une bulle d'eau devant elle.": {
+"en": "Places a water bubble in front of her.",
+"es": "Coloca una burbuja de agua delante de ella."
+},
+"<b>Premier adversaire qui la touche :</b> immobilisé <b>3 s</b>.": {
+"en": "<b>First opponent to touch it:</b> immobilized for <b>3 s</b>.",
+"es": "<b>Primer adversario que la toca:</b> inmovilizado <b>3 s</b>."
+},
+"<b>3 bulles</b> en tout.": {
+"en": "<b>3 bubbles</b> in all.",
+"es": "<b>3 burbujas</b> en total."
+},
+"<b>Gain :</b> une bulle revient toutes les <b>10 s</b>.": {
+"en": "<b>Gain:</b> one bubble comes back every <b>10 s</b>.",
+"es": "<b>Ganancia:</b> una burbuja vuelve cada <b>10 s</b>."
+},
+"Une bulle reste <b>30 s</b>.": {
+"en": "A bubble stays for <b>30 s</b>.",
+"es": "Una burbuja permanece <b>30 s</b>."
+},
+"S'entoure d'eau pour passer derrière celui qui la frappe et l'affaiblir.": {
+"en": "Surrounds herself with water to get behind whoever hits her and weaken them.",
+"es": "Se rodea de agua para pasar detrás de quien la golpea y debilitarlo."
+},
+"S'entoure d'eau.": {
+"en": "Surrounds herself with water.",
+"es": "Se rodea de agua."
+},
+"<b>Adversaire qui la frappe :</b> Aida se téléporte derrière lui et lui inflige Faiblesse et Lenteur pendant <b>5 s</b>.": {
+"en": "<b>Opponent who hits her:</b> Aida teleports behind them and inflicts Weakness and Slowness for <b>5 s</b>.",
+"es": "<b>Adversario que la golpea:</b> Aida se teletransporta detrás de él y le inflige Debilidad y Lentitud durante <b>5 s</b>."
+},
+"Renvoie les mauvais effets à son attaquant et copie ses bons effets.": {
+"en": "Sends bad effects back to her attacker and copies their good effects.",
+"es": "Devuelve los efectos negativos a su atacante y copia sus efectos positivos."
+},
+"Les mauvais effets qu'Aida devrait subir sont renvoyés à son dernier attaquant.": {
+"en": "The bad effects Aida should suffer are sent back to her last attacker.",
+"es": "Los efectos negativos que Aida debería sufrir se devuelven a su último atacante."
+},
+"Les bons effets de l'adversaire qui la frappe lui sont copiés.": {
+"en": "The good effects of the opponent who hits her are copied onto her.",
+"es": "Los efectos positivos del adversario que la golpea se copian en ella."
+},
+"Fait tomber sur toute la carte une pluie qui blesse les adversaires.": {
+"en": "Brings down a rain over the whole map that hurts opponents.",
+"es": "Hace caer sobre todo el mapa una lluvia que hiere a los adversarios."
+},
+"Fait tomber la pluie sur toute la carte.": {
+"en": "Makes rain fall over the whole map.",
+"es": "Hace caer la lluvia sobre todo el mapa."
+},
+"<b>Adversaire sous la pluie :</b> perd <b>1 cœur</b> par seconde.": {
+"en": "<b>Opponent under the rain:</b> loses <b>1 heart</b> per second.",
+"es": "<b>Adversario bajo la lluvia:</b> pierde <b>1 corazón</b> por segundo."
+},
+"Inflige Wither II à l'ennemi le plus proche, au prix de son arme.": {
+"en": "Inflicts Wither II on the nearest enemy, at the cost of her weapon.",
+"es": "Inflige Wither II al enemigo más cercano, a costa de su arma."
+},
+"<b>Clic droit :</b> l'arme devient inutilisable <b>5 s</b> et Crystal a Lenteur, mais l'ennemi le plus proche subit <b>Wither II</b> pendant <b>5 s</b>.": {
+"en": "<b>Right-click:</b> the weapon becomes unusable for <b>5 s</b> and Crystal has Slowness, but the nearest enemy suffers <b>Wither II</b> for <b>5 s</b>.",
+"es": "<b>Clic derecho:</b> el arma queda inutilizable <b>5 s</b> y Crystal tiene Lentitud, pero el enemigo más cercano sufre <b>Wither II</b> durante <b>5 s</b>."
+},
+"Paie des cœurs pour filer en laissant une traînée qui affaiblit les ennemis.": {
+"en": "Pays hearts to dash off, leaving a trail that weakens enemies.",
+"es": "Paga corazones para salir disparada dejando una estela que debilita a los enemigos."
+},
+"Perd <b>2 cœurs</b> et gagne <b>Speed III</b> pendant <b>5 s</b>.": {
+"en": "Loses <b>2 hearts</b> and gains <b>Speed III</b> for <b>5 s</b>.",
+"es": "Pierde <b>2 corazones</b> y gana <b>Velocidad III</b> durante <b>5 s</b>."
+},
+"Laisse derrière elle une traînée de cristal.": {
+"en": "Leaves a crystal trail behind her.",
+"es": "Deja tras ella una estela de cristal."
+},
+"<b>Ennemi sur la traînée :</b> <b>Faiblesse III</b>.": {
+"en": "<b>Enemy on the trail:</b> <b>Weakness III</b>.",
+"es": "<b>Enemigo sobre la estela:</b> <b>Debilidad III</b>."
+},
+"Paie des cœurs pour immobiliser l'ennemi le plus proche.": {
+"en": "Pays hearts to immobilize the nearest enemy.",
+"es": "Paga corazones para inmovilizar al enemigo más cercano."
+},
+"Perd <b>3 cœurs</b> : l'ennemi le plus proche est immobilisé.": {
+"en": "Loses <b>3 hearts</b>: the nearest enemy is immobilized.",
+"es": "Pierde <b>3 corazones</b>: el enemigo más cercano queda inmovilizado."
+},
+"Paie des cœurs pour ralentir, affaiblir et ronger l'ennemi le plus proche.": {
+"en": "Pays hearts to slow, weaken and wither the nearest enemy.",
+"es": "Paga corazones para ralentizar, debilitar y consumir al enemigo más cercano."
+},
+"Perd <b>4 cœurs</b> : l'ennemi le plus proche subit Lenteur, Faiblesse et <b>Wither II</b>.": {
+"en": "Loses <b>4 hearts</b>: the nearest enemy suffers Slowness, Weakness and <b>Wither II</b>.",
+"es": "Pierde <b>4 corazones</b>: el enemigo más cercano sufre Lentitud, Debilidad y <b>Wither II</b>."
+},
+"Paie des cœurs pour accabler tous les adversaires de la carte.": {
+"en": "Pays hearts to cripple every opponent on the map.",
+"es": "Paga corazones para castigar a todos los adversarios del mapa."
+},
+"Perd <b>8 cœurs</b> : tous les adversaires de la carte subissent <b>Wither III</b>, <b>Lenteur II</b> et <b>Faiblesse IV</b>.": {
+"en": "Loses <b>8 hearts</b>: every opponent on the map suffers <b>Wither III</b>, <b>Slowness II</b> and <b>Weakness IV</b>.",
+"es": "Pierde <b>8 corazones</b>: todos los adversarios del mapa sufren <b>Wither III</b>, <b>Lentitud II</b> y <b>Debilidad IV</b>."
+},
+"Une arme à deux modes : l'un pour la vitesse, l'autre pour l'allonge.": {
+"en": "A weapon with two modes: one for speed, the other for reach.",
+"es": "Un arma con dos modos: uno para la velocidad, otro para el alcance."
+},
+"<b>Clic droit :</b> alterne entre le mode offensif et le mode défensif.": {
+"en": "<b>Right-click:</b> switches between offensive mode and defensive mode.",
+"es": "<b>Clic derecho:</b> alterna entre el modo ofensivo y el modo defensivo."
+},
+"<b>Mode offensif :</b> <b>Speed II</b>.": {
+"en": "<b>Offensive mode:</b> <b>Speed II</b>.",
+"es": "<b>Modo ofensivo:</b> <b>Velocidad II</b>."
+},
+"<b>Mode défensif :</b> portée de frappe de <b>3,5 blocs</b>.": {
+"en": "<b>Defensive mode:</b> attack reach of <b>3.5 blocks</b>.",
+"es": "<b>Modo defensivo:</b> alcance de golpe de <b>3,5 bloques</b>."
+},
+"Un clone encaisse les coups à sa place, puis elle s'envole en papillons.": {
+"en": "A clone takes the hits in her place, then she flies off as butterflies.",
+"es": "Un clon recibe los golpes en su lugar, y luego ella sale volando en mariposas."
+},
+"Incarne un clone de <b>4 cœurs</b> pendant <b>30 s</b>.": {
+"en": "Embodies a clone with <b>4 hearts</b> for <b>30 s</b>.",
+"es": "Encarna un clon de <b>4 corazones</b> durante <b>30 s</b>."
+},
+"Les coups qu'elle reçoit frappent le clone.": {
+"en": "The hits she takes strike the clone.",
+"es": "Los golpes que recibe golpean al clon."
+},
+"<b>Clone tué :</b> elle s'envole en nuée de papillons (<b>10 s</b>).": {
+"en": "<b>Clone killed:</b> she flies off as a swarm of butterflies (<b>10 s</b>).",
+"es": "<b>Clon muerto:</b> sale volando en una nube de mariposas (<b>10 s</b>)."
+},
+"<b>Clic droit :</b> la fait réapparaître là où elle se trouve.": {
+"en": "<b>Right-click:</b> makes her reappear where she is.",
+"es": "<b>Clic derecho:</b> la hace reaparecer donde se encuentra."
+},
+"Une réserve de dashs courts qui reviennent un par un.": {
+"en": "A stock of short dashes that come back one at a time.",
+"es": "Una reserva de dashes cortos que vuelven de uno en uno."
+},
+"<b>3 dashs</b> de <b>4 blocs</b>.": {
+"en": "<b>3 dashes</b> of <b>4 blocks</b>.",
+"es": "<b>3 dashes</b> de <b>4 bloques</b>."
+},
+"<b>Gain :</b> un dash revient toutes les <b>5 s</b>.": {
+"en": "<b>Gain:</b> one dash comes back every <b>5 s</b>.",
+"es": "<b>Ganancia:</b> un dash vuelve cada <b>5 s</b>."
+},
+"Lance son arme, qui blesse et aveugle les adversaires à l'aller comme au retour.": {
+"en": "Throws her weapon, which hurts and blinds opponents on the way out and back.",
+"es": "Lanza su arma, que hiere y ciega a los adversarios tanto a la ida como a la vuelta."
+},
+"Lance Crawnatus en avant, à travers les blocs.": {
+"en": "Throws Crawnatus forward, through blocks.",
+"es": "Lanza Crawnatus hacia delante, a través de los bloques."
+},
+"<b>Adversaire sur l'aller ou le retour :</b> subit les dégâts de l'arme et Cécité pendant <b>3 s</b>, et la recharge tombe à <b>5 s</b>.": {
+"en": "<b>Opponent on the way out or back:</b> takes the weapon's damage and Blindness for <b>3 s</b>, and the cooldown drops to <b>5 s</b>.",
+"es": "<b>Adversario en la ida o la vuelta:</b> sufre el daño del arma y Ceguera durante <b>3 s</b>, y la recarga baja a <b>5 s</b>."
+},
+"Repère les ennemis au loin et se téléporte près de celui qu'elle vise.": {
+"en": "Spots distant enemies and teleports close to the one she aims at.",
+"es": "Localiza a los enemigos lejanos y se teletransporta cerca del que apunta."
+},
+"<b>Portée 4</b> et <b>Speed II</b>.": {
+"en": "<b>Reach 4</b> and <b>Speed II</b>.",
+"es": "<b>Alcance 4</b> y <b>Velocidad II</b>."
+},
+"La distance de chaque ennemi à <b>100 blocs</b> s'affiche au-dessus de lui.": {
+"en": "The distance of each enemy within <b>100 blocks</b> is displayed above them.",
+"es": "La distancia de cada enemigo a <b>100 bloques</b> se muestra encima de él."
+},
+"<b>Clic droit en visant un ennemi :</b> téléporte Netsu à <b>4 blocs</b> de lui.": {
+"en": "<b>Right-click while aiming at an enemy:</b> teleports Netsu <b>4 blocks</b> from them.",
+"es": "<b>Clic derecho apuntando a un enemigo:</b> teletransporta a Netsu a <b>4 bloques</b> de él."
+},
+"Se propulse en emportant un ennemi proche avec lui.": {
+"en": "Launches himself forward, carrying a nearby enemy along.",
+"es": "Se propulsa llevándose consigo a un enemigo cercano."
+},
+"<b>Clic droit sur un ennemi :</b> Kaze se propulse avec lui sur <b>10 blocs</b>.": {
+"en": "<b>Right-click an enemy:</b> Kaze launches himself with them over <b>10 blocks</b>.",
+"es": "<b>Clic derecho sobre un enemigo:</b> Kaze se propulsa con él a lo largo de <b>10 bloques</b>."
+},
+"Se téléporte dans le dos de l'adversaire le plus proche.": {
+"en": "Teleports behind the back of the nearest opponent.",
+"es": "Se teletransporta a la espalda del adversario más cercano."
+},
+"Téléporte Kaze derrière l'adversaire le plus proche.": {
+"en": "Teleports Kaze behind the nearest opponent.",
+"es": "Teletransporta a Kaze detrás del adversario más cercano."
+},
+"Donne Force III, mais oblige à frapper de plus près.": {
+"en": "Grants Strength III, but forces him to hit from closer.",
+"es": "Da Fuerza III, pero obliga a golpear desde más cerca."
+},
+"Donne <b>Force III</b>.": {
+"en": "Grants <b>Strength III</b>.",
+"es": "Da <b>Fuerza III</b>."
+},
+"Pendant ce temps, Kaze ne frappe plus qu'à <b>2 blocs</b>.": {
+"en": "Meanwhile, Kaze only hits within <b>2 blocks</b>.",
+"es": "Mientras tanto, Kaze solo golpea a <b>2 bloques</b>."
+},
+"Second ultime commun au duo, chargé par les deux partenaires.": {
+"en": "Second ultimate shared by the duo, charged by both partners.",
+"es": "Segunda definitiva común al dúo, cargada por los dos compañeros."
+},
+"Renforce Kaze quand il est isolé, face à un adversaire au plus.": {
+"en": "Empowers Kaze when he is isolated, facing one opponent at most.",
+"es": "Refuerza a Kaze cuando está aislado, frente a un adversario como máximo."
+},
+"<b>Un seul adversaire au plus à moins de 10 blocs :</b> gagne <b>Force</b> et <b>Speed</b>.": {
+"en": "<b>At most one opponent within 10 blocks:</b> gains <b>Strength</b> and <b>Speed</b>.",
+"es": "<b>Un solo adversario como máximo a menos de 10 bloques:</b> gana <b>Fuerza</b> y <b>Velocidad</b>."
+},
+"Un coup énorme sur l'adversaire le plus proche, plus fort de près.": {
+"en": "A huge blow on the nearest opponent, stronger up close.",
+"es": "Un golpe enorme al adversario más cercano, más fuerte de cerca."
+},
+"Frappe l'adversaire le plus proche d'un coup énorme.": {
+"en": "Strikes the nearest opponent with a huge blow.",
+"es": "Asesta un golpe enorme al adversario más cercano."
+},
+"<b>À 10 blocs :</b> <b>1 cœur</b>.": {
+"en": "<b>At 10 blocks:</b> <b>1 heart</b>.",
+"es": "<b>A 10 bloques:</b> <b>1 corazón</b>."
+},
+"<b>À 1 bloc :</b> jusqu'à <b>9 cœurs</b>.": {
+"en": "<b>At 1 block:</b> up to <b>9 hearts</b>.",
+"es": "<b>A 1 bloque:</b> hasta <b>9 corazones</b>."
+},
+"Donne Résistance II tant que l'arme est en main.": {
+"en": "Grants Resistance II as long as the weapon is in hand.",
+"es": "Da Resistencia II mientras el arma esté en la mano."
+},
+"<b>Tant qu'Hannah tient son arme :</b> <b>Résistance II</b>.": {
+"en": "<b>While Hannah holds her weapon:</b> <b>Resistance II</b>.",
+"es": "<b>Mientras Hannah sostiene su arma:</b> <b>Resistencia II</b>."
+},
+"Change sa barre de résistance en cœurs d'absorption pour elle et son partenaire.": {
+"en": "Turns her resistance bar into absorption hearts for her and her partner.",
+"es": "Convierte su barra de resistencia en corazones de absorción para ella y su compañero."
+},
+"Vide la barre de résistance : Hannah et son partenaire gagnent autant de cœurs d'absorption.": {
+"en": "Empties the resistance bar: Hannah and her partner gain as many absorption hearts.",
+"es": "Vacía la barra de resistencia: Hannah y su compañero ganan otros tantos corazones de absorción."
+},
+"Provoque les adversaires proches, qui ne peuvent plus attaquer qu'elle.": {
+"en": "Taunts nearby opponents, who can then attack only her.",
+"es": "Provoca a los adversarios cercanos, que ya solo pueden atacarla a ella."
+},
+"Provoque les adversaires à portée.": {
+"en": "Taunts the opponents in range.",
+"es": "Provoca a los adversarios al alcance."
+},
+"Un adversaire provoqué ne peut attaquer qu'Hannah.": {
+"en": "A taunted opponent can only attack Hannah.",
+"es": "Un adversario provocado solo puede atacar a Hannah."
+},
+"Les coups reçus chargent une barre de résistance qui alimente ses pouvoirs.": {
+"en": "Hits taken charge a resistance bar that fuels her powers.",
+"es": "Los golpes recibidos cargan una barra de resistencia que alimenta sus poderes."
+},
+"<b>Gain :</b> chaque coup reçu par Hannah charge sa barre de résistance, jusqu'à <b>10 coups</b>.": {
+"en": "<b>Gain:</b> each hit Hannah takes charges her resistance bar, up to <b>10 hits</b>.",
+"es": "<b>Ganancia:</b> cada golpe que recibe Hannah carga su barra de resistencia, hasta <b>10 golpes</b>."
+},
+"<b>Effet :</b> la barre alimente ses pouvoirs.": {
+"en": "<b>Effect:</b> the bar fuels her powers.",
+"es": "<b>Efecto:</b> la barra alimenta sus poderes."
+},
+"Change les coups de sa barre de résistance en Force.": {
+"en": "Turns the hits in her resistance bar into Strength.",
+"es": "Convierte los golpes de su barra de resistencia en Fuerza."
+},
+"Vide la barre de résistance : chaque coup devient <b>0,25 point</b> de Force.": {
+"en": "Empties the resistance bar: each hit becomes <b>0.25 point</b> of Strength.",
+"es": "Vacía la barra de resistencia: cada golpe se convierte en <b>0,25 puntos</b> de Fuerza."
+},
+"Blesse tous les adversaires proches et leur pose une Marque de Sang.": {
+"en": "Wounds all nearby opponents and puts a Marque de Sang on them.",
+"es": "Hiere a todos los adversarios cercanos y les pone una Marque de Sang."
+},
+"<b>Clic droit :</b> <b>2 cœurs</b> à tous les adversaires à portée.": {
+"en": "<b>Right-click:</b> <b>2 hearts</b> to all opponents in range.",
+"es": "<b>Clic derecho:</b> <b>2 corazones</b> a todos los adversarios al alcance."
+},
+"Chacun reçoit aussi <b>1 Marque de Sang</b>.": {
+"en": "Each one also receives <b>1 Marque de Sang</b>.",
+"es": "Cada uno recibe también <b>1 Marque de Sang</b>."
+},
+"Vole de la vie aux adversaires proches, selon leurs Marques de Sang.": {
+"en": "Steals health from nearby opponents, according to their Marques de Sang.",
+"es": "Roba vida a los adversarios cercanos, según sus Marques de Sang."
+},
+"Chaque adversaire à portée perd <b>0,5 cœur</b> par Marque de Sang.": {
+"en": "Each opponent in range loses <b>0.5 heart</b> per Marque de Sang.",
+"es": "Cada adversario al alcance pierde <b>0,5 corazones</b> por Marque de Sang."
+},
+"Eirika regagne cette vie.": {
+"en": "Eirika regains that health.",
+"es": "Eirika recupera esa vida."
+},
+"Inflige à chaque adversaire un effet qui dépend de ses marques.": {
+"en": "Inflicts on each opponent an effect that depends on their marks.",
+"es": "Inflige a cada adversario un efecto que depende de sus marcas."
+},
+"Selon les marques de l'adversaire :": {
+"en": "Depending on the opponent's marks:",
+"es": "Según las marcas del adversario:"
+},
+"1 marque : <b>Nausée</b> pendant <b>7 s</b>": {
+"en": "1 mark: <b>Nausea</b> for <b>7 s</b>",
+"es": "1 marca: <b>Náusea</b> durante <b>7 s</b>"
+},
+"2 marques : <b>Cécité</b> pendant <b>10 s</b>": {
+"en": "2 marks: <b>Blindness</b> for <b>10 s</b>",
+"es": "2 marcas: <b>Ceguera</b> durante <b>10 s</b>"
+},
+"3 marques : <b>Obscurité</b> pendant <b>15 s</b>": {
+"en": "3 marks: <b>Darkness</b> for <b>15 s</b>",
+"es": "3 marcas: <b>Oscuridad</b> durante <b>15 s</b>"
+},
+"4 marques : <b>Lenteur</b> pendant <b>1 min</b>": {
+"en": "4 marks: <b>Slowness</b> for <b>1 min</b>",
+"es": "4 marcas: <b>Lentitud</b> durante <b>1 min</b>"
+},
+"5 marques : <b>Wither</b> pendant <b>10 s</b>": {
+"en": "5 marks: <b>Wither</b> for <b>10 s</b>",
+"es": "5 marcas: <b>Wither</b> durante <b>10 s</b>"
+},
+"Ses coups posent des marques qui font perdre de la vie à l'adversaire.": {
+"en": "Her hits place marks that make the opponent lose health.",
+"es": "Sus golpes ponen marcas que hacen perder vida al adversario."
+},
+"<b>Gain :</b> tous les <b>5 coups</b>, Eirika pose <b>1 Marque de Sang</b>, jusqu'à <b>5</b> par adversaire.": {
+"en": "<b>Gain:</b> every <b>5 hits</b>, Eirika places <b>1 Marque de Sang</b>, up to <b>5</b> per opponent.",
+"es": "<b>Ganancia:</b> cada <b>5 golpes</b>, Eirika pone <b>1 Marque de Sang</b>, hasta <b>5</b> por adversario."
+},
+"<b>Effet :</b> un adversaire marqué perd <b>0,5 cœur</b> toutes les <b>2 s</b>.": {
+"en": "<b>Effect:</b> a marked opponent loses <b>0.5 heart</b> every <b>2 s</b>.",
+"es": "<b>Efecto:</b> un adversario marcado pierde <b>0,5 corazones</b> cada <b>2 s</b>."
+},
+"<b>Perte :</b> chaque marque dure <b>6 s</b>.": {
+"en": "<b>Loss:</b> each mark lasts <b>6 s</b>.",
+"es": "<b>Pérdida:</b> cada marca dura <b>6 s</b>."
+},
+"Frappe chaque adversaire selon ses marques et rend à Eirika la vie retirée.": {
+"en": "Strikes each opponent according to their marks and gives Eirika the health taken.",
+"es": "Golpea a cada adversario según sus marcas y devuelve a Eirika la vida quitada."
+},
+"Dégâts selon les marques de l'adversaire :": {
+"en": "Damage depending on the opponent's marks:",
+"es": "Daño según las marcas del adversario:"
+},
+"1 marque : <b>2 cœurs</b>": {
+"en": "1 mark: <b>2 hearts</b>",
+"es": "1 marca: <b>2 corazones</b>"
+},
+"2 marques : <b>3 cœurs</b>": {
+"en": "2 marks: <b>3 hearts</b>",
+"es": "2 marcas: <b>3 corazones</b>"
+},
+"3 marques : <b>4 cœurs</b>": {
+"en": "3 marks: <b>4 hearts</b>",
+"es": "3 marcas: <b>4 corazones</b>"
+},
+"4 marques : <b>5 cœurs</b>": {
+"en": "4 marks: <b>5 hearts</b>",
+"es": "4 marcas: <b>5 corazones</b>"
+},
+"5 marques : <b>8 cœurs</b>": {
+"en": "5 marks: <b>8 hearts</b>",
+"es": "5 marcas: <b>8 corazones</b>"
+},
+"Chaque adversaire reçoit ensuite <b>1 marque</b>.": {
+"en": "Each opponent then receives <b>1 mark</b>.",
+"es": "Cada adversario recibe después <b>1 marca</b>."
+},
+"Eirika regagne la vie retirée, le surplus en absorption.": {
+"en": "Eirika regains the health taken, the surplus as absorption.",
+"es": "Eirika recupera la vida quitada, el excedente en absorción."
+},
+"Sacrifie de la vie contre Force, Vitesse et Résistance.": {
+"en": "Sacrifices health in exchange for Strength, Speed and Resistance.",
+"es": "Sacrifica vida a cambio de Fuerza, Velocidad y Resistencia."
+},
+"<b>Clic droit :</b> perd <b>2 cœurs</b> mais gagne <b>Force</b>, <b>Vitesse</b> et <b>Résistance</b>.": {
+"en": "<b>Right-click:</b> loses <b>2 hearts</b> but gains <b>Strength</b>, <b>Speed</b> and <b>Resistance</b>.",
+"es": "<b>Clic derecho:</b> pierde <b>2 corazones</b> pero gana <b>Fuerza</b>, <b>Velocidad</b> y <b>Resistencia</b>."
+},
+"Une série de dashs pendant laquelle elle est invisible.": {
+"en": "A series of dashes during which she is invisible.",
+"es": "Una serie de dashes durante la cual es invisible."
+},
+"Jusqu'à <b>3 dashs</b> de <b>4 blocs</b> en <b>5 s</b>.": {
+"en": "Up to <b>3 dashes</b> of <b>4 blocks</b> within <b>5 s</b>.",
+"es": "Hasta <b>3 dashes</b> de <b>4 bloques</b> en <b>5 s</b>."
+},
+"Yuki est invisible jusqu'au troisième dash, ou jusqu'à ce qu'elle frappe.": {
+"en": "Yuki is invisible until the third dash, or until she hits.",
+"es": "Yuki es invisible hasta el tercer dash, o hasta que golpea."
+},
+"Affaiblit tous les ennemis à portée, selon la vie qu'il lui reste.": {
+"en": "Weakens all enemies in range, depending on the health she has left.",
+"es": "Debilita a todos los enemigos al alcance, según la vida que le queda."
+},
+"Selon la vie de Yuki, tous les ennemis subissent :": {
+"en": "Depending on Yuki's health, all enemies suffer:",
+"es": "Según la vida de Yuki, todos los enemigos sufren:"
+},
+"Moins de 7,5 cœurs : <b>Lenteur</b>": {
+"en": "Below 7.5 hearts: <b>Slowness</b>",
+"es": "Menos de 7,5 corazones: <b>Lentitud</b>"
+},
+"Moins de 5 cœurs : <b>Cécité</b>": {
+"en": "Below 5 hearts: <b>Blindness</b>",
+"es": "Menos de 5 corazones: <b>Ceguera</b>"
+},
+"Moins de 2,5 cœurs : <b>Obscurité</b>": {
+"en": "Below 2.5 hearts: <b>Darkness</b>",
+"es": "Menos de 2,5 corazones: <b>Oscuridad</b>"
+},
+"Moins de 1 cœur : <b>Obscurité</b>, <b>Lenteur III</b> et <b>Faiblesse III</b>": {
+"en": "Below 1 heart: <b>Darkness</b>, <b>Slowness III</b> and <b>Weakness III</b>",
+"es": "Menos de 1 corazón: <b>Oscuridad</b>, <b>Lentitud III</b> y <b>Debilidad III</b>"
+},
+"Gagne des effets à mesure que sa vie baisse.": {
+"en": "Gains effects as her health drops.",
+"es": "Gana efectos a medida que baja su vida."
+},
+"Selon sa vie :": {
+"en": "Depending on her health:",
+"es": "Según su vida:"
+},
+"Moins de 7,5 cœurs : <b>Vitesse</b>": {
+"en": "Below 7.5 hearts: <b>Speed</b>",
+"es": "Menos de 7,5 corazones: <b>Velocidad</b>"
+},
+"Moins de 5 cœurs : <b>Vitesse</b> et <b>Force</b>": {
+"en": "Below 5 hearts: <b>Speed</b> and <b>Strength</b>",
+"es": "Menos de 5 corazones: <b>Velocidad</b> y <b>Fuerza</b>"
+},
+"Moins de 3 cœurs : <b>Vitesse</b>, <b>Force</b> et <b>Résistance</b>": {
+"en": "Below 3 hearts: <b>Speed</b>, <b>Strength</b> and <b>Resistance</b>",
+"es": "Menos de 3 corazones: <b>Velocidad</b>, <b>Fuerza</b> y <b>Resistencia</b>"
+},
+"Survit à la mort en restant un moment à un demi-cœur.": {
+"en": "Survives death by staying at half a heart for a while.",
+"es": "Sobrevive a la muerte quedándose un momento con medio corazón."
+},
+"<b>Quand Yuki devrait mourir :</b> elle reste à un demi-cœur.": {
+"en": "<b>When Yuki should die:</b> she stays at half a heart.",
+"es": "<b>Cuando Yuki debería morir:</b> se queda con medio corazón."
+},
+"Elle ne peut pas régénérer pendant ce temps.": {
+"en": "She cannot regenerate during that time.",
+"es": "No puede regenerarse durante ese tiempo."
+},
+"Une fois toutes les <b>5 min</b>.": {
+"en": "Once every <b>5 min</b>.",
+"es": "Una vez cada <b>5 min</b>."
+},
+"Plonge tous les ennemis de la carte dans l'Obscurité et la Lenteur.": {
+"en": "Plunges every enemy on the map into Darkness and Slowness.",
+"es": "Sume a todos los enemigos del mapa en la Oscuridad y la Lentitud."
+},
+"Tous les ennemis de la carte ont <b>Obscurité</b> et <b>Lenteur II</b>.": {
+"en": "Every enemy on the map has <b>Darkness</b> and <b>Slowness II</b>.",
+"es": "Todos los enemigos del mapa tienen <b>Oscuridad</b> y <b>Lentitud II</b>."
+},
+"Yuki perd temporairement <b>7,5 cœurs</b>.": {
+"en": "Yuki temporarily loses <b>7.5 hearts</b>.",
+"es": "Yuki pierde temporalmente <b>7,5 corazones</b>."
+},
+"Sacrifie des cœurs pour toujours et en retire davantage aux ennemis proches.": {
+"en": "Sacrifices hearts for good and takes even more from nearby enemies.",
+"es": "Sacrifica corazones para siempre y quita aún más a los enemigos cercanos."
+},
+"Yuki perd définitivement <b>7 cœurs</b> et déclenche une énorme explosion sur <b>50 blocs</b>.": {
+"en": "Yuki permanently loses <b>7 hearts</b> and triggers a huge explosion over <b>50 blocks</b>.",
+"es": "Yuki pierde definitivamente <b>7 corazones</b> y desata una enorme explosión en <b>50 bloques</b>."
+},
+"<b>Ennemis à 10 blocs :</b> perdent définitivement <b>9 cœurs</b>.": {
+"en": "<b>Enemies within 10 blocks:</b> permanently lose <b>9 hearts</b>.",
+"es": "<b>Enemigos a 10 bloques:</b> pierden definitivamente <b>9 corazones</b>."
+},
+"<b>Charge :</b> <b>1000 %</b> de dégâts infligés.": {
+"en": "<b>Charge:</b> <b>1000%</b> of damage dealt.",
+"es": "<b>Carga:</b> <b>1000 %</b> de daño infligido."
+},
+"Le compteur est conservé entre les morts.": {
+"en": "The counter is kept between deaths.",
+"es": "El contador se conserva entre muertes."
+},
+"Renvoie les projectiles reçus et frappe en cercle autour de lui.": {
+"en": "Sends back incoming projectiles and strikes in a circle around him.",
+"es": "Devuelve los proyectiles recibidos y golpea en círculo a su alrededor."
+},
+"<b>Passif :</b> les projectiles qui touchent le Drifter sont renvoyés à leur tireur.": {
+"en": "<b>Passive:</b> projectiles that hit the Drifter are sent back to their shooter.",
+"es": "<b>Pasivo:</b> los proyectiles que alcanzan al Drifter son devueltos a su tirador."
+},
+"<b>Clic droit :</b> attaque circulaire de <b>2 cœurs</b> à <b>3 blocs</b>.": {
+"en": "<b>Right-click:</b> circular attack of <b>2 hearts</b> within <b>3 blocks</b>.",
+"es": "<b>Clic derecho:</b> ataque circular de <b>2 corazones</b> a <b>3 bloques</b>."
+},
+"Des pistolets pour tirer, qui se rechargent tous ensemble une fois vides.": {
+"en": "Pistols to shoot with, which all reload together once empty.",
+"es": "Unas pistolas para disparar, que se recargan todas juntas una vez vacías."
+},
+"<b>Accroupi + clic droit :</b> change de pistolet.": {
+"en": "<b>Sneak + right-click:</b> switches pistol.",
+"es": "<b>Agachado + clic derecho:</b> cambia de pistola."
+},
+"<b>Clic droit :</b> tire.": {
+"en": "<b>Right-click:</b> shoots.",
+"es": "<b>Clic derecho:</b> dispara."
+},
+"Un pistolet vide est inutilisable.": {
+"en": "An empty pistol cannot be used.",
+"es": "Una pistola vacía no se puede usar."
+},
+"<b>Tous les pistolets vides :</b> tous se rechargent.": {
+"en": "<b>All pistols empty:</b> they all reload.",
+"es": "<b>Todas las pistolas vacías:</b> todas se recargan."
+},
+"Enchaîne des dashs tant que le rythme des clics est tenu.": {
+"en": "Chains dashes as long as the rhythm of the clicks is kept.",
+"es": "Encadena dashes mientras se mantenga el ritmo de los clics."
+},
+"Un dash de <b>5 blocs</b> par seconde tant que le rythme est tenu.": {
+"en": "One <b>5-block</b> dash per second as long as the rhythm is kept.",
+"es": "Un dash de <b>5 bloques</b> por segundo mientras se mantenga el ritmo."
+},
+"<b>Nouveau clic entre 0,7 et 1,3 s :</b> le rythme est tenu.": {
+"en": "<b>Click again between 0.7 and 1.3 s:</b> the rhythm is kept.",
+"es": "<b>Nuevo clic entre 0,7 y 1,3 s:</b> el ritmo se mantiene."
+},
+"<b>Rythme raté :</b> le dash est bloqué <b>15 s</b>.": {
+"en": "<b>Rhythm missed:</b> the dash is locked for <b>15 s</b>.",
+"es": "<b>Ritmo fallado:</b> el dash queda bloqueado <b>15 s</b>."
+},
+"<b>Pendant le dash :</b> immunisé aux projectiles.": {
+"en": "<b>During the dash:</b> immune to projectiles.",
+"es": "<b>Durante el dash:</b> inmune a los proyectiles."
+},
+"<b>Ennemi percuté :</b> le dash s'arrête et l'ennemi subit <b>2 cœurs</b>.": {
+"en": "<b>Enemy rammed:</b> the dash stops and the enemy takes <b>2 hearts</b>.",
+"es": "<b>Enemigo embestido:</b> el dash se detiene y el enemigo recibe <b>2 corazones</b>."
+},
+"Une grenade qui explose au sol et blesse les adversaires autour.": {
+"en": "A grenade that explodes on the ground and hurts the opponents around it.",
+"es": "Una granada que explota en el suelo y hiere a los adversarios de alrededor."
+},
+"La grenade est jetée au sol et explose <b>1 s</b> plus tard.": {
+"en": "The grenade is thrown on the ground and explodes <b>1 s</b> later.",
+"es": "La granada se lanza al suelo y explota <b>1 s</b> después."
+},
+"<b>Adversaires à 3 blocs :</b> <b>3 cœurs</b>.": {
+"en": "<b>Opponents within 3 blocks:</b> <b>3 hearts</b>.",
+"es": "<b>Adversarios a 3 bloques:</b> <b>3 corazones</b>."
+},
+"Une barre de santé de 100 qui baisse avec le temps et décide de ses effets.": {
+"en": "A health bar of 100 that drops over time and decides his effects.",
+"es": "Una barra de salud de 100 que baja con el tiempo y decide sus efectos."
+},
+"<b>Gain :</b> kill <b>+10</b>, équipe éliminée <b>+15</b>, Pomme Dorée <b>+3</b>, lootbox <b>+30</b>.": {
+"en": "<b>Gain:</b> kill <b>+10</b>, team eliminated <b>+15</b>, Golden Apple <b>+3</b>, lootbox <b>+30</b>.",
+"es": "<b>Ganancia:</b> baja <b>+10</b>, equipo eliminado <b>+15</b>, Manzana Dorada <b>+3</b>, lootbox <b>+30</b>."
+},
+"<b>Paliers :</b> 90+ <b>Force III</b>, 80+ <b>Force II</b>, 70+ <b>Force</b>, 60+ <b>Speed</b>, 50+ normal.": {
+"en": "<b>Tiers:</b> 90+ <b>Strength III</b>, 80+ <b>Strength II</b>, 70+ <b>Strength</b>, 60+ <b>Speed</b>, 50+ normal.",
+"es": "<b>Niveles:</b> 90+ <b>Fuerza III</b>, 80+ <b>Fuerza II</b>, 70+ <b>Fuerza</b>, 60+ <b>Velocidad</b>, 50+ normal."
+},
+"<b>En dessous :</b> toux, hallucinations puis Judgement.": {
+"en": "<b>Below that:</b> coughing, hallucinations, then Judgement.",
+"es": "<b>Por debajo:</b> tos, alucinaciones y luego Judgement."
+},
+"<b>Perte :</b> <b>-1</b> par minute après <b>30 min</b>, <b>-3</b> après <b>1 h</b>, <b>-10</b> après <b>1 h 30</b>.": {
+"en": "<b>Loss:</b> <b>-1</b> per minute after <b>30 min</b>, <b>-3</b> after <b>1 h</b>, <b>-10</b> after <b>1 h 30</b>.",
+"es": "<b>Pérdida:</b> <b>-1</b> por minuto tras <b>30 min</b>, <b>-3</b> tras <b>1 h</b>, <b>-10</b> tras <b>1 h 30</b>."
+},
+"Fait tomber Judgement sur l'adversaire le plus proche, plus fort à santé basse.": {
+"en": "Brings Judgement down on the nearest opponent, stronger at low health.",
+"es": "Hace caer Judgement sobre el adversario más cercano, más fuerte con poca salud."
+},
+"Judgement tombe sur l'adversaire le plus proche.": {
+"en": "Judgement falls on the nearest opponent.",
+"es": "Judgement cae sobre el adversario más cercano."
+},
+"<b>Dégâts :</b> <b>0 à 9 cœurs</b> selon la barre de santé.": {
+"en": "<b>Damage:</b> <b>0 to 9 hearts</b> depending on the health bar.",
+"es": "<b>Daño:</b> <b>0 a 9 corazones</b> según la barra de salud."
+},
+"Plus la barre est basse, plus il frappe fort.": {
+"en": "The lower the bar, the harder it hits.",
+"es": "Cuanto más baja está la barra, más fuerte golpea."
+},
+"Emmène tous les adversaires à portée dans l'arène finale, où il est renforcé.": {
+"en": "Takes every opponent in range into the final arena, where he is empowered.",
+"es": "Se lleva a todos los adversarios al alcance a la arena final, donde está reforzado."
+},
+"Téléporte tous les adversaires à portée dans l'arène finale, avec le Drifter.": {
+"en": "Teleports every opponent in range into the final arena, along with the Drifter.",
+"es": "Teletransporta a todos los adversarios al alcance a la arena final, junto con el Drifter."
+},
+"<b>Dans l'arène :</b> <b>Force III</b>, <b>Résistance II</b> et <b>Speed II</b>, sans les effets de sa santé.": {
+"en": "<b>In the arena:</b> <b>Strength III</b>, <b>Resistance II</b> and <b>Speed II</b>, without the effects of his health.",
+"es": "<b>En la arena:</b> <b>Fuerza III</b>, <b>Resistencia II</b> y <b>Velocidad II</b>, sin los efectos de su salud."
+},
+"<b>Sortie :</b> en tuant tous ses adversaires, ou en mourant sans perdre de vie.": {
+"en": "<b>Exit:</b> by killing all his opponents, or by dying without losing health.",
+"es": "<b>Salida:</b> matando a todos sus adversarios, o muriendo sin perder vida."
+},
+"Duelliste de mêlée": {
+"en": "Melee duelist",
+"es": "Duelista cuerpo a cuerpo"
+},
+"Livai est un duelliste de mêlée qui paie ses capacités avec sa propre vie : chaque cœur sacrifié devient 1 Flux, qu'il dépense dans un coup qui mutile sa cible.": {
+"en": "Livai is a melee duelist who pays for his abilities with his own life: each heart sacrificed becomes 1 Flux, spent on a strike that cripples his target.",
+"es": "Livai es un duelista cuerpo a cuerpo que paga sus habilidades con su propia vida: cada corazón sacrificado se convierte en 1 Flux, gastado en un golpe que mutila."
+},
+"Le Flux est sa réserve : chaque cœur qu'il sacrifie lui donne 1 Flux, sans plafond. Un Choix Sans Regret lui coûte 3 cœurs pour lancer une lame à 30 blocs, et l'Écho d'Acier un demi-cœur par seconde pour répéter chacun de ses coups.": {
+"en": "Flux is his reserve: every heart he sacrifices gives him 1 Flux, with no cap. Un Choix Sans Regret costs him 3 hearts to throw a blade 30 blocks, and Écho d'Acier half a heart per second to repeat each of his hits.",
+"es": "El Flux es su reserva: cada corazón que sacrifica le da 1 Flux, sin límite. Un Choix Sans Regret le cuesta 3 corazones para lanzar una hoja a 30 bloques, y Écho d'Acier medio corazón por segundo para repetir cada uno de sus golpes."
+},
+"L'Éveil Ackermann dépense ce Flux pour armer son prochain coup, le Démembrement : il aveugle à 3 Flux, empêche en plus la cible de frapper à 6, la cloue sur place à 9 et ajoute 4 cœurs de dégâts bruts à 12. S'il ne place pas ce coup dans les 30 secondes, tout son Flux est perdu.": {
+"en": "L'Éveil Ackermann spends that Flux to prime his next hit, the Démembrement: it blinds at 3 Flux, also stops the target from attacking at 6, roots it in place at 9 and adds 4 hearts of raw damage at 12. If he does not land that hit within 30 seconds, all his Flux is lost.",
+"es": "L'Éveil Ackermann gasta ese Flux para preparar su próximo golpe, el Démembrement: ciega con 3 Flux, impide además golpear al objetivo con 6, lo clava en el sitio con 9 y añade 4 corazones de daño bruto con 12. Si no acierta ese golpe en 30 segundos, pierde todo su Flux."
+},
+"Son plan : coller sa cible au grappin, sacrifier ses cœurs pour monter son Flux, placer le Démembrement, puis lancer Le Plus Fort de l'Humanité quand sa vie est au plus bas.": {
+"en": "His plan: stick to his target with the grappling hook, sacrifice hearts to build Flux, land the Démembrement, then cast Le Plus Fort de l'Humanité when his health is at its lowest.",
+"es": "Su plan: pegarse a su objetivo con el gancho, sacrificar corazones para acumular Flux, acertar el Démembrement y lanzar Le Plus Fort de l'Humanité cuando su vida esté en lo más bajo."
+},
+"Tu aimes te battre au bord de la mort.": {
+"en": "You like fighting on the edge of death.",
+"es": "Te gusta pelear al borde de la muerte."
+},
+"Tu aimes préparer un seul coup décisif.": {
+"en": "You like setting up one decisive strike.",
+"es": "Te gusta preparar un único golpe decisivo."
+},
+"Tu veux coller ta cible sans jamais la lâcher.": {
+"en": "You want to stick to your target and never let go.",
+"es": "Quieres pegarte a tu objetivo sin soltarlo nunca."
+},
+"Tu détestes perdre ta réserve faute d'avoir touché.": {
+"en": "You hate losing your reserve because a hit never landed.",
+"es": "Odias perder tu reserva por no haber acertado."
+},
+"Tu n'aimes pas devoir viser la tête.": {
+"en": "You don't like having to aim for the head.",
+"es": "No te gusta tener que apuntar a la cabeza."
+},
+"<b>Un coup qui mutile</b> : Avec 12 Flux, un seul Démembrement aveugle la cible, l'empêche de frapper, la cloue sur place et lui inflige 4 cœurs de dégâts bruts.": {
+"en": "<b>A crippling strike</b>: With 12 Flux, a single Démembrement blinds the target, stops it from attacking, roots it in place and deals 4 hearts of raw damage.",
+"es": "<b>Un golpe que mutila</b>: Con 12 Flux, un solo Démembrement ciega al objetivo, le impide golpear, lo clava en el sitio y le inflige 4 corazones de daño bruto."
+},
+"<b>Coups doublés</b> : L'Écho d'Acier répète chaque coup une demi-seconde plus tard, dégâts et éjection compris, même si la cible s'est éloignée.": {
+"en": "<b>Doubled hits</b>: Écho d'Acier repeats every hit half a second later, damage and knockback included, even if the target has moved away.",
+"es": "<b>Golpes duplicados</b>: Écho d'Acier repite cada golpe medio segundo después, con su daño y su empuje, aunque el objetivo se haya alejado."
+},
+"<b>Retourne un combat perdu</b> : Son ultime le rend immortel 15 secondes, lui donne 9 Flux d'un coup, puis le ramène à 10 cœurs.": {
+"en": "<b>Turns a lost fight</b>: His ultimate makes him immortal for 15 seconds, gives him 9 Flux at once, then brings him back to 10 hearts.",
+"es": "<b>Remonta combates perdidos</b>: Su definitiva lo vuelve inmortal 15 segundos, le da 9 Flux de golpe y luego lo devuelve a 10 corazones."
+},
+"<b>Colle à sa proie</b> : Son grappin ne dépense pas de gaz s'il se plante sur un adversaire ou à moins de 10 blocs de l'un d'eux.": {
+"en": "<b>Sticks to his prey</b>: His grappling hook uses no gas if it lands on an opponent or within 10 blocks of one.",
+"es": "<b>Pegado a su presa</b>: Su gancho no gasta gas si se clava en un adversario o a menos de 10 bloques de uno."
+},
+"<b>Se blesse lui-même</b> : Chaque capacité lui retire des cœurs : il se bat avec peu de vie et meurt en peu de coups. Son ultime le ramène à 10 cœurs.": {
+"en": "<b>Hurts himself</b>: Every ability takes hearts from him: he fights on low health and dies in few hits. His ultimate brings him back to 10 hearts.",
+"es": "<b>Se hiere solo</b>: Cada habilidad le quita corazones: pelea con poca vida y muere en pocos golpes. Su definitiva lo devuelve a 10 corazones."
+},
+"<b>Flux vite perdu</b> : Le coup armé doit toucher dans les 30 secondes : un adversaire qui recule jusqu'au bout lui fait perdre tout son Flux. Son grappin sert à le rattraper.": {
+"en": "<b>Flux easily lost</b>: The primed hit must land within 30 seconds: an opponent who backs away until the end makes him lose all his Flux. His grappling hook is there to catch up.",
+"es": "<b>Flux fácil de perder</b>: El golpe preparado debe acertar en 30 segundos: un adversario que retrocede hasta el final le hace perder todo su Flux. Su gancho sirve para alcanzarlo."
+},
+"<b>Lame à viser</b> : Un Choix Sans Regret coûte 3 cœurs pour 3 cœurs de dégâts : seul un coup à la tête lui rend 1,5 cœur.": {
+"en": "<b>Blade needs aim</b>: Un Choix Sans Regret costs 3 hearts for 3 hearts of damage: only a hit to the head gives him 1.5 hearts back.",
+"es": "<b>Hoja que exige puntería</b>: Un Choix Sans Regret cuesta 3 corazones por 3 corazones de daño: solo un impacto en la cabeza le devuelve 1,5 corazones."
+},
+"Armin est un soutien pur qui renforce ses alliés jusqu'à 100 blocs, mais chaque don remplit une jauge qui, une fois pleine, lui interdit de soutenir pendant 15 secondes.": {
+"en": "Armin is a pure support who strengthens allies from up to 100 blocks away, but every gift fills a gauge that, once full, stops him supporting for 15 seconds.",
+"es": "Armin es un apoyo puro que refuerza a sus aliados hasta a 100 bloques, pero cada don llena un medidor que, una vez lleno, le impide apoyar durante 15 segundos."
+},
+"Armin se bat peu : il vise un allié et lui donne. La Stratégie des Murs offre Speed, puis Force, puis Résistance pendant 20 secondes selon son niveau, et le Second Souffle du Bataillon baisse ses temps de chargement en cours de 25 %, 50 % ou 100 %.": {
+"en": "Armin fights little: he targets an ally and gives. Stratégie des Murs grants Speed, then Strength, then Resistance for 20 seconds depending on its level, and Second Souffle du Bataillon cuts that ally's running cooldowns by 25%, 50% or 100%.",
+"es": "Armin pelea poco: apunta a un aliado y le da. Stratégie des Murs otorga Velocidad, luego Fuerza y luego Resistencia durante 20 segundos según su nivel, y Second Souffle du Bataillon reduce sus tiempos de recarga en curso un 25 %, un 50 % o un 100 %."
+},
+"Chaque soutien fait monter son Flux Résiduel, une jauge de 0 à 100 qui redescend de 1 par seconde, et plus vite quand l'allié soutenu inflige des dégâts. Pleine, c'est la Surcharge : pendant 15 secondes, Armin gagne Force, Speed et une vapeur brûlante, mais ne peut plus utiliser ses trois actifs.": {
+"en": "Every support raises his Flux Résiduel, a gauge from 0 to 100 that drops by 1 per second, and faster when the supported ally deals damage. When it is full, the Surcharge begins: for 15 seconds, Armin gains Strength, Speed and a scalding steam, but can no longer use his three active abilities.",
+"es": "Cada apoyo hace subir su Flux Résiduel, un medidor de 0 a 100 que baja 1 por segundo, y más rápido cuando el aliado apoyado inflige daño. Lleno, llega la Surcharge: durante 15 segundos, Armin gana Fuerza, Velocidad y un vapor ardiente, pero ya no puede usar sus tres habilidades activas."
+},
+"Son plan : doser ses bonus sans remplir la jauge trop tôt, déclencher la Surcharge juste après avoir tout donné, puis offrir son ultime à un allié avec Le Rêve Au-delà des Murs.": {
+"en": "His plan: measure out his bonuses without filling the gauge too early, trigger the Surcharge right after giving everything, then offer his ultimate to an ally with Le Rêve Au-delà des Murs.",
+"es": "Su plan: dosificar sus bonus sin llenar el medidor demasiado pronto, desatar la Surcharge justo después de darlo todo y regalar su definitiva a un aliado con Le Rêve Au-delà des Murs."
+},
+"Tu aimes faire gagner les autres.": {
+"en": "You like making others win.",
+"es": "Te gusta hacer ganar a los demás."
+},
+"Tu aimes gérer une jauge au plus juste.": {
+"en": "You like managing a gauge down to the wire.",
+"es": "Te gusta gestionar un medidor al límite."
+},
+"Tu veux décider du moment où ton équipe attaque.": {
+"en": "You want to decide when your team attacks.",
+"es": "Quieres decidir cuándo ataca tu equipo."
+},
+"Tu veux infliger toi-même les dégâts.": {
+"en": "You want to deal the damage yourself.",
+"es": "Quieres infligir el daño por tu cuenta."
+},
+"Tu détestes attendre sans pouvoir aider ton équipe.": {
+"en": "You hate waiting without being able to help your team.",
+"es": "Odias esperar sin poder ayudar a tu equipo."
+},
+"Tu préfères te débrouiller sans compter sur tes alliés.": {
+"en": "You prefer to manage without relying on your allies.",
+"es": "Prefieres arreglártelas sin contar con tus aliados."
+},
+"<b>Bonus à la carte</b> : Trois niveaux au choix : Speed seul, Speed et Force, ou Speed, Force et Résistance, sur un allié jusqu'à 100 blocs.": {
+"en": "<b>Bonuses on demand</b>: Three levels to choose from: Speed alone, Speed and Strength, or Speed, Strength and Resistance, on an ally up to 100 blocks away.",
+"es": "<b>Bonus a la carta</b>: Tres niveles a elegir: solo Velocidad, Velocidad y Fuerza, o Velocidad, Fuerza y Resistencia, sobre un aliado hasta a 100 bloques."
+},
+"<b>Temps de chargement effacés</b> : Au niveau III, il baisse de 100 % les temps de chargement en cours d'un allié, sauf celui de son ultime.": {
+"en": "<b>Wipes cooldowns</b>: At level III, he cuts an ally's running cooldowns by 100%, except the one on their ultimate.",
+"es": "<b>Borra tiempos de recarga</b>: En el nivel III, reduce un 100 % los tiempos de recarga en curso de un aliado, salvo el de su definitiva."
+},
+"<b>Donne son ultime</b> : Il remplit entièrement l'ultime d'un allié, ou de moitié celui de ses deux alliés, même pendant la Surcharge.": {
+"en": "<b>Gives his ultimate away</b>: He fully charges one ally's ultimate, or half-charges those of his two allies, even during the Surcharge.",
+"es": "<b>Regala su definitiva</b>: Llena por completo la definitiva de un aliado, o hasta la mitad la de sus dos aliados, incluso durante la Surcharge."
+},
+"<b>Regroupe son équipe</b> : Il se téléporte près d'un allié ou le ramène à côté de lui, pour le sortir d'un mauvais combat.": {
+"en": "<b>Regroups his team</b>: He teleports next to an ally or brings one to his side, to pull them out of a bad fight.",
+"es": "<b>Reagrupa a su equipo</b>: Se teletransporta junto a un aliado o lo trae a su lado, para sacarlo de un mal combate."
+},
+"<b>Soutien coupé en Surcharge</b> : Jauge pleine, il ne peut plus utiliser ses trois actifs pendant 15 secondes. Les bonus déjà donnés restent, et son ultime reste utilisable.": {
+"en": "<b>Surcharge cuts his support</b>: With a full gauge, he cannot use his three active abilities for 15 seconds. Bonuses already given stay, and his ultimate remains usable.",
+"es": "<b>Sin apoyo en Surcharge</b>: Con el medidor lleno, no puede usar sus tres habilidades activas durante 15 segundos. Los bonus ya dados se mantienen, y su definitiva sigue disponible."
+},
+"<b>Gros bonus coûteux</b> : Le niveau III de la Stratégie des Murs remplit presque la moitié de la jauge. Soutenir un allié sous 5 cœurs la fait monter moitié moins.": {
+"en": "<b>Big bonuses cost more</b>: Level III of Stratégie des Murs fills almost half the gauge. Supporting an ally under 5 hearts raises it half as much.",
+"es": "<b>Grandes bonus muy caros</b>: El nivel III de Stratégie des Murs llena casi la mitad del medidor. Apoyar a un aliado por debajo de 5 corazones lo hace subir la mitad."
+},
+"<b>Dépend de ses alliés</b> : Ses trois actifs et son ultime ne servent qu'à un allié : isolé, il ne lui reste que ses lames. Sa téléportation le ramène près d'eux.": {
+"en": "<b>Relies on his allies</b>: His three active abilities and his ultimate only work on an ally: isolated, he has nothing left but his blades. His teleport brings him back to them.",
+"es": "<b>Depende de sus aliados</b>: Sus tres habilidades activas y su definitiva solo sirven sobre un aliado: aislado, no le quedan más que sus hojas. Su teletransporte lo devuelve junto a ellos."
+},
+"Mikasa a trois stances, et son écharpe décide de laquelle. Chaque stance monte en puissance tant qu'elle y reste, mais changer remet à zéro tout ce qu'elle y avait accumulé : il faut changer au bon moment, pas par réflexe.": {
+"en": "Mikasa has three stances, and her scarf decides which one. Each stance grows stronger as long as she stays in it, but changing resets everything she had built up there: you have to change at the right moment, not by reflex.",
+"es": "Mikasa tiene tres posturas, y su bufanda decide cuál. Cada postura gana fuerza mientras permanece en ella, pero cambiar reinicia todo lo que había acumulado: hay que cambiar en el momento justo, no por reflejo."
+},
+"En Stance Chasse (écharpe gardée), elle choisit une cible et ne la lâche plus : tous les 10 coups, Mille Entailles lui donne un palier de Force contre elle, et le Style Traque en offre un d'entrée en accrochant l'adversaire au grappin. Dix Mille Lames se lance une fois les paliers montés, pour frapper bien plus vite. Ses coups remplissent le Flux, que l'Ombre de l'Écharpe Rouge dépense en Speed II pour coller un fuyard ou sortir d'un mauvais pas.": {
+"en": "In Hunt Stance (scarf kept), she picks a target and never lets go: every 10 hits, Mille Entailles gives her a tier of Strength against it, and the Style Traque grants one right away by hooking the opponent with the grappling hook. Dix Mille Lames is used once the tiers are built up, to attack much faster. Her hits fill the Flux, which the Ombre de l'Écharpe Rouge spends as Speed II to stick to a runner or get out of a bad spot.",
+"es": "En Postura Caza (bufanda conservada), elige un objetivo y no lo suelta: cada 10 golpes, Mille Entailles le da un nivel de Fuerza contra él, y el Style Traque ofrece uno de entrada al enganchar al adversario con el gancho. Dix Mille Lames se lanza una vez subidos los niveles, para golpear mucho más rápido. Sus golpes llenan el Flux, que la Ombre de l'Écharpe Rouge gasta en Velocidad II para pegarse a un fugitivo o salir de un apuro."
+},
+"En Stance Harmonie (écharpe donnée à un allié), elle prend la moitié de ses dégâts et devient de plus en plus résistante. L'Offrande du Cœur échange sa vie contre de la Speed et de la Force pour le porteur, l'Ombre Ackermann fragilise ceux qui l'approchent, et le Style Garde la ramène à lui d'un trait. Elle surveille sa propre vie : c'est elle qui encaisse.": {
+"en": "In Harmony Stance (scarf given to an ally), she takes half of their damage and becomes more and more resistant. The Offrande du Cœur trades her life for Speed and Strength for the bearer, the Ombre Ackermann makes those who come near it fragile, and the Style Garde brings her back to them in a flash. She watches her own life: she is the one taking the hits.",
+"es": "En Postura Armonía (bufanda dada a un aliado), recibe la mitad de su daño y se vuelve cada vez más resistente. La Offrande du Cœur cambia su vida por Velocidad y Fuerza para el portador, la Ombre Ackermann vuelve frágiles a quienes se le acercan, y el Style Garde la devuelve a su lado de un tirón. Vigila su propia vida: es ella quien encaja."
+},
+"En Stance Nihilité (toute son équipe est morte), elle ne se soigne plus qu'en faisant saigner : chaque coup pose une Plaie, les Plaies affaiblissent la cible et lui rendent de la vie. Reculer referme les Plaies ; il faut rester au contact, et garder l'Ombre Sans Écharpe pour les mêlées.": {
+"en": "In Nihility Stance (her whole team is dead), she only heals by making enemies bleed: each hit inflicts a Wound, and the Wounds weaken the target and give her life back. Backing off closes the Wounds; she has to stay in close combat, and keep the Ombre Sans Écharpe for melees.",
+"es": "En Postura Nihilidad (todo su equipo ha muerto), solo se cura haciendo sangrar: cada golpe inflige una Llaga, y las Llagas debilitan al objetivo y le devuelven vida. Retroceder cierra las Llagas; hay que quedarse cuerpo a cuerpo y guardar la Ombre Sans Écharpe para las refriegas."
+},
+"L'Égale de Cent Soldats double tout ce qu'elle accumule pendant 15 secondes : il se lance au début d'un combat, jamais juste avant de changer de stance.": {
+"en": "L'Égale de Cent Soldats doubles everything she accumulates for 15 seconds: it is used at the start of a fight, never just before changing stance.",
+"es": "L'Égale de Cent Soldats duplica todo lo que acumula durante 15 segundos: se lanza al principio de un combate, nunca justo antes de cambiar de postura."
+},
+"Son écharpe, celle qu'Eren lui a nouée autour du cou, décide de sa façon de se battre. Gardée, elle traque une cible sans relâche (Stance Chasse) ; confiée à un allié, elle encaisse à sa place (Stance Harmonie) ; et quand toute son équipe est tombée, elle ne se bat plus que pour faire saigner (Stance Nihilité). Son ultime rappelle ce qu'on dit d'elle : elle vaut cent soldats.": {
+"en": "Her scarf, the one Eren wrapped around her neck, decides how she fights. Kept, she hunts a target relentlessly (Hunt Stance); entrusted to an ally, she takes the hits in their place (Harmony Stance); and when her whole team has fallen, she fights only to make enemies bleed (Nihility Stance). Her ultimate recalls what is said of her: she is worth a hundred soldiers.",
+"es": "Su bufanda, la que Eren le anudó al cuello, decide su forma de luchar. Si la conserva, acecha a un objetivo sin descanso (Postura Caza); confiada a un aliado, encaja en su lugar (Postura Armonía); y cuando todo su equipo ha caído, ya solo lucha para hacer sangrar (Postura Nihilidad). Su definitiva recuerda lo que se dice de ella: vale por cien soldados."
+},
+"Livaï est un canon de verre : il paie ses capacités avec sa propre vie, et chaque cœur sacrifié devient 1 Flux. Plus il s'est vidé, plus L'Éveil Ackermann frappe fort.": {
+"en": "Livaï is a glass cannon: he pays for his abilities with his own life, and each heart sacrificed becomes 1 Flux. The more he has drained himself, the harder L'Éveil Ackermann hits.",
+"es": "Livaï es un cañón de cristal: paga sus habilidades con su propia vida, y cada corazón sacrificado se convierte en 1 Flux. Cuanto más se ha vaciado, más fuerte golpea L'Éveil Ackermann."
+},
+"Un Choix Sans Regret lui coûte 3 cœurs et en retire 3 : seul, il ne vaut le coup que dans la tête, qui lui rend 1,5 cœur. L'Écho d'Acier double chacun de ses coups, écho et éjection compris, pour un demi-cœur par seconde : il l'allume au contact et l'éteint dès que la cible s'échappe. Son grappin ne dépense pas de gaz à moins de 10 blocs d'un adversaire : il a tout intérêt à rester collé à sa proie.": {
+"en": "Un Choix Sans Regret costs him 3 hearts and takes 3 away: on its own, it is only worth it on a headshot, which gives him back 1.5 hearts. The Écho d'Acier doubles each of his hits, echo and knockback included, for half a heart per second: he turns it on in close combat and off as soon as the target gets away. His grappling hook spends no gas within 10 blocks of an opponent: he has every reason to stay glued to his prey.",
+"es": "Un Choix Sans Regret le cuesta 3 corazones y quita 3: por sí solo, solo merece la pena en la cabeza, que le devuelve 1,5 corazones. El Écho d'Acier duplica cada uno de sus golpes, eco y empuje incluidos, por medio corazón por segundo: lo enciende cuerpo a cuerpo y lo apaga en cuanto el objetivo se escapa. Su gancho no gasta gas a menos de 10 bloques de un adversario: le conviene quedarse pegado a su presa."
+},
+"L'Éveil Ackermann arme son prochain coup, qu'il a 30 secondes pour placer : 3 Flux aveuglent, 6 empêchent la cible de frapper, 9 la clouent sur place, 12 ajoutent 4 cœurs de dégâts bruts. Un coup manqué lui fait perdre tout son Flux.": {
+"en": "L'Éveil Ackermann arms his next hit, which he has 30 seconds to land: 3 Flux blind, 6 prevent the target from attacking, 9 pin it in place, 12 add 4 hearts of raw damage. A missed hit makes him lose all his Flux.",
+"es": "L'Éveil Ackermann arma su próximo golpe, que tiene 30 segundos para colocar: 3 Flux ciegan, 6 impiden al objetivo golpear, 9 lo clavan en el sitio, 12 añaden 4 corazones de daño bruto. Un golpe fallado le hace perder todo su Flux."
+},
+"Le Plus Fort de l'Humanité le fait tomber à 1 cœur, lui donne 9 Flux d'un coup et le rend immortel 15 secondes, puis le remet à 10 cœurs : lancé à bout de vie, il retourne un combat perdu, et il ouvre tout de suite un Démembrement à trois paliers.": {
+"en": "Le Plus Fort de l'Humanité drops him to 1 heart, gives him 9 Flux at once and makes him immortal for 15 seconds, then puts him back at 10 hearts: used at the end of his life, it turns a lost fight around, and it immediately opens a three-tier Démembrement.",
+"es": "Le Plus Fort de l'Humanité lo deja a 1 corazón, le da 9 Flux de golpe y lo vuelve inmortal 15 segundos, y luego lo devuelve a 10 corazones: lanzado al límite de su vida, da la vuelta a un combate perdido, y abre de inmediato un Démembrement de tres niveles."
+},
+"Le Flux a fait du soldat le plus fort de l'humanité le plus terrifiant : il paie chacune de ses capacités avec sa propre vie, et chaque cœur sacrifié nourrit L'Éveil Ackermann. Le Démembrement reprend son combat contre le Titan Bestial, taillé membre après membre : les yeux, les bras, les jambes, puis la nuque. Un Choix Sans Regret est la lame qu'il lance sans se retourner, et son ultime porte son titre : Le Plus Fort de l'Humanité.": {
+"en": "The Flux has made humanity's strongest soldier its most terrifying: he pays for each of his abilities with his own life, and each heart sacrificed feeds L'Éveil Ackermann. The Démembrement replays his fight against the Beast Titan, carved limb after limb: the eyes, the arms, the legs, then the nape. Un Choix Sans Regret is the blade he throws without looking back, and his ultimate bears his title: Le Plus Fort de l'Humanité.",
+"es": "El Flux ha hecho del soldado más fuerte de la humanidad el más aterrador: paga cada una de sus habilidades con su propia vida, y cada corazón sacrificado alimenta L'Éveil Ackermann. El Démembrement retoma su combate contra el Titán Bestia, cortado miembro a miembro: los ojos, los brazos, las piernas y luego la nuca. Un Choix Sans Regret es la hoja que lanza sin volverse, y su definitiva lleva su título: Le Plus Fort de l'Humanité."
+},
+"Armin est le stratège : il se bat peu et renforce les autres. Tout ce qu'il donne fait monter son Flux Résiduel, qui redescend de 1 par seconde, et plus vite quand l'allié qu'il vient de soutenir frappe.": {
+"en": "Armin is the strategist: he fights little and empowers the others. Everything he gives raises his Flux Résiduel, which drops by 1 per second, and faster when the ally he has just supported attacks.",
+"es": "Armin es el estratega: lucha poco y refuerza a los demás. Todo lo que da hace subir su Flux Résiduel, que baja 1 por segundo, y más rápido cuando el aliado al que acaba de apoyar golpea."
+},
+"La Stratégie des Murs donne Vitesse, puis Force, puis Résistance à l'allié visé pendant 20 secondes : le niveau I se tient longtemps, le niveau III remplit presque la moitié de la jauge. Le Second Souffle du Bataillon raccourcit les temps de chargement en cours d'un allié, jusqu'à les effacer au niveau III : à garder pour celui qui vient de lancer ses grosses capacités. Les Deux Ailes le téléportent sur un allié ou ramènent un allié à lui, pour le sortir d'un mauvais combat. Un allié sous 5 cœurs coûte moitié moins à soutenir.": {
+"en": "The Stratégie des Murs gives Speed, then Strength, then Resistance to the targeted ally for 20 seconds: level I can be held for a long time, level III fills almost half the gauge. The Second Souffle du Bataillon shortens an ally's running cooldowns, even erasing them at level III: keep it for the one who has just used their big abilities. Les Deux Ailes teleport him to an ally or bring an ally back to him, to get them out of a bad fight. An ally under 5 hearts costs half as much to support.",
+"es": "La Stratégie des Murs da Velocidad, luego Fuerza, luego Resistencia al aliado apuntado durante 20 segundos: el nivel I se mantiene mucho tiempo, el nivel III llena casi la mitad del medidor. El Second Souffle du Bataillon acorta los tiempos de recarga en curso de un aliado, hasta borrarlos en el nivel III: se guarda para quien acaba de lanzar sus grandes habilidades. Les Deux Ailes lo teletransportan junto a un aliado o traen a un aliado hasta él, para sacarlo de un mal combate. Un aliado por debajo de 5 corazones cuesta la mitad de apoyar."
+},
+"Jauge pleine, c'est la Surcharge : 15 secondes de Force, de Vitesse et de vapeur brûlante, sans pouvoir soutenir. Les bonus déjà donnés restent : le mieux est de la déclencher juste après avoir tout distribué, et d'aller frapper pour charger son ultime. Le Rêve Au-delà des Murs offre cet ultime à un allié, ou la moitié à chacun des deux : il est dépensé même si l'allié était déjà plein.": {
+"en": "A full gauge means the Surcharge: 15 seconds of Strength, Speed and scalding steam, without being able to support. The bonuses already given stay: the best is to trigger it right after handing everything out, and to go and attack to charge his ultimate. Le Rêve Au-delà des Murs offers that ultimate to an ally, or half of it to each of the two: it is spent even if the ally was already full.",
+"es": "Medidor lleno, es la Surcharge: 15 segundos de Fuerza, de Velocidad y de vapor ardiente, sin poder apoyar. Las bonificaciones ya dadas se mantienen: lo mejor es activarla justo después de repartirlo todo, e ir a golpear para cargar su definitiva. Le Rêve Au-delà des Murs ofrece esa definitiva a un aliado, o la mitad a cada uno de los dos: se gasta aunque el aliado ya la tuviera llena."
+},
+"Lames de Mikasa": {
+"en": "Lames de Mikasa",
+"es": "Lames de Mikasa"
+},
+"Écharpe Rouge": {
+"en": "Écharpe Rouge",
+"es": "Écharpe Rouge"
+},
+"Dix Mille Lames": {
+"en": "Dix Mille Lames",
+"es": "Dix Mille Lames"
+},
+"Ombre de l'Écharpe Rouge": {
+"en": "Ombre de l'Écharpe Rouge",
+"es": "Ombre de l'Écharpe Rouge"
+},
+"Mille Entailles": {
+"en": "Mille Entailles",
+"es": "Mille Entailles"
+},
+"Offrande du Cœur": {
+"en": "Offrande du Cœur",
+"es": "Offrande du Cœur"
+},
+"Ombre Ackermann": {
+"en": "Ombre Ackermann",
+"es": "Ombre Ackermann"
+},
+"Serment de l'Écharpe Rouge": {
+"en": "Serment de l'Écharpe Rouge",
+"es": "Serment de l'Écharpe Rouge"
+},
+"Dernier Serment": {
+"en": "Dernier Serment",
+"es": "Dernier Serment"
+},
+"Ombre Sans Écharpe": {
+"en": "Ombre Sans Écharpe",
+"es": "Ombre Sans Écharpe"
+},
+"Plaies Sans Fin": {
+"en": "Plaies Sans Fin",
+"es": "Plaies Sans Fin"
+},
+"L'Égale de Cent Soldats": {
+"en": "L'Égale de Cent Soldats",
+"es": "L'Égale de Cent Soldats"
+},
+"Lames (Style Predateur)": {
+"en": "Lames (Style Predateur)",
+"es": "Lames (Style Predateur)"
+},
+"Un Choix Sans Regret": {
+"en": "Un Choix Sans Regret",
+"es": "Un Choix Sans Regret"
+},
+"Écho d'Acier": {
+"en": "Écho d'Acier",
+"es": "Écho d'Acier"
+},
+"L'Éveil Ackermann": {
+"en": "L'Éveil Ackermann",
+"es": "L'Éveil Ackermann"
+},
+"Le Plus Fort de l'Humanité": {
+"en": "Le Plus Fort de l'Humanité",
+"es": "Le Plus Fort de l'Humanité"
+},
+"Strategie des Murs": {
+"en": "Strategie des Murs",
+"es": "Strategie des Murs"
+},
+"Second Souffle du Bataillon": {
+"en": "Second Souffle du Bataillon",
+"es": "Second Souffle du Bataillon"
+},
+"Les Deux Ailes": {
+"en": "Les Deux Ailes",
+"es": "Les Deux Ailes"
+},
+"Flux Residuel": {
+"en": "Flux Residuel",
+"es": "Flux Residuel"
+},
+"Le Reve Au-dela des Murs": {
+"en": "Le Reve Au-dela des Murs",
+"es": "Le Reve Au-dela des Murs"
+},
 "Menu": {
 "en": "Menu",
 "es": "Menú"

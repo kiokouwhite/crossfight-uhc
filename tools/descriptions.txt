@@ -170,3 +170,467 @@ mikasa_serment	Stance Harmonie. Le porteur de l'écharpe ne prend que 50 % des d
 mikasa_plaies	Stance Nihilité. Chaque coup pose 1 Plaie sur la cible, jusqu'à 10 par adversaire. Chaque Plaie lui fait perdre un quart de cœur toutes les 2 secondes, et ce saignement soigne Mikasa d'autant. Après 4 secondes sans frapper la cible, elle perd 1 Plaie par seconde. 2 Plaies : Brittleness I. 4 Plaies : Brittleness II et Lenteur I. 6 Plaies : Brittleness III et Lenteur II. 8 Plaies : Faiblesse I en plus. 10 Plaies : les pommes dorées ne régénèrent plus la cible.
 mikasa_egale.nom	L'Égale de Cent Soldats
 mikasa_egale	Pendant 15 secondes, tout ce que Mikasa accumule compte double : les coups de Mille Entailles, le Flux, les cœurs encaissés pour sa Résistance, les Plaies. Changer de stance pendant l'ultime remet tout à zéro comme d'habitude, mais l'ultime continue.
+
+# Cartes au nouveau format, par personnage (voir en tête : .resume, .etiquettes, .site).
+marth:marth_falchion.resume	Régénère ses cœurs, mais reste immobile le temps du soin.
+marth:marth_falchion.etiquettes	Durée : 3 s
+marth:marth_falchion.site	- Régénère **5 cœurs** en **3 s**.\n- Ne peut pas bouger à ce moment-là.
+marth:marth_contre.resume	Annule un coup reçu juste après l'activation, le renvoie et immobilise l'attaquant.
+marth:marth_contre.site	- **Frappé dans la seconde qui suit l'activation :** ne subit aucun dégât et renvoie les dégâts du coup à l'adversaire.\n- L'adversaire est aussi immobilisé pendant **1 s**.
+marth:marth_charisme.resume	Rend Marth et ses alliés proches plus rapides.
+marth:marth_charisme.etiquettes	Portée : 10 blocs
+marth:marth_charisme.site	- Marth a **Vitesse I** en permanence.\n- **Alliés à moins de 10 blocs de lui :** **Vitesse I** en permanence aussi.
+marth:marth_leader.resume	Renforce tous ses alliés tant que Marth garde assez de vie.
+marth:marth_leader.site	- **Marth a plus de 5 cœurs :** tous ses alliés ont **Force I**.
+marth:marth_ult.resume	Fonce à travers les ennemis, les blesse et donne Force à son équipe.
+marth:marth_ult.etiquettes	Charge : dégâts infligés et reçus
+marth:marth_ult.site	- Fonce de **10 blocs** dans la direction où il regarde, invulnérable.\n- **Chaque ennemi touché :** perd **5 cœurs**.\n- Marth et ses alliés gagnent Force pendant **1 min** : **1 niveau** par ennemi touché, jusqu'à **Force V**.
+corrin:corrin_yato.resume	Une épée qui évolue avec les éliminations, selon la voie choisie.
+corrin:corrin_yato.site	- **Au départ :** la Yato, l'épée de Corrin, fait **8,5 points** de dégâts.\n- **Début de partie :** Corrin choisit une voie pour elle, la Lumière ou les Ténèbres. Ce choix est définitif.\n- **Voie de la Lumière :** la Yato évolue avec les éliminations de toute l'équipe (**2**, puis **5**) et donne des bonus à Corrin : Vitesse, Résistance, puis des cœurs en plus.\n- **Voie des Ténèbres :** la Yato évolue avec les éliminations de Corrin seule (**1**, puis **5**) et gagne des dégâts, sans autre bonus.\n- Les formes de chaque voie sont décrites ci-dessous.
+corrin:corrin_yato.forme.1.resume	Rend Corrin plus rapide et plus résistante en permanence.
+corrin:corrin_yato.forme.1.site	- **Vitesse I** et **Résistance I** en permanence.
+corrin:corrin_yato.forme.2.resume	Rend Corrin plus rapide, plus résistante, et augmente sa vie maximale.
+corrin:corrin_yato.forme.2.site	- **Vitesse II** et **Résistance I** en permanence.\n- Sa vie maximale passe à **15 cœurs**.
+corrin:corrin_yato.forme.3.resume	Augmente un peu les dégâts de la Yato.
+corrin:corrin_yato.forme.3.site	- La Yato gagne **1 point** de dégâts.
+corrin:corrin_yato.forme.4.resume	La dernière forme des Ténèbres, qui augmente les dégâts de la Yato.
+corrin:corrin_yato.forme.4.site	- **2 points** de dégâts de plus que la Yato de départ.
+corrin:corrin_sang.resume	Un vol court qui laisse un carré d'eau à l'atterrissage.
+corrin:corrin_sang.etiquettes	Durée : 5 s
+corrin:corrin_sang.site	- Corrin vole pendant toute la durée.\n- **À l'atterrissage :** un carré d'eau de **4x4** apparaît là où elle atterrit.
+corrin:corrin_gardien.resume	Donne Résistance à Corrin tant qu'un allié est proche.
+corrin:corrin_gardien.etiquettes	Portée : 10 blocs
+corrin:corrin_gardien.site	- **À moins de 10 blocs d'un allié :** Corrin a Résistance.
+corrin:corrin_eau.resume	Rend très rapide dans l'eau et permet de respirer dessous.
+corrin:corrin_eau.site	- **Agilité aquatique IV** et respiration sous l'eau.\n- **Dans l'eau :** **Vitesse IV**.
+corrin:corrin_ult.resume	Une vague qui projette les ennemis en l'air et les ralentit.
+corrin:corrin_ult.etiquettes	Charge : dégâts infligés et reçus ; Portée : 40 blocs
+corrin:corrin_ult.site	- Corrin est d'abord immobile **1,5 s**.\n- Puis une vague de **10 blocs** de large déferle sur **40 blocs** dans la direction où elle regarde.\n- **Ennemis touchés :** projetés à **30 blocs** de haut, et **Lenteur III** pendant **10 s**.
+takumi:takumi_yumi.resume	Ralentit les cibles touchées par ses flèches.
+takumi:takumi_yumi.site	- Chaque flèche inflige Lenteur à la cible pendant **10 s**.
+takumi:takumi_contre.resume	Échange l'arc contre une épée pour se battre au contact.
+takumi:takumi_contre.etiquettes	Durée : 30 s
+takumi:takumi_contre.site	- Le Yumi Fujin est remplacé par une épée de **9 points** de dégâts.
+takumi:takumi_vengeance.resume	Transforme les cœurs perdus en niveaux de Puissance.
+takumi:takumi_vengeance.etiquettes	Durée : 5 s
+takumi:takumi_vengeance.site	- **Gain :** **1 niveau** de Puissance par tranche de **3 cœurs** perdus.
+takumi:takumi_furie.resume	Paie en cœurs pour tirer plus fort et courir plus vite.
+takumi:takumi_furie.etiquettes	Durée : 10 s
+takumi:takumi_furie.site	- Perd **5 cœurs** et gagne **Puissance I** et **Vitesse II**.
+takumi:takumi_ult.resume	Un large rayon qui blesse tous les ennemis visibles devant lui.
+takumi:takumi_ult.etiquettes	Charge : dégâts infligés et reçus ; Portée : 30 blocs
+takumi:takumi_ult.site	- **Après 4 s de charge :** un rayon de **10 blocs** de large part dans la direction où Takumi regarde.\n- **Ennemis visibles sur son passage :** tous perdent **5 cœurs**.
+byleth:byleth_sword.resume	Une épée qui s'allonge et ramène à elle le joueur touché.
+byleth:byleth_sword.etiquettes	Portée : 30 blocs
+byleth:byleth_sword.site	- Byleth est immobile un instant et son épée s'étend tout droit.\n- **Joueur touché :** il est ramené jusqu'à elle.
+byleth:byleth_tutorat.resume	Forme un allié dans une catégorie pour lui donner des bonus permanents.
+byleth:byleth_tutorat.site	- Ouvre son livre, choisit un allié en vie, où qu'il soit sur la carte, puis l'une des 3 catégories à lui enseigner.\n- **Gain :** l'allié gagne entre **50** et **90 XP** dans cette catégorie. Chaque catégorie a sa propre jauge.\n- **Paliers :** **1 niveau** tous les **100 XP**, jusqu'au **niveau 4**.\n- **Maîtrise d'arme :** **+0,2** dégât sur toutes ses attaques par niveau.\n- **Entraînement physique :** **+0,2** en Force, en Résistance ou en Vitesse par niveau, tiré au sort à chaque niveau.\n- **Amélioration de capacité :** **−5 %** sur les temps de chargement de ses capacités par niveau.\n- L'allié garde ces bonus après une mort.\n- Un allié déjà au niveau 4 dans une catégorie ne peut plus y être formé. Le Tutorat n'est alors pas dépensé.\n- L'élève voit sa progression en bas de son tableau de droite : une barre par catégorie, qui passe de l'une à l'autre.
+byleth:byleth_epine.resume	Repousse et blesse les ennemis qui se trouvent devant elle.
+byleth:byleth_epine.site	- **Ennemis dans une zone de 5 blocs devant Byleth :** ils sont projetés à **10 blocs** et perdent **3 cœurs**.
+byleth:byleth_embleme.resume	Soigne Byleth et ses alliés proches grâce aux dégâts infligés.
+byleth:byleth_embleme.site	- Régénère **25 %** des dégâts qu'elle inflige.\n- Ses alliés à moins de **10 blocs** en régénèrent **10 %**.
+byleth:byleth_ult.resume	Emporte les ennemis proches dans une autre dimension, loin de son équipe.
+byleth:byleth_ult.etiquettes	Charge : dégâts infligés et reçus ; Portée : 20 blocs
+byleth:byleth_ult.site	- **Condition :** au moins un ennemi à moins de **20 blocs** d'elle, sinon l'ultime ne peut pas être lancé.\n- Les Ténèbres l'enveloppent : elle est immobile et ne reçoit aucun dégât pendant **4 s**.\n- Une vague violette part d'elle et s'étend jusqu'à 20 blocs. Chaque ennemi qu'elle atteint est immobilisé.\n- **À la fin :** Byleth et tous les ennemis pris par la vague sont téléportés dans une autre dimension, les ennemis répartis autour d'elle.\n- **Dans cette dimension :** Byleth a **Force I**, **Vitesse I** et **Résistance I**, mais elle ne peut manger aucune pomme dorée.\n- **Byleth meurt :** les ennemis reviennent à l'endroit où ils se tenaient, et Byleth réapparaît à sa position de départ sans perdre de vie. Ils n'en sortent pas autrement.\n- **Plus aucun ennemi en vie dans la dimension :** Byleth revient à sa position de départ.
+ruby:ruby_crescent.resume	Tire des balles aussi puissantes qu'une flèche Puissance III.
+ruby:ruby_crescent.site	- Tire **1 balle**, de la puissance d'une flèche **Puissance III**.\n- **Réserve :** **3 balles**. **1 balle** revient toutes les **7 s**.
+ruby:ruby_petales_rapide.resume	Fonce droit devant et blesse le premier adversaire touché.
+ruby:ruby_petales_rapide.etiquettes	Portée : 8 blocs
+ruby:ruby_petales_rapide.site	- Fonce sur **8 blocs** devant elle.\n- **Adversaire touché :** elle s'arrête et lui inflige **2 cœurs**.
+ruby:rwby_duo.resume	Un ultime partagé qui se charge quand deux alliés de RWBY combattent côte à côte.
+ruby:rwby_duo.site	- **Charge :** les dégâts infligés par 2 alliés de RWBY à moins de **10 blocs** l'un de l'autre (**300 %**).\n- L'effet dépend de la paire.
+ruby:ruby_yeux.resume	Blesse les ennemis proches quand sa vie devient basse.
+ruby:ruby_yeux.etiquettes	Portée : 10 blocs
+ruby:ruby_yeux.site	- **En passant sous 5 cœurs :** tous les ennemis à moins de 10 blocs perdent **3 cœurs**.\n- Une seule fois toutes les **1 min 30 s**.
+ruby:ruby_petales_lent.resume	Rend Ruby rapide et invisible tant que sa jauge tient.
+ruby:ruby_petales_lent.site	- **Tant que c'est actif :** **Vitesse II** et invisible.\n- **Jauge :** **5 s**. **1 s** revient toutes les **3 s**.
+ruby:ruby_ult.resume	Une course très rapide et invisible, impossible à arrêter.
+ruby:ruby_ult.etiquettes	Charge : dégâts infligés et reçus ; Durée : 15 s
+ruby:ruby_ult.site	- **Vitesse III** et invisible.\n- Elle ne peut pas s'arrêter.
+yang:yang_ember.resume	Tire deux décharges de feu sur l'adversaire le plus proche.
+yang:yang_ember.etiquettes	Portée : 4 blocs
+yang:yang_ember.site	- **1re décharge :** **1 cœur**.\n- **2e décharge :** **1 cœur** et une explosion qui l'enflamme.
+yang:yang_brulure.resume	Frappe plus fort selon les cœurs perdus depuis la dernière utilisation.
+yang:yang_brulure.etiquettes	Durée : 10 s
+yang:yang_brulure.site	- **Gain :** **0,5 point** d'attaque par cœur perdu depuis la dernière Brûlure.
+yang:rwby_duo.resume	Un ultime partagé qui se charge quand deux alliés de RWBY combattent côte à côte.
+yang:rwby_duo.site	- **Charge :** les dégâts infligés par 2 alliés de RWBY à moins de **10 blocs** l'un de l'autre (**300 %**).\n- L'effet dépend de la paire.
+yang:yang_colere.resume	Met le feu aux adversaires frappés quand sa vie est basse.
+yang:yang_colere.site	- **Sous 5 cœurs :** ses coups enflamment ses adversaires.
+yang:yang_incendie.resume	Donne de la Force en échange de sa vie, seconde après seconde.
+yang:yang_incendie.site	- **Tant que c'est actif :** **Force I**, mais elle perd **0,5 cœur** par seconde.
+yang:yang_ult.resume	Empêche Yang de mourir, puis lui rend toute sa vie.
+yang:yang_ult.etiquettes	Charge : dégâts infligés et reçus ; Durée : 25 s
+yang:yang_ult.site	- Elle ne peut pas mourir.\n- **À la fin :** elle régénère toute sa vie.
+weiss:weiss_myrtenaster.resume	Change de Dust pour changer l'effet de ses Glyphs.
+weiss:weiss_myrtenaster.site	- Change de Dust : Rouge, Bleue, Jaune, Cyan, Blanche, Violette.\n- La Dust change l'effet des 3 Glyphs.\n- **Accroupi :** Dust précédente.
+weiss:weiss_glyphs1.resume	Un Glyph dont l'effet dépend de la Dust choisie.
+weiss:weiss_glyphs1.site	- **Rouge :** aura de feu pendant **10 s**.\n- **Bleue :** le prochain ennemi touché est enfermé dans une cage de glace à casser.\n- **Jaune :** une zone de **Vitesse II** pour l'équipe pendant **10 s**.
+weiss:weiss_glyphs2.resume	Un second Glyph dont l'effet dépend de la Dust choisie.
+weiss:weiss_glyphs2.site	- **Rouge :** une flèche qui enflamme une zone de **5x5**.\n- **Bleue :** une patinoire de **10x10** qui donne Vitesse pendant **10 s**.\n- **Jaune :** un éclair frappe tous les ennemis à moins de **10 blocs**.
+weiss:rwby_duo.resume	Un ultime partagé qui se charge quand deux alliés de RWBY combattent côte à côte.
+weiss:rwby_duo.site	- **Charge :** les dégâts infligés par 2 alliés de RWBY à moins de **10 blocs** l'un de l'autre (**300 %**).\n- L'effet dépend de la paire.
+weiss:weiss_glyphs_passif.resume	Un effet permanent qui dépend de la Dust choisie.
+weiss:weiss_glyphs_passif.site	- **Rouge :** **25 %** de chances d'enflammer.\n- **Bleue :** **Vitesse 0,5**.\n- **Jaune :** **10 %** de chances de foudroyer qui la frappe.\n- **Cyan :** **Résistance 0,5**.\n- **Blanche :** **Recul I**.\n- **Violette :** **25 %** de chances de ralentir.
+weiss:weiss_ult.resume	Ramène un ennemi éliminé définitivement et le fait combattre pour son équipe.
+weiss:weiss_ult.etiquettes	Charge : dégâts infligés et reçus
+weiss:weiss_ult.site	- Ramène un ennemi que son équipe a éliminé définitivement : il rejoint son équipe.\n- Il revient avec **1 vie**, avec Faiblesse et sans pouvoir porter de plastron.
+blake:blake_gambol.resume	Une arme à deux formes : le Couperet pour résister, le Katana pour se déplacer.
+blake:blake_gambol.site	- **Accroupi :** change de forme.\n- **Couperet :** **9,5 points de dégâts**, et **Résistance**.\n- **Katana :** **8 points de dégâts**. Lance la lame et se rend là où elle tombe, toutes les **10 s**.
+blake:blake_ombre.resume	Envoie des copies vers l'adversaire, qui est aveuglé s'il en frappe une.
+blake:blake_ombre.site	- Crée **3 copies** de Blake qui courent vers l'adversaire sans attaquer.\n- **Adversaire qui frappe une copie :** aveuglé pendant **4 s**.\n- **Copie qui atteint l'adversaire :** elle disparaît.
+blake:rwby_duo.resume	Un ultime à deux, chargé par deux alliés de RWBY proches l'un de l'autre.
+blake:rwby_duo.site	- **Charge :** les dégâts infligés par deux alliés de RWBY à moins de **10 blocs** l'un de l'autre (**300 %**).\n- L'effet dépend de la paire.
+blake:blake_effacement.resume	Cache Blake aux ennemis éloignés, pour approcher sans être vue.
+blake:blake_effacement.site	- **À plus de 20 blocs d'un ennemi :** Blake est invisible pour lui.
+blake:blake_discretion.resume	Rend invisible jusqu'au prochain coup porté, en vidant une jauge.
+blake:blake_discretion.site	- Devient invisible.\n- **Dès qu'elle frappe :** redevient visible.\n- **Gain :** la jauge de **100** remonte de **1** par seconde au repos.\n- **Perte :** elle baisse de **5** par seconde active.
+blake:blake_ult.resume	Donne Vitesse II et des bonds en avant, pour coller une cible.
+blake:blake_ult.etiquettes	Charge : dégâts infligés et reçus ; Durée : 30 s
+blake:blake_ult.site	- Donne **Vitesse II**.\n- Peut bondir de **2 blocs** en avant.
+neon.arme.resume	L'arme du personnage, sans capacité propre.
+neon.arme.etiquettes	Arme
+neon.arme.site	- Elle ne porte aucune capacité.
+neon:neon_relais.resume	Un éclair qui rebondit et immobilise les adversaires pris dans ses explosions.
+neon:neon_relais.site	- Lance un éclair qui rebondit **1 fois** sur le sol.\n- **À chaque impact :** un cercle électrique apparaît, puis explose **1 s** plus tard sur **15 blocs** de large.\n- **Adversaires touchés :** immobilisés pendant **3 s**.
+neon:neon_voie.resume	Dresse deux murs incassables, un de chaque côté, pour former un couloir.
+neon:neon_voie.etiquettes	Durée : 5 s
+neon:neon_voie.site	- Deux murs d'énergie incassables se déploient à **2 blocs** à droite et à gauche de Neon.\n- Ils font **50 blocs** de long et **8** de haut.
+neon:valorant_shop.resume	Permet d'acheter une arme à feu avec les crédits gagnés en partie.
+neon:valorant_shop.site	- Achète une arme à feu avec tes crédits.\nTes crédits :\n- **500** au départ\n- **+100** toutes les **10 min**\n- **+100** par kill (max **400**)\n- **+400** par équipe éliminée (max **900**)
+neon:valorant_gun.resume	Sert à tirer et à recharger avec l'arme à feu tenue en main.
+neon:valorant_gun.site	- **Clic droit :** tire avec l'arme à feu en main.\n- **Accroupi + clic droit :** recharge.
+neon:neon_vitesse.resume	Donne Vitesse II pour se déplacer, mais empêche de frapper au corps à corps.
+neon:neon_vitesse.site	- Donne **Vitesse II**.\n- Neon ne peut pas frapper au corps à corps.\n- **Gain :** la jauge de **100** remonte de **1** par seconde au repos.\n- **Perte :** elle baisse de **5** par seconde active.
+neon:neon_ult.resume	Donne Force et une lame qui permet enfin de frapper au contact.
+neon:neon_ult.etiquettes	Charge : dégâts infligés et reçus
+neon:neon_ult.site	- Donne **Force**.\n- Vitesse Superieure s'active toute seule jusqu'à vider la jauge.\n- Sa Lame électrique remplace son couteau le temps de l'effet : Neon peut frapper.
+sage.arme.resume	L'arme du personnage, sans capacité propre.
+sage.arme.etiquettes	Arme
+sage.arme.site	- Elle ne porte aucune capacité.
+sage:sage_soin.resume	Soigne un allié en quelques secondes, pour le garder en vie en combat.
+sage:sage_soin.site	- Soigne de **3 cœurs** l'allié visé (ou le plus proche), en **3 s**.
+sage:sage_lenteur.resume	Un orbe qui couvre le sol de cristaux et ralentit les ennemis.
+sage:sage_lenteur.etiquettes	Durée : 5 s
+sage:sage_lenteur.site	- Tire un orbe au sol qui éclate en un tapis de cristaux.\n- **Ennemis dans la zone :** **Lenteur II**. La zone fait **10 blocs** de large.
+sage:sage_barriere.resume	Dresse un mur d'émeraude devant elle, pour bloquer un passage.
+sage:sage_barriere.etiquettes	Durée : 30 s
+sage:sage_barriere.site	- Le mur apparaît **1 bloc** devant Sage.\n- Il est en blocs d'émeraude : **8** de long, **4** de haut et **3** de profondeur.
+sage:valorant_shop.resume	Permet d'acheter une arme à feu avec les crédits gagnés en partie.
+sage:valorant_shop.site	- Achète une arme à feu avec tes crédits.\nTes crédits :\n- **500** au départ\n- **+100** toutes les **10 min**\n- **+100** par kill (max **400**)\n- **+400** par équipe éliminée (max **900**)
+sage:valorant_gun.resume	Sert à tirer et à recharger avec l'arme à feu tenue en main.
+sage:valorant_gun.site	- **Clic droit :** tire avec l'arme à feu en main.\n- **Accroupi + clic droit :** recharge.
+sage:sage_ult.resume	Ramène un allié à la vie, mais affaibli et sans plastron.
+sage:sage_ult.etiquettes	Charge : dégâts infligés et reçus
+sage:sage_ult.site	- Ressuscite l'allié de son choix.\n- Il revient avec une vie.\n- Il a **Faiblesse** en permanence.\n- Il ne peut pas porter de plastron.
+sova.arme.resume	L'arme du personnage, sans capacité propre.
+sova.arme.etiquettes	Arme
+sova.arme.site	- Elle ne porte aucune capacité.
+sova:sova_electro.resume	Une flèche qui explose en sphère électrique, blesse et immobilise.
+sova:sova_electro.site	- Bande son arc : la flèche se plante, clignote **1 s**, puis explose en une sphère électrique de **6 blocs**.\n- La sphère inflige **2 cœurs** et immobilise **1 s**.\n- **Réserve :** **2 flèches**. Une revient toutes les **6 s**.
+sova:sova_reco.resume	Une flèche qui révèle et ralentit les ennemis autour de son point d'impact.
+sova:sova_reco.etiquettes	Durée : 6 s
+sova:sova_reco.site	- Bande son arc : là où la flèche se plante, elle émet **3 impulsions**.\n- **Ennemis à 40 blocs :** révélés et ralentis par les impulsions.
+sova:sova_drone.resume	Un drone qui suit Sova et affaiblit les adversaires proches.
+sova:sova_drone.etiquettes	Durée : 10 s ; Portée : 20 blocs
+sova:sova_drone.site	- Un drone suit Sova.\n- **Adversaires à moins de 20 blocs :** le drone leur tire des flèches de Faiblesse.
+sova:valorant_shop.resume	Permet d'acheter une arme à feu avec les crédits gagnés en partie.
+sova:valorant_shop.site	- Achète une arme à feu avec tes crédits.\nTes crédits :\n- **500** au départ\n- **+100** toutes les **10 min**\n- **+100** par kill (max **400**)\n- **+400** par équipe éliminée (max **900**)
+sova:valorant_gun.resume	Sert à tirer et à recharger avec l'arme à feu tenue en main.
+sova:valorant_gun.site	- **Clic droit :** tire avec l'arme à feu en main.\n- **Accroupi + clic droit :** recharge.
+sova:sova_ult.resume	Des tirs d'énergie qui traversent les murs, blessent et révèlent les adversaires.
+sova:sova_ult.etiquettes	Charge : dégâts infligés et reçus ; Durée : 6 s ; Portée : 60 blocs
+sova:sova_ult.site	- Dispose de **3 tirs** d'énergie.\n- **Clic droit :** tire un rayon qui traverse les murs sur **60 blocs**.\n- Chaque rayon inflige **3 cœurs** et révèle les adversaires touchés.
+jett.arme.resume	L'arme du personnage, sans capacité propre.
+jett.arme.etiquettes	Arme
+jett.arme.site	- Elle ne porte aucune capacité.
+jett:jett_vent.resume	Un dash court pour entrer dans un combat ou en sortir.
+jett:jett_vent.site	- Fait un dash de **5 blocs** dans la direction où elle se déplace (ou regarde).
+jett:jett_courant.resume	Propulse Jett vers le haut, pour prendre de la hauteur.
+jett:jett_courant.site	- Se propulse de **5 blocs** en hauteur.
+jett:valorant_shop.resume	Permet d'acheter une arme à feu avec les crédits gagnés en partie.
+jett:valorant_shop.site	- Achète une arme à feu avec tes crédits.\nTes crédits :\n- **500** au départ\n- **+100** toutes les **10 min**\n- **+100** par kill (max **400**)\n- **+400** par équipe éliminée (max **900**)
+jett:valorant_gun.resume	Sert à tirer et à recharger avec l'arme à feu tenue en main.
+jett:valorant_gun.site	- **Clic droit :** tire avec l'arme à feu en main.\n- **Accroupi + clic droit :** recharge.
+jett:jett_flottement.resume	Ralentit la chute de Jett, pour rester en l'air plus longtemps.
+jett:jett_flottement.site	- **Tant que c'est actif :** **Chute lente**.
+jett:jett_ult.resume	Invoque des couteaux à lancer un par un, sans avoir à s'approcher.
+jett:jett_ult.etiquettes	Charge : dégâts infligés et reçus
+jett:jett_ult.site	- Invoque **5 couteaux** autour de Jett.\n- **Clic droit sur cet item :** lance **1 couteau**, qui inflige **2 cœurs**.
+eren.arme.resume	Fonce sur l'adversaire que son grappin attrape et le blesse.
+eren.arme.etiquettes	Arme
+eren.arme.site	- **Style Haine :** si le grappin attrape un adversaire, Eren lui fonce dessus et lui inflige **2 cœurs** à l'impact (**10 s**).
+eren:eren_charge.resume	Un dash qui le porte jusqu'à l'adversaire le plus proche.
+eren:eren_charge.etiquettes	Portée : 15 blocs
+eren:eren_charge.site	- Dash vers l'adversaire le plus proche, à **15 blocs** maximum.
+eren:eren_t_colossal.resume	Une vapeur brûlante qui blesse et enflamme les adversaires proches.
+eren:eren_t_colossal.site	- **Vapeur brûlante :** les adversaires à **5 blocs** prennent **1 cœur** et brûlent.\n- **À la mort du Titan :** zone de chaleur de **7 blocs** pendant **5 s**.
+eren:eren_t_feminin.resume	Donne Speed et plus aucun dégât, pour un court moment.
+eren:eren_t_feminin.etiquettes	Durée : 10 s
+eren:eren_t_feminin.site	- Plus aucun dégât et Speed pendant toute la durée.
+eren:eren_t_cuirasse.resume	Donne Résistance ou Speed, et passe de l'une à l'autre.
+eren:eren_t_cuirasse.site	- **Intervertible :** Résistance ou Speed.
+eren:eren_t_bestial.resume	Un rocher lancé qui inflige des dégâts et éjecte au loin.
+eren:eren_t_bestial.site	- Lance un rocher : **2 cœurs** et éjection de **10 blocs**.
+eren:eren_t_machoire.resume	Un coup de griffe à courte portée qui inflige des dégâts.
+eren:eren_t_machoire.etiquettes	Portée : 2 blocs
+eren:eren_t_machoire.site	- Coup de griffe : **4 cœurs**.
+eren:eren_t_charrette.resume	Un dash suivi d'un court bonus de vitesse.
+eren:eren_t_charrette.site	- Dash de **10 blocs**.\n- Puis **Speed II** pendant **5 s**.
+eren:eren_t_marteau.resume	Crée au hasard une épée, une arbalète ou une lance.
+eren:eren_t_marteau.site	Crée une arme au hasard :\n- Épée : **12 dégâts** / **4 coups**\n- Arbalète : **4 cœurs** / **1 tir**\n- Lance : **8 dégâts** à **5 blocs** / **5 coups**
+eren:eren_morale.resume	Frappe plus fort les adversaires qui ont déjà tué.
+eren:eren_morale.site	- **Gain :** **0,2 point** de Force supplémentaire par kill de l'adversaire qu'il frappe.
+eren:eren_titans.resume	Tuer l'une de ses 4 cibles lui donne les pouvoirs d'un titan.
+eren:eren_titans.site	- **Début de la partie :** **4 adversaires** sont choisis au hasard.\n- **Chaque fois qu'Eren en tue un :** il vole les pouvoirs d'un des **7 titans** primordiaux.\n- **Sous forme de Titan :** chaque pouvoir volé devient un item dans la barre.
+eren:snk_odm.resume	Un grappin qui s'accroche et le tire dans les airs.
+eren:snk_odm.etiquettes	Portée : 30 blocs
+eren:snk_odm.site	- **Clic droit :** lance le grappin à **30 blocs**. Il s'accroche et te tire dans les airs. S'accroupir lâche le câble.\n- **Gaz :** chaque utilisation en dépense **2 %**. Il remonte de **1 %** toutes les **2 s**.\n- **Style Haine :** sur un adversaire, il a un effet de plus : voir Lames (Style Haine).
+eren:eren_ult.resume	Se transforme en Titan jusqu'à sa mort, plus fort mais privé d'équipement.
+eren:eren_ult.etiquettes	Charge : dégâts infligés et reçus
+eren:eren_ult.site	- Se transforme en Titan jusqu'à sa mort : Force et Speed.\n- Régénère **15 %** des dégâts qu'il inflige.\n- Obtient les pouvoirs des titans volés.\n- Ne peut plus manger de pommes dorées, ni utiliser son équipement ou sa Charge.\n- **Clic droit sous cette forme :** immobile **3 s**, régénère **5 cœurs** (**50 s**).
+livai.arme.resume	Ses lames évitent au grappin de dépenser du gaz près d'un adversaire.
+livai.arme.etiquettes	Arme
+livai.arme.site	- **Style Predateur :** si le grappin se plante sur un adversaire ou à moins de **10 blocs** de l'un d'eux, il ne dépense pas de gaz.
+livai:livai_choix.resume	Sacrifie ses cœurs pour lancer une lame qui blesse le premier adversaire atteint.
+livai:livai_choix.etiquettes	Portée : 30 blocs
+livai:livai_choix.site	- Sacrifie **3 cœurs** et lance une lame en ligne droite : **3 cœurs** de dégâts au premier adversaire atteint.\n- **Lame qui l'atteint à la tête :** **1,5 cœur** est rendu à Livai.\n- **Sinon :** rien ne lui est rendu.
+livai:livai_echo.resume	Répète chacun de ses coups avec l'autre lame, en échange de sa vie.
+livai:livai_echo.site	- **Clic :** l'active. Tant qu'il est actif, Livai perd **un demi-cœur** par seconde.\n- **Effet :** chacun de ses coups est répété une demi-seconde plus tard par l'autre lame. Mêmes dégâts et même éjection, dans la même direction, même si la cible s'est éloignée.\n- **Nouveau clic :** l'arrête.\n- Il ne peut pas en mourir : quand il ne lui reste qu'un demi-cœur, l'Écho d'Acier se coupe.
+livai:livai_eveil.resume	Change les cœurs sacrifiés en Flux pour armer un coup qui démembre la cible.
+livai:livai_eveil.site	- **Gain :** chaque cœur sacrifié donne **1 Flux**, sans plafond.\n- Arme son prochain coup, à placer dans les **30 s**. Le Démembrement dépense le Flux du palier atteint, et Livai garde le reste.\nSelon le Flux, le Démembrement touche :\n- 3 Flux, les yeux : cécité pendant **3 s**\n- 6 Flux, les bras en plus : la cible ne peut plus frapper pendant **2 s**\n- 9 Flux, les jambes en plus : elle est clouée sur place **2 s**\n- 12 Flux, la nuque en plus : **4 cœurs** de dégâts bruts\n- **Perte :** s'il ne place pas le coup dans ce délai, tout son Flux est perdu.
+livai:snk_odm.resume	Un grappin qui s'accroche et le tire dans les airs.
+livai:snk_odm.etiquettes	Portée : 30 blocs
+livai:snk_odm.site	- **Clic droit :** lance le grappin à **30 blocs**. S'accroupir lâche le câble.\n- **Gaz :** chaque utilisation en dépense **2 %**. Il remonte de **1 %** toutes les **2 s**.\n- **Style Predateur :** voir Lames (Style Predateur).
+livai:livai_ult.resume	Tombe à 1 cœur, gagne du Flux et devient immortel un moment.
+livai:livai_ult.etiquettes	Charge : dégâts infligés et reçus ; Durée : 15 s
+livai:livai_ult.site	- Tombe à **1 cœur** et gagne **9 Flux** d'un coup, quelle que soit sa vie.\n- **Pendant l'ultime :** il est immortel. Aucun coup ne peut le faire descendre sous un demi-cœur.\n- **À la fin :** il revient à **10 cœurs**.
+armin.arme.resume	Ses lames réduisent le Flux Residuel gagné en soutenant un allié blessé.
+armin.arme.etiquettes	Arme
+armin.arme.site	- **Style Soutien :** soutenir un allié sous **5 cœurs** fait monter le Flux Residuel moitié moins.
+armin:armin_strategie.resume	Donne à un allié des effets de combat, selon le niveau choisi.
+armin:armin_strategie.etiquettes	Durée : 20 s ; Portée : 100 blocs
+armin:armin_strategie.site	- **Clic droit sur un allié :** il gagne les effets du niveau choisi.\n- Niveau I : **Speed**\n- Niveau II : **Speed** et **Force**\n- Niveau III : **Speed**, **Force** et **Résistance**\n- **Accroupi + clic droit :** change le niveau.\n- Un nouveau don remplace l'ancien.
+armin:armin_souffle.resume	Raccourcit les temps de chargement en cours d'un allié, selon le niveau choisi.
+armin:armin_souffle.etiquettes	Portée : 100 blocs
+armin:armin_souffle.site	- **Clic droit sur un allié :** ses temps de chargement en cours baissent selon le niveau choisi.\n- Niveau I : **25 %**\n- Niveau II : **50 %**\n- Niveau III : **100 %**\n- **Accroupi + clic droit :** change le niveau.\n- Sans effet sur son ultime.
+armin:armin_regroupement.resume	Téléporte Armin près d'un allié, ou cet allié à côté de lui.
+armin:armin_regroupement.site	- **Clic droit sur un allié, forme Rejoindre :** Armin se téléporte près de lui.\n- **Clic droit sur un allié, forme Rappeler :** Armin le téléporte à côté de lui.\n- **Accroupi + clic droit :** change de forme.\n- **Tant qu'il tient l'un de ses actifs :** ses alliés sont en surbrillance à travers les murs.
+armin:armin_flux.resume	Une jauge que ses soutiens remplissent et qui, pleine, déclenche la Surcharge.
+armin:armin_flux.site	- **Gain :** chaque soutien d'Armin fait monter sa jauge, de 0 à 100.\n- **Perte :** elle redescend de **1** par seconde. Un allié qu'il vient de soutenir la fait baisser pendant **10 s** : **-1** tous les **2 cœurs** infligés.\n- **Jauge pleine :** c'est la Surcharge, pendant **15 s**. Armin gagne **Force**, **Speed** et une vapeur brûlante : **un demi-cœur** par seconde aux adversaires à **3 blocs**.\n- Pendant la Surcharge, il ne peut plus utiliser ses 3 actifs. Les bonus en cours restent.\n- Ensuite, la jauge repart de zéro.
+armin:snk_odm.resume	Un grappin qui s'accroche et le tire dans les airs.
+armin:snk_odm.etiquettes	Portée : 30 blocs
+armin:snk_odm.site	- **Clic droit :** lance le grappin à **30 blocs**. S'accroupir lâche le câble.\n- **Gaz :** chaque utilisation en dépense **2 %**. Il remonte de **1 %** toutes les **2 s**.\n- **Style Soutien :** voir Lames (Style Soutien).
+armin:armin_ult.resume	Donne son ultime : remplit celui d'un allié, ou à moitié celui de deux.
+armin:armin_ult.etiquettes	Charge : dégâts infligés et reçus
+armin:armin_ult.site	- **Forme Un allié :** remplit entièrement l'ultime de l'allié qu'il vise.\n- **Forme Deux alliés :** remplit de moitié l'ultime de ses 2 alliés. S'il n'en reste qu'un, il le remplit entièrement.\n- **Accroupi + clic droit :** change de forme.\n- Utilisable pendant la Surcharge. Sans effet sur le Flux Residuel.
+arlo:uno_aura.resume	Une épée dont l'effet change selon son craft.
+arlo:uno_aura.site	- **Crafts :** Soin, Immunité, Laser, Chaleur augmentée, Glue.
+arlo:arlo_enfermement.resume	Enferme l'adversaire visé dans une bulle infranchissable, payée en Aura.
+arlo:arlo_enfermement.site	- L'adversaire visé est enfermé dans une bulle infranchissable, pour **5 points** d'Aura par seconde.\n- **Accroupi en le visant :** il est relâché.\n- Plusieurs bulles possibles.
+arlo:arlo_etouffement.resume	Plaque l'adversaire visé au sol et lui fait perdre des cœurs.
+arlo:arlo_etouffement.site	- L'adversaire visé est plaqué au sol et perd **1 cœur** par seconde, pour **10 points** d'Aura par seconde.\n- **Accroupi en le visant :** il est relâché.\n- Plusieurs bulles possibles.
+arlo:arlo_jauge.resume	La jauge qui paie les barrières et les bulles d'Arlo.
+arlo:arlo_jauge.site	- La jauge d'Aura compte **100 points**.\n- **Gain :** **+3** par seconde.\n- **Perte :** les barrières et les bulles la consomment.
+arlo:arlo_barriere.resume	Divise par deux les dégâts subis tant qu'elle est active.
+arlo:arlo_barriere.site	- **Tant qu'elle est active :** Arlo ne subit que la moitié des dégâts, pour **5 points** d'Aura par seconde.
+arlo:arlo_barriere_ultime.resume	Annule tous les dégâts subis et les renvoie à celui qui frappe.
+arlo:arlo_barriere_ultime.site	- **Tant qu'elle est active :** Arlo ne subit aucun dégât, pour **10 points** d'Aura par seconde.\n- Celui qui le frappe subit les dégâts à sa place.
+arlo:arlo_ult.resume	Entoure Arlo d'une cage de verre indestructible où ses alliés ont Force.
+arlo:arlo_ult.etiquettes	Charge : dégâts infligés et reçus ; Durée : 1 min ; Portée : 30 blocs
+arlo:arlo_ult.site	- Une cage de verre indestructible de **30 blocs** de rayon entoure Arlo.\n- **Allié à l'intérieur :** il a **Force**.
+john:uno_aura.resume	Une épée dont l'effet dépend de son craft.
+john:uno_aura.site	- L'effet de l'Épée d'Aura dépend de son craft (Soin, Immunité, Laser, Chaleur augmentée, Glue).
+john:john_absorption.resume	Copie les pouvoirs des personnages qu'il frappe, pour un temps limité.
+john:john_absorption.site	- **John frappe un personnage d'une équipe de trois :** il peut utiliser ses pouvoirs.\n- Il en garde **3** au maximum, chacun pendant **5 min**.\n- **/cf choose :** pour choisir.
+john:john_ult.resume	Emprunte l'ultime de n'importe quel personnage encore en vie.
+john:john_ult.etiquettes	Charge : dégâts infligés et reçus
+john:john_ult.site	- Lance l'ultime d'un personnage en vie, au choix.
+remi:uno_aura.resume	Une épée dont l'effet change selon son craft.
+remi:uno_aura.site	- **Crafts :** Soin, Immunité, Laser, Chaleur augmentée, Glue.
+remi:remi_dash.resume	Fonce en avant et laisse une traînée qui ralentit et blesse les ennemis.
+remi:remi_dash.site	- Fonce de **10 blocs** en avant et laisse une traînée électrique pendant **5 s**.\n- **Ennemi dans la traînée :** il a **Lenteur** et perd **1 cœur** par seconde.
+remi:remi_electricite.resume	Un éclair qui immobilise et blesse l'adversaire le plus proche devant elle.
+remi:remi_electricite.etiquettes	Portée : 10 blocs
+remi:remi_electricite.site	- Lance un éclair vers l'adversaire le plus proche devant elle.\n- **S'il est touché :** il est immobilisé **2 s** et perd **1,5 cœur**.
+remi:remi_electrocution.resume	Blesse et affaiblit chaque ennemi qui la frappe.
+remi:remi_electrocution.etiquettes	Durée : 5 s
+remi:remi_electrocution.site	- **Ennemi qui frappe Remi :** il perd **un demi-cœur** et a **Faiblesse** pendant **10 s**.
+remi:remi_ult.resume	Un grand dôme électrique qui blesse et ralentit les ennemis à l'intérieur.
+remi:remi_ult.etiquettes	Charge : dégâts infligés et reçus ; Durée : 15 s
+remi:remi_ult.site	- Un dôme électrique de **40 blocs** de large apparaît.\n- **Ennemi à l'intérieur :** il perd **1 cœur** par seconde, a **Lenteur** et est électrisé.
+seraphina:uno_aura.resume	Une épée dont l'effet change selon son craft.
+seraphina:uno_aura.site	- **Crafts :** Soin, Immunité, Laser, Chaleur augmentée, Glue.
+seraphina:seraphina_retour.resume	Remonte le temps pour revenir à sa position d'il y a quelques secondes.
+seraphina:seraphina_retour.site	- Revient là où elle était **5 s** plus tôt, en refaisant son trajet à l'envers.
+seraphina:seraphina_arret.resume	Immobilise et aveugle les ennemis proches, sans pouvoir les frapper.
+seraphina:seraphina_arret.etiquettes	Durée : 3 s ; Portée : 10 blocs
+seraphina:seraphina_arret.site	- **Ennemi à moins de 10 blocs :** il est immobilisé et aveuglé.\n- Seraphina a **Vitesse III**, mais ne peut pas les frapper pendant ce temps.
+seraphina:seraphina_choc.resume	Ses coups répétés finissent par immobiliser l'adversaire touché.
+seraphina:seraphina_choc.site	- **Tous les 6 coups infligés :** l'adversaire touché est immobilisé pendant **2 s**.
+seraphina:seraphina_ult.resume	Une onde qui immobilise chaque ennemi qu'elle atteint autour de Seraphina.
+seraphina:seraphina_ult.etiquettes	Charge : dégâts infligés et reçus ; Portée : 30 blocs
+seraphina:seraphina_ult.site	- Une onde part de Seraphina sur **30 blocs**.\n- **Ennemi atteint :** il est immobilisé pendant **5 s**.
+hiro:hiro_pyra.resume	Charge la Puissance, la jauge qui alimente ses pouvoirs.
+hiro:hiro_pyra.site	- Pyra-Mira donne Fire Aspect et Fire Resistance.\n- **Clic droit :** charge sa Puissance.\n- **Gain :** **+3** par seconde, **100** au maximum.\n- **Nouveau clic :** arrête la charge.\n- La Puissance alimente ses pouvoirs.
+hiro:hiro_grenade.resume	Lance une grenade qui explose, plus forte selon la Puissance.
+hiro:hiro_grenade.site	Selon la Puissance :\n- 15 : grenade à **5 blocs** qui enflamme son chemin, explosion de **4 blocs**\n- 40 : grenade à **10 blocs**, explosion de **10 blocs**\n- 70 : explosion de **12 blocs** avec de la lave\n- 100 : une boule qui explose tous les **2 blocs** sur **20 blocs**, puis une explosion de **20 blocs**
+hiro:hiro_consumation.resume	Se donne des effets de combat, plus forts et plus longs selon la Puissance.
+hiro:hiro_consumation.site	Selon la Puissance :\n- 15 : **Force** pendant **10 s**\n- 40 : **Force II** et **Speed** pendant **20 s**\n- 70 : **Force III** et **Speed II** pendant **30 s**\n- 100 : **Force IV**, **Speed III** et **Résistance II** pendant **1 min**
+hiro:duo_synergie.resume	Un second ultime, commun aux deux partenaires du duo.
+hiro:duo_synergie.site	- **Charge :** les dégâts infligés par les deux partenaires (**200 %**).\n- L'effet dépend de la paire.
+hiro:hiro_dash.resume	Vole en avant en dépensant sa Puissance, et peut finir par une explosion.
+hiro:hiro_dash.site	- **Activation :** vole en avant à **3 blocs** par seconde.\n- **Perte :** **3 Puissance** par seconde.\n- **Plus de 3 s de vol :** une explosion éclate quand il s'arrête.
+hiro:hiro_ult.resume	Provoque une explosion immense qui laisse un cratère de magma.
+hiro:hiro_ult.etiquettes	Charge : dégâts infligés et reçus
+hiro:hiro_ult.site	- Provoque une explosion de **50 blocs** de large.\n- Le cratère est rempli de blocs de magma.
+pinkou:pinkou_rapiere.resume	Change les dégâts qu'elle inflige en soins pour elle et son allié.
+pinkou:pinkou_rapiere.site	- Les cœurs infligés par Pinkou sont répartis en soins entre elle et son allié.
+pinkou:pinkou_cocon.resume	S'enferme avec un adversaire dans un cocon où ses soins sont doublés.
+pinkou:pinkou_cocon.etiquettes	Durée : 5 s ; Portée : 10 blocs
+pinkou:pinkou_cocon.site	- S'enferme dans un cocon de **5x5** avec l'adversaire le plus proche.\n- Ses soins sont doublés pendant ce temps.
+pinkou:pinkou_ronces.resume	Entoure un allié de ronces qui blessent ceux qui le frappent.
+pinkou:pinkou_ronces.etiquettes	Durée : 10 s ; Portée : 10 blocs
+pinkou:pinkou_ronces.site	- **Clic droit sur un allié :** une armure de ronces l'entoure, avec **Thorns IV**.\n- **Effet :** qui le frappe perd **2 cœurs**.
+pinkou:pinkou_vigne.resume	Une zone de vignes qui empoisonne les ennemis et soigne le duo.
+pinkou:pinkou_vigne.etiquettes	Durée : 5 s
+pinkou:pinkou_vigne.site	- Crée une zone de vignes de **5x5**.\n- **Ennemi dans la zone :** Poison pendant **5 s**.\n- Les dégâts du poison soignent Pinkou et son allié.
+pinkou:duo_synergie.resume	Un second ultime, commun aux deux partenaires du duo.
+pinkou:duo_synergie.site	- **Charge :** les dégâts infligés par les deux partenaires (**200 %**).\n- L'effet dépend de la paire.
+pinkou:pinkou_ult.resume	Couvre le sol de ronces qui empoisonnent les ennemis pendant que ses alliés régénèrent.
+pinkou:pinkou_ult.etiquettes	Charge : dégâts infligés et reçus ; Durée : 15 s
+pinkou:pinkou_ult.site	- S'enferme dans un cocon énorme et couvre le sol de ronces sur **12 blocs**.\n- **Ennemi qui y marche :** Poison pendant **5 s**.\n- Ses alliés régénèrent.
+aida:aida_jet.resume	Un jet d'eau qui ralentit et blesse les adversaires devant elle.
+aida:aida_jet.etiquettes	Portée : 5 blocs
+aida:aida_jet.site	- **Clic droit :** lance un jet d'eau de **5 blocs** devant Aida.\n- **Adversaire touché :** Lenteur pendant **5 s** et **1 cœur** perdu.
+aida:aida_bulle.resume	Pose une bulle qui immobilise le premier adversaire qui la touche.
+aida:aida_bulle.site	- Pose une bulle d'eau devant elle.\n- **Premier adversaire qui la touche :** immobilisé **3 s**.\n- **3 bulles** en tout.\n- **Gain :** une bulle revient toutes les **10 s**.\n- Une bulle reste **30 s**.
+aida:aida_clone.resume	S'entoure d'eau pour passer derrière celui qui la frappe et l'affaiblir.
+aida:aida_clone.etiquettes	Durée : 5 s
+aida:aida_clone.site	- S'entoure d'eau.\n- **Adversaire qui la frappe :** Aida se téléporte derrière lui et lui inflige Faiblesse et Lenteur pendant **5 s**.
+aida:duo_synergie.resume	Un second ultime, commun aux deux partenaires du duo.
+aida:duo_synergie.site	- **Charge :** les dégâts infligés par les deux partenaires (**200 %**).\n- L'effet dépend de la paire.
+aida:aida_eponge.resume	Renvoie les mauvais effets à son attaquant et copie ses bons effets.
+aida:aida_eponge.site	- Les mauvais effets qu'Aida devrait subir sont renvoyés à son dernier attaquant.\n- Les bons effets de l'adversaire qui la frappe lui sont copiés.
+aida:aida_ult.resume	Fait tomber sur toute la carte une pluie qui blesse les adversaires.
+aida:aida_ult.etiquettes	Charge : dégâts infligés et reçus ; Durée : 10 s
+aida:aida_ult.site	- Fait tomber la pluie sur toute la carte.\n- **Adversaire sous la pluie :** perd **1 cœur** par seconde.
+crystal:crystal_lance.resume	Inflige Wither II à l'ennemi le plus proche, au prix de son arme.
+crystal:crystal_lance.etiquettes	Portée : 10 blocs
+crystal:crystal_lance.site	- **Clic droit :** l'arme devient inutilisable **5 s** et Crystal a Lenteur, mais l'ennemi le plus proche subit **Wither II** pendant **5 s**.
+crystal:crystal_patin.resume	Paie des cœurs pour filer en laissant une traînée qui affaiblit les ennemis.
+crystal:crystal_patin.site	- Perd **2 cœurs** et gagne **Speed III** pendant **5 s**.\n- Laisse derrière elle une traînée de cristal.\n- **Ennemi sur la traînée :** **Faiblesse III**.
+crystal:crystal_cristal.resume	Paie des cœurs pour immobiliser l'ennemi le plus proche.
+crystal:crystal_cristal.etiquettes	Durée : 3 s ; Portée : 10 blocs
+crystal:crystal_cristal.site	- Perd **3 cœurs** : l'ennemi le plus proche est immobilisé.
+crystal:crystal_surcharge.resume	Paie des cœurs pour ralentir, affaiblir et ronger l'ennemi le plus proche.
+crystal:crystal_surcharge.etiquettes	Durée : 5 s ; Portée : 10 blocs
+crystal:crystal_surcharge.site	- Perd **4 cœurs** : l'ennemi le plus proche subit Lenteur, Faiblesse et **Wither II**.
+crystal:duo_synergie.resume	Un second ultime, commun aux deux partenaires du duo.
+crystal:duo_synergie.site	- **Charge :** les dégâts infligés par les deux partenaires (**200 %**).\n- L'effet dépend de la paire.
+crystal:crystal_ult.resume	Paie des cœurs pour accabler tous les adversaires de la carte.
+crystal:crystal_ult.etiquettes	Charge : dégâts infligés et reçus ; Durée : 10 s
+crystal:crystal_ult.site	- Perd **8 cœurs** : tous les adversaires de la carte subissent **Wither III**, **Lenteur II** et **Faiblesse IV**.
+netsu:netsu_crawnatus.resume	Une arme à deux modes : l'un pour la vitesse, l'autre pour l'allonge.
+netsu:netsu_crawnatus.site	- **Clic droit :** alterne entre le mode offensif et le mode défensif.\n- **Mode offensif :** **Speed II**.\n- **Mode défensif :** portée de frappe de **3,5 blocs**.
+netsu:netsu_papillons.resume	Un clone encaisse les coups à sa place, puis elle s'envole en papillons.
+netsu:netsu_papillons.site	- Incarne un clone de **4 cœurs** pendant **30 s**.\n- Les coups qu'elle reçoit frappent le clone.\n- **Clone tué :** elle s'envole en nuée de papillons (**10 s**).\n- **Clic droit :** la fait réapparaître là où elle se trouve.
+netsu:netsu_ailes.resume	Une réserve de dashs courts qui reviennent un par un.
+netsu:netsu_ailes.site	- **3 dashs** de **4 blocs**.\n- **Gain :** un dash revient toutes les **5 s**.
+netsu:netsu_jetee.resume	Lance son arme, qui blesse et aveugle les adversaires à l'aller comme au retour.
+netsu:netsu_jetee.etiquettes	Portée : 10 blocs
+netsu:netsu_jetee.site	- Lance Crawnatus en avant, à travers les blocs.\n- **Adversaire sur l'aller ou le retour :** subit les dégâts de l'arme et Cécité pendant **3 s**, et la recharge tombe à **5 s**.
+netsu:duo_synergie.resume	Un second ultime, commun aux deux partenaires du duo.
+netsu:duo_synergie.site	- **Charge :** les dégâts infligés par les deux partenaires (**200 %**).\n- L'effet dépend de la paire.
+netsu:netsu_ult.resume	Repère les ennemis au loin et se téléporte près de celui qu'elle vise.
+netsu:netsu_ult.etiquettes	Charge : dégâts infligés et reçus ; Durée : 30 s
+netsu:netsu_ult.site	- **Portée 4** et **Speed II**.\n- La distance de chaque ennemi à **100 blocs** s'affiche au-dessus de lui.\n- **Clic droit en visant un ennemi :** téléporte Netsu à **4 blocs** de lui.
+kaze:kaze_homerun.resume	Se propulse en emportant un ennemi proche avec lui.
+kaze:kaze_homerun.etiquettes	Portée : 4 blocs
+kaze:kaze_homerun.site	- **Clic droit sur un ennemi :** Kaze se propulse avec lui sur **10 blocs**.
+kaze:kaze_prise.resume	Se téléporte dans le dos de l'adversaire le plus proche.
+kaze:kaze_prise.etiquettes	Portée : 10 blocs
+kaze:kaze_prise.site	- Téléporte Kaze derrière l'adversaire le plus proche.
+kaze:kaze_risque.resume	Donne Force III, mais oblige à frapper de plus près.
+kaze:kaze_risque.etiquettes	Durée : 5 s
+kaze:kaze_risque.site	- Donne **Force III**.\n- Pendant ce temps, Kaze ne frappe plus qu'à **2 blocs**.
+kaze:duo_synergie.resume	Second ultime commun au duo, chargé par les deux partenaires.
+kaze:duo_synergie.site	- **Charge :** les dégâts infligés par les deux partenaires (**200 %**).\n- L'effet dépend de la paire.
+kaze:kaze_powerhit.resume	Renforce Kaze quand il est isolé, face à un adversaire au plus.
+kaze:kaze_powerhit.site	- **Un seul adversaire au plus à moins de 10 blocs :** gagne **Force** et **Speed**.
+kaze:kaze_ult.resume	Un coup énorme sur l'adversaire le plus proche, plus fort de près.
+kaze:kaze_ult.etiquettes	Charge : dégâts infligés et reçus ; Portée : 10 blocs
+kaze:kaze_ult.site	- Frappe l'adversaire le plus proche d'un coup énorme.\n- **À 10 blocs :** **1 cœur**.\n- **À 1 bloc :** jusqu'à **9 cœurs**.
+hannah:hannah_blade.resume	Donne Résistance II tant que l'arme est en main.
+hannah:hannah_blade.site	- **Tant qu'Hannah tient son arme :** **Résistance II**.
+hannah:hannah_protection.resume	Change sa barre de résistance en cœurs d'absorption pour elle et son partenaire.
+hannah:hannah_protection.site	- Vide la barre de résistance : Hannah et son partenaire gagnent autant de cœurs d'absorption.
+hannah:hannah_abnegation.resume	Provoque les adversaires proches, qui ne peuvent plus attaquer qu'elle.
+hannah:hannah_abnegation.etiquettes	Durée : 10 s ; Portée : 10 blocs
+hannah:hannah_abnegation.site	- Provoque les adversaires à portée.\n- Un adversaire provoqué ne peut attaquer qu'Hannah.
+hannah:duo_synergie.resume	Second ultime commun au duo, chargé par les deux partenaires.
+hannah:duo_synergie.site	- **Charge :** les dégâts infligés par les deux partenaires (**200 %**).\n- L'effet dépend de la paire.
+hannah:hannah_resister.resume	Les coups reçus chargent une barre de résistance qui alimente ses pouvoirs.
+hannah:hannah_resister.site	- **Gain :** chaque coup reçu par Hannah charge sa barre de résistance, jusqu'à **10 coups**.\n- **Effet :** la barre alimente ses pouvoirs.
+hannah:hannah_ult.resume	Change les coups de sa barre de résistance en Force.
+hannah:hannah_ult.etiquettes	Charge : dégâts infligés et reçus ; Durée : 30 s
+hannah:hannah_ult.site	- Vide la barre de résistance : chaque coup devient **0,25 point** de Force.
+eirika:eirika_rain.resume	Blesse tous les adversaires proches et leur pose une Marque de Sang.
+eirika:eirika_rain.etiquettes	Portée : 5 blocs
+eirika:eirika_rain.site	- **Clic droit :** **2 cœurs** à tous les adversaires à portée.\n- Chacun reçoit aussi **1 Marque de Sang**.
+eirika:eirika_absorption.resume	Vole de la vie aux adversaires proches, selon leurs Marques de Sang.
+eirika:eirika_absorption.etiquettes	Portée : 10 blocs
+eirika:eirika_absorption.site	- Chaque adversaire à portée perd **0,5 cœur** par Marque de Sang.\n- Eirika regagne cette vie.
+eirika:eirika_effroi.resume	Inflige à chaque adversaire un effet qui dépend de ses marques.
+eirika:eirika_effroi.etiquettes	Portée : 30 blocs
+eirika:eirika_effroi.site	Selon les marques de l'adversaire :\n- 1 marque : **Nausée** pendant **7 s**\n- 2 marques : **Cécité** pendant **10 s**\n- 3 marques : **Obscurité** pendant **15 s**\n- 4 marques : **Lenteur** pendant **1 min**\n- 5 marques : **Wither** pendant **10 s**
+eirika:duo_synergie.resume	Second ultime commun au duo, chargé par les deux partenaires.
+eirika:duo_synergie.site	- **Charge :** les dégâts infligés par les deux partenaires (**200 %**).\n- L'effet dépend de la paire.
+eirika:eirika_marque.resume	Ses coups posent des marques qui font perdre de la vie à l'adversaire.
+eirika:eirika_marque.site	- **Gain :** tous les **5 coups**, Eirika pose **1 Marque de Sang**, jusqu'à **5** par adversaire.\n- **Effet :** un adversaire marqué perd **0,5 cœur** toutes les **2 s**.\n- **Perte :** chaque marque dure **6 s**.
+eirika:eirika_ult.resume	Frappe chaque adversaire selon ses marques et rend à Eirika la vie retirée.
+eirika:eirika_ult.etiquettes	Charge : dégâts infligés et reçus ; Portée : 30 blocs
+eirika:eirika_ult.site	Dégâts selon les marques de l'adversaire :\n- 1 marque : **2 cœurs**\n- 2 marques : **3 cœurs**\n- 3 marques : **4 cœurs**\n- 4 marques : **5 cœurs**\n- 5 marques : **8 cœurs**\n- Chaque adversaire reçoit ensuite **1 marque**.\n- Eirika regagne la vie retirée, le surplus en absorption.
+yuki:yuki_snow.resume	Sacrifie de la vie contre Force, Vitesse et Résistance.
+yuki:yuki_snow.etiquettes	Durée : 10 s
+yuki:yuki_snow.site	- **Clic droit :** perd **2 cœurs** mais gagne **Force**, **Vitesse** et **Résistance**.
+yuki:yuki_insaisissable.resume	Une série de dashs pendant laquelle elle est invisible.
+yuki:yuki_insaisissable.site	- Jusqu'à **3 dashs** de **4 blocs** en **5 s**.\n- Yuki est invisible jusqu'au troisième dash, ou jusqu'à ce qu'elle frappe.
+yuki:yuki_desesperee.resume	Affaiblit tous les ennemis à portée, selon la vie qu'il lui reste.
+yuki:yuki_desesperee.etiquettes	Portée : 30 blocs
+yuki:yuki_desesperee.site	Selon la vie de Yuki, tous les ennemis subissent :\n- Moins de 7,5 cœurs : **Lenteur**\n- Moins de 5 cœurs : **Cécité**\n- Moins de 2,5 cœurs : **Obscurité**\n- Moins de 1 cœur : **Obscurité**, **Lenteur III** et **Faiblesse III**
+yuki:yuki_souffrante.resume	Gagne des effets à mesure que sa vie baisse.
+yuki:yuki_souffrante.site	Selon sa vie :\n- Moins de 7,5 cœurs : **Vitesse**\n- Moins de 5 cœurs : **Vitesse** et **Force**\n- Moins de 3 cœurs : **Vitesse**, **Force** et **Résistance**
+yuki:yuki_insatiable.resume	Survit à la mort en restant un moment à un demi-cœur.
+yuki:yuki_insatiable.etiquettes	Durée : 15 s
+yuki:yuki_insatiable.site	- **Quand Yuki devrait mourir :** elle reste à un demi-cœur.\n- Elle ne peut pas régénérer pendant ce temps.\n- Une fois toutes les **5 min**.
+yuki:yuki_ult.resume	Plonge tous les ennemis de la carte dans l'Obscurité et la Lenteur.
+yuki:yuki_ult.etiquettes	Charge : dégâts infligés et reçus ; Durée : 20 s
+yuki:yuki_ult.site	- Tous les ennemis de la carte ont **Obscurité** et **Lenteur II**.\n- Yuki perd temporairement **7,5 cœurs**.
+yuki:solo_burst.resume	Sacrifie des cœurs pour toujours et en retire davantage aux ennemis proches.
+yuki:solo_burst.site	- Yuki perd définitivement **7 cœurs** et déclenche une énorme explosion sur **50 blocs**.\n- **Ennemis à 10 blocs :** perdent définitivement **9 cœurs**.\n- **Charge :** **1000 %** de dégâts infligés.\n- Le compteur est conservé entre les morts.
+drifter:drifter_hardlight.resume	Renvoie les projectiles reçus et frappe en cercle autour de lui.
+drifter:drifter_hardlight.site	- **Passif :** les projectiles qui touchent le Drifter sont renvoyés à leur tireur.\n- **Clic droit :** attaque circulaire de **2 cœurs** à **3 blocs**.
+drifter:drifter_guns.resume	Des pistolets pour tirer, qui se rechargent tous ensemble une fois vides.
+drifter:drifter_guns.site	- **Accroupi + clic droit :** change de pistolet.\n- **Clic droit :** tire.\n- Un pistolet vide est inutilisable.\n- **Tous les pistolets vides :** tous se rechargent.
+drifter:drifter_chain.resume	Enchaîne des dashs tant que le rythme des clics est tenu.
+drifter:drifter_chain.site	- Un dash de **5 blocs** par seconde tant que le rythme est tenu.\n- **Nouveau clic entre 0,7 et 1,3 s :** le rythme est tenu.\n- **Rythme raté :** le dash est bloqué **15 s**.\n- **Pendant le dash :** immunisé aux projectiles.\n- **Ennemi percuté :** le dash s'arrête et l'ennemi subit **2 cœurs**.
+drifter:drifter_grenade.resume	Une grenade qui explose au sol et blesse les adversaires autour.
+drifter:drifter_grenade.site	- La grenade est jetée au sol et explose **1 s** plus tard.\n- **Adversaires à 3 blocs :** **3 cœurs**.
+drifter:drifter_coeur.resume	Une barre de santé de 100 qui baisse avec le temps et décide de ses effets.
+drifter:drifter_coeur.site	- **Gain :** kill **+10**, équipe éliminée **+15**, Pomme Dorée **+3**, lootbox **+30**.\n- **Paliers :** 90+ **Force III**, 80+ **Force II**, 70+ **Force**, 60+ **Speed**, 50+ normal.\n- **En dessous :** toux, hallucinations puis Judgement.\n- **Perte :** **-1** par minute après **30 min**, **-3** après **1 h**, **-10** après **1 h 30**.
+drifter:drifter_ult.resume	Fait tomber Judgement sur l'adversaire le plus proche, plus fort à santé basse.
+drifter:drifter_ult.etiquettes	Charge : dégâts infligés et reçus ; Portée : 10 blocs
+drifter:drifter_ult.site	- Judgement tombe sur l'adversaire le plus proche.\n- **Dégâts :** **0 à 9 cœurs** selon la barre de santé.\n- Plus la barre est basse, plus il frappe fort.
+drifter:solo_burst.resume	Emmène tous les adversaires à portée dans l'arène finale, où il est renforcé.
+drifter:solo_burst.etiquettes	Portée : 40 blocs
+drifter:solo_burst.site	- Téléporte tous les adversaires à portée dans l'arène finale, avec le Drifter.\n- **Dans l'arène :** **Force III**, **Résistance II** et **Speed II**, sans les effets de sa santé.\n- **Sortie :** en tuant tous ses adversaires, ou en mourant sans perdre de vie.\n- **Charge :** **1000 %** de dégâts infligés.\n- Le compteur est conservé entre les morts.
+shoja:shoja_ego.resume	Copie sur son épée les enchantements de l'arme de sa première victime.
+shoja:shoja_ego.site	- **Premier ennemi tué par Shoja :** il lui lègue les enchantements de l'arme qu'il tenait. Ils sont copiés sur son épée.
+shoja:shoja_arbre.resume	Ouvre l'arbre où se débloquent et s'équipent ses capacités.
+shoja:shoja_arbre.site	- Ouvre l'arbre : **59 capacités** en **6 éléments** (Feu, Eau, Foudre, Vent, Espace, Temps).\n- Chaque capacité est débloquée par un objectif.\n- **3 capacités** équipées au plus, d'éléments différents.
+shoja:shoja_ult.resume	Un ultime qui change selon la vie qu'il lui reste.
+shoja:shoja_ult.etiquettes	Charge : dégâts infligés et reçus ; Durée : 20 s
+shoja:shoja_ult.site	- **Plus de 5 cœurs :** Couronne Angelique. Shoja vole et régénère.\n- **5 cœurs ou moins :** Araignee Malefique. **Vitesse II** et **Force IV**, mais elle perd **1 cœur** toutes les **2 s**.
+shoja:solo_burst.resume	Un Burst qui change selon la vie qu'il lui reste.
+shoja:solo_burst.site	- **Plus de 5 cœurs :** Dieu du monde. Shoja reste immobile **10 s**, puis gagne **1 vie**.\n- **5 cœurs ou moins :** Dieu des enfers. Elle perd définitivement **4 cœurs** et a **Force IV** jusqu'à sa mort.\n- **Charge :** **1000 %** de dégâts infligés. Le compteur est conservé entre les morts.

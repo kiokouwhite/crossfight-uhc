@@ -997,9 +997,14 @@ def ability(a, desc, private, perso=""):
     n = 1
     while f'{a["id"]}.forme.{n}' in desc:
         fname, ftags, ftext = (x.strip() for x in desc[f'{a["id"]}.forme.{n}'].split("|", 2))
-        card += (f'<article class="move" data-find="{esc(fname.lower())}">{pic}<div class="mbody"><h4>{esc(fname)}</h4>'
-                 f'<div class="tags">{"".join(f"""<span class="tag">{esc(t.strip())}</span>""" for t in ftags.split(";") if t.strip())}</div>'
-                 f'<p>{esc(ftext)}</p></div></article>')
+        ftags = "".join(f"""<span class="tag">{esc(t.strip())}</span>""" for t in ftags.split(";") if t.strip())
+        f2 = fiche2(desc, f'{perso}:{a["id"]}.forme.{n}') or fiche2(desc, f'{a["id"]}.forme.{n}')
+        if f2:
+            card += (f'<article class="move" data-v2 data-c="{a["id"]}.forme.{n}" data-find="{esc(fname.lower())}">{pic}<div class="mbody"><h4>{esc(fname)}</h4>'
+                     f'<div class="tags">{ftags}{"".join(f"""<span class="tag">{esc(t)}</span>""" for t in f2[1])}</div><p class="resume">{esc(f2[0])}</p>{corps(f2[2])}</div></article>')
+        else:
+            card += (f'<article class="move" data-find="{esc(fname.lower())}">{pic}<div class="mbody"><h4>{esc(fname)}</h4>'
+                     f'<div class="tags">{ftags}</div><p>{esc(ftext)}</p></div></article>')
         n += 1
     return card
 
