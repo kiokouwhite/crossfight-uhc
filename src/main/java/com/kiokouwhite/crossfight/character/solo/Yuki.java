@@ -409,7 +409,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
     }
 
     static final class Insaisissable extends ActiveAbility implements CustomUse {
-        Insaisissable() { super("yuki_insaisissable", "Insaisissable", "Jusqu'a trois dashs de 4 blocs en 5 secondes. Yuki est invisible jusqu'au troisieme dash, ou jusqu'a ce qu'elle frappe.", Material.FEATHER, 15); }
+        Insaisissable() { super("yuki_insaisissable", "Insaisissable", "Jusqu'a trois dashs de 4 blocs en 5 secondes. Un dash qui touche un ennemi lui inflige 1.5 coeur. Yuki est invisible jusqu'au troisieme dash, ou jusqu'a ce qu'elle frappe.", Material.FEATHER, 15); }
         @Override public boolean activate(Player p, CfPlayer cf, AbilityState st) { return false; }
         /** Le premier dash a le son de la capacite (les ailes repliees, Yuki qui disparait) ; les suivants, le leur. */
         @Override public String useSoundKey(Player p, AbilityState st) {
@@ -427,7 +427,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                 vanish(p, st, true);
                 elancer(p, st);
             }
-            dash(p);
+            dash(p, st);
             int left = st.get("dashes", 0) - 1;
             st.set("dashes", left);
             if (left <= 0) { vanish(p, st, false); hideFor(p); }
@@ -438,7 +438,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
          * Au premier dash, Yuki s'elance et disparait dans des flocons : elle se ramasse, s'elance en avant (son pantin,
          * que ses ennemis voient encore alors que son vrai corps est deja cache), et des flocons taches de sang (pack
          * complet : tools/build_flocons.py) la recouvrent des pieds a la tete des qu'elle se ramasse : elle n'est plus
-         * qu'une silhouette de flocons, qui s'elance. Elle disparait d'un coup au milieu de son elan : les flocons s'envolent alors,
+         * qu'une silhouette de flocons, qui s'elance. Elle disparait d'un coup au milieu de son elan : ses ailes volent en eclats de sang et les flocons s'envolent,
          * chasses vers le haut et sur sa lancee, puis retombent comme de vrais flocons (lentement, en se balancant et
          * en papillonnant), se posent a plat sur le sol et fondent.
          */
@@ -494,12 +494,40 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                         pu.pin(ici);
                         if (ailes != null) ailes.pin(dos(ici, 0.55, -0.45));
                         // Elle disparait d'un coup, au milieu de son elan, et ses flocons s'envolent.
-                        if (t - PREND >= DISPARAIT) { lacher.run(); pu.removeNow(); replier.run(); cancel(); }
+                        if (t - PREND >= DISPARAIT) { lacher.run(); if (ailes != null) eclater(dos(ici, 0.55, -0.45), vers); pu.removeNow(); replier.run(); cancel(); }
                     }
                 }
             }.runTaskTimer(Solo.plugin(), 1L, 1L);
         }
         static final int PREND = 5, COURSE = 6, DISPARAIT = 4;
+        /**
+         * Ses ailes volent en eclats de sang : le long de chacune (de la racine, dans son dos, a la pointe, en haut et
+         * sur le cote), des eclats rouges projetes vers le dehors, une brume de sang, et des gouttes qui retombent.
+         *
+         * @param pieds sous son dos, tourne comme elle ; @param elan le sens de sa course, qui emporte les eclats
+         */
+        static void eclater(Location pieds, Vector elan) {
+            World w = pieds.getWorld();
+            java.util.Random rnd = java.util.concurrent.ThreadLocalRandom.current();
+            double lacet = Math.toRadians(pieds.getYaw()), cx = Math.cos(lacet), cz = Math.sin(lacet);
+            Color sang = Color.fromRGB(150, 6, 18), vif = Color.fromRGB(215, 20, 38), seche = Color.fromRGB(80, 8, 14);
+            var bloc = Material.REDSTONE_BLOCK.createBlockData();
+            for (int cote = -1; cote <= 1; cote += 2) {
+                for (int k = 0; k < 16; k++) {
+                    // Un point de l'aile : elle part du dos, monte et s'ecarte, tiree en arriere.
+                    double le = (k + rnd.nextDouble()) / 16, large = 0.25 + 1.9 * le, haut = 1.25 + 0.9 * le - 0.5 * le * le + (rnd.nextDouble() - 0.5) * 0.5 * (1 - le * 0.5), arriere = 0.25 + 0.5 * le;
+                    Location l = pieds.clone().add(cx * cote * large - elan.getX() * arriere, haut, cz * cote * large - elan.getZ() * arriere);
+                    // Les eclats partent vers le dehors et vers le haut, emportes par sa course.
+                    Vector v = new Vector(cx * cote * (0.25 + rnd.nextDouble() * 0.35) + elan.getX() * 0.25, 0.12 + rnd.nextDouble() * 0.3, cz * cote * (0.25 + rnd.nextDouble() * 0.35) + elan.getZ() * 0.25);
+                    for (int n = 0; n < 3; n++)
+                        w.spawnParticle(Particle.BLOCK, l, 0, v.getX() + (rnd.nextDouble() - 0.5) * 0.3, v.getY() + (rnd.nextDouble() - 0.5) * 0.2, v.getZ() + (rnd.nextDouble() - 0.5) * 0.3, 1.0, bloc);
+                    w.spawnParticle(Particle.DUST, l, 3, 0.12, 0.14, 0.12, 0, new Particle.DustOptions(k % 3 == 0 ? seche : k % 2 == 0 ? sang : vif, 1.3f + (float) rnd.nextDouble() * 0.6f));
+                    if (k % 2 == 0) w.spawnParticle(Particle.FALLING_DUST, l, 1, 0.1, 0.1, 0.1, 0, bloc);
+                    if (k % 4 == 0) w.spawnParticle(Particle.DUST_COLOR_TRANSITION, l, 2, 0.15, 0.15, 0.15, 0, new Particle.DustTransition(vif, seche, 1.8f));
+                }
+            }
+        }
+
         /** Ou tombe son dos quand elle se penche : ses pieds, avances de {@code avant} blocs et baisses. */
         static Location dos(Location pieds, double avant, double haut) {
             Vector d = pieds.getDirection().setY(0);
@@ -675,10 +703,30 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
             return () -> lache[0] = true;
         }
 
-        static void dash(Player p) {
+        static final double DEGATS_DASH = 3;      // 1.5 coeur
+        static void dash(Player p, AbilityState st) {
             Vector dir = p.getLocation().getDirection().setY(0);
             if (dir.lengthSquared() < 0.01) dir = new Vector(1, 0, 0);
-            Effects.rush(p, p.getLocation().add(dir.normalize().multiply(4)), 2, Particle.SNOWFLAKE);
+            dir.normalize();
+            // Un dash qui touche un ennemi lui inflige 1.5 coeur : ceux qui se trouvent sur ses 4 blocs de course, une
+            // fois chacun par dash. Ce coup-la ne la fait pas reapparaitre (seule une frappe a la main le fait).
+            Location de = p.getLocation();
+            st.set("dashing", true);
+            try {
+                for (LivingEntity e : Effects.enemiesAround(p, de.clone().add(dir.clone().multiply(2)), 4.5)) {
+                    Vector vers = e.getLocation().toVector().subtract(de.toVector());
+                    double brut = vers.getX() * dir.getX() + vers.getZ() * dir.getZ();
+                    if (brut < -0.6) continue;              // derriere elle : son dash ne le touche pas
+                    double le = Math.max(0, Math.min(4, brut));
+                    double cx = de.getX() + dir.getX() * le - e.getLocation().getX(), cz = de.getZ() + dir.getZ() * le - e.getLocation().getZ();
+                    if (cx * cx + cz * cz > 1.2 * 1.2 || Math.abs(e.getLocation().getY() - de.getY()) > 2.2) continue;
+                    Effects.damage(e, DEGATS_DASH, p);
+                    Location l = e.getLocation().add(0, 1, 0);
+                    e.getWorld().spawnParticle(Particle.BLOCK, l, 14, 0.2, 0.3, 0.2, 0.2, Material.REDSTONE_BLOCK.createBlockData());
+                    e.getWorld().spawnParticle(Particle.SNOWFLAKE, l, 8, 0.2, 0.3, 0.2, 0.05);
+                }
+            } finally { st.set("dashing", false); }
+            Effects.rush(p, de.clone().add(dir.clone().multiply(4)), 2, Particle.SNOWFLAKE);
             if (!reworked()) p.getWorld().playSound(p.getLocation(), Sound.BLOCK_SNOW_STEP, 1f, 1.4f);
         }
         static void vanish(Player p, AbilityState st, boolean on) {
@@ -695,7 +743,7 @@ public final class Yuki extends Character implements Listener, Solo.Burst {
                 if (wings != null) wings.fold(false, o -> false);
             }
         }
-        @Override public void onDealDamage(Player attacker, LivingEntity victim, EntityDamageByEntityEvent e, AbilityState st) { vanish(attacker, st, false); }
+        @Override public void onDealDamage(Player attacker, LivingEntity victim, EntityDamageByEntityEvent e, AbilityState st) { if (!st.get("dashing", false)) vanish(attacker, st, false); }
         @Override public void tick(Player p, CfPlayer cf, AbilityState st) { if (st.get("invisible", false) && System.currentTimeMillis() > st.get("until", 0L)) vanish(p, st, false); }
         @Override public void onUnequip(Player p, CfPlayer cf) { vanish(p, Solo.plugin().abilities().state(p, this), false); }
     }
