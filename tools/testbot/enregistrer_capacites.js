@@ -18,7 +18,7 @@ const DEROULES = {
   netsu_crawnatus: { pas: [[0, 'Premier changement de mode', 'clic'], [2500, 'Second changement de mode', 'clic']], fin: 5000 },
   netsu_jetee: { cible: true, pas: [[0, 'Le lancer', 'clic']], fin: 5500 },
   yuki_snow: { cible: true, pas: [[0, 'Bleeding Snow', 'clic']], fin: 7800 },
-  yuki_insaisissable: { cible: true, pas: [[0, 'Premier dash', 'clic'], [1500, 'Deuxième dash', 'clic'], [3000, 'Troisième dash et réapparition', 'clic']], fin: 6000, disparait: [0, 3000, 'crossfight:yuki_aile', 'crossfight:pose/yuki_', 'crossfight:yuki_flocon'] },
+  yuki_insaisissable: { cible: true, pas: [[0, 'Premier dash', 'clic'], [1500, 'Deuxième dash', 'clic'], [3000, 'Troisième dash et réapparition', 'clic']], fin: 6000, disparait: [0, 3000, 'crossfight:yuki_aile', 'crossfight:pose/yuki_', 'crossfight:yuki_flocon', 100] },
   yuki_desesperee: { cible: true, pas: [[0, 'Yuki blessée', 'degats 16'], [1500, 'Le lancement', 'clic']], fin: 7000 },
   yuki_ult: { cible: true, pas: [[0, "Le lancement de l'ultime", 'clic'], [19500, "La fin de l'ultime", 'rien']], fin: 23500 },
   netsu_ult: { cible: true, pas: [[0, "L'ouverture de la Vision", 'clic'], [9000, 'La téléportation sur la cible', 'clic'], [29500, 'La fin de la Vision', 'rien']], fin: 34000 },
@@ -129,13 +129,13 @@ const couleur = n => { const m = S(n).match(/"color":\{"type":"string","value":"
       if (caches.length) fini.push(['x', 0, caches]);
       // Une disparition : la camera (spectatrice) n'est l'ennemie de personne et voit toujours l'acteur. La scene montre
       // ce que voient ses ennemis : lui et ce qu'il porte (objets dont le modele commence par le nom donne) sont caches.
-      if (der.disparait) { const [de, a2, porte, marque, marquePorte] = der.disparait, ids = new Set([acteur]);
+      if (der.disparait) { const [de, a2, porte, marque, marquePorte, apres = 0] = der.disparait, ids = new Set([acteur]);
         for (const e of fini) if (e[0] === 'm' && porte && e[3] && typeof e[3].it === 'string' && e[3].it.startsWith(porte)) ids.add(e[2]);
         // Le geste arrive au serveur avec un retard : on le lit sur le premier objet dont le modele porte la marque donnee.
         const vu = fini.find(e => e[0] === 'm' && marque && e[3] && typeof e[3].it === 'string' && e[3].it.startsWith(marque)), retard = vu ? Math.max(0, vu[1] - 500 - de) : 60;
         // Ce qu'il porte peut ne disparaitre qu'un peu apres lui (des ailes gardees le temps d'un elan) : a la seconde marque.
         const vuP = marquePorte && fini.find(e => e[0] === 'm' && e[3] && typeof e[3].it === 'string' && e[3].it.startsWith(marquePorte));
-        if (vuP && vuP[1] > 500 + de + retard) fini.push(['h', 500 + de + retard, [acteur]], ['h', vuP[1], [...ids]]); else fini.push(['h', 500 + de + retard, [...ids]]);
+        if (vuP && vuP[1] > 500 + de + retard) fini.push(['h', 500 + de + retard, [acteur]], ['h', vuP[1] + apres, [...ids]]); else fini.push(['h', 500 + de + retard, [...ids]]);
         fini.push(['h', 500 + a2 + retard, []]); }
       fini.sort((x, y) => x[1] - y[1]);
       fs.writeFileSync(`${sortie}/${perso}/${id}.json`, JSON.stringify({ perso, id, acteur, clic: 500, duree: duree + 500, ev: fini }));
