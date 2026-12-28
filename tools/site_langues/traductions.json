@@ -4363,22 +4363,6 @@
 "en": "Each hit inflicts 1 Wound on the target, up to 10 per opponent. Each Wound makes them lose a quarter of a heart every 2 seconds, and this bleeding heals Mikasa by the same amount. After 4 seconds without hitting the target, it loses 1 Wound per second. 2 Wounds: Brittleness I. 4 Wounds: Brittleness II and Slowness I. 6 Wounds: Brittleness III and Slowness II. 8 Wounds: Weakness I as well. 10 Wounds: golden apples no longer regenerate the target.",
 "es": "Cada golpe inflige 1 Llaga al objetivo, hasta 10 por adversario. Cada Llaga le hace perder un cuarto de corazón cada 2 segundos, y ese sangrado cura a Mikasa en la misma cantidad. Tras 4 segundos sin golpear al objetivo, este pierde 1 Llaga por segundo. 2 Llagas: Brittleness I. 4 Llagas: Brittleness II y Lentitud I. 6 Llagas: Brittleness III y Lentitud II. 8 Llagas: además Debilidad I. 10 Llagas: las manzanas doradas ya no regeneran al objetivo."
 },
-"Mikasa est une combattante de mêlée à trois stances : elle traque une cible, protège un allié ou fait saigner, selon ce que devient son écharpe.": {
-"en": "Mikasa is a melee fighter with three stances: she hunts a target, protects an ally or makes enemies bleed, depending on what becomes of her scarf.",
-"es": "Mikasa es una luchadora cuerpo a cuerpo con tres posturas: acecha a un objetivo, protege a un aliado o hace sangrar, según lo que pase con su bufanda."
-},
-"Son écharpe décide de sa stance. Gardée, Mikasa chasse (Stance Chasse). Donnée à un allié, elle le protège (Stance Harmonie). Quand toute son équipe est morte, elle se bat seule en faisant saigner (Stance Nihilité).": {
-"en": "Her scarf decides her stance. When she keeps it, Mikasa hunts (Hunt Stance). When she gives it to an ally, she protects them (Harmony Stance). When her whole team is dead, she fights alone by making enemies bleed (Nihility Stance).",
-"es": "Su bufanda decide su postura. Si la conserva, Mikasa caza (Postura Caza). Si se la da a un aliado, lo protege (Postura Armonía). Cuando todo su equipo ha muerto, lucha sola haciendo sangrar (Postura Nihilidad)."
-},
-"Chaque stance récompense la durée : les paliers de Mille Entailles, la Résistance du Serment et les Plaies montent coup après coup. En échange, changer de stance remet tout à zéro. Elle est la plus forte quand elle choisit sa stance avant le combat et s'y tient.": {
-"en": "Every stance rewards staying in it: the Mille Entailles tiers, the Resistance from the Serment and the Wounds build up hit after hit. In exchange, changing stance resets everything. She is at her strongest when she picks her stance before the fight and sticks to it.",
-"es": "Cada postura premia la constancia: los niveles de Mille Entailles, la Resistencia del Serment y las Llagas suben golpe a golpe. A cambio, cambiar de postura lo reinicia todo. Es más fuerte cuando elige su postura antes del combate y la mantiene."
-},
-"Elle peine contre les adversaires qui refusent le contact : ce qu'elle accumule retombe vite, et elle n'a aucune attaque à distance.": {
-"en": "She struggles against opponents who refuse close combat: what she builds up drops quickly, and she has no ranged attack.",
-"es": "Le cuesta contra los adversarios que rehúyen el cuerpo a cuerpo: lo que acumula se pierde rápido, y no tiene ningún ataque a distancia."
-},
 "Forces": {
 "en": "Strengths",
 "es": "Fortalezas"
@@ -4387,41 +4371,101 @@
 "en": "Weaknesses",
 "es": "Debilidades"
 },
-"<b>Monte en puissance</b> : plus le combat dure, plus elle frappe fort, jusqu'à Force III contre sa cible.": {
-"en": "<b>Grows stronger</b>: the longer the fight lasts, the harder she hits, up to Strength III against her target.",
-"es": "<b>Se hace más fuerte</b>: cuanto más dura el combate, más fuerte golpea, hasta Fuerza III contra su objetivo."
-},
 "<b>Trois rôles en un</b> : dégâts, protection d'un allié ou survie en solitaire, selon la stance.": {
 "en": "<b>Three roles in one</b>: damage, protecting an ally or surviving alone, depending on the stance.",
 "es": "<b>Tres roles en uno</b>: daño, protección de un aliado o supervivencia en solitario, según la postura."
-},
-"<b>Très mobile</b> : le grappin de l'équipement tridimensionnel, et Speed II avec ses ombres.": {
-"en": "<b>Very mobile</b>: the grappling hook of the omni-directional gear, and Speed II with her shadows.",
-"es": "<b>Muy móvil</b>: el gancho del equipo tridimensional, y Velocidad II con sus sombras."
 },
 "<b>Dangereuse même seule</b> : en Stance Nihilité, ses Plaies la soignent et affaiblissent la cible.": {
 "en": "<b>Dangerous even alone</b>: in Nihility Stance, her Wounds heal her and weaken the target.",
 "es": "<b>Peligrosa incluso sola</b>: en Postura Nihilidad, sus Llagas la curan y debilitan al objetivo."
 },
-"<b>Lente à démarrer</b> : sans palier ni Plaie, ses capacités apportent peu.": {
-"en": "<b>Slow to get going</b>: with no tier and no Wound, her abilities bring little.",
-"es": "<b>Lenta al empezar</b>: sin niveles ni Llagas, sus habilidades aportan poco."
+"Distance": {
+"en": "Range",
+"es": "Distancia"
 },
-"<b>Changer de stance coûte cher</b> : tout ce qu'elle avait accumulé repart de zéro.": {
-"en": "<b>Changing stance is costly</b>: everything she had built up starts again from zero.",
-"es": "<b>Cambiar de postura sale caro</b>: todo lo que había acumulado vuelve a cero."
+"Prise en main": {
+"en": "Ease of use",
+"es": "Manejo"
 },
-"<b>Doit rester au contact</b> : ses compteurs retombent dès qu'elle lâche sa cible.": {
-"en": "<b>Must stay in close combat</b>: her counters drop as soon as she lets go of her target.",
-"es": "<b>Debe quedarse cuerpo a cuerpo</b>: sus contadores bajan en cuanto suelta a su objetivo."
+"Combattante de mêlée": {
+"en": "Melee fighter",
+"es": "Luchadora cuerpo a cuerpo"
 },
-"<b>Encaisse pour les autres</b> : en Stance Harmonie, elle prend la moitié des dégâts du porteur de l'écharpe.": {
-"en": "<b>Takes hits for others</b>: in Harmony Stance, she takes half of the scarf bearer's damage.",
-"es": "<b>Encaja por los demás</b>: en Postura Armonía, recibe la mitad del daño del portador de la bufanda."
+"Corps à corps": {
+"en": "Close range",
+"es": "Cuerpo a cuerpo"
 },
-"<b>Soins limités en Nihilité</b> : les pommes dorées ne la régénèrent plus.": {
-"en": "<b>Limited healing in Nihility</b>: golden apples no longer regenerate her.",
-"es": "<b>Curación limitada en Nihilidad</b>: las manzanas doradas ya no la regeneran."
+"Difficile": {
+"en": "Hard",
+"es": "Difícil"
+},
+"À jouer si": {
+"en": "Play if",
+"es": "Juégala si"
+},
+"À éviter si": {
+"en": "Avoid if",
+"es": "Evítala si"
+},
+"Mikasa est une combattante de mêlée à trois stances : elle devient plus forte à chaque coup tant qu'elle garde la même, et perd tout en en changeant.": {
+"en": "Mikasa is a melee fighter with three stances: she grows stronger with every hit as long as she keeps the same one, and loses everything when she changes.",
+"es": "Mikasa es una luchadora cuerpo a cuerpo con tres posturas: se hace más fuerte con cada golpe mientras mantiene la misma, y lo pierde todo al cambiar."
+},
+"Son écharpe décide de sa stance. Gardée, elle chasse (Stance Chasse). Donnée à un allié, elle le protège (Stance Harmonie). Quand toute son équipe est morte, elle fait saigner (Stance Nihilité).": {
+"en": "Her scarf decides her stance. When she keeps it, she hunts (Hunt Stance). When she gives it to an ally, she protects them (Harmony Stance). When her whole team is dead, she makes enemies bleed (Nihility Stance).",
+"es": "Su bufanda decide su postura. Si la conserva, caza (Postura Caza). Si se la da a un aliado, lo protege (Postura Armonía). Cuando todo su equipo ha muerto, hace sangrar (Postura Nihilidad)."
+},
+"Chaque stance a son compteur, qui monte en frappant ou en encaissant : les paliers de Force de Mille Entailles en Chasse, la Résistance du Serment en Harmonie, les Plaies en Nihilité. Plus il est haut, plus ses capacités sont fortes. En Chasse et en Nihilité, il retombe dès qu'elle lâche sa cible ; dans tous les cas, il repart de zéro si elle change de stance.": {
+"en": "Each stance has its counter, which rises by hitting or by taking damage: the Strength tiers of Mille Entailles in Hunt, the Resistance of the Serment in Harmony, the Wounds in Nihility. The higher it is, the stronger her abilities. In Hunt and in Nihility, it drops as soon as she lets go of her target; in every case, it starts again from zero if she changes stance.",
+"es": "Cada postura tiene su contador, que sube golpeando o encajando: los niveles de Fuerza de Mille Entailles en Caza, la Resistencia del Serment en Armonía, las Llagas en Nihilidad. Cuanto más alto está, más fuertes son sus habilidades. En Caza y en Nihilidad, baja en cuanto suelta a su objetivo; en todos los casos, vuelve a cero si cambia de postura."
+},
+"Son plan : choisir sa stance avant le combat, coller une cible au grappin, et ne lancer Dix Mille Lames ou Dernier Serment qu'une fois le compteur monté.": {
+"en": "Her plan: pick her stance before the fight, stick to a target with the grappling hook, and only use Dix Mille Lames or Dernier Serment once the counter is built up.",
+"es": "Su plan: elegir su postura antes del combate, pegarse a un objetivo con el gancho, y lanzar Dix Mille Lames o Dernier Serment solo cuando el contador ya está alto."
+},
+"Tu aimes choisir une cible et ne plus la lâcher.": {
+"en": "You like picking a target and never letting go.",
+"es": "Te gusta elegir un objetivo y no soltarlo."
+},
+"Tu aimes un personnage qui devient plus fort au fil du combat.": {
+"en": "You like a character who grows stronger as the fight goes on.",
+"es": "Te gusta un personaje que se hace más fuerte a lo largo del combate."
+},
+"Tu veux protéger un allié sans cesser de te battre.": {
+"en": "You want to protect an ally without giving up fighting.",
+"es": "Quieres proteger a un aliado sin dejar de luchar."
+},
+"Tu préfères frapper de loin.": {
+"en": "You prefer to hit from afar.",
+"es": "Prefieres golpear de lejos."
+},
+"Tu veux faire mal dès le premier coup.": {
+"en": "You want to hurt from the very first hit.",
+"es": "Quieres hacer daño desde el primer golpe."
+},
+"Tu changes souvent de cible en plein combat.": {
+"en": "You often switch targets in the middle of a fight.",
+"es": "Cambias a menudo de objetivo en pleno combate."
+},
+"<b>Monte en puissance</b> : jusqu'à Force III contre sa cible, et Dix Mille Lames la fait alors frapper 70 % plus vite.": {
+"en": "<b>Grows stronger</b>: up to Strength III against her target, and Dix Mille Lames then makes her attack 70% faster.",
+"es": "<b>Se hace más fuerte</b>: hasta Fuerza III contra su objetivo, y Dix Mille Lames la hace entonces golpear un 70 % más rápido."
+},
+"<b>Très mobile</b> : le grappin la ramène sur sa cible ou sur le porteur de l'écharpe, et ses ombres lui donnent Speed II.": {
+"en": "<b>Very mobile</b>: the grappling hook brings her back to her target or to the scarf bearer, and her shadows give her Speed II.",
+"es": "<b>Muy móvil</b>: el gancho la lleva de vuelta a su objetivo o al portador de la bufanda, y sus sombras le dan Velocidad II."
+},
+"<b>Lente à démarrer</b> : sans palier ni Plaie, ses capacités apportent peu. Accrocher la cible au grappin donne un palier ou 3 Plaies d'entrée.": {
+"en": "<b>Slow to get going</b>: with no tier and no Wound, her abilities bring little. Hooking the target with the grappling hook gives one tier or 3 Wounds right away.",
+"es": "<b>Lenta al empezar</b>: sin niveles ni Llagas, sus habilidades aportan poco. Enganchar al objetivo con el gancho da un nivel o 3 Llagas de entrada."
+},
+"<b>Doit rester au contact</b> : elle n'a aucune attaque à distance, et ses compteurs retombent face à un adversaire qui recule. Son grappin et ses ombres servent à le rattraper.": {
+"en": "<b>Must stay in close combat</b>: she has no ranged attack, and her counters drop against an opponent who backs away. Her grappling hook and her shadows are there to catch up with them.",
+"es": "<b>Debe quedarse cuerpo a cuerpo</b>: no tiene ningún ataque a distancia, y sus contadores bajan ante un adversario que retrocede. Su gancho y sus sombras sirven para alcanzarlo."
+},
+"<b>Changer de stance coûte cher</b> : tout repart de zéro. Son ultime aide à remonter : il double tout ce qu'elle accumule pendant 15 secondes.": {
+"en": "<b>Changing stance is costly</b>: everything starts again from zero. Her ultimate helps her build back up: it doubles everything she accumulates for 15 seconds.",
+"es": "<b>Cambiar de postura sale caro</b>: todo vuelve a cero. Su definitiva ayuda a remontar: duplica todo lo que acumula durante 15 segundos."
 },
 "Menu": {
 "en": "Menu",

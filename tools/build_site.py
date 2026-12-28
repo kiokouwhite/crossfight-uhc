@@ -763,7 +763,7 @@ def strategies():
 
 
 def apercus():
-    """Onglet « Vue d'ensemble » : tools/apercus.txt, <id><TAB>accroche<TAB>paragraphes<TAB>forces<TAB>faiblesses."""
+    """Onglet « Vue d'ensemble » : tools/apercus.txt, <id><TAB>étiquettes<TAB>accroche<TAB>paragraphes<TAB>forces<TAB>faiblesses<TAB>à jouer si<TAB>à éviter si."""
     out, f = {}, ROOT / "tools" / "apercus.txt"
     for line in f.read_text(encoding="utf-8").splitlines() if f.exists() else []:
         if "\t" in line and not line.startswith("#"):
@@ -773,13 +773,17 @@ def apercus():
 
 
 def apercu_html(parts):
-    accroche, paragraphes, forces, faiblesses = (parts + ["", "", "", ""])[:4]
+    etiquettes, accroche, paragraphes, forces, faiblesses, joue, evite = (parts + [""] * 7)[:7]
+    paires = lambda texte: [(a.strip(), b.strip()) for a, b in (t.split(" : ", 1) for t in texte.split("\n") if " : " in t)]
 
-    def points(titre, classe, texte):
-        items = "".join(f"<li><b>{esc(a.strip())}</b> : {esc(b.strip())}</li>" for a, b in (t.split(" : ", 1) for t in texte.split("\n") if " : " in t))
+    def bloc(titre, classe, items):
         return f'<div class="{classe}"><h4>{titre}</h4><ul>{items}</ul></div>' if items else ""
-    return (f'<p class="accroche">{esc(accroche)}</p>' + "".join(f"<p>{esc(t)}</p>" for t in paragraphes.split("\n") if t)
-            + f'<div class="pc">{points("Forces", "pour", forces)}{points("Faiblesses", "contre", faiblesses)}</div>')
+    points = lambda texte: "".join(f"<li><b>{esc(a)}</b> : {esc(b)}</li>" for a, b in paires(texte))
+    phrases = lambda texte: "".join(f"<li>{esc(t)}</li>" for t in texte.split("\n") if t)
+    return ((f'<div class="etiq">{"".join(f"<span><small>{esc(a)}</small><b>{esc(b)}</b></span>" for a, b in paires(etiquettes))}</div>' if etiquettes else "")
+            + f'<p class="accroche">{esc(accroche)}</p>' + "".join(f"<p>{esc(t)}</p>" for t in paragraphes.split("\n") if t)
+            + f'<div class="pc">{bloc("Forces", "pour", points(forces))}{bloc("Faiblesses", "contre", points(faiblesses))}</div>'
+            + (f'<div class="pc qui">{bloc("À jouer si", "pour", phrases(joue))}{bloc("À éviter si", "contre", phrases(evite))}</div>' if joue or evite else ""))
 
 
 def histoires():
@@ -1253,7 +1257,7 @@ h2 .voie{font:inherit}
 .tabs button:hover{color:var(--fg)}
 .tabs button[aria-selected=true]{background:var(--panel2);color:var(--fg);border-color:var(--c)}
 .strat p{margin:0 0 10px;max-width:75ch}.strat p:last-child{margin-bottom:0}
-.accroche{font-size:1.12em;font-weight:700}.pc{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.pc>div{border:1px solid var(--line);border-top:3px solid var(--passif);border-radius:8px;padding:12px 14px;background:var(--bg)}.pc .contre{border-top-color:#e0564f}.pc h4{margin:0 0 6px;font-size:1.05em;letter-spacing:.06em;text-transform:uppercase;color:var(--passif)}.pc .contre h4{color:#e0564f}.pc ul{margin:0;padding-left:18px;text-align:left}.pc li{margin:6px 0}
+.etiq{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.etiq span{display:grid;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-align:left}.etiq small{color:var(--dim);font-size:.75em;letter-spacing:.06em;text-transform:uppercase}.pc.qui li{list-style:none}.pc.qui ul{padding-left:0}.accroche{font-size:1.12em;font-weight:700}.pc{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.pc>div{border:1px solid var(--line);border-top:3px solid var(--passif);border-radius:8px;padding:12px 14px;background:var(--bg)}.pc .contre{border-top-color:#e0564f}.pc h4{margin:0 0 6px;font-size:1.05em;letter-spacing:.06em;text-transform:uppercase;color:var(--passif)}.pc .contre h4{color:#e0564f}.pc ul{margin:0;padding-left:18px;text-align:left}.pc li{margin:6px 0}
 .lore h4{margin:18px 0 6px;font-size:1.05em;letter-spacing:.06em;text-transform:uppercase;color:var(--c);filter:brightness(1.6)}.lore h4:first-child{margin-top:0}
 .tabpane iframe.xpost{width:100%;max-width:560px;height:640px;border:0;border-radius:10px;display:block;margin:0 auto}
 .tabpane video{width:100%;border-radius:10px;border:1px solid var(--line);background:#000;display:block}
@@ -1282,7 +1286,7 @@ span.aicon.t-arme{background:#6b7280}span.aicon.t-actif{background:var(--actif)}
 .home h3.centre{text-align:center}.home h3.droite,.home .places .sorte{text-align:right}
 .mnav{display:none;position:relative;justify-self:start}.mnav>button{display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);cursor:pointer}.mnav-l{position:absolute;top:calc(100% + 8px);left:0;z-index:6;display:grid;gap:4px;min-width:200px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.5)}.mnav-l[hidden]{display:none}.mnav-l button{padding:11px 14px;border:0;border-radius:8px;background:none;color:var(--fg);font:600 1.1rem var(--display);letter-spacing:.06em;text-transform:uppercase;text-align:left;cursor:pointer}.mnav-l button[aria-current=true]{background:var(--panel2);color:var(--accent)}
 @media (max-width:1050px){.home{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.home>.panel:nth-child(3){grid-column:1/-1}.places{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (max-width:720px){.home,.char{grid-template-columns:minmax(0,1fr)}.infobox{display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-rows:auto 1fr}.infobox .portrait{grid-row:1/3}.portrait img{object-fit:cover}.portrait .initial{font-size:3rem}.infobox h2{font-size:1.5rem;padding:10px 12px 0}.infobox table{margin:6px 0 0;align-self:start}.infobox th,.infobox td{padding:6px 12px}#find{width:100%;margin-left:0}.places{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.mid>*{width:calc((100% - 24px)/4);max-width:84px}.top .in{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px}.mnav{display:block}.brand{justify-self:center}.top .lang{justify-self:end}.top .lang button{min-width:32px;padding:4px 6px}#find{grid-column:1/-1}.home[data-col="1"]>.panel:not(:nth-child(1)),.home[data-col="2"]>.panel:not(:nth-child(2)),.home[data-col="3"]>.panel:not(:nth-child(3)){display:none}.home h3,.home h3.droite,.home .places .sorte,.moves h3,.view[id^="l-"]>h3,.strat{text-align:center}.strat p{margin-left:auto;margin-right:auto}.pc{grid-template-columns:1fr}}
+@media (max-width:720px){.home,.char{grid-template-columns:minmax(0,1fr)}.infobox{display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-rows:auto 1fr}.infobox .portrait{grid-row:1/3}.portrait img{object-fit:cover}.portrait .initial{font-size:3rem}.infobox h2{font-size:1.5rem;padding:10px 12px 0}.infobox table{margin:6px 0 0;align-self:start}.infobox th,.infobox td{padding:6px 12px}#find{width:100%;margin-left:0}.places{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.mid>*{width:calc((100% - 24px)/4);max-width:84px}.top .in{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px}.mnav{display:block}.brand{justify-self:center}.top .lang{justify-self:end}.top .lang button{min-width:32px;padding:4px 6px}#find{grid-column:1/-1}.home[data-col="1"]>.panel:not(:nth-child(1)),.home[data-col="2"]>.panel:not(:nth-child(2)),.home[data-col="3"]>.panel:not(:nth-child(3)){display:none}.home h3,.home h3.droite,.home .places .sorte,.moves h3,.view[id^="l-"]>h3,.strat{text-align:center}.strat p{margin-left:auto;margin-right:auto}.pc{grid-template-columns:1fr}.etiq{justify-content:center}}
 @media (prefers-reduced-motion:reduce){.tile:hover,.place-link:hover{transform:none}}
 """
 
