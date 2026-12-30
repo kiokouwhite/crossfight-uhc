@@ -1418,3 +1418,130 @@ pose netsu_vision
   arm_l -92 0 -36
   leg_r 0 0 -8
   leg_l 12 0 8
+
+# Netsu sort de la Nuee de Papillons par une faille : elle saisit la fente a deux mains, l'ecarte, puis la franchit.
+pose netsu_faille_prise
+  root  8 0 0
+  head  -6 0 0
+  arm_r -88 12 0
+  arm_l -88 -12 0
+  leg_r 12 0 0
+  leg_l -10 0 0
+
+pose netsu_faille_ouvre
+  root  -4 0 0
+  head  -8 0 0
+  arm_r -84 -52 0
+  arm_l -84 52 0
+  leg_r 0 0 -12
+  leg_l 0 0 12
+
+pose netsu_faille_sort
+  root  16 0 0
+  head  -14 0 0
+  arm_r 34 0 -26
+  arm_l 34 0 26
+  leg_r -38 0 0
+  leg_l 26 0 0
+
+# Le second pas hors de la faille : l'autre jambe passe devant, les bras se balancent.
+pose netsu_faille_pas
+  root  8 0 0
+  head  -6 0 0
+  arm_r -24 0 -10
+  arm_l 28 0 10
+  leg_r 30 0 0
+  leg_l -34 0 0
+
+# Bleeding Snow (Yuki) : elle prend son arme a deux mains devant elle, la retourne contre elle, la regarde.
+pose yuki_snow_prend
+  root  2 0 0
+  head  20 0 0
+  arm_r -72 30 0
+  arm_l -72 -30 0
+  item_world 50 180 0
+
+# Le coup part : les bras s'abattent deja, le corps suit a peine, la tete est encore en arriere.
+pose yuki_snow_frappe
+  root  0 0 0   0 -0.2 0
+  body  2 0 0
+  head  -10 0 0
+  arm_r -108 28 0
+  arm_l -108 -28 0
+  leg_r 10 0 -4
+  leg_l -10 0 4
+  item_world 44 180 0
+
+# Bleeding Snow (Yuki) : elle leve lentement son arme a deux mains au-dessus d'elle, la pointe vers son ventre,
+# le regard sur la lame.
+pose yuki_snow_arme
+  root  -5 0 0
+  body  -4 0 0
+  head  -16 0 0
+  arm_r -150 22 0
+  arm_l -150 -22 0
+  leg_r 4 0 -3
+  leg_l -4 0 3
+  item_world 64 180 0
+
+# L'elan : elle inspire, se cambre, monte sur la pointe des pieds, l'arme au plus haut.
+pose yuki_snow_elan
+  root  -9 0 0   0 0.6 0
+  body  -8 0 0
+  head  -24 0 0
+  arm_r -170 18 0
+  arm_l -170 -18 0
+  leg_r 5 0 -3
+  leg_l -5 0 3
+  item_world 72 180 0
+
+# Elle se la plante dans le ventre : les bras s'abattent, le buste se casse sur la lame (qui ressort dans son dos),
+# les genoux cedent.
+pose yuki_snow_plante
+  root  12 0 0   0 -1.2 0
+  body  12 0 0
+  head  26 0 0
+  arm_r -54 36 0
+  arm_l -54 -36 0
+  leg_r 16 0 -4
+  leg_l -18 0 4
+  item_world 28 180 0
+
+# Le coup porte, elle se replie sur la lame : le dos s'arrondit, la tete tombe, elle s'affaisse un peu plus.
+pose yuki_snow_plie
+  root  17 0 0   0 -2.4 0
+  body  18 0 0
+  head  38 0 0
+  arm_r -46 40 0
+  arm_l -46 -40 0
+  leg_r 24 0 -5
+  leg_l -22 0 5
+  item_world 22 180 0
+
+# Le sang lui revient : la lame arrachee, le corps cambre, les bras ouverts, la tete rejetee en arriere.
+pose yuki_snow_renforce
+  root  -10 0 0
+  head  -22 0 0
+  arm_r 14 0 -52
+  arm_l 14 0 52
+  leg_r 0 0 -8
+  leg_l 0 0 8
+  item  40 0 0
+
+# Insaisissable, premier dash : elle se ramasse un instant, les genoux plies, les bras ramenes en arriere.
+pose yuki_elance_prend
+  root  16 0 0   0 -2.2 -0.6
+  head  -10 0 0
+  arm_r 30 0 -12
+  arm_l 30 0 12
+  leg_r -26 0 -3
+  leg_l 20 0 3
+
+# Puis elle s'elance : le buste couche vers l'avant, les bras tires loin derriere elle, une jambe tendue en arriere.
+pose yuki_elance
+  root  50 0 0   0 -1.6 3
+  head  -40 0 0
+  arm_r 62 0 -22
+  arm_l 62 0 22
+  leg_r -50 0 -3
+  leg_l 26 0 3

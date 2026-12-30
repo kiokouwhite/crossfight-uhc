@@ -127,6 +127,13 @@ public final class AngelWings {
         }
     }
 
+    /**
+     * Les ailes suivent ce point (les pieds d'un pantin qui joue une course a la place de son corps, tourne comme lui)
+     * au lieu de son vrai corps, tirees en arriere par la vitesse ; null : elles reviennent sur elle.
+     */
+    public void pin(Location feet) { pinned = feet == null ? null : feet.clone(); }
+    private Location pinned;
+
     /** Deployees en grand pendant {@code ticks} (l'ultime). */
     public void spread(int ticks) { spreadUntil = System.currentTimeMillis() + ticks * 50L; }
 
@@ -153,10 +160,36 @@ public final class AngelWings {
         });
     }
 
+    /**
+     * Des points pris sur les ailes elles-memes, la ou elles sont a cet instant (meme ancrage, meme battement et meme
+     * balayage que les images affichees) : la premiere moitie sur l'aile droite, la seconde sur la gauche. L'aile est
+     * une bande en biais dans son image, de la racine (en bas a gauche) a la pointe (en haut a droite), plus fine au bout.
+     */
+    public java.util.List<Location> surface(int perWing) {
+        java.util.List<Location> out = new java.util.ArrayList<>();
+        Location at = lastAt != null ? lastAt : anchor(body());
+        double rad = Math.toRadians(at.getYaw());
+        double gx = Math.cos(rad), gz = Math.sin(rad), fx = -Math.sin(rad), fz = Math.cos(rad);   // sa gauche, son avant
+        java.util.Random rnd = java.util.concurrent.ThreadLocalRandom.current();
+        for (boolean isRight : new boolean[]{true, false}) {
+            Transformation tr = transformation(isRight, (float) sweep, (float) roll);
+            for (int k = 0; k < perWing; k++) {
+                double le = (k + rnd.nextDouble()) / perWing, ecart = (rnd.nextDouble() * 2 - 1) * (0.12 - 0.07 * le);
+                // La ligne de l'aile dans l'image (0..1, v vers le bas), et l'ecart en travers d'elle.
+                double u = 0.08 + 0.78 * le + ecart * 0.59, v = 0.62 - 0.57 * le + ecart * 0.81;
+                Vector3f m = new Vector3f((float) (u - 0.5), (float) (0.5 - v), 0).mul(tr.getScale());
+                tr.getLeftRotation().transform(m);
+                m.add(tr.getTranslation());
+                out.add(at.clone().add(gx * m.x + fx * m.z, m.y, gz * m.x + fz * m.z));
+            }
+        }
+        return out;
+    }
+
     /** Le point du dos ou s'attachent les ailes, tourne comme son corps. */
     private Location anchor(LivingEntity b) {
-        Location l = b.getLocation();
-        float yaw = b.getBodyYaw();
+        Location l = pinned != null ? pinned : b.getLocation();
+        float yaw = pinned != null ? pinned.getYaw() : b.getBodyYaw();
         double rad = Math.toRadians(yaw);
         boolean sneak = b instanceof Player pl && pl.isSneaking();
         Location at = l.clone().add(Math.sin(rad) * BACK, sneak ? HEIGHT_SNEAK : HEIGHT, -Math.cos(rad) * BACK);
@@ -168,14 +201,21 @@ public final class AngelWings {
     private void update() {
         LivingEntity b = body();
         Pose pose = b.getPose();
-        hiddenByPose = pose != Pose.STANDING && pose != Pose.SNEAKING;
-        // La cible : repliees, deployees, en vol (battement) ou au repos (une respiration lente).
+        hiddenByPose = pinned == null && pose != Pose.STANDING && pose != Pose.SNEAKING;
+        // La cible : repliees, deployees, en vol (battement vif) ou au repos (battement lent).
         double targetSweep, targetRoll;
         boolean airborne = !b.isOnGround() && Math.abs(b.getVelocity().getY()) > 0.08;
-        if (folded) { targetSweep = 78; targetRoll = -6; }
+        if (pinned != null) { targetSweep = 58; targetRoll = 22; }
+        else if (folded) { targetSweep = 78; targetRoll = -6; }
         else if (System.currentTimeMillis() < spreadUntil) { targetSweep = 6; targetRoll = 6 + 4 * Math.sin(t * 2 * Math.PI / 40); }
         else if (airborne) { targetSweep = 18 + 10 * Math.sin(t * 2 * Math.PI / 12); targetRoll = 16 * Math.sin(t * 2 * Math.PI / 12); }
-        else { targetSweep = 38; targetRoll = 2.5 * Math.sin(t * 2 * Math.PI / 60); }
+        else {
+            // Au repos elles battent lentement (un battement en une seconde et demie) : les pointes montent haut en se
+            // resserrant, puis redescendent en s'ouvrant.
+            double beat = Math.sin(t * 2 * Math.PI / 30);
+            targetSweep = 34 - 8 * beat;
+            targetRoll = 9 + 14 * beat;
+        }
         sweep += (targetSweep - sweep) * 0.35;
         roll += (targetRoll - roll) * 0.5;
         Location at = anchor(b);

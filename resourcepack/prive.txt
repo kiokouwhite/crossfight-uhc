@@ -1538,6 +1538,10 @@ influence.yuki_ult.e
 influence.yuki_ult.e.s
 model.epee_createur
 model.falchion
+model.netsu_aile
+model.yuki_flocon
+model.yuki_flocon_2
+model.yuki_flocon_3
 model.yumi_fujin
 model.zelda_pot
 model.zelda_rubis
@@ -1570,10 +1574,12 @@ overlay.eren_m6
 overlay.eren_m7
 overlay.eren_m8
 overlay.eren_m9
+overlay.faille
 overlay.nuee
 overlay.temps
 overlay.ultime
 overlay.vision
+overlay.vision_blanc
 overlay.yato_l0
 overlay.yato_l1
 overlay.yato_l2
@@ -1712,6 +1718,7 @@ skin.netsu_gris
 skin.omori
 skin.omori_gris
 skin.omori_negatif
+skin.plein
 skin.remi
 skin.remi_gris
 skin.ruby

@@ -1,0 +1,740 @@
+<title>Atelier des animations</title>
+<meta name="claude:search" content="Atelier des animations de Crossfight UHC. On choisit un personnage, on rejoue en 3D l'animation de chaque capacité, arme ou ultime, on règle chaque articulation d'une pose avec des curseurs, et on copie le texte des poses modifiées. Visionneuse de poses, éditeur d'animation, pantin articulé.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Mise en page : trois colonnes (liste, scène, réglages) qui s'empilent sur téléphone. */
+:root {
+  color-scheme: dark;
+  --fond: #12101a; --carte: #1c1927; --trait: #332d47; --texte: #ece8f5; --doux: #9b93b3;
+  --accent: #ff5a8a; --accent2: #7fd6ff; --ok: #7be0a4;
+  --titre: "Space Grotesk", system-ui, sans-serif; --corps: Inter, system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  color-scheme: light; --fond: #f4f1f8; --carte: #ffffff; --trait: #d9d2e6; --texte: #1d1830; --doux: #655d7d; --accent: #d42663; --accent2: #0b78b0; --ok: #1c8a4e; } }
+:root[data-theme="light"] { color-scheme: light; --fond: #f4f1f8; --carte: #ffffff; --trait: #d9d2e6; --texte: #1d1830; --doux: #655d7d; --accent: #d42663; --accent2: #0b78b0; --ok: #1c8a4e; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--fond); color: var(--texte); font: 14px/1.45 var(--corps); padding-block: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font: 700 20px var(--titre); margin: 0; }
+h2 { font: 700 12px var(--titre); letter-spacing: .08em; text-transform: uppercase; color: var(--doux); margin: 0 0 8px; }
+.tete { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 12px; }
+.tete p { margin: 0; color: var(--doux); flex: 1 1 260px; min-width: 0; }
+.grille.deux { grid-template-columns: 250px minmax(0, 1fr); }
+@media (max-width: 1000px) { .grille.deux { grid-template-columns: minmax(0, 1fr); } }
+.grille { display: grid; grid-template-columns: 250px minmax(0, 1fr) 330px; gap: 12px; align-items: start; }
+@media (max-width: 1000px) { .grille { grid-template-columns: minmax(0, 1fr); } }
+.carte { background: var(--carte); border: 1px solid var(--trait); border-radius: 10px; padding: 12px; min-width: 0; }
+select, input[type=number], button, textarea { font: inherit; color: var(--texte); background: var(--fond); border: 1px solid var(--trait); border-radius: 7px; padding: 6px 9px; }
+select { width: 100%; }
+button { cursor: pointer; font-weight: 600; }
+button:hover { border-color: var(--accent2); }
+button.fort { background: var(--accent); border-color: var(--accent); color: #fff; }
+:focus-visible { outline: 2px solid var(--accent2); outline-offset: 1px; }
+.liste { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; max-height: 62vh; overflow: auto; }
+.liste button { text-align: left; display: flex; flex-direction: column; gap: 1px; font-weight: 400; }
+.liste button b { font-weight: 600; }
+.liste button small { color: var(--doux); }
+#moments button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+.liste button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.liste .sep { font: 700 11px var(--titre); letter-spacing: .08em; text-transform: uppercase; color: var(--doux); margin: 8px 0 2px; }
+#scene { width: 100%; aspect-ratio: 4 / 3; max-height: 62vh; display: block; border-radius: 8px; background: radial-gradient(circle at 50% 35%, #2b2640, #131019); touch-action: none; cursor: grab; }
+.barre { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.barre label { color: var(--doux); display: flex; gap: 6px; align-items: center; }
+.etapes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.etape { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--trait); border-radius: 8px; padding: 6px 8px; background: var(--fond); min-width: 0; }
+.etape.ici { border-color: var(--accent2); }
+.etape.choisie { box-shadow: inset 0 -3px 0 var(--accent); }
+.etape button { border: 0; background: none; padding: 0; text-align: left; font: 600 12px var(--mono); overflow-wrap: anywhere; }
+.etape .t { display: flex; gap: 6px; color: var(--doux); font-size: 12px; align-items: center; }
+.etape input { width: 52px; padding: 2px 5px; font: 12px var(--mono); }
+.etape i { font-style: normal; color: var(--doux); font-size: 11px; }
+.note { color: var(--doux); font-size: 12px; margin: 8px 0 0; }
+.partie { border-top: 1px solid var(--trait); padding: 8px 0; }
+.partie:first-of-type { border-top: 0; }
+.partie h3 { font: 600 13px var(--titre); margin: 0 0 4px; display: flex; justify-content: space-between; }
+.partie h3 span { color: var(--doux); font: 12px var(--mono); }
+.axe { display: grid; grid-template-columns: 22px minmax(0, 1fr) 58px; gap: 6px; align-items: center; }
+.axe span { font: 600 12px var(--mono); color: var(--doux); }
+.axe input[type=range] { width: 100%; accent-color: var(--accent); }
+.axe input[type=number] { padding: 2px 5px; font: 12px var(--mono); width: 100%; }
+.dec { display: flex; gap: 6px; align-items: center; margin-top: 4px; color: var(--doux); font-size: 12px; }
+.dec input { width: 56px; padding: 2px 5px; font: 12px var(--mono); }
+.nom { font: 600 14px var(--mono); overflow-wrap: anywhere; }
+.modif { color: var(--ok); font-size: 12px; }
+textarea { width: 100%; min-height: 150px; font: 12px/1.4 var(--mono); resize: vertical; margin-top: 8px; }
+.vues { display: flex; gap: 6px; }
+.vues button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.choix { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
+.choix select { width: auto; max-width: 100%; }
+.choix span { color: var(--doux); }
+.films { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.film { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.film video, .film .vide { width: 100%; aspect-ratio: 16 / 9; display: block; background: #0c0a12; }
+.film .vide { display: grid; place-items: center; color: #8d86a6; font-size: 12px; }
+.film div.t { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; }
+.film h3 { font: 700 15px var(--titre); margin: 0; }
+.film small { color: var(--accent2); font-weight: 600; }
+.film p { margin: 0; color: var(--doux); font-size: 12.5px; }
+#rejeu { margin-bottom: 12px; }
+#rejeu .haut { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
+#rejeu .haut h3 { font: 700 16px var(--titre); margin: 0; flex: 1 1 auto; }
+#toile3d { width: 100%; aspect-ratio: 4 / 3; max-height: 68vh; display: block; border-radius: 8px; background: linear-gradient(#232038, #0e0c15); touch-action: none; cursor: grab; }
+.cadre { position: relative; }
+#ecrans { position: absolute; inset: 0; pointer-events: none; border-radius: 8px; overflow: hidden; }
+#ecrans img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+#temps { flex: 1 1 200px; min-width: 0; accent-color: var(--accent); }
+#chrono { font: 12px var(--mono); color: var(--doux); min-width: 92px; text-align: right; }
+.film .t button { align-self: flex-start; margin-top: 4px; }
+.extra { font: 12px var(--mono); color: var(--doux); margin: 4px 0 0; white-space: pre-wrap; }
+</style>
+
+<div class="tete">
+  <h1>Atelier des animations</h1>
+  <p>Choisis une capacité : elle se rejoue en 3D, telle que le jeu l'envoie. Tu tournes autour, tu l'arrêtes et tu avances tick par tick.</p>
+</div>
+<div class="grille deux" id="vue3d">
+  <section class="carte">
+    <h2>Personnage</h2>
+    <select id="persoScene" aria-label="Personnage"></select>
+    <div class="liste" id="capsScene"></div>
+  </section>
+  <section class="carte" id="rejeu">
+    <div class="haut"><h3 id="rejeuTitre"></h3><span class="note" id="rejeuEtat" style="margin:0"></span></div>
+    <div class="barre" id="moments" role="group" aria-label="Moments de la capacité" style="margin:0 0 8px"></div>
+    <div class="cadre"><canvas id="toile3d"></canvas><div id="ecrans"></div></div>
+    <div class="barre">
+      <button class="fort" id="rejeuDebut">Rejouer</button>
+      <button id="rejeuJouer">Pause</button>
+      <label>Vitesse <select id="rejeuVitesse" style="width:auto"><option value="1">×1</option><option value="0.5">×0,5</option><option value="0.25">×0,25</option><option value="0.1">×0,1</option></select></label>
+      <label><input type="checkbox" id="rejeuBoucle" checked> en boucle</label>
+      <label><input type="checkbox" id="rejeuTourne"> la scène tourne</label>
+      <label>Vue <select id="camera" style="width:auto"><option value="libre">Libre (autour)</option><option value="3">3ᵉ personne</option><option value="1">1ʳᵉ personne</option></select></label>
+      <span style="display:inline-flex;gap:4px;align-items:center">Zoom <button id="zoomMoins" title="Reculer la vue" aria-label="Dézoomer" style="min-width:40px;min-height:36px">−</button><button id="zoomPlus" title="Rapprocher la vue" aria-label="Zoomer" style="min-width:40px;min-height:36px">+</button></span>
+      <label>Fond <select id="fond" style="width:auto"><option value="grille">Grille</option><option value="noir">Noir</option><option value="blanc">Blanc</option><option value="nature">Nature</option><option value="ferox">Regna Ferox</option></select></label>
+    </div>
+    <div class="barre">
+      <button id="recule" title="Reculer d'un tick" aria-label="Reculer d'un tick">◀</button>
+      <input type="range" id="temps" min="0" max="1000" value="0" aria-label="Moment de la scène">
+      <button id="avance" title="Avancer d'un tick" aria-label="Avancer d'un tick">▶</button>
+      <span id="chrono"></span>
+    </div>
+    <div class="barre" id="couches" role="group" aria-label="Ce qui est affiché">
+      <span class="note" style="margin:0">Afficher :</span>
+      <label><input type="checkbox" id="c-perso" checked> le personnage</label>
+      <label><input type="checkbox" id="c-objets" checked> les objets 3D</label>
+      <label><input type="checkbox" id="c-blocs" checked> les blocs</label>
+      <label><input type="checkbox" id="c-textes" checked> les textes</label>
+      <label><input type="checkbox" id="c-particules" checked> les particules</label>
+      <label title="Le mannequin visé, pour les capacités qui ont besoin d'une cible."><input type="checkbox" id="c-mannequin" checked> le mannequin</label>
+      <label title="Ce que la joueuse a devant les yeux : le noir de la Vision, les voiles, les fissures, les cartes."><input type="checkbox" id="c-ecrans" checked> les écrans</label>
+      <label><input type="checkbox" id="c-autres" checked> le reste</label>
+      <span class="note" id="comptes" style="margin:0"></span>
+    </div>
+    <p class="note" id="rejeuTexte"></p>
+    <p class="note">Glisse pour tourner autour ; molette, boutons − et + ou pincement à deux doigts pour zoomer ; clic droit ou deux doigts pour déplacer la vue. Décoche « le mannequin » pour l'enlever. Les particules sont des points de couleur, le mannequin et le sol sont simplifiés ; les écrans plein cadre et les sons n'y sont pas.</p>
+  </section>
+</div>
+<div id="galerie" hidden>
+  <div class="choix"><select id="persoFilm" aria-label="Personnage"></select><span id="compte"></span></div>
+  <div class="films" id="films"></div>
+</div>
+<div class="grille" id="atelier" hidden>
+  <section class="carte">
+    <h2>Personnage</h2>
+    <select id="perso" aria-label="Personnage"></select>
+    <div class="liste" id="liste"></div>
+  </section>
+  <section class="carte">
+    <canvas id="scene"></canvas>
+    <div class="barre">
+      <button class="fort" id="jouer">Rejouer</button>
+      <button id="pause">Pause</button>
+      <label>Vitesse <select id="vitesse" style="width:auto"><option value="1">×1</option><option value="0.5">×0,5</option><option value="0.25" selected>×0,25</option><option value="0.1">×0,1</option></select></label>
+      <label><input type="checkbox" id="boucle" checked> en boucle</label>
+      <label><input type="checkbox" id="tourne"> la scène tourne</label>
+    </div>
+    <div class="etapes" id="etapes"></div>
+    <p class="note" id="note"></p>
+  </section>
+  <section class="carte">
+    <h2>Pose</h2>
+    <div class="nom" id="poseNom">–</div>
+    <div class="modif" id="poseModif"></div>
+    <div id="reglages"></div>
+    <div class="barre">
+      <button id="raz">Annuler mes réglages de cette pose</button>
+    </div>
+    <h2 style="margin-top:14px">À m'envoyer</h2>
+    <div class="barre" style="margin-top:0">
+      <button class="fort" id="copier">Copier mes modifications</button>
+      <span id="copie" class="modif"></span>
+    </div>
+    <textarea id="texte" readonly aria-label="Texte des modifications"></textarea>
+    <p class="note">Tes réglages restent dans ce navigateur. Ils n'arrivent dans le jeu que quand tu m'envoies ce texte.</p>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const D = /*DONNEES*/;
+const PARTIES = ["root", "head", "body", "arm_r", "arm_l", "leg_r", "leg_l"];
+const NOMS = { root: "Tout le corps", head: "Tête", body: "Buste", arm_r: "Bras droit", arm_l: "Bras gauche", leg_r: "Jambe droite", leg_l: "Jambe gauche" };
+const PIVOT = { head: [0, 24, 0], body: [0, 24, 0], arm_r: [-5, 22, 0], arm_l: [5, 22, 0], leg_r: [-1.9, 12, 0], leg_l: [1.9, 12, 0] };
+// Les boîtes du skin : [taille, coin bas dans le repère de l'articulation, coin de la texture, celui de la surcouche].
+const BOITES = {
+  head: [[8, 8, 8], [-4, 0, -4], [0, 0], [32, 0]], body: [[8, 12, 4], [-4, -12, -2], [16, 16], [16, 32]],
+  arm_r: [[4, 12, 4], [-3, -10, -2], [40, 16], [40, 32]], arm_l: [[4, 12, 4], [-1, -10, -2], [32, 48], [48, 48]],
+  leg_r: [[4, 12, 4], [-2.1, -12, -2], [0, 16], [0, 32]], leg_l: [[4, 12, 4], [-1.9, -12, -2], [16, 48], [0, 48]],
+};
+const CLE = "atelier-animations-v1";
+let memo = {}; try { memo = JSON.parse(localStorage.getItem(CLE) || "{}"); } catch (e) {}
+memo.poses = memo.poses || {}; memo.temps = memo.temps || {};
+const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(memo)); } catch (e) {} };
+const $ = id => document.getElementById(id);
+const pose = n => memo.poses[n] || D.poses[n] || {};
+const val = (n, p) => (pose(n)[p] || [0, 0, 0, 0, 0, 0]);
+
+// ---------------------------------------------------------------- la scène
+const toile = $("scene");
+const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true, alpha: true });
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 4 / 3, 1, 500);
+scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+const soleil = new THREE.DirectionalLight(0xffffff, 0.45); soleil.position.set(20, 40, 30); scene.add(soleil);
+const sol = new THREE.GridHelper(64, 16, 0x6a5f8f, 0x3a3352); scene.add(sol);
+const fleche = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0.1, 10), 8, 0x7fd6ff, 3, 2); scene.add(fleche);
+let vue = { lacet: 0.6, tangage: 0.18, recul: 78 };
+function placerCamera() {
+  const c = Math.cos(vue.tangage);
+  camera.position.set(Math.sin(vue.lacet) * c * vue.recul, 16 + Math.sin(vue.tangage) * vue.recul, Math.cos(vue.lacet) * c * vue.recul);
+  camera.lookAt(0, 15, 0);
+}
+function taille() {
+  const w = toile.clientWidth, h = toile.clientHeight;
+  if (toile.width !== Math.round(w * devicePixelRatio) || toile.height !== Math.round(h * devicePixelRatio)) {
+    rendu.setPixelRatio(devicePixelRatio); rendu.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+}
+let glisse = null; const doigtsPose = new Map();
+const ecartDe = m => { const [a, b] = [...m.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+toile.addEventListener("pointerdown", e => { doigtsPose.set(e.pointerId, [e.clientX, e.clientY]); glisse = [e.clientX, e.clientY]; toile.setPointerCapture(e.pointerId); toile.style.cursor = "grabbing"; });
+toile.addEventListener("pointermove", e => { if (!glisse || !doigtsPose.has(e.pointerId)) return;
+  if (doigtsPose.size === 2) { const avant = ecartDe(doigtsPose); doigtsPose.set(e.pointerId, [e.clientX, e.clientY]); const apres = ecartDe(doigtsPose); if (avant > 0 && apres > 0) vue.recul = Math.max(30, Math.min(200, vue.recul * avant / apres)); return; }
+  vue.lacet -= (e.clientX - glisse[0]) * 0.01; vue.tangage = Math.max(-1.2, Math.min(1.4, vue.tangage + (e.clientY - glisse[1]) * 0.01)); glisse = [e.clientX, e.clientY]; doigtsPose.set(e.pointerId, [e.clientX, e.clientY]); });
+const finPose = e => { doigtsPose.delete(e.pointerId); if (doigtsPose.size) { const r = [...doigtsPose.values()][0]; glisse = [r[0], r[1]]; } else { glisse = null; toile.style.cursor = "grab"; } };
+toile.addEventListener("pointerup", finPose); toile.addEventListener("pointercancel", finPose);
+toile.addEventListener("wheel", e => { e.preventDefault(); vue.recul = Math.max(30, Math.min(200, vue.recul * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
+
+// Une boîte du skin, avec la texture de chaque face prise au bon endroit de l'image 64 x 64.
+function boite(taille, coin, uv, gonfle, matiere) {
+  const [w, h, d] = taille, [u, v] = uv, g = new THREE.BoxGeometry(w + gonfle, h + gonfle, d + gonfle);
+  const faces = [[u + d + w, v + d, d, h], [u, v + d, d, h], [u + d, v, w, d], [u + d + w, v, w, d], [u + d, v + d, w, h], [u + d + w + d, v + d, w, h]];
+  const a = g.attributes.uv;
+  faces.forEach(([x, y, fw, fh], i) => {
+    const x0 = x / 64, x1 = (x + fw) / 64, y0 = 1 - y / 64, y1 = 1 - (y + fh) / 64;
+    a.setXY(i * 4, x0, y0); a.setXY(i * 4 + 1, x1, y0); a.setXY(i * 4 + 2, x0, y1); a.setXY(i * 4 + 3, x1, y1);
+  });
+  const m = new THREE.Mesh(g, matiere);
+  m.position.set(coin[0] + w / 2, coin[1] + h / 2, coin[2] + d / 2);
+  return m;
+}
+const corps = {}; let pantin = null;
+function monter(skin) {
+  if (pantin) scene.remove(pantin);
+  pantin = new THREE.Group(); scene.add(pantin);
+  let peau, dessus;
+  if (skin) {
+    const t = new THREE.TextureLoader().load(skin); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+    peau = new THREE.MeshLambertMaterial({ map: t });
+    dessus = new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
+  } else peau = new THREE.MeshLambertMaterial({ color: 0xb9a7e6 });
+  for (const p in BOITES) {
+    const [t, c, uv, uv2] = BOITES[p], g = new THREE.Group();
+    g.add(boite(t, c, uv, 0, peau));
+    if (dessus) g.add(boite(t, c, uv2, p === "head" ? 1 : 0.5, dessus));
+    corps[p] = g; pantin.add(g);
+  }
+}
+// Les mêmes calculs que util/Puppet.apply : rotation d'une partie = corps x partie (angles Y, X, Z), position = corps x (pivot + décalage).
+const rad = x => x * Math.PI / 180;
+const quat = v => new THREE.Quaternion().setFromEuler(new THREE.Euler(rad(v[0]), rad(v[1]), rad(v[2]), "YXZ"));
+function etat(n) {
+  const r = val(n, "root"), qr = quat(r), tr = new THREE.Vector3(r[3], r[4], r[5]), out = {};
+  for (const p in PIVOT) {
+    const j = val(n, p);
+    out[p] = { q: qr.clone().multiply(quat(j)), t: new THREE.Vector3(PIVOT[p][0] + j[3], PIVOT[p][1] + j[4], PIVOT[p][2] + j[5]).applyQuaternion(qr).add(tr) };
+  }
+  return out;
+}
+function poser(a, b, k) {
+  for (const p in PIVOT) {
+    corps[p].quaternion.copy(a[p].q).slerp(b[p].q, k);
+    corps[p].position.copy(a[p].t).lerp(b[p].t, k);
+  }
+}
+
+// ---------------------------------------------------------------- l'état
+let perso = D.persos[0], anim = null, choisie = "debout", lecture = { t: 0, marche: true };
+const temps = (a, i, quoi) => { const m = memo.temps[a.id + "#" + i]; return m && m[quoi] != null ? m[quoi] : a.steps[i][quoi]; };
+function etapes(a) {
+  // La suite jouée : chaque pose (fondu puis tenue), puis le retour debout.
+  const out = []; let t = 0;
+  a.steps.forEach((s, i) => { const f = temps(a, i, "blend"), h = temps(a, i, "hold"); out.push({ pose: s.pose, debut: t, fondu: f, fin: t + f + h, i }); t += f + h; });
+  const retour = a.end ? a.end[1] : 4;
+  out.push({ pose: "debout", debut: t, fondu: retour, fin: t + retour + 12, i: -1 });
+  return out;
+}
+function dessiner() {
+  if ($("atelier").hidden) return;
+  taille(); placerCamera();
+  if (anim) {
+    const es = etapes(anim), total = es[es.length - 1].fin;
+    if (lecture.t >= total) { if ($("boucle").checked) lecture.t = 0; else { lecture.t = total; lecture.marche = false; } }
+    let k = es.findIndex(e => lecture.t < e.fin); if (k < 0) k = es.length - 1;
+    const e = es[k], avant = k === 0 ? "debout" : es[k - 1].pose;
+    const part = e.fondu <= 0 ? 1 : Math.min(1, (lecture.t - e.debut) / e.fondu);
+    poser(etat(avant), etat(e.pose), part);
+    document.querySelectorAll(".etape").forEach((el, i) => el.classList.toggle("ici", i === k));
+  } else { const s = etat(choisie); poser(s, s, 1); }
+  rendu.render(scene, camera);
+}
+let dernier = performance.now();
+function boucle(now) {
+  const dt = Math.min(0.1, (now - dernier) / 1000); dernier = now;
+  if (anim && lecture.marche) lecture.t += dt * 20 * parseFloat($("vitesse").value);
+  if ($("tourne").checked && !glisse) vue.lacet += dt * 0.5;
+  dessiner(); requestAnimationFrame(boucle);
+}
+
+// ---------------------------------------------------------------- les listes
+function remplirPersos() {
+  let licence = null, groupe = null;
+  for (const c of D.persos) {
+    if (c.licence !== licence) { licence = c.licence; groupe = document.createElement("optgroup"); groupe.label = licence || "Autres"; $("perso").append(groupe); }
+    const o = document.createElement("option"); o.value = c.id; o.textContent = c.nom + " (" + (c.anims.length + c.autres.length) + ")"; groupe.append(o);
+  }
+}
+function remplirListe() {
+  const l = $("liste"); l.textContent = "";
+  const bouton = (titre, sous, quand, id) => { const b = document.createElement("button"); b.dataset.id = id; const t = document.createElement("b"); t.textContent = titre; const s = document.createElement("small"); s.textContent = sous; b.append(t, s); b.onclick = quand; l.append(b); };
+  const sep = t => { const d = document.createElement("div"); d.className = "sep"; d.textContent = t; l.append(d); };
+  if (perso.anims.length) sep("Animations");
+  for (const a of perso.anims) bouton(a.nom, a.type + " · " + a.steps.length + " pose" + (a.steps.length > 1 ? "s" : ""), () => choisirAnim(a), "a:" + a.id);
+  if (perso.autres.length) sep("Poses seules");
+  for (const n of perso.autres) bouton(n, memo.poses[n] ? "modifiée" : "pose", () => { anim = null; choisirPose(n); marquer("p:" + n); afficherEtapes(); }, "p:" + n);
+}
+const marquer = id => document.querySelectorAll("#liste button").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === id));
+function choisirPerso(id) {
+  perso = D.persos.find(c => c.id === id) || D.persos[0];
+  monter(perso.skin || (D.persos.find(c => c.id === "netsu") || {}).skin);
+  remplirListe();
+  if (perso.anims.length) choisirAnim(perso.anims[0]); else if (perso.autres.length) { anim = null; choisirPose(perso.autres[0]); marquer("p:" + perso.autres[0]); afficherEtapes(); }
+  try { memo.perso = id; garder(); } catch (e) {}
+}
+function choisirAnim(a) { anim = a; marquer("a:" + a.id); afficherEtapes(); choisirPose(a.steps[0].pose); lecture = { t: 0, marche: true }; }
+function afficherEtapes() {
+  const z = $("etapes"); z.textContent = "";
+  if (!anim) { $("note").textContent = "Une pose seule : elle n'est rattachée à aucune capacité dans ce que j'ai pu lire du code."; return; }
+  const es = etapes(anim);
+  es.forEach(e => {
+    const d = document.createElement("div"); d.className = "etape" + (e.pose === choisie ? " choisie" : "");
+    const b = document.createElement("button"); b.textContent = e.pose; b.onclick = () => { lecture.t = e.debut + e.fondu; lecture.marche = false; choisirPose(e.pose); };
+    d.append(b);
+    if (e.i >= 0) {
+      const s = anim.steps[e.i], t = document.createElement("div"); t.className = "t";
+      const champ = (quoi, titre) => { const i = document.createElement("input"); i.type = "number"; i.min = 0; i.max = 400; i.value = temps(anim, e.i, quoi); i.title = titre; i.setAttribute("aria-label", titre + " de " + e.pose);
+        i.oninput = () => { const k = anim.id + "#" + e.i; memo.temps[k] = memo.temps[k] || {}; memo.temps[k][quoi] = Math.max(0, parseInt(i.value) || 0); garder(); ecrire(); }; return i; };
+      t.append("fondu ", champ("blend", "Ticks pour prendre la pose"), " tenue ", champ("hold", "Ticks passés dans la pose"));
+      d.append(t);
+      const i = document.createElement("i"); i.textContent = (s.choix ? "une des variantes · " : "") + (s.tenue_sure ? "durée du code" : "tenue estimée"); d.append(i);
+    } else { const i = document.createElement("i"); i.textContent = "retour"; d.append(i); }
+    z.append(d);
+  });
+  $("note").textContent = "20 ticks = 1 seconde. L'ordre et le fondu viennent du code ; une « tenue estimée » est une valeur par défaut (" + D.tenue + " ticks), le vrai temps dépend du déroulé de la capacité. Les objets tenus et les effets ne sont pas dessinés.";
+}
+
+// ---------------------------------------------------------------- les réglages d'une pose
+function choisirPose(n) {
+  choisie = n; $("poseNom").textContent = n; $("poseModif").textContent = memo.poses[n] ? "modifiée (pas encore dans le jeu)" : "";
+  document.querySelectorAll(".etape").forEach(el => el.classList.toggle("choisie", el.firstChild.textContent === n));
+  const z = $("reglages"); z.textContent = "";
+  for (const p of PARTIES) {
+    const d = document.createElement("div"); d.className = "partie";
+    const h = document.createElement("h3"); h.textContent = NOMS[p]; const code = document.createElement("span"); code.textContent = p; h.append(code); d.append(h);
+    ["rx", "ry", "rz"].forEach((axe, k) => {
+      const l = document.createElement("div"); l.className = "axe";
+      const s = document.createElement("span"); s.textContent = axe;
+      const r = document.createElement("input"); r.type = "range"; r.min = -180; r.max = 180; r.step = 1; r.value = val(n, p)[k]; r.id = "r-" + p + "-" + axe; r.setAttribute("aria-label", NOMS[p] + " " + axe);
+      const c = document.createElement("input"); c.type = "number"; c.min = -360; c.max = 360; c.value = val(n, p)[k]; c.id = "c-" + p + "-" + axe; c.setAttribute("aria-label", NOMS[p] + " " + axe + " en degrés");
+      const pousse = v => { changer(n, p, k, v); r.value = v; c.value = v; };
+      r.oninput = () => pousse(parseFloat(r.value)); c.oninput = () => pousse(parseFloat(c.value) || 0);
+      l.append(s, r, c); d.append(l);
+    });
+    const dec = document.createElement("div"); dec.className = "dec"; dec.append("décalage (pixels)");
+    ["dx", "dy", "dz"].forEach((axe, k) => { const c = document.createElement("input"); c.type = "number"; c.step = 0.5; c.value = val(n, p)[3 + k]; c.id = "d-" + p + "-" + axe; c.title = axe; c.setAttribute("aria-label", NOMS[p] + " " + axe); c.oninput = () => changer(n, p, 3 + k, parseFloat(c.value) || 0); dec.append(c); });
+    d.append(dec); z.append(d);
+  }
+  const x = (pose(n).x || []);
+  if (x.length) { const e = document.createElement("p"); e.className = "extra"; e.textContent = "Objet tenu (non réglable ici) :\n" + x.join("\n"); z.append(e); }
+  if (anim) lecture.marche = false;
+}
+function changer(n, p, k, v) {
+  if (!memo.poses[n]) memo.poses[n] = JSON.parse(JSON.stringify(D.poses[n] || { x: [] }));
+  const a = (memo.poses[n][p] || [0, 0, 0, 0, 0, 0]).slice(); a[k] = v; memo.poses[n][p] = a;
+  $("poseModif").textContent = "modifiée (pas encore dans le jeu)";
+  garder(); ecrire();
+  if (anim) { const e = etapes(anim).find(e => e.pose === n); if (e) { lecture.t = e.debut + e.fondu; lecture.marche = false; } }
+}
+const nb = v => String(Math.round(v * 100) / 100);
+function ligne(p, a) { const d = a.slice(3).some(v => v); return "  " + p.padEnd(5) + " " + a.slice(0, 3).map(nb).join(" ") + (d ? "   " + a.slice(3).map(nb).join(" ") : ""); }
+function ecrire() {
+  const out = [];
+  for (const n of Object.keys(memo.poses).sort()) {
+    const m = memo.poses[n], o = D.poses[n] || {};
+    if (!PARTIES.some(p => JSON.stringify(m[p] || [0, 0, 0, 0, 0, 0]) !== JSON.stringify(o[p] || [0, 0, 0, 0, 0, 0]))) continue;
+    out.push("pose " + n);
+    for (const p of PARTIES) if ((m[p] || []).some(v => v)) out.push(ligne(p, m[p]));
+    for (const l of m.x || []) out.push("  " + l);
+    out.push("");
+  }
+  const t = [];
+  for (const c of D.persos) for (const a of c.anims) a.steps.forEach((s, i) => {
+    const m = memo.temps[a.id + "#" + i]; if (!m) return;
+    const f = m.blend != null && m.blend !== s.blend, h = m.hold != null && m.hold !== s.hold;
+    if (f || h) t.push("# " + a.id + " (" + a.nom + "), pose " + s.pose + " :" + (f ? " fondu " + s.blend + " -> " + m.blend + " ticks" : "") + (h ? " tenue " + s.hold + " -> " + m.hold + " ticks" : ""));
+  });
+  $("texte").value = out.length || t.length ? (out.length ? "# Poses modifiées (poses.txt)\n" + out.join("\n") : "") + (t.length ? "\n# Durées modifiées\n" + t.join("\n") + "\n" : "") : "Aucune modification pour l'instant.";
+}
+$("copier").onclick = () => {
+  const t = $("texte"), fini = m => { $("copie").textContent = m; setTimeout(() => $("copie").textContent = "", 2500); };
+  const repli = () => { t.focus(); t.select(); fini("Sélectionné : copie avec Ctrl+C"); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(() => fini("Copié"), repli); else repli();
+};
+$("raz").onclick = () => { delete memo.poses[choisie]; garder(); ecrire(); choisirPose(choisie); remplirListe(); if (anim) marquer("a:" + anim.id); };
+$("jouer").onclick = () => { lecture = { t: 0, marche: true }; };
+$("pause").onclick = () => { lecture.marche = !lecture.marche; };
+$("perso").onchange = e => choisirPerso(e.target.value);
+
+// ---------------------------------------------------------------- les films tournés en jeu
+const AIDES = { films: "Chaque capacité filmée dans le jeu, avec ses effets, devant un mannequin d'entraînement. Les films tournent en boucle, sans le son.",
+  poses: "Clique une capacité : ses poses se rejouent en 3D. Clique une pose pour la régler, puis copie le texte en bas à droite et envoie-le-moi." };
+function montrer(v) {
+  $("galerie").hidden = v !== "films"; $("atelier").hidden = v !== "poses";
+  document.querySelectorAll("#films video").forEach(x => v === "films" ? 0 : x.pause());
+}
+const guet = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause(); }), { threshold: 0.35 }) : null;
+function remplirFilms(id) {
+  const c = D.films.find(c => c.id === id) || D.films[0], z = $("films"); z.textContent = "";
+  $("compte").textContent = c.caps.filter(a => a.film).length + " capacités filmées sur " + c.caps.length;
+  for (const a of c.caps) {
+    const d = document.createElement("article"); d.className = "carte film";
+    if (a.film) { const v = document.createElement("video"); v.src = a.film; v.muted = true; v.loop = true; v.playsInline = true; v.controls = true; v.preload = "metadata"; v.setAttribute("aria-label", a.nom); d.append(v); if (guet) guet.observe(v); }
+    else { const v = document.createElement("div"); v.className = "vide"; v.textContent = a.type.startsWith("Passif") ? "Passif : rien à lancer" : "Pas filmée"; d.append(v); }
+    const t = document.createElement("div"); t.className = "t"; const h = document.createElement("h3"); h.textContent = a.nom; const s = document.createElement("small"); s.textContent = a.type; const p = document.createElement("p"); p.textContent = a.texte;
+    t.append(h, s, p);
+    if (a.scene) { const b = document.createElement("button"); b.textContent = "Rejouer en 3D"; b.onclick = () => ouvrirScene(c, a); t.append(b); }
+    d.append(t); z.append(d);
+  }
+  try { memo.film = c.id; garder(); } catch (e) {}
+}
+{ let licence = null, groupe = null;
+  for (const c of D.films) { if (c.licence !== licence) { licence = c.licence; groupe = document.createElement("optgroup"); groupe.label = licence; $("persoFilm").append(groupe); }
+    const o = document.createElement("option"); o.value = c.id; o.textContent = c.nom; groupe.append(o); } }
+$("persoFilm").onchange = e => remplirFilms(e.target.value);
+const premier = (D.films.find(c => c.id === memo.film) || D.films.find(c => c.id === "netsu") || D.films[0]).id;
+$("persoFilm").value = premier;
+
+// ---------------------------------------------------------------- la scène rejouée en 3D
+// Une scène : les événements du serveur (apparitions, déplacements, réglages des affichages, particules), rejoués dans
+// l'ordre. Pour aller à un moment donné, on repart du début et on rejoue jusque-là.
+const TEINTES = { white: 0xf4f4f4, orange: 0xf08020, magenta: 0xc850c8, light_blue: 0x50b8f0, yellow: 0xf8d030, lime: 0x80d020, pink: 0xf090b0, gray: 0x505050, light_gray: 0xa0a0a0, cyan: 0x20a0a8, purple: 0x9040c8, blue: 0x3848c0, brown: 0x805030, green: 0x587020, red: 0xc03030, black: 0x181818 };
+const BLOCS = { iron_block: 0xdcdcdc, gold_block: 0xf8d040, diamond_block: 0x60e0d8, redstone_block: 0xc01808, emerald_block: 0x30c860, sea_lantern: 0xc8e8e0, glowstone: 0xf0c060, ice: 0x90b8f8, packed_ice: 0x90b8f8, blue_ice: 0x70a8f8, snow_block: 0xf8f8f8, obsidian: 0x181020, netherrack: 0x703030, stone: 0x808080, glass: 0xd8f0f8, quartz_block: 0xece8e0, amethyst_block: 0x8860c8, lava: 0xf06010, water: 0x3060e0, fire: 0xf08020, slime_block: 0x70c060, honey_block: 0xf0a020, oak_leaves: 0x408020, oak_log: 0x705030, oak_planks: 0xb08850, dirt: 0x805838, grass_block: 0x60a040, sand: 0xe0d8a0, bedrock: 0x404040, tnt: 0xd04030, shroomlight: 0xf0a050, magma_block: 0xb04810, crying_obsidian: 0x402070, sculk: 0x103038, cobweb: 0xe8e8e8 };
+const PARTICULES = { cherry_leaves: 0xf8a8c8, flame: 0xf8a020, small_flame: 0xf8a020, soul_fire_flame: 0x40e0e8, soul: 0x60d0e0, end_rod: 0xf8f0e0, cloud: 0xf0f0f0, poof: 0xe0e0e0, explosion: 0xe8e8e8, explosion_emitter: 0xe8e8e8, crit: 0xe8d8a0, enchanted_hit: 0x60e0f0, sweep_attack: 0xf8f8f8, smoke: 0x505050, large_smoke: 0x404040, campfire_cosy_smoke: 0x707070, electric_spark: 0xf8f070, snowflake: 0xf0f8f8, heart: 0xe83030, angry_villager: 0xa03030, happy_villager: 0x40d040, witch: 0xa040d0, portal: 0x9030d0, reverse_portal: 0x9030d0, dragon_breath: 0xd040c0, firework: 0xf8f8f8, lava: 0xf06010, dripping_lava: 0xf06010, totem_of_undying: 0x80f060, glow: 0x60f0c0, wax_on: 0xf8a030, wax_off: 0xf8f8f8, scrape: 0x40c0a0, sonic_boom: 0x40a0c0, sculk_soul: 0x40c0d0, damage_indicator: 0xa01818, note: 0x60c040, enchant: 0xd0c0f0, nautilus: 0x4060c0, bubble: 0x80b0f0, bubble_pop: 0x80b0f0, splash: 0x4080e0, rain: 0x4080e0, falling_water: 0x4080e0, squid_ink: 0x181828, glow_squid_ink: 0x40e0c0, white_ash: 0xd0d0d0, ash: 0x606060, spore_blossom_air: 0x60c060, mycelium: 0x806880, composter: 0x60c040, instant_effect: 0xf8f8f8, effect: 0xb0b0f0, entity_effect: 0xb0b0f0, flash: 0xffffff, gust: 0xe0e8f0, small_gust: 0xe0e8f0, trial_spawner_detection: 0xf0a040, ominous_spawning: 0x40c0d0, infested: 0x909090, cherry: 0xf8a8c8, pale_oak_leaves: 0xd8d8d0, firefly: 0xd8f060, dust_plume: 0xc0b090, white_smoke: 0xe8e8e8, snow: 0xf0f8f8, item_snowball: 0xf0f8f8, lightning: 0xf8f8ff };
+const NOMMEES = { black: "#000", dark_blue: "#0000aa", dark_green: "#00aa00", dark_aqua: "#00aaaa", dark_red: "#aa0000", dark_purple: "#aa00aa", gold: "#ffaa00", gray: "#aaaaaa", dark_gray: "#555555", blue: "#5555ff", green: "#55ff55", aqua: "#55ffff", red: "#ff5555", light_purple: "#ff55ff", yellow: "#ffff55", white: "#ffffff" };
+const CONTEXTES = [null, "thirdperson_lefthand", "thirdperson_righthand", "firstperson_lefthand", "firstperson_righthand", "head", "gui", "ground", "fixed"];
+const J3 = { pret: false, ents: new Map(), ev: [], parts: [], t: 0, fait: -1, curseur: 0, marche: false, duree: 1, vue: { lacet: 2.5, tangage: 0.35, recul: 11, cx: 0, cy: 1.1, cz: 1.5 }, modeles: null, geos: {}, mats: {} };
+function hache(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
+function hasard(g) { let a = g >>> 0; return () => { a = Math.imul(a ^ (a >>> 15), 2246822507) + 0x9e3779b9 | 0; a = Math.imul(a ^ (a >>> 13), 3266489909); return ((a ^= a >>> 16) >>> 0) / 4294967296; }; }
+function matiereTexture(i) {
+  if (!J3.mats[i]) { const t = new THREE.TextureLoader().load(J3.modeles.tex[i]); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+    J3.mats[i] = new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide }); }
+  return J3.mats[i];
+}
+// Un modèle d'objet du pack (éléments, faces, textures) devient une forme : coordonnées de 0 à 16, centrées, en blocs.
+function formeModele(nom) {
+  if (nom in J3.geos) return J3.geos[nom];
+  const defs = J3.modeles && J3.modeles.m[nom], g = new THREE.Group(); let plein = false;
+  for (const def of defs || []) {
+    const parTex = {};
+    const quad = (i, pts, uv) => { const o = parTex[i] = parTex[i] || { p: [], u: [] }; for (const k of [0, 1, 2, 0, 2, 3]) { o.p.push(...pts[k]); o.u.push(uv[k][0] / 16, 1 - uv[k][1] / 16); } };
+    for (const e of def.el || []) {
+      const [x1, y1, z1] = e.f, [x2, y2, z2] = e.t;
+      const F = { north: [[[x2, y2, z1], [x2, y1, z1], [x1, y1, z1], [x1, y2, z1]], [16 - x2, 16 - y2, 16 - x1, 16 - y1]], south: [[[x1, y2, z2], [x1, y1, z2], [x2, y1, z2], [x2, y2, z2]], [x1, 16 - y2, x2, 16 - y1]],
+        west: [[[x1, y2, z1], [x1, y1, z1], [x1, y1, z2], [x1, y2, z2]], [z1, 16 - y2, z2, 16 - y1]], east: [[[x2, y2, z2], [x2, y1, z2], [x2, y1, z1], [x2, y2, z1]], [16 - z2, 16 - y2, 16 - z1, 16 - y1]],
+        up: [[[x1, y2, z1], [x1, y2, z2], [x2, y2, z2], [x2, y2, z1]], [x1, z1, x2, z2]], down: [[[x1, y1, z2], [x1, y1, z1], [x2, y1, z1], [x2, y1, z2]], [x1, 16 - z2, x2, 16 - z1]] };
+      let tourne = null;
+      if (e.rot && e.rot.axis) { const o = e.rot.origin || [8, 8, 8], axe = new THREE.Vector3(e.rot.axis === "x" ? 1 : 0, e.rot.axis === "y" ? 1 : 0, e.rot.axis === "z" ? 1 : 0), q = new THREE.Quaternion().setFromAxisAngle(axe, rad(e.rot.angle || 0));
+        tourne = p => { const v = new THREE.Vector3(p[0] - o[0], p[1] - o[1], p[2] - o[2]).applyQuaternion(q); return [v.x + o[0], v.y + o[1], v.z + o[2]]; }; }
+      for (const cote in e.faces) { const f = e.faces[cote]; if (!F[cote]) continue; let [pts, uv] = F[cote]; uv = f.uv || uv;
+        let coins = [[uv[0], uv[1]], [uv[0], uv[3]], [uv[2], uv[3]], [uv[2], uv[1]]]; const dec = ((f.r || 0) / 90) & 3; coins = coins.map((_, k) => coins[(k + dec) % 4]);
+        quad(f.t, (tourne ? pts.map(tourne) : pts).map(p => [p[0] / 16 - 0.5, p[1] / 16 - 0.5, p[2] / 16 - 0.5]), coins); }
+    }
+    for (const i of def.plat || []) quad(i, [[-0.5, 0.5, 0], [-0.5, -0.5, 0], [0.5, -0.5, 0], [0.5, 0.5, 0]], [[0, 0], [0, 16], [16, 16], [16, 0]]);
+    const gm = new THREE.Group();
+    for (const i in parTex) { const b = new THREE.BufferGeometry(); b.setAttribute("position", new THREE.Float32BufferAttribute(parTex[i].p, 3)); b.setAttribute("uv", new THREE.Float32BufferAttribute(parTex[i].u, 2)); b.computeVertexNormals(); gm.add(new THREE.Mesh(b, matiereTexture(i))); plein = true; }
+    gm.userData.disp = def.disp || {}; g.add(gm);
+  }
+  return J3.geos[nom] = plein ? g : null;
+}
+function formeObjet(nom, contexte, teinte) {
+  const base = formeModele(nom), g = new THREE.Group(); g.rotation.y = Math.PI;                    // les objets affichés sont tournés d'un demi-tour
+  if (!base) { if (!nom) return g; const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.7, 0.12), new THREE.MeshLambertMaterial({ color: 0x8090a0 + (hache(nom) & 0x3f3f3f) })); g.add(m); return g; }
+  for (const gm of base.children) { const c = gm.clone(), d = gm.userData.disp[CONTEXTES[contexte] || ""]; 
+    if (d) { const t = d.translation || [0, 0, 0], r = d.rotation || [0, 0, 0], sc = d.scale || [1, 1, 1]; c.position.set(t[0] / 16, t[1] / 16, t[2] / 16); c.rotation.set(rad(r[0]), rad(r[1]), rad(r[2]), "XYZ"); c.scale.set(sc[0], sc[1], sc[2]); }
+    g.add(c); }
+  if (teinte != null && teinte !== 0xffffff) g.traverse(o => { if (!o.isMesh) return; const un = m => { const k = m.clone(); k.color.setHex(teinte); return k; }; o.material = Array.isArray(o.material) ? o.material.map(un) : un(o.material); });
+  return g;
+}
+function formeBloc(nom) {
+  const m = nom.match(/^(.*?)_(stained_glass(_pane)?|concrete(_powder)?|wool|terracotta|glazed_terracotta|carpet|candle|bed|banner|shulker_box)$/);
+  let coul = BLOCS[nom], verre = /glass|ice/.test(nom);
+  if (m && TEINTES[m[1]] != null) coul = TEINTES[m[1]];
+  if (nom === "barrier" || nom === "light" || nom === "air" || nom === "structure_void") return new THREE.Group();
+  if (coul == null) coul = 0x707880 + (hache(nom) & 0x2f2f2f);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: coul, transparent: verre, opacity: verre ? 0.5 : 1, depthWrite: !verre }));
+  b.position.set(0.5, 0.5, 0.5); const g = new THREE.Group(); g.add(b); return g;
+}
+function formeTexte(e) {
+  const lignes = (e.tx || "").split("\n"), c = document.createElement("canvas"), x = c.getContext("2d"), px = 44; x.font = "bold " + px + "px monospace";
+  const l = Math.max(8, ...lignes.map(s => x.measureText(s).width)); c.width = Math.ceil(l + 12); c.height = Math.ceil(px * 1.25 * lignes.length + 8);
+  const fond = e.bg == null ? 0x40000000 : e.bg >>> 0, af = (fond >>> 24) / 255;
+  if (af > 0.02) { x.fillStyle = "rgba(" + (fond >> 16 & 255) + "," + (fond >> 8 & 255) + "," + (fond & 255) + "," + af + ")"; x.fillRect(0, 0, c.width, c.height); }
+  x.font = "bold " + px + "px monospace"; x.textBaseline = "top"; x.textAlign = "center"; x.fillStyle = NOMMEES[e.tc] || e.tc || "#fff";
+  lignes.forEach((s, i) => x.fillText(s, c.width / 2, 4 + i * px * 1.25));
+  const t = new THREE.CanvasTexture(c), op = e.op == null ? 1 : ((e.op & 255) < 4 ? 1 : (e.op & 255) / 255), h = 0.25 * lignes.length * 1.1, w = h * c.width / c.height;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false }));
+  m.position.y = h / 2; const g = new THREE.Group(); g.add(m); return g;
+}
+function silhouette(peau, coul) {
+  const g = new THREE.Group(), k = 0.9375 / 16; g.scale.set(k, k, k); let m, dessus = null;
+  if (peau) { const t = new THREE.TextureLoader().load(peau); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; m = new THREE.MeshLambertMaterial({ map: t }); dessus = new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }); }
+  else m = new THREE.MeshLambertMaterial({ color: coul });
+  for (const p in BOITES) { const [t, c, uv, uv2] = BOITES[p], j = new THREE.Group(); j.position.set(...PIVOT[p]); j.add(boite(t, c, uv, 0, m)); if (dessus) j.add(boite(t, c, uv2, p === "head" ? 1 : 0.5, dessus)); g.add(j); }
+  const o = new THREE.Group(); o.add(g); return o;
+}
+const T0 = () => ({ tr: [0, 0, 0], sc: [1, 1, 1], l: [0, 0, 0, 1], r: [0, 0, 0, 1] });
+const melange = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+function quatMel(a, b, k) { const q = new THREE.Quaternion(...a).slerp(new THREE.Quaternion(...b), k); return [q.x, q.y, q.z, q.w]; }
+function reglage(e, t) { const k = e.td <= 0 ? 1 : Math.max(0, Math.min(1, (t - e.ts) / e.td)); if (k >= 1) return e.b;
+  return { tr: melange(e.a.tr, e.b.tr, k), sc: melange(e.a.sc, e.b.sc, k), l: quatMel(e.a.l, e.b.l, k), r: quatMel(e.a.r, e.b.r, k) }; }
+function place(e, t) { const k = e.pd <= 0 ? 1 : Math.max(0, Math.min(1, (t - e.pt) / e.pd)); return k >= 1 ? e.p1 : melange(e.p0, e.p1, k); }
+// Les écrans de la joueuse, empilés comme en jeu : les bottes dessous, puis jambes, torse, tête, et la main gauche dessus.
+function poserEcrans() {
+  const montre = $("c-ecrans").checked, noms = montre ? [8, 7, 6, 5, 45].map(k => J3.ecr[k]).filter(n => n && /overlay_ult\/[^/]+\//.test(n)) : []   // les effets seulement : ni cartes ni icône de l'ultime
+ , cle = noms.join("|");
+  if (cle === J3.ecrCle) return; J3.ecrCle = cle; const z = $("ecrans"); z.textContent = "";
+  for (const n of noms) { const i = document.createElement("img"), [esp, chemin] = n.split(":"); i.alt = ""; i.src = "ecrans/" + esp + "/" + chemin + ".webp"; i.onerror = () => i.remove(); z.append(i); }
+}
+function vider3() { J3.ecr = {}; J3.caches = new Set(); J3.voiles = new Set(); for (const e of J3.ents.values()) J3.scene.remove(e.g); J3.ents.clear(); J3.curseur = 0; J3.fait = -1; }
+function appliquer(ev) {
+  const [quoi, t, id] = ev;
+  if (quoi === "s") {
+    const type = ev[3], aff = type.endsWith("_display"), e = { type, aff, g: new THREE.Group(), i: new THREE.Group(), i2: new THREE.Group(), p0: [ev[4], ev[5], ev[6]], p1: [ev[4], ev[5], ev[6]], pt: t, pd: 0, yaw: ev[7], pitch: ev[8],
+      a: T0(), b: T0(), ts: t, td: 0, d: 0, tel: 0, bb: 0, m: {}, forme: null, inv: false,
+      couche: type === "player" ? "perso" : type === "mannequin" ? "mannequin" : type === "block_display" ? "blocs" : type === "text_display" ? "textes" : type === "item_display" ? "objets" : "autres" };
+    e.g.add(e.i); e.i.add(e.i2);
+    if (type === "player") e.forme = silhouette(id === J3.acteur ? J3.peau : null, 0x8f86a8);
+    else if (type === "mannequin") e.forme = silhouette(null, 0x6f7f8f);
+    else if (!aff && type !== "interaction" && type !== "marker" && type !== "area_effect_cloud") { e.forme = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshLambertMaterial({ color: 0xd0a060 })); e.forme.position.y = 0.15; }
+    if (e.forme) e.i2.add(e.forme);
+    const vieux = J3.ents.get(id); if (vieux) J3.scene.remove(vieux.g);
+    e.id = id; J3.ents.set(id, e); J3.scene.add(e.g);
+  } else if (quoi === "p") { const e = J3.ents.get(id); if (!e) return; e.p0 = place(e, t); e.p1 = [ev[3], ev[4], ev[5]]; e.pt = t; e.pd = e.aff ? e.tel * 50 : 150; e.yaw = ev[6]; e.pitch = ev[7];
+  } else if (quoi === "o") { J3.ecr[id] = ev[3];
+  } else if (quoi === "x") { J3.caches = new Set(id);
+  } else if (quoi === "h") { J3.voiles = new Set(id);      // ce que les ennemis ne voient plus (une disparition), pour un temps
+  } else if (quoi === "d") { for (const i of id) { const e = J3.ents.get(i); if (e) { J3.scene.remove(e.g); J3.ents.delete(i); } }
+  } else if (quoi === "m") { const e = J3.ents.get(id), o = ev[3]; if (!e) return;
+    if (o.f != null) e.inv = !!(o.f & 0x20) && !e.aff;
+    if (!e.aff) return;
+    if (o.d != null) e.d = o.d; if (o.td != null) e.tel = o.td; if (o.bb != null) e.bb = o.bb;
+    if (o.tr || o.sc || o.l || o.r || o.dl != null) { const but = { tr: o.tr || e.b.tr, sc: o.sc || e.b.sc, l: o.l || e.b.l, r: o.r || e.b.r };
+      if (o.dl != null) { e.a = reglage(e, t); e.ts = t + o.dl * 50; e.td = e.d * 50; } e.b = but; }
+    let refaire = false; for (const k of ["it", "dt", "bl", "tx", "tc", "bg", "op", "ti"]) if (o[k] != null && e.m[k] !== o[k]) { e.m[k] = o[k]; refaire = true; }
+    if (refaire) { if (e.forme) e.i2.remove(e.forme); if (e.type === "item_display") e.couche = (e.m.it || "").includes(":pose/") ? "perso" : "objets";
+      e.forme = e.type === "item_display" ? formeObjet(e.m.it || "", e.m.dt || 0, e.m.ti) : e.type === "block_display" ? formeBloc(e.m.bl || "stone") : formeTexte(e.m); e.i2.add(e.forme); }
+  }
+}
+function allerA(t) {
+  if (t < J3.fait) vider3();
+  while (J3.curseur < J3.ev.length && J3.ev[J3.curseur][1] <= t) appliquer(J3.ev[J3.curseur++]);
+  J3.fait = t;
+  const moi = $("camera").value === "1" ? J3.ents.get(J3.acteur) : null, yeux = moi ? place(moi, t) : null;
+  const vu = {}, nb = {}; for (const k of ["perso", "objets", "blocs", "textes", "particules", "mannequin", "autres"]) { vu[k] = $("c-" + k).checked; nb[k] = 0; }
+  for (const e of J3.ents.values()) {
+    nb[e.couche]++; e.g.visible = !e.inv && vu[e.couche]; if (!e.g.visible) continue;
+    if (J3.voiles && J3.voiles.has(e.id)) { e.g.visible = false; continue; }
+    if (moi && J3.caches && J3.caches.has(e.id)) { e.g.visible = false; continue; }      // ce que le jeu lui cache à la 1re personne
+    const p = place(e, t);
+    if (yeux && e.couche === "perso" && Math.hypot(p[0] - yeux[0], p[2] - yeux[2]) < 1.2 && Math.abs(p[1] - yeux[1]) < 2.5) { e.g.visible = false; continue; }   // en 1re personne, on ne se voit pas soi-même
+    e.g.position.set(p[0], p[1], p[2]);
+    if (e.aff && e.bb === 3) e.g.quaternion.copy(J3.cam.quaternion);
+    else if (e.aff && e.bb === 1) e.g.rotation.set(0, Math.atan2(J3.cam.position.x - p[0], J3.cam.position.z - p[2]), 0);
+    else e.g.rotation.set(rad(e.aff ? e.pitch : 0), rad(-e.yaw), 0, "YXZ");
+    if (e.aff) { const r = reglage(e, t); e.i.position.set(...r.tr); e.i.quaternion.set(...r.l); e.i.scale.set(r.sc[0] || 1e-6, r.sc[1] || 1e-6, r.sc[2] || 1e-6); e.i2.quaternion.set(...r.r); }
+  }
+  // Les particules : chaque envoi vit 0,8 s ; ses points se dispersent autour de l'origine puis dérivent.
+  const pos = J3.points.geometry.attributes.position, col = J3.points.geometry.attributes.color; let n = 0; const c = new THREE.Color();
+  for (let i = 0; i < J3.parts.length && n < pos.count; i++) { const f = J3.parts[i], age = t - f[1]; if (age < 0) break; if (age > 800) continue;
+    const h = hasard(i * 7919 + 13), nb = Math.max(1, Math.min(60, f[10] || 1)), v = f[9] || 0, k = age / 800;
+    let cc = f[11]; if (Array.isArray(cc)) c.setRGB(cc[0], cc[1], cc[2]); else c.setHex(cc != null ? cc & 0xffffff : (PARTICULES[f[2]] != null ? PARTICULES[f[2]] : 0xd8d8e0));
+    for (let j = 0; j < nb && n < pos.count; j++, n++) { const g = () => (h() + h() + h() - 1.5) * 1.15;
+      const px = f[3] + g() * f[6] + g() * v * k * 6, py = f[4] + g() * f[7] + g() * v * k * 6 + (v ? 0 : -0.15 * k), pz = f[5] + g() * f[8] + g() * v * k * 6;
+      if (yeux && Math.hypot(px - yeux[0], py - yeux[1] - 1.62, pz - yeux[2]) < 0.8) { n--; continue; }   // pas de point collé à l'œil
+      pos.setXYZ(n, px, py, pz); col.setXYZ(n, c.r * (1 - k * 0.5), c.g * (1 - k * 0.5), c.b * (1 - k * 0.5)); } }
+  poserEcrans();
+  J3.points.visible = vu.particules;
+  $("comptes").textContent = nb.objets + " objets, " + nb.blocs + " blocs, " + nb.textes + " textes, " + n + " particules";
+  J3.points.geometry.setDrawRange(0, n); pos.needsUpdate = true; col.needsUpdate = true;
+}
+// Le fond : une couleur de ciel et, selon le choix, un sol et un décor simples autour de la scène.
+function solPeint(taille, peindre) {
+  const c = document.createElement("canvas"); c.width = c.height = 16 * 16; const x = c.getContext("2d"); peindre(x, c.width);
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(taille / 16, taille / 16);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(taille, taille), new THREE.MeshLambertMaterial({ map: t })); m.rotation.x = -Math.PI / 2; m.position.set(0.5, -0.02, 0.5); return m;
+}
+function poserFond(nom) {
+  const d = J3.decor; while (d.children.length) d.remove(d.children[0]);
+  const ciel = { grille: 0x14111f, noir: 0x000000, blanc: 0xffffff, nature: 0x8ec5f0, ferox: 0x1c1512 }[nom] ?? 0x14111f; J3.scene.background = new THREE.Color(ciel);
+  const cube = (x, y, z, l, h, p, coul) => { const m = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), new THREE.MeshLambertMaterial({ color: coul })); m.position.set(x, y + h / 2, z); d.add(m); };
+  if (nom === "grille") { const g = new THREE.GridHelper(48, 48, 0x6a5f8f, 0x322c48); g.position.set(0.5, 0, 0.5); d.add(g); }
+  if (nom === "nature") {
+    const h = hasard(77);
+    d.add(solPeint(96, (x, n) => { const verts = ["#5d9c3c", "#66a842", "#589436", "#6bb048", "#5a9a3a"]; for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { x.fillStyle = verts[Math.floor(h() * verts.length)]; x.fillRect(i * 16, j * 16, 16, 16); } }));
+    for (let k = 0; k < 26; k++) { const a = h() * Math.PI * 2, r = 11 + h() * 30, px = Math.round(Math.sin(a) * r), pz = Math.round(Math.cos(a) * r), ht = 4 + Math.floor(h() * 3);
+      cube(px, 0, pz, 1, ht, 1, 0x6b4a2a); cube(px, ht - 2, pz, 5, 2, 5, 0x3d7a2a); cube(px, ht, pz, 3, 2, 3, 0x468a30); }
+    for (let k = 0; k < 40; k++) { const a = h() * Math.PI * 2, r = 3 + h() * 30; cube(Math.round(Math.sin(a) * r) + 0.5, 0, Math.round(Math.cos(a) * r) + 0.5, 0.25, 0.3 + h() * 0.3, 0.25, [0xe8d040, 0xd84040, 0xf0f0f0, 0x4a8a30][Math.floor(h() * 4)]); }
+  }
+  if (nom === "ferox") {                                                   // la vraie arène, relevée bloc par bloc dans le monde de test
+    const poser = a => { if ($("fond").value !== "ferox") return; const n = a.b.length / 4, m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), n), o = new THREE.Object3D(), c = new THREE.Color();
+      for (let k = 0; k < n; k++) { const pl = a.pal[a.b[k * 4 + 3]], f = pl[4]; o.position.set(a.b[k * 4], a.b[k * 4 + 1] + (f === 1 ? 0.25 : f === 2 ? 0.75 : f === 3 ? 0.3 : 0.5), a.b[k * 4 + 2]);
+        o.scale.set(f === 3 ? 0.3 : 1, f === 1 || f === 2 ? 0.5 : f === 3 ? 0.6 : 1, f === 3 ? 0.3 : 1); o.updateMatrix(); m.setMatrixAt(k, o.matrix); const v = 0.9 + ((k * 2654435761 >>> 0) % 100) / 500; m.setColorAt(k, c.setRGB(pl[1] / 255 * v, pl[2] / 255 * v, pl[3] / 255 * v)); }
+      m.frustumCulled = false; d.add(m); };
+    if (J3.arene) poser(J3.arene); else fetch("arene.json").then(r => r.json()).then(a => { J3.arene = a; poser(a); }).catch(() => { $("rejeuEtat").textContent = "L'arène n'a pas pu être chargée."; });
+  }
+  try { memo.fond = nom; garder(); } catch (e) {}
+}
+function monter3() {
+  if (J3.pret) return; J3.pret = true; const toile = $("toile3d");
+  J3.rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true, alpha: true }); J3.scene = new THREE.Scene(); J3.cam = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 600);
+  J3.scene.add(new THREE.AmbientLight(0xffffff, 0.9)); const s = new THREE.DirectionalLight(0xffffff, 0.4); s.position.set(8, 20, 12); J3.scene.add(s);
+  J3.decor = new THREE.Group(); J3.scene.add(J3.decor); poserFond($("fond").value);
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(6000 * 3), 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(6000 * 3), 3));
+  J3.points = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.13, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false })); J3.points.frustumCulled = false; J3.scene.add(J3.points);
+  let glisse = null; const doigts = new Map();
+  toile.addEventListener("contextmenu", e => e.preventDefault());
+  toile.addEventListener("pointerdown", e => { doigts.set(e.pointerId, [e.clientX, e.clientY]); glisse = { x: e.clientX, y: e.clientY, pan: e.button === 2 || doigts.size > 1 }; toile.setPointerCapture(e.pointerId); });
+  const zoom3 = k => { J3.vue.recul = Math.max(1.5, Math.min(260, J3.vue.recul * k)); };
+  $("zoomPlus").onclick = () => zoom3(0.75); $("zoomMoins").onclick = () => zoom3(1 / 0.75);
+  toile.addEventListener("pointermove", e => { if (!glisse || !doigts.has(e.pointerId)) return;
+    if (doigts.size === 2) {                                                  // deux doigts : pincer zoome, glisser deplace
+      const milieu = () => { const [a, b] = [...doigts.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+      const avant = ecartDe(doigts), m0 = milieu(); doigts.set(e.pointerId, [e.clientX, e.clientY]); const apres = ecartDe(doigts), m1 = milieu(), v = J3.vue;
+      if (avant > 0 && apres > 0) zoom3(avant / apres);
+      if ($("camera").value === "libre") { const k = v.recul * 0.0016, dx = m1[0] - m0[0], dy = m1[1] - m0[1]; v.cx -= (Math.cos(v.lacet) * dx) * k; v.cz += (Math.sin(v.lacet) * dx) * k; v.cy += dy * k; }
+      return;
+    }
+    doigts.set(e.pointerId, [e.clientX, e.clientY]);
+    const dx = e.clientX - glisse.x, dy = e.clientY - glisse.y, v = J3.vue; glisse.x = e.clientX; glisse.y = e.clientY;
+    if ($("camera").value !== "libre") { v.dl = (v.dl || 0) + dx * 0.005; v.dt = Math.max(-1.5, Math.min(1.5, (v.dt || 0) + dy * 0.005)); }
+    else if (glisse.pan) { const k = v.recul * 0.0016; v.cx -= (Math.cos(v.lacet) * dx) * k; v.cz += (Math.sin(v.lacet) * dx) * k; v.cy += dy * k; }
+    else { v.lacet -= dx * 0.008; v.tangage = Math.max(-1.4, Math.min(1.5, v.tangage + dy * 0.008)); } });
+  const fin = e => { doigts.delete(e.pointerId); if (!doigts.size) glisse = null; else { const r = [...doigts.values()][0]; glisse = { x: r[0], y: r[1], pan: false }; } }; toile.addEventListener("pointerup", fin); toile.addEventListener("pointercancel", fin);
+  toile.addEventListener("wheel", e => { e.preventDefault(); J3.vue.recul = Math.max(1.5, Math.min(260, J3.vue.recul * (e.deltaY > 0 ? 1.12 : 0.89))); }, { passive: false });
+  let avant = performance.now();
+  const tour = now => { requestAnimationFrame(tour); const dt = Math.min(100, now - avant); avant = now; if ($("rejeu").hidden || !J3.ev.length) return;
+    if (J3.marche) { J3.t += dt * parseFloat($("rejeuVitesse").value); if (J3.t >= J3.fin) { if ($("rejeuBoucle").checked) J3.t = J3.debut; else { J3.t = J3.fin - 1; J3.marche = false; $("rejeuJouer").textContent = "Lecture"; } } curseur(); }
+    const w = toile.clientWidth, h = toile.clientHeight; if (toile.width !== Math.round(w * devicePixelRatio) || toile.height !== Math.round(h * devicePixelRatio)) { J3.rendu.setPixelRatio(devicePixelRatio); J3.rendu.setSize(w, h, false); J3.cam.aspect = w / h; J3.cam.updateProjectionMatrix(); }
+    const v = J3.vue, c = Math.cos(v.tangage); if ($("rejeuTourne").checked && !glisse) v.lacet += dt * 0.0004; J3.cam.position.set(v.cx + Math.sin(v.lacet) * c * v.recul, v.cy + Math.sin(v.tangage) * v.recul, v.cz + Math.cos(v.lacet) * c * v.recul); J3.cam.lookAt(v.cx, v.cy, v.cz);
+    const mode = $("camera").value, moi = J3.ents.get(J3.acteur);
+    if (mode !== "libre" && moi) { const p = place(moi, J3.t), la = rad(moi.yaw) + (v.dl || 0), ta = Math.max(-1.55, Math.min(1.55, rad(moi.pitch) + (v.dt || 0)));
+      const dx = -Math.sin(la) * Math.cos(ta), dy = -Math.sin(ta), dz = Math.cos(la) * Math.cos(ta), oy = p[1] + 1.62, r = mode === "3" ? Math.min(12, Math.max(2, v.recul * 0.4)) : 0;
+      J3.cam.position.set(p[0] - dx * r, Math.max(0.15, oy - dy * r), p[2] - dz * r); J3.cam.lookAt(p[0] + dx * (1 - r), oy + dy * (1 - r), p[2] + dz * (1 - r)); if (mode === "3") J3.cam.lookAt(p[0], oy, p[2]); }
+    allerA(J3.t); J3.rendu.render(J3.scene, J3.cam);
+    $("chrono").textContent = ((J3.t - J3.debut) / 1000).toFixed(2) + " s / " + ((J3.fin - J3.debut) / 1000).toFixed(1) + " s"; };
+  requestAnimationFrame(tour);
+}
+async function ouvrirScene(perso, cap) {
+  $("rejeuTitre").textContent = cap.nom; $("rejeuEtat").textContent = "Chargement…"; $("rejeuTexte").textContent = cap.type + ". " + cap.texte;
+  try {
+    monter3(); vider3(); J3.ev = []; J3.parts = [];
+    if (!J3.modeles) J3.modeles = await (await fetch("modeles.json")).json();
+    const d = await (await fetch(cap.scene)).json();
+    J3.acteur = d.acteur; J3.peau = D.peaux[perso.id] || null; J3.ev = d.ev.filter(e => e[0] !== "f" && e[0] !== "c");
+    const mo = $("moments"); mo.textContent = ""; J3.moments = d.ev.filter(e => e[0] === "c");
+    if (J3.moments.length > 1) { const t = document.createElement("span"); t.className = "note"; t.style.margin = "0"; t.textContent = "Animation :"; mo.append(t);
+      J3.moments.forEach((m, i) => { const b = document.createElement("button"); b.textContent = m[2]; b.onclick = () => moment(i); mo.append(b); }); }
+    J3.parts = d.ev.filter(e => e[0] === "f"); J3.duree = d.duree; J3.cle = null;
+    // On reprend où elle en était : le moment de cette capacité, sa vue, et l'instant si elle l'avait mise en pause.
+    const mi = memo.moments && memo.moments[cap.scene]; moment(mi > 0 && mi < J3.moments.length ? mi : 0); J3.cle = cap.scene;
+    const mv = memo.vue; J3.vue = mv && [mv.lacet, mv.tangage, mv.recul, mv.cx, mv.cy, mv.cz].every(Number.isFinite) ? { lacet: mv.lacet, tangage: mv.tangage, recul: mv.recul, cx: mv.cx, cy: mv.cy, cz: mv.cz } : { lacet: 2.5, tangage: 0.35, recul: 11, cx: 0, cy: 1.1, cz: 1.5 };
+    $("rejeuJouer").textContent = "Pause"; $("rejeuEtat").textContent = "";
+    if (memo.pause && memo.pause.cle === cap.scene && memo.pause.t >= J3.debut && memo.pause.t < J3.fin) { J3.t = memo.pause.t; J3.marche = false; $("rejeuJouer").textContent = "Lecture"; curseur(); }
+  } catch (e) { $("rejeuEtat").textContent = "La scène n'a pas pu être chargée."; }
+}
+try { if (memo.fond) $("fond").value = memo.fond; if (memo.camera) $("camera").value = memo.camera; } catch (e) {}
+// Les autres réglages du lecteur sont retenus aussi : vitesse, boucle, scène qui tourne, ce qui est affiché.
+for (const id of ["rejeuVitesse", "rejeuBoucle", "rejeuTourne", "c-perso", "c-objets", "c-blocs", "c-textes", "c-particules", "c-mannequin", "c-ecrans", "c-autres"]) {
+  const el = $(id); if (!el) continue; const coche = el.type === "checkbox", r = memo.reglages && memo.reglages[id];
+  if (r != null) { if (coche) el.checked = !!r; else el.value = r; }
+  el.addEventListener("change", () => { try { memo.reglages = memo.reglages || {}; memo.reglages[id] = coche ? el.checked : el.value; garder(); } catch (e) {} });
+}
+// La vue (angle, zoom), l'instant en pause et l'endroit de la page : notés une fois par seconde s'ils ont changé.
+{ let dernier = "";
+  setInterval(() => { try { if (!J3.vue || !J3.cle) return;
+    const v = J3.vue, r = x => Math.round(x * 1000) / 1000, etat = { vue: { lacet: r(v.lacet), tangage: r(v.tangage), recul: r(v.recul), cx: r(v.cx), cy: r(v.cy), cz: r(v.cz) }, pause: J3.marche ? null : { cle: J3.cle, t: Math.round(J3.t) }, haut: Math.round(window.scrollY || document.documentElement.scrollTop || 0) };
+    const s = JSON.stringify(etat); if (s === dernier) return; dernier = s; memo.vue = etat.vue; memo.pause = etat.pause; memo.haut = etat.haut; garder(); } catch (e) {} }, 1000);
+  const haut = memo.haut; if (haut > 0) { let n = 0; const remettre = () => { window.scrollTo(0, haut); if (++n < 6 && Math.abs((window.scrollY || 0) - haut) > 4) setTimeout(remettre, 250); }; setTimeout(remettre, 300); } }
+$("camera").onchange = e => { J3.vue.dl = 0; J3.vue.dt = 0; try { memo.camera = e.target.value; garder(); } catch (x) {} };
+$("fond").onchange = e => { if (J3.pret) poserFond(e.target.value); };
+$("rejeuDebut").onclick = () => { J3.t = J3.debut; J3.marche = true; $("rejeuJouer").textContent = "Pause"; };
+$("rejeuJouer").onclick = () => { J3.marche = !J3.marche; $("rejeuJouer").textContent = J3.marche ? "Pause" : "Lecture"; };
+const arret = () => { J3.marche = false; $("rejeuJouer").textContent = "Lecture"; };
+// Chaque moment d'une capacité a son propre lecteur : la lecture, la boucle et la barre de temps restent dans ses bornes.
+function curseur() { $("temps").value = Math.round((J3.t - J3.debut) / Math.max(1, J3.fin - J3.debut) * 1000); }
+function moment(i) {
+  const m = J3.moments || [], un = m.length > 1;
+  J3.debut = un && i > 0 ? Math.max(0, m[i][1] - 150) : 0; J3.fin = un && i + 1 < m.length ? m[i + 1][1] - 150 : J3.duree;
+  J3.t = J3.debut; J3.marche = true; $("rejeuJouer").textContent = "Pause"; curseur();
+  $("moments").querySelectorAll("button").forEach((b, k) => b.setAttribute("aria-pressed", k === i));
+  if (J3.cle) try { memo.moments = memo.moments || {}; memo.moments[J3.cle] = i; garder(); } catch (e) {}
+}
+$("temps").oninput = () => { arret(); J3.t = J3.debut + $("temps").value / 1000 * (J3.fin - J3.debut); };
+$("recule").onclick = () => { arret(); J3.t = Math.max(J3.debut, J3.t - 50); curseur(); };
+$("avance").onclick = () => { arret(); J3.t = Math.min(J3.fin - 1, J3.t + 50); curseur(); };
+
+// La liste : les personnages qui ont des scènes, puis leurs capacités enregistrées.
+const avecScenes = D.films.filter(c => c.caps.some(a => a.scene));
+function capacites(id) {
+  const c = avecScenes.find(c => c.id === id) || avecScenes[0], l = $("capsScene"); l.textContent = ""; if (!c) return;
+  const caps = c.caps.filter(a => a.scene);
+  caps.forEach(a => { const b = document.createElement("button"), t = document.createElement("b"), sm = document.createElement("small"); t.textContent = a.nom; sm.textContent = a.type; b.append(t, sm);
+    b.onclick = () => { l.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); try { memo.caps = memo.caps || {}; memo.caps[c.id] = a.scene; garder(); } catch (e) {} ouvrirScene(c, a); }; l.append(b); });
+  const d = caps.find(a => memo.caps && a.scene === memo.caps[c.id]) || caps.find(a => a.type.startsWith("Ultime")) || caps[0]; if (d) l.children[caps.indexOf(d)].click();
+  try { memo.scene = c.id; garder(); } catch (e) {}
+}
+{ let licence = null, groupe = null;
+  for (const c of avecScenes) { if (c.licence !== licence) { licence = c.licence; groupe = document.createElement("optgroup"); groupe.label = licence; $("persoScene").append(groupe); }
+    const o = document.createElement("option"); o.value = c.id; o.textContent = c.nom; groupe.append(o); } }
+$("persoScene").onchange = e => capacites(e.target.value);
+if (avecScenes.length) { const id = (avecScenes.find(c => c.id === memo.scene) || avecScenes.find(c => c.id === "netsu") || avecScenes[0]).id; $("persoScene").value = id; capacites(id); }
+else $("rejeuEtat").textContent = "Aucune scène enregistrée.";
+
+remplirPersos();
+const depart = D.persos.find(c => c.id === memo.perso) ? memo.perso : (D.persos.find(c => c.id === "netsu") || D.persos[0]).id;
+$("perso").value = depart; choisirPerso(depart); ecrire();
+requestAnimationFrame(boucle);
+</script>

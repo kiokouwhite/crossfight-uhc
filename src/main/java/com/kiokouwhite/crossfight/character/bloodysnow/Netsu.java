@@ -18,6 +18,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -198,6 +199,7 @@ public final class Netsu extends Character implements Listener {
             if (!BloodySnow.reworked()) w.playSound(victim.getLocation(), Sound.ENTITY_ALLAY_DEATH, 1f, 1.4f);
             butterflies(w, victim.getLocation().add(0, 1, 0), 80);
             flock(victim.getLocation(), 14);
+            burst(victim.getLocation());
             Msg.actionBar(victim, "<light_purple>Le clone est tombe : fais un clic droit pour retourner dans le monde reel.");
             com.kiokouwhite.crossfight.util.Sounds.ability(victim, "netsu_papillons_fin");
             new BukkitRunnable() {
@@ -214,16 +216,120 @@ public final class Netsu extends Character implements Listener {
         static void land(Player p, AbilityState st, Location to) {
             st.set("swarm", false);
             com.kiokouwhite.crossfight.hud.EffectHud.crack(p, 0);
-            p.removePotionEffect(PotionEffectType.INVISIBILITY);
             if (p.getGameMode() == org.bukkit.GameMode.SURVIVAL || p.getGameMode() == org.bukkit.GameMode.ADVENTURE) { p.setFlying(false); p.setAllowFlight(false); }
             Effects.noFallUntil(p, 5000);
             p.teleport(to);
+            // Elle sort d'une faille spatio-temporelle qu'elle ouvre de ses mains. On ne voit d'abord que ses mains :
+            // elles sortent d'une fente fine et la saisissent (RIFT_GRAB ticks), l'ecartent (RIFT_OPEN) ; puis le
+            // reste de son corps parait et elle sort de la faille en marchant (RIFT_WALK), et la faille se referme
+            // dans son dos. Avec son modele articule (pack complet) ; sinon elle traverse sans les gestes.
+            Vector ahead = to.getDirection().setY(0);
+            if (ahead.lengthSquared() < 1e-6) ahead = new Vector(0, 0, 1);
+            final Vector front = ahead.normalize();
+            rift(to.clone().add(front.clone().multiply(0.55)), to.getYaw(), p);
+            com.kiokouwhite.crossfight.hud.EffectHud.rift(p);
+            p.removePotionEffect(PotionEffectType.INVISIBILITY);
+            com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "netsu", null, "debout");
+            if (pu != null) { pu.only("arm_r", "arm_l"); pu.pose("netsu_faille_prise", 4); pu.endAfter(RIFT_GRAB + RIFT_OPEN + RIFT_WALK + 3, 6); }
+            if (pu != null) pu.pin(to);
+            org.bukkit.util.RayTraceResult wall = to.getWorld().rayTraceBlocks(to.clone().add(0, 1, 0), front, RIFT_STEP + 0.4, org.bukkit.FluidCollisionMode.NEVER, true);
+            final double reach = wall == null ? RIFT_STEP : Math.max(0, wall.getHitPosition().distance(to.toVector().add(new Vector(0, 1, 0))) - 0.4);
+            new BukkitRunnable() {
+                int t = 0;
+                @Override public void run() {
+                    t++;
+                    if (!p.isOnline() || st.get("swarm", false)) { cancel(); return; }
+                    com.kiokouwhite.crossfight.util.Puppet now = com.kiokouwhite.crossfight.util.Puppet.of(p);
+                    if (t == RIFT_GRAB && now != null) now.pose("netsu_faille_ouvre", RIFT_OPEN);
+                    int walk = t - (RIFT_GRAB + RIFT_OPEN + 1);
+                    if (walk < 0) return;
+                    // La faille est ouverte : tout son corps parait derriere elle, et elle la franchit en deux pas.
+                    if (walk == 0 && now != null) { now.only(); now.pose("netsu_faille_sort", 3); }
+                    if (walk == RIFT_WALK / 2 && now != null) now.pose("netsu_faille_pas", 4);
+                    // Son modele avance de lui-meme a travers la faille (RIFT_STEP blocs en tout, moins si un mur l'arrete) ;
+                    // elle est poussee du meme pas, et recalee a l'arrivee si elle n'a pas suivi.
+                    double far = reach * Math.min(1.0, (double) walk / RIFT_WALK);
+                    if (now != null) now.pin(to.clone().add(front.clone().multiply(far)));
+                    p.setVelocity(front.clone().multiply(reach / RIFT_WALK).setY(p.getVelocity().getY()));
+                    if (walk >= RIFT_WALK) {
+                        Location end = to.clone().add(front.clone().multiply(reach));
+                        end.setYaw(p.getLocation().getYaw()); end.setPitch(p.getLocation().getPitch());
+                        if (p.getLocation().distanceSquared(end) > 0.36) p.teleport(end);
+                        cancel();
+                    }
+                }
+            }.runTaskTimer(BloodySnow.plugin(), 1L, 1L);
             butterflies(p.getWorld(), to.clone().add(0, 1, 0), 50);
             flock(to, 10);
             if (BloodySnow.reworked()) com.kiokouwhite.crossfight.util.Sounds.at(to.clone().add(0, 1, 0), "ability.netsu_papillons_retour");
             else p.getWorld().playSound(to, Sound.ENTITY_ALLAY_ITEM_GIVEN, 1f, 1.2f);
             Msg.actionBar(p, "<light_purple>Netsu reapparait !");
         }
+        /** La faille : une fente fine pendant RIFT_GRAB ticks (ses mains en sortent et la saisissent), RIFT_OPEN pour
+         *  s'ouvrir sous ses mains, RIFT_HOLD ouverte (elle en sort en RIFT_WALK ticks), RIFT_CLOSE pour se refermer. */
+        static final int RIFT_GRAB = 10, RIFT_OPEN = 6, RIFT_WALK = 10, RIFT_HOLD = 15, RIFT_CLOSE = 5;
+        /** Les blocs qu'elle parcourt en sortant de la faille (la faille est a 0,55 bloc devant elle). */
+        static final double RIFT_STEP = 1.5;
+        /** Ses lueurs, du coeur vers le bord : le bleu, le violet et le rouge des failles du monde (game/Structures). */
+        private static final Material[] RIFT_GLOW = {Material.BLUE_STAINED_GLASS, Material.PURPLE_STAINED_GLASS, Material.RED_STAINED_GLASS};
+
+        /**
+         * Une dechirure dans l'air, debout, face a {@code yaw} : une fente noire en zigzag, haute de 2,6 blocs, large au
+         * milieu et pointue aux deux bouts, ourlee de trois lueurs de verre (bleu, violet, rouge) de plus en plus larges.
+         * D'abord un simple trait noir, elle s'ouvre, tient, puis se referme et disparait. Des affichages, aucun bloc pose.
+         * {@code owner} ne la voit pas dans le monde quand son ecran la lui montre.
+         */
+        static void rift(Location feet, float yaw, Player owner) {
+            World w = feet.getWorld();
+            Location at = feet.clone(); at.setYaw(yaw); at.setPitch(0);
+            java.util.Random r = new java.util.Random();
+            int slices = 10; float height = 2.6f, each = height / slices;
+            List<Display> parts = new java.util.ArrayList<>();
+            List<Transformation> open = new java.util.ArrayList<>(), shut = new java.util.ArrayList<>();
+            float drift = 0f;
+            for (int i = 0; i < slices; i++) {
+                float mid = (i + 0.5f) / slices, wide = 0.95f * (float) Math.pow(Math.sin(Math.PI * mid), 0.8);
+                drift = Math.max(-0.22f, Math.min(0.22f, drift + (r.nextFloat() - 0.5f) * 0.3f));     // le zigzag
+                Quaternionf tilt = new Quaternionf().rotateZ((r.nextFloat() - 0.5f) * 0.5f);
+                Vector3f centre = new Vector3f(drift, -0.1f + (i + 0.5f) * each, 0f);
+                for (int layer = 0; layer <= RIFT_GLOW.length; layer++) {
+                    Material block = layer == 0 ? Material.BLACK_CONCRETE : RIFT_GLOW[layer - 1];
+                    float lw = wide * (1f + 0.32f * layer) + (layer == 0 ? 0f : 0.05f), lh = each * (layer == 0 ? 1.25f : 1.25f + 0.12f * layer);
+                    float depth = layer == 0 ? 0.04f : 0.015f, back = -0.012f * layer;
+                    Vector3f size = new Vector3f(lw, lh, depth), flat = new Vector3f(layer == 0 ? 0.05f : 0f, lh, depth);      // fermee : un trait noir
+                    Vector3f c = new Vector3f(centre).add(0f, 0f, back);
+                    open.add(new Transformation(new Vector3f(c).sub(tilt.transform(new Vector3f(size).mul(0.5f))), tilt, size, new Quaternionf()));
+                    Transformation closed = new Transformation(new Vector3f(c).sub(tilt.transform(new Vector3f(flat).mul(0.5f))), tilt, flat, new Quaternionf());
+                    shut.add(closed);
+                    parts.add(w.spawn(at, BlockDisplay.class, d -> {
+                        d.setBlock(block.createBlockData());
+                        d.setTransformation(closed);
+                        d.setBrightness(new Display.Brightness(15, 15));
+                        d.setPersistent(false);
+                    }));
+                    // Elle a le nez dessus : a la premiere personne, c'est son ecran qui montre la faille s'ouvrir
+                    // (EffectHud.rift, "overlay.faille" du pack complet), pas ces pieces de verre collees a ses yeux.
+                    if (owner != null && com.kiokouwhite.crossfight.util.Sounds.has("overlay.faille")) owner.hideEntity(BloodySnow.plugin(), parts.get(parts.size() - 1));
+                }
+            }
+            new BukkitRunnable() {
+                int t = 0;
+                @Override public void run() {
+                    t++;
+                    if (t == RIFT_GRAB || t == RIFT_GRAB + RIFT_OPEN + RIFT_HOLD) {
+                        boolean opening = t == RIFT_GRAB;
+                        for (int k = 0; k < parts.size(); k++) {
+                            Display d = parts.get(k);
+                            if (!d.isValid()) continue;
+                            d.setInterpolationDelay(0); d.setInterpolationDuration(opening ? RIFT_OPEN : RIFT_CLOSE);
+                            d.setTransformation(opening ? open.get(k) : shut.get(k));
+                        }
+                    }
+                    if (t >= 1 + RIFT_GRAB + RIFT_OPEN + RIFT_HOLD + RIFT_CLOSE) { for (Display d : parts) d.remove(); cancel(); }
+                }
+            }.runTaskTimer(BloodySnow.plugin(), 1L, 1L);
+        }
+
         @Override public void onUnequip(Player p, CfPlayer cf) {
             AbilityState st = BloodySnow.plugin().abilities().state(p, this);
             if (st.get("swarm", false)) { st.set("swarm", false); p.removePotionEffect(PotionEffectType.INVISIBILITY); if (p.getGameMode() == org.bukkit.GameMode.SURVIVAL) { p.setFlying(false); p.setAllowFlight(false); } }
@@ -274,9 +380,86 @@ public final class Netsu extends Character implements Listener {
             com.kiokouwhite.crossfight.util.Puppet pu = com.kiokouwhite.crossfight.util.Puppet.show(p, "netsu", null, "debout");
             // Elle part de la position debout et y revient : la pose se prend et se quitte en douceur, sans saut.
             if (pu != null) { pu.pose("netsu_ailes_" + POSES[pose], 3); pu.endAfter(13, 6); }
+            wings(p, st, 20);
             if (!BloodySnow.reworked()) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ALLAY_AMBIENT_WITH_ITEM, 0.8f, 1.6f);
             return true;
         }
+    }
+
+    /** Les ailes de papillon : taille (blocs par image), racine dans l'image, ecart au milieu du dos, recul, hauteur. */
+    private static final float WING_SIZE = 1.9f, WING_U = 6 / 128f, WING_V = 64 / 128f;
+    private static final double WING_GAP = 0.06, WING_BACK = 0.2, WING_HEIGHT = 1.3;
+
+    /**
+     * Pendant les Ailes Ephemeres, deux grandes ailes de papillon s'ouvrent dans son dos (pack complet :
+     * tools/build_ailes_papillon.py). Elles se deploient, battent pendant le dash, puis se replient et s'effacent ;
+     * un dash enchaine les garde ouvertes. Une aile par cote (la meme image, la gauche en miroir), en objets
+     * affiches qui suivent son dos. Elle ne les voit pas a la premiere personne (elles lui barreraient l'ecran).
+     */
+    static void wings(Player p, AbilityState st, int ticks) {
+        if (!com.kiokouwhite.crossfight.util.Sounds.has("model.netsu_aile")) return;
+        long until = System.currentTimeMillis() + ticks * 50L;
+        boolean running = st.get("wings", 0L) > System.currentTimeMillis();
+        st.set("wings", until);
+        if (running) return;                                    // deja ouvertes : elles restent le temps du nouveau dash
+        ItemStack it = new ItemStack(Material.PAPER);
+        var meta = it.getItemMeta();
+        meta.setItemModel(new NamespacedKey(com.kiokouwhite.crossfight.util.Sounds.NS, "netsu_aile"));
+        it.setItemMeta(meta);
+        ItemDisplay[] pair = new ItemDisplay[2];
+        for (int k = 0; k < 2; k++) {
+            pair[k] = p.getWorld().spawn(wingAnchor(p), ItemDisplay.class, d -> {
+                d.setItemStack(it);
+                d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+                d.setPersistent(false);
+                d.setTeleportDuration(1);
+                d.setInterpolationDuration(2);
+                d.setBrightness(new Display.Brightness(15, 15));
+                d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(0, 0, 0), new Quaternionf()));
+            });
+            if (!BloodySnow.plugin().getConfig().getBoolean("animations.voir-son-pantin", false)) p.hideEntity(BloodySnow.plugin(), pair[k]);
+        }
+        new BukkitRunnable() {
+            int t = 0, closing = -1;
+            @Override public void run() {
+                t++;
+                boolean gone = !p.isOnline() || p.isDead() || !pair[0].isValid() || !pair[1].isValid() || !pair[0].getWorld().equals(p.getWorld());
+                if (!gone && closing < 0 && System.currentTimeMillis() >= st.get("wings", 0L)) closing = 0;
+                if (gone || closing >= 5) { for (ItemDisplay d : pair) d.remove(); st.set("wings", 0L); cancel(); return; }
+                if (closing >= 0) closing++;
+                // Elles s'ouvrent en trois ticks, battent (un battement toutes les 8 ticks), se replient en cinq.
+                float open = closing >= 0 ? 1 - closing / 5f : Math.min(1f, t / 3f);
+                float beat = (float) Math.sin(t * 2 * Math.PI / 8);
+                float sweep = 62 - 44 * open + 14 * beat * open, size = WING_SIZE * (0.25f + 0.75f * open);
+                Location at = wingAnchor(p);
+                for (int k = 0; k < 2; k++) {
+                    pair[k].teleport(at);
+                    pair[k].setInterpolationDelay(0);
+                    pair[k].setTransformation(wingShape(k == 0, sweep, 6 * beat * open, closing >= 5 ? 0 : size));
+                }
+            }
+        }.runTaskTimer(BloodySnow.plugin(), 1L, 1L);
+    }
+
+    /** Le point de son dos ou s'attachent les ailes, tourne comme son corps. */
+    private static Location wingAnchor(Player p) {
+        Location l = p.getLocation();
+        double rad = Math.toRadians(p.getBodyYaw());
+        Location at = l.clone().add(Math.sin(rad) * WING_BACK, WING_HEIGHT, -Math.cos(rad) * WING_BACK);
+        at.setYaw(p.getBodyYaw());
+        at.setPitch(0);
+        return at;
+    }
+
+    /** Une aile dans le repere du corps (comme util/AngelWings) : l'image, racine a gauche, en miroir pour l'aile droite. */
+    private static Transformation wingShape(boolean isRight, float sweepDeg, float rollDeg, float size) {
+        float side = isRight ? -1 : 1;
+        Vector3f scale = new Vector3f(size * side, size, size);
+        Quaternionf rot = new Quaternionf().rotateY((float) Math.toRadians(side * sweepDeg)).rotateZ((float) Math.toRadians(side * rollDeg)).rotateX((float) Math.toRadians(-8));
+        Vector3f root = new Vector3f(WING_U - 0.5f, 0.5f - WING_V, 0).mul(scale);
+        rot.transform(root);
+        Vector3f translation = new Vector3f((float) (side * WING_GAP), 0, 0).sub(root);
+        return new Transformation(translation, rot, scale, new Quaternionf().rotationY((float) Math.PI));
     }
 
     /**
@@ -285,6 +468,77 @@ public final class Netsu extends Character implements Listener {
      * corps (tools/build_papillon_3d.py, "modele.papillon" du pack complet). Sans le pack, rien de plus.
      */
     static void trail(Location from, Vector dir) { trail(from, dir, 4.2, 7); }
+
+    /** Les volumes de sa silhouette, en blocs : {x min, x max, y min, y max, part des papillons}. Tete, buste, bras, jambes. */
+    private static final double[][] BODY = {{-0.25, 0.25, 1.5, 2.0, 0.2}, {-0.25, 0.25, 0.75, 1.5, 0.3}, {-0.5, -0.25, 0.75, 1.5, 0.1}, {0.25, 0.5, 0.75, 1.5, 0.1}, {-0.25, 0, 0, 0.75, 0.15}, {0, 0.25, 0, 0.75, 0.15}};
+    static final int BURST = 220;
+
+    /**
+     * La mort du clone : il n'etait fait que de papillons. BURST petits papillons 3D apparaissent d'un coup a sa place,
+     * ranges selon sa silhouette (tete, buste, bras, jambes), tiennent la forme un instant, puis s'envolent tous
+     * ensemble, chacun de son cote, en battant des ailes, et s'effacent. Un seul deplacement par papillon, que le
+     * client lisse : des centaines d'affichages sans charger le serveur. Avec "modele.papillon" du pack complet.
+     */
+    static void burst(Location feet) {
+        if (!com.kiokouwhite.crossfight.util.Sounds.has("modele.papillon")) return;
+        World w = feet.getWorld();
+        java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
+        double yaw = Math.toRadians(feet.getYaw()), cos = Math.cos(yaw), sin = Math.sin(yaw);
+        final int HOLD = 4, FLY = 30;
+        List<ItemDisplay> wings = new java.util.ArrayList<>();
+        List<Location> goals = new java.util.ArrayList<>();
+        List<float[]> looks = new java.util.ArrayList<>();        // {taille, inclinaison}
+        for (int k = 0; k < BURST; k++) {
+            double pick = r.nextDouble(), sum = 0; double[] box = BODY[0];
+            for (double[] b : BODY) { sum += b[4]; if (pick <= sum) { box = b; break; } }
+            double x = r.nextDouble(box[0], box[1]), y = r.nextDouble(box[2], box[3]), z = r.nextDouble(-0.13, 0.13);
+            Location at = feet.clone().add(x * cos - z * sin, y, x * sin + z * cos);
+            // Il part du coeur de la silhouette vers le dehors, et monte.
+            Vector out = new Vector(x * cos - z * sin, 0, x * sin + z * cos).add(new Vector(r.nextDouble(-0.4, 0.4), 0, r.nextDouble(-0.4, 0.4)));
+            if (out.lengthSquared() < 1e-4) out = new Vector(1, 0, 0);
+            out.normalize();
+            at.setDirection(out); at.setPitch(0);
+            Location goal = at.clone().add(out.multiply(r.nextDouble(2.5, 7.5))).add(0, r.nextDouble(1.5, 6.5), 0);
+            float[] look = {(float) r.nextDouble(0.13, 0.24), (float) Math.toRadians(r.nextDouble(-30, 30))};
+            for (String model : new String[]{"papillon_aile_g", "papillon_aile_d"}) {
+                ItemStack it = new ItemStack(Material.PAPER);
+                it.setData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL, net.kyori.adventure.key.Key.key(com.kiokouwhite.crossfight.util.Sounds.NS, model));
+                boolean right = model.endsWith("d");
+                wings.add(w.spawn(at, ItemDisplay.class, d -> {
+                    d.setItemStack(it);
+                    d.setBrightness(new Display.Brightness(15, 15));
+                    d.setPersistent(false);
+                    d.setTeleportDuration(FLY);
+                    d.setTransformation(wing(look, right, 20f, 1f));
+                }));
+                goals.add(goal); looks.add(look);
+            }
+        }
+        new BukkitRunnable() {
+            int t = 0;
+            @Override public void run() {
+                t++;
+                if (t == HOLD) for (int k = 0; k < wings.size(); k++) if (wings.get(k).isValid()) wings.get(k).teleport(goals.get(k));
+                // Un battement toutes les 6 ticks ; ils rapetissent sur la fin du vol.
+                if (t >= HOLD && (t - HOLD) % 3 == 0) {
+                    boolean up = (t - HOLD) / 3 % 2 == 0;
+                    float s = t > HOLD + FLY - 9 ? 0f : 1f + (t - HOLD) / (float) FLY;      // ils grossissent un peu en s'eloignant, puis s'effacent
+                    for (int k = 0; k < wings.size(); k++) {
+                        ItemDisplay d = wings.get(k);
+                        if (!d.isValid()) continue;
+                        d.setInterpolationDelay(0); d.setInterpolationDuration(s == 0f ? 8 : 3);
+                        d.setTransformation(wing(looks.get(k), k % 2 == 1, up ? 62f : -18f, s));
+                    }
+                }
+                if (t >= HOLD + FLY + 2) { for (ItemDisplay d : wings) d.remove(); cancel(); }
+            }
+        }.runTaskTimer(BloodySnow.plugin(), 1L, 1L);
+    }
+    /** Une aile d'un papillon de l'envol : levee de {@code degrees} autour du corps, a {@code s} fois sa taille. */
+    private static Transformation wing(float[] look, boolean right, float degrees, float s) {
+        Quaternionf q = new Quaternionf().rotateX(look[1]).rotateZ((right ? 1 : -1) * (float) Math.toRadians(degrees));
+        return new Transformation(new Vector3f(), q, new Vector3f(look[0] * s, look[0] * s, look[0] * s), new Quaternionf());
+    }
 
     /** {@code n} papillons 3D qui s'envolent autour d'un point (les pieds de Netsu), chacun de son cote. */
     static void flock(Location feet, int n) {
@@ -451,11 +705,64 @@ public final class Netsu extends Character implements Listener {
             if (!BloodySnow.reworked()) p.getWorld().playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.6f);
             return true;
         }
+        /**
+         * La cote entre Netsu et un ennemi, comme sur une figure de geometrie : un trait fin au sol de ses pieds a ceux de
+         * l'ennemi, une petite barre en travers a chaque bout, et la distance ecrite a plat au milieu, lisible depuis elle.
+         * Tout le monde la voit (les distances au-dessus des tetes, elles, restent pour elle seule). {@code old} : la cote deja posee, qu'on deplace.
+         */
+        private static Display[] cote(Player p, LivingEntity e, Display[] old, String dist) {
+            World w = p.getWorld();
+            Location a = p.getLocation().add(0, 0.06, 0), b = e.getLocation().add(0, 0.06, 0);
+            Vector3f dir = new Vector3f((float) (b.getX() - a.getX()), (float) (b.getY() - a.getY()), (float) (b.getZ() - a.getZ()));
+            float len = dir.length();
+            if (len < 0.05f) dir.set(1, 0, 0); else dir.div(len);
+            Display[] c = old;
+            if (c == null || !c[0].isValid() || !c[3].isValid()) {
+                if (c != null) for (Display d : c) d.remove();
+                c = new Display[4];
+                for (int i = 0; i < 3; i++) c[i] = w.spawn(i == 2 ? b : a, BlockDisplay.class, d -> {
+                    d.setBlock(Material.PINK_STAINED_GLASS.createBlockData());
+                    d.setBrightness(new Display.Brightness(15, 15));
+                    d.setViewRange(4f);
+                    d.setTeleportDuration(2);
+                    d.setPersistent(false);
+                });
+                c[3] = w.spawn(a, TextDisplay.class, d -> {
+                    d.setBillboard(Display.Billboard.FIXED);
+                    d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+                    d.setBrightness(new Display.Brightness(15, 15));
+                    d.setViewRange(4f);
+                    d.setTeleportDuration(2);
+                    d.setPersistent(false);
+                });
+            }
+            a.setYaw(0); a.setPitch(0); b.setYaw(0); b.setPitch(0);
+            Quaternionf rot = new Quaternionf().rotationTo(new Vector3f(1, 0, 0), dir);
+            float th = 0.05f, bar = 0.7f;
+            // Le trait : couche le long de l'axe X, puis tourne vers l'ennemi.
+            c[0].setTransformation(new Transformation(rot.transform(new Vector3f(0, -th / 2, -th / 2)), rot, new Vector3f(len, th, th), new Quaternionf()));
+            c[0].teleport(a);
+            // Les deux barres en travers, a ses pieds et a ceux de l'ennemi.
+            Transformation tick = new Transformation(rot.transform(new Vector3f(-th / 2, -th / 2, -bar / 2)), rot, new Vector3f(th, th, bar), new Quaternionf());
+            c[1].setTransformation(tick); c[1].teleport(a);
+            c[2].setTransformation(tick); c[2].teleport(b);
+            // Le nombre : a plat au milieu, juste a cote du trait, le haut des chiffres vers l'ennemi.
+            float yaw = (float) Math.atan2(-dir.x, -dir.z), size = Math.min(4f, 1.2f + len / 20f);
+            Quaternionf flat = new Quaternionf().rotationY(yaw).rotateX((float) -Math.PI / 2);
+            Location mid = a.clone().add(b).multiply(0.5);
+            mid.add(-dir.z * 0.15, 0.02, dir.x * 0.15);
+            TextDisplay td = (TextDisplay) c[3];
+            td.setTransformation(new Transformation(new Vector3f(), flat, new Vector3f(size, size, size), new Quaternionf()));
+            td.text(Msg.mm("<#ffb0e0>d = " + dist));
+            td.teleport(mid);
+            return c;
+        }
         @Override public boolean cast(Player p, CfPlayer cf, AbilityState st) {
             st.set("until", System.currentTimeMillis() + 30000L);
             Boosts.set(p, "netsu_vision", new Boosts.Boost(0, 2, 0, 0));
             BloodySnow.setReach(p, "netsu_vision", 4.0);
             Map<UUID, TextDisplay> labels = LABELS.computeIfAbsent(p.getUniqueId(), u -> new HashMap<>());
+            Map<UUID, Display[]> cotes = new HashMap<>();
             World w = p.getWorld();
             if (!BloodySnow.reworked()) w.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.8f);
             // Elle cadre sa cible entre ses mains, le temps que son espace se deploie (pack complet).
@@ -471,13 +778,15 @@ public final class Netsu extends Character implements Listener {
                         grid.remove();
                         for (TextDisplay d : labels.values()) d.remove();
                         labels.clear();
+                        for (Display[] c : cotes.values()) for (Display d : c) d.remove();
+                        cotes.clear();
                         Boosts.remove(p, "netsu_vision"); BloodySnow.setReach(p, "netsu_vision", null);
                         cancel(); return;
                     }
                     grid.follow(p, t);
                     grid.glitch(p);
-                    // L'espace calcule est noir et froid pour tous ceux qui s'y trouvent, elle comprise.
-                    for (Player o : w.getPlayers()) if (o.getLocation().distanceSquared(p.getLocation()) <= Grid.RADIUS * Grid.RADIUS) com.kiokouwhite.crossfight.hud.EffectHud.cold(o);
+                    // L'espace calcule est blanc tant qu'il s'etire, puis noir et froid, pour tous ceux qui s'y trouvent, elle comprise.
+                    for (Player o : w.getPlayers()) if (o.getLocation().distanceSquared(p.getLocation()) <= Grid.RADIUS * Grid.RADIUS) com.kiokouwhite.crossfight.hud.EffectHud.cold(o, grid.spreading());
                     Set<UUID> seen = new HashSet<>();
                     for (LivingEntity e : Effects.enemiesWithin(p, 100)) {
                         seen.add(e.getUniqueId());
@@ -495,8 +804,10 @@ public final class Netsu extends Character implements Listener {
                         }
                         d.text(Msg.mm("<light_purple>" + dist + " blocs"));
                         d.teleport(e.getLocation().add(0, 2.6, 0));
+                        cotes.put(e.getUniqueId(), cote(p, e, cotes.get(e.getUniqueId()), dist));
                     }
                     for (UUID id : new HashSet<>(labels.keySet())) if (!seen.contains(id)) { labels.remove(id).remove(); }
+                    for (UUID id : new HashSet<>(cotes.keySet())) if (!seen.contains(id)) { for (Display d : cotes.remove(id)) d.remove(); }
                 }
             }.runTaskTimer(BloodySnow.plugin(), 0L, 2L);
             Msg.send(p, "<light_purple><bold>Vision Trigonometrique :</bold> <gray>clic droit sur l'ultime en visant un ennemi pour te teleporter a 4 blocs de lui.");
@@ -512,11 +823,17 @@ public final class Netsu extends Character implements Listener {
             static final int STEP = 4, HALF = 16, RADIUS = 100;
             /** Les formules : combien a la fois, et le nombre de passages (un tous les 2 ticks) pour apparaitre ou s'effacer. */
             static final int FORMULAS = 64, FADE = 6;
-            /** Le deploiement : l'espace part d'elle et atteint son bord en WAVE passages, chaque trait s'etirant en GROW ticks. */
-            static final int WAVE = 5, GROW = 6;
+            /** Le deploiement : l'espace sort d'elle en cercle et gagne son bord petit a petit, en SPREAD passages (deux
+             *  secondes, le temps de sa pose) ; une verticale s'etire en GROW ticks quand le cercle l'atteint. */
+            static final int SPREAD = 20, GROW = 6;
+            /** Le cercle s'etend de facon exponentielle (lent pres d'elle, tres vite au loin) : CURVE regle la courbure.
+             *  Un trait atteint est noir pendant DARK passages, brille pendant SHINE passages, puis prend sa couleur. */
+            static final double CURVE = 4.0;
+            static final int DARK = 3, SHINE = 3;
             private final List<Display> parts = new java.util.ArrayList<>();
             private final List<Formula> formulas = new java.util.ArrayList<>();
             private final List<Grow> growing = new java.util.ArrayList<>();
+            private final List<Chord> chords = new java.util.ArrayList<>();
             private final List<Ghost> ghosts = new java.util.ArrayList<>();
             private final java.util.Random random = new java.util.Random();
             private int ox, oy, oz, n;
@@ -525,8 +842,10 @@ public final class Netsu extends Character implements Listener {
 
             /** Une formule posee quelque part dans la zone : elle ne bouge plus, et s'efface a la fin de sa vie. */
             private record Formula(TextDisplay text, int born, int life) {}
+            /** Un trait du sol ou d'un plan, a {@code k} blocs du centre : une corde du cercle, qui s'allonge avec lui. */
+            private record Chord(Display part, int k, float thick, boolean alongX, Material normal) {}
             /** Un trait qui attend son tour de s'etirer jusqu'a sa vraie taille. */
-            private record Grow(Display part, Transformation full, int at) {}
+            private record Grow(Display part, Transformation full, int at, Material normal) {}
             /** Une image parasite de Netsu, et le passage ou elle s'eteint. */
             private record Ghost(List<org.bukkit.entity.ItemDisplay> parts, int until) {}
 
@@ -539,11 +858,9 @@ public final class Netsu extends Character implements Listener {
                 for (int plane = 0; plane < 3; plane++) {
                     float y = plane * STEP + 0.03f, th = plane == 0 ? 0.05f : thin;
                     for (int k = -RADIUS; k <= RADIUS; k += STEP) {
-                        float len = 2f * (float) Math.sqrt((double) RADIUS * RADIUS - (double) k * k);
-                        if (len < STEP) continue;
-                        int at = wave(Math.abs(k));
-                        line(w, 0, y, k, len, th, th, Material.WHITE_STAINED_GLASS, at);
-                        line(w, k, y, 0, th, th, len, Material.WHITE_STAINED_GLASS, at);
+                        if (2 * Math.sqrt((double) RADIUS * RADIUS - (double) k * k) < STEP) continue;
+                        chords.add(new Chord(line(w, 0, y, k, 0f, th, th, Material.WHITE_STAINED_GLASS, -1), k, th, true, Material.WHITE_STAINED_GLASS));
+                        chords.add(new Chord(line(w, k, y, 0, th, th, 0f, Material.WHITE_STAINED_GLASS, -1), k, th, false, Material.WHITE_STAINED_GLASS));
                     }
                 }
                 // Des verticales sur une partie des croisements, toujours les memes pour un meme endroit du monde :
@@ -555,7 +872,6 @@ public final class Netsu extends Character implements Listener {
                     if (d2 <= 24 * 24 ? Math.floorMod(h, 5) < 2 : Math.floorMod(h, 23) == 0)
                         line(w, x, STEP, z, thin, 2 * STEP, thin, Material.PURPLE_STAINED_GLASS, wave(Math.sqrt(d2)));
                 }
-                for (int i = 0; i < FORMULAS / 2; i++) spawn(p, -random.nextInt(FADE + 20), i % 4 != 0);
                 for (int i = 0; i < 2; i++) {
                     eyes[i] = w.spawn(eye(p, i), TextDisplay.class, d -> {
                         d.setBillboard(Display.Billboard.FIXED);
@@ -571,8 +887,19 @@ public final class Netsu extends Character implements Listener {
                 }
             }
 
-            /** Le passage ou un trait a cette distance d'elle commence a s'etirer : le deploiement part du centre. */
-            private static int wave(double distance) { return 1 + (int) Math.round(distance / RADIUS * WAVE); }
+            /** Le passage ou le cercle atteint cette distance. */
+            private static int wave(double distance) { return Math.max(1, (int) Math.ceil(Math.log1p(Math.min(1.0, distance / RADIUS) * Math.expm1(CURVE)) / CURVE * SPREAD)); }
+
+            /** Le rayon du cercle a ce passage : il part d'elle et gagne RADIUS en SPREAD passages, a vitesse egale. */
+            /** Vrai tant que le cercle n'a pas atteint son bord. */
+            boolean spreading() { return n < SPREAD; }
+            private double reach() { return RADIUS * Math.expm1(CURVE * Math.min(1.0, (double) n / SPREAD)) / Math.expm1(CURVE); }
+            /** Noir, puis brillant, puis sa couleur : {@code age} compte les passages depuis que le cercle a atteint le trait. */
+            private static void tint(Display part, int age, Material normal) {
+                if (!part.isValid() || !(part instanceof BlockDisplay b)) return;
+                if (age == DARK) { b.setBlock(Material.WHITE_CONCRETE.createBlockData()); b.setGlowColorOverride(Color.WHITE); b.setGlowing(true); }
+                else if (age == DARK + SHINE) { b.setBlock(normal.createBlockData()); b.setGlowing(false); }
+            }
 
             /** Juste devant un oeil (0 : le gauche, 1 : le droit), tourne comme sa tete. */
             private static Location eye(Player p, int i) {
@@ -584,20 +911,22 @@ public final class Netsu extends Character implements Listener {
                 return at;
             }
 
-            /** Un trait centre sur (x, y, z), de taille (sx, sy, sz) : il nait sans longueur et s'etire au passage {@code at}. */
-            private void line(World w, float x, float y, float z, float sx, float sy, float sz, Material block, int at) {
-                boolean alongX = sx >= sy && sx >= sz, alongY = !alongX && sy >= sz;
+            /** Un trait centre sur (x, y, z), de taille (sx, sy, sz) : il nait sans longueur et s'etire au passage
+             *  {@code at} (negatif : une corde, que {@link #follow} allonge elle-meme avec le cercle). */
+            private Display line(World w, float x, float y, float z, float sx, float sy, float sz, Material block, int at) {
+                boolean alongX = at < 0 ? sx == 0f : sx >= sy && sx >= sz, alongY = at >= 0 && !alongX && sy >= sz;
                 Vector3f size = new Vector3f(sx, sy, sz), flat = new Vector3f(alongX ? 0f : sx, alongY ? 0f : sy, alongX || alongY ? sz : 0f);
                 Transformation full = new Transformation(new Vector3f(size).mul(-0.5f), new Quaternionf(), size, new Quaternionf());
                 Display part = w.spawn(new Location(w, ox + x, oy + y, oz + z), BlockDisplay.class, d -> {
-                    d.setBlock(block.createBlockData());
+                    d.setBlock(Material.BLACK_CONCRETE.createBlockData());      // il nait noir : tint() lui rend sa couleur
                     d.setTransformation(new Transformation(new Vector3f(flat).mul(-0.5f), new Quaternionf(), flat, new Quaternionf()));
                     d.setBrightness(new Display.Brightness(15, 15));
                     d.setViewRange(4f);      // un trait fait jusqu'a 200 blocs : on doit le voir loin de son milieu
                     d.setPersistent(false);
                 });
                 parts.add(part);
-                growing.add(new Grow(part, full, at));
+                if (at >= 0) growing.add(new Grow(part, full, at, block));
+                return part;
             }
 
             /**
@@ -652,12 +981,27 @@ public final class Netsu extends Character implements Listener {
                 }
                 for (int i = 0; i < 2; i++) if (eyes[i] != null && eyes[i].isValid()) eyes[i].teleport(eye(p, i));
                 n++;
-                // Le deploiement : les traits s'etirent d'un coup, du centre vers le bord.
+                // Le deploiement : le cercle grandit, chaque corde s'allonge avec lui (le client lisse entre deux passages).
+                if (n <= SPREAD + DARK + SHINE) {
+                    double r = reach();
+                    for (Chord c : chords) {
+                        if (Math.abs(c.k()) >= r || !c.part().isValid()) continue;
+                        tint(c.part(), n - wave(Math.abs(c.k())), c.normal());
+                        if (n > SPREAD) continue;
+                        float len = 2f * (float) Math.sqrt(r * r - (double) c.k() * c.k());
+                        Vector3f size = c.alongX() ? new Vector3f(len, c.thick(), c.thick()) : new Vector3f(c.thick(), c.thick(), len);
+                        c.part().setInterpolationDelay(0); c.part().setInterpolationDuration(2);
+                        c.part().setTransformation(new Transformation(new Vector3f(size).mul(-0.5f), new Quaternionf(), size, new Quaternionf()));
+                    }
+                    if (n == SPREAD + DARK + SHINE) chords.clear();
+                }
+                // Les verticales s'etirent quand le cercle les atteint.
                 for (java.util.Iterator<Grow> it = growing.iterator(); it.hasNext(); ) {
                     Grow g = it.next();
                     if (n < g.at()) continue;
-                    if (g.part().isValid()) { g.part().setInterpolationDelay(0); g.part().setInterpolationDuration(GROW); g.part().setTransformation(g.full()); }
-                    it.remove();
+                    if (n == g.at() && g.part().isValid()) { g.part().setInterpolationDelay(0); g.part().setInterpolationDuration(GROW); g.part().setTransformation(g.full()); }
+                    tint(g.part(), n - g.at(), g.normal());
+                    if (n >= g.at() + DARK + SHINE || !g.part().isValid()) it.remove();
                 }
                 for (java.util.Iterator<Formula> it = formulas.iterator(); it.hasNext(); ) {
                     Formula f = it.next();
@@ -666,8 +1010,9 @@ public final class Netsu extends Character implements Listener {
                     f.text().setTextOpacity((byte) opacity(Math.min(age, left)));
                 }
                 // Deux formules par passage : une pres d'elle (une fois sur deux), une n'importe ou dans le disque.
-                if (formulas.size() < FORMULAS && n % 2 == 0) spawn(p, n, false);
-                if (formulas.size() < FORMULAS) spawn(p, n, true);
+                // Pendant le deploiement, elles naissent plus vite et seulement la ou le cercle est deja passe.
+                if (formulas.size() < FORMULAS && (n % 2 == 0 || n <= SPREAD)) spawn(p, n, false);
+                for (int k = n <= SPREAD ? 2 : 1; k > 0; k--) if (formulas.size() < FORMULAS) spawn(p, n, true);
                 // Des papillons 3D naissent dans tout le disque (pack complet) : une quarantaine a la fois pres d'elle,
                 // une centaine dans le reste de l'espace, plus gros a mesure qu'ils sont loin pour rester visibles.
                 for (int k = n % 2 == 0 ? 9 : 8; k > 0; k--) {
@@ -684,8 +1029,10 @@ public final class Netsu extends Character implements Listener {
             /** Un point au niveau du sol de l'espace : dans la zone proche, ou ({@code far}) n'importe ou dans le disque. */
             private Location spot(Player p, boolean far) {
                 Location l = p.getLocation();
-                if (!far) return new Location(p.getWorld(), l.getX() + (random.nextDouble() * 2 - 1) * HALF, oy, l.getZ() + (random.nextDouble() * 2 - 1) * HALF);
-                double a = random.nextDouble() * Math.PI * 2, r = (RADIUS - 2) * Math.sqrt(random.nextDouble());
+                // Jamais au-dela du cercle : pendant le deploiement, rien n'existe encore hors de lui.
+                double reach = Math.max(3, reach() - 2), half = Math.min(HALF, reach * 0.7);
+                if (!far) return new Location(p.getWorld(), l.getX() + (random.nextDouble() * 2 - 1) * half, oy, l.getZ() + (random.nextDouble() * 2 - 1) * half);
+                double a = random.nextDouble() * Math.PI * 2, r = reach * Math.sqrt(random.nextDouble());
                 return new Location(p.getWorld(), l.getX() + Math.cos(a) * r, oy, l.getZ() + Math.sin(a) * r);
             }
 
@@ -745,7 +1092,7 @@ public final class Netsu extends Character implements Listener {
                 parts.clear();
                 for (Formula f : formulas) f.text().remove();
                 for (Ghost g : ghosts) for (var d : g.parts()) d.remove();
-                ghosts.clear(); growing.clear();
+                ghosts.clear(); growing.clear(); chords.clear();
                 for (TextDisplay e : eyes) if (e != null) e.remove();
                 formulas.clear();
             }

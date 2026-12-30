@@ -120,7 +120,7 @@ public final class EffectHud implements Listener {
                 // l'orbe (custom HUD 2), la main gauche vide et sans petite carte, puis une case de carte inoccupee.
                 // Toutes prises : il passe avant la petite carte du second actif (un dash des Ailes Ephemeres ne doit
                 // pas eteindre le voile de la Nuee), et l'ecran craque avant l'orbe si la main gauche tient un objet.
-                boolean must = veil.startsWith("overlay_ult/craque/"), freeHand = p.getInventory().getItemInOffHand().getType().isAir();
+                boolean must = veil.startsWith("overlay_ult/craque/") || veil.startsWith("overlay_ult/faille/"), freeHand = p.getInventory().getItemInOffHand().getType().isAir();
                 if (st.ultImage == null) st.ultImage = veil;
                 else if (freeHand && st.active2 == null) st.active2 = veil;
                 else if (st.influence0 == null) st.influence0 = veil;
@@ -226,7 +226,7 @@ public final class EffectHud implements Listener {
     private static final Map<UUID, long[]> VEIL = new HashMap<>();
     /** Une image du voile dure tant (2 ticks) ; son apparition et sa disparition en comptent huit chacune. */
     private static final long VEIL_FRAME = 100L;
-    private static final int VEIL_TURN = 12, VEIL_FADE = 8;
+    private static final int VEIL_TURN = 36, VEIL_FADE = 8;
 
     /**
      * Pose le voile de la Nuee de Papillons sur l'ecran d'un joueur pendant {@code ticks} (0 : le retire) : des lignes
@@ -298,12 +298,21 @@ public final class EffectHud implements Listener {
      * tools/build_vision_netsu.py). A rappeler tant qu'il est dans l'espace : sans rappel pendant 0,4 seconde,
      * l'ecran s'eclaircit (sortie_0..3) et revient a la normale.
      */
-    public static void cold(Player p) {
+    public static void cold(Player p) { cold(p, false); }
+
+    /**
+     * {@code white} : l'espace est encore en train de s'etirer, l'ecran est blanc ("overlay.vision_blanc") ; au premier
+     * rappel sans lui, il bascule au noir en quatre images. Sans ces images dans le pack, l'ecran est noir d'emblee.
+     */
+    public static void cold(Player p, boolean white) {
         if (!com.kiokouwhite.crossfight.util.Sounds.has("overlay.vision")) return;
+        white &= com.kiokouwhite.crossfight.util.Sounds.has("overlay.vision_blanc");
         long now = System.currentTimeMillis();
         long[] c = COLD.get(p.getUniqueId());
-        if (c == null || now - c[1] > 400 + COLD_FADE * VEIL_FRAME) COLD.put(p.getUniqueId(), new long[]{now, now});
+        // {debut, dernier rappel, debut du noir (0 : encore blanc), 1 si l'entree a ete blanche}
+        if (c == null || now - c[1] > 400 + COLD_FADE * VEIL_FRAME) COLD.put(p.getUniqueId(), c = new long[]{now, now, white ? 0 : now, white ? 1 : 0});
         else c[1] = now;
+        if (!white && c[2] == 0) c[2] = now;
     }
 
     private static String coldImage(Player p) {
@@ -315,6 +324,11 @@ public final class EffectHud implements Listener {
             if (f >= COLD_FADE) { COLD.remove(p.getUniqueId()); return null; }
             return "overlay_ult/vision/sortie_" + f;
         }
+        if (c[3] == 1) {
+            if (c[2] == 0) { int f = (int) ((now - c[0]) / VEIL_FRAME); return f < COLD_FADE ? "overlay_ult/vision_blanc/entree_" + f : "overlay_ult/vision_blanc/blanc"; }
+            int f = (int) ((now - c[2]) / VEIL_FRAME);
+            return f < COLD_FADE ? "overlay_ult/vision_blanc/bascule_" + f : "overlay_ult/vision/froid";
+        }
         int f = (int) ((now - c[0]) / VEIL_FRAME);
         return f < COLD_FADE ? "overlay_ult/vision/entree_" + f : "overlay_ult/vision/froid";
     }
@@ -324,7 +338,25 @@ public final class EffectHud implements Listener {
         return veil != null ? veil : coldImage(p);
     }
 
+    /** La faille de la reapparition : quand elle a commence a s'ouvrir sur l'ecran de chaque joueur (millisecondes). */
+    private static final Map<UUID, Long> RIFT = new HashMap<>();
+    private static final int RIFT_FRAMES = 14;
+
+    /**
+     * La faille s'ouvre sur l'ecran de Netsu quand elle revient de la Nuee de Papillons : quatorze images de plein ecran,
+     * deux ticks chacune ("overlay.faille" du pack complet, tools/build_faille_netsu.py). Sans le pack, rien.
+     */
+    public static void rift(Player p) {
+        if (com.kiokouwhite.crossfight.util.Sounds.has("overlay.faille")) RIFT.put(p.getUniqueId(), System.currentTimeMillis());
+    }
+
     private static String veilOrRush(Player p) {
+        Long rift = RIFT.get(p.getUniqueId());
+        if (rift != null) {
+            long f = (System.currentTimeMillis() - rift) / VEIL_FRAME;
+            if (f < RIFT_FRAMES) return "overlay_ult/faille/ouvre_" + f;
+            RIFT.remove(p.getUniqueId());
+        }
         Long rush = RUSH.get(p.getUniqueId());
         if (rush != null) {
             long f = (System.currentTimeMillis() - rush) / VEIL_FRAME;

@@ -1,4 +1,4 @@
-// La Vision Trigonometrique de Netsu : l'espace de 100 blocs se deploie, les images parasites vont et viennent,
+// La Vision Trigonometrique de Netsu : l'espace sort d'elle et grandit en cercle jusqu'a 100 blocs, les images parasites vont et viennent,
 // tout disparait a la fin ; pas d'erreur cote serveur. Compte les affichages vus par le bot au fil de l'ultime.
 const { sleep, log, con, mk } = require('./partie_lib');
 const compte = b => { const c = {}; for (const e of Object.values(b.entities)) if (/display/.test(e.name || '')) c[e.name] = (c[e.name] || 0) + 1; return JSON.stringify(c); };
@@ -10,6 +10,12 @@ const compte = b => { const c = {}; for (const e of Object.values(b.entities)) i
   log('barre : ' + a.inventory.slots.slice(36, 45).map(i => i ? i.name : '-').join(','));
   log('avant : ' + compte(a));
   a.chat('/cf ult'); await sleep(600);
+  // Le plus long trait annonce par le serveur (l'echelle d'un affichage) : le diametre du cercle, qui doit grandir petit a petit.
+  let long = 0; const t0 = Date.now(); const pas = [];
+  a._client.on('entity_metadata', d => {
+    for (const m of d.metadata || []) { const v = m.value; if (v && typeof v === 'object' && typeof v.x === 'number' && typeof v.z === 'number') long = Math.max(long, v.x, v.z); }
+  });
+  const releve = setInterval(() => { pas.push(((Date.now() - t0) / 1000).toFixed(1) + ' s : ' + long.toFixed(0)); if (pas.length >= 8) { clearInterval(releve); log('diametre du cercle au fil du temps : ' + pas.join(' | ')); } }, 400);
   a.setQuickBarSlot(8); await sleep(300); a.activateItem(); await sleep(100); a.deactivateItem();
   let maxItems = 0, fois = 0, avant = 0;
   for (let i = 0; i < 120; i++) {

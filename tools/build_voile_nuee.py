@@ -3,8 +3,8 @@
 
 Tant que son clone est en jeu, Netsu regarde le monde depuis une autre dimension, comme à travers un écran : des
 lignes de balayage, une teinte froide, des coins assombris, et des papillons bleu clair posés sur l'écran qui battent
-des ailes. Douze images de plein écran en 1920 x 1080 (camera_overlay) que le plugin fait tourner :
-overlay_ult/nuee/voile_0..11.png, dans le pack complet (« overlay.nuee »).
+des ailes et volent en rondes sur les côtés. Trente-six images de plein écran (camera_overlay) que le plugin fait
+tourner : overlay_ult/nuee/voile_0..35.png, dans le pack complet (« overlay.nuee »).
 L'écran s'allume et s'éteint : huit images d'apparition (entree_0..7) et huit de disparition (sortie_0..7), où le voile
 s'ouvre en bande depuis le milieu entre deux traits de lumière pendant que les papillons arrivent du dehors.
 
@@ -96,7 +96,7 @@ def modele():
     return out
 
 
-def voile():
+def voile(W=W, H=H):
     """Le fond commun : la teinte froide, le balayage, les coins sombres."""
     yy, xx = np.mgrid[0:H, 0:W]
     d = np.hypot((xx - W / 2) / (W / 2), (yy - H / 2) / (H / 2))
@@ -107,24 +107,36 @@ def voile():
     return Image.fromarray(px.astype(np.uint8), "RGBA")
 
 
-def places(graine=7, n=10):
-    """Où les papillons se posent : sur les bords, loin du viseur, du HUD du bas et des cartes des coins du haut."""
-    r = random.Random(graine); out = []
-    zones = [(680, 100, 1600, 220), (60, 240, 280, 800), (1680, 80, 1860, 210), (100, 760, 560, 960), (1360, 800, 1800, 960)]
-    essais = 0
-    while len(out) < n:
-        x0, y0, x1, y1 = zones[len(out) % len(zones)]
-        x, y = r.uniform(x0, x1), r.uniform(y0, y1)
-        essais += 1          # l'ecart demande se relache si une zone est trop petite pour deux papillons
-        if all(math.hypot(x - o[0], y - o[1]) > max(80, 180 - essais // 10) for o in out):
-            out.append((x, y, r.choice([2, 2, 2, 3, 3]), r.uniform(-40, 40), r.randrange(IMAGES), r.uniform(4, 10)))
+TOUR = 36           # images du voile qui tourne : trois battements d'ailes, le temps qu'un papillon rejoigne le suivant
+
+# Les rondes : (centre x, centre y, rayon x, rayon y, papillons, taille, sens). Des boucles fermées sur les bords, loin du
+# viseur, du HUD du bas et des cartes des coins du haut.
+RONDES = [(190, 580, 120, 245, 3, 2, 1), (1735, 530, 130, 390, 4, 3, -1), (1140, 150, 470, 75, 4, 2, 1),
+          (335, 865, 235, 85, 2, 3, -1), (1580, 885, 225, 75, 2, 2, 1)]
+
+
+def places(i):
+    """Où sont les papillons à l'image `i` : (x, y, taille, angle, pose). Chacun vole le long de sa ronde et prend, en
+    un tour d'images, la place du suivant : la boucle se referme sans saut. L'écart à la ronde et le battement ne
+    dépendent que de l'endroit de la ronde, pour la même raison."""
+    out = []
+    for r, (cx, cy, rx, ry, n, taille, sens) in enumerate(RONDES):
+        def point(s):
+            a = 2 * math.pi * s * sens + r
+            e = 1 + 0.22 * math.sin(2 * math.pi * 3 * s + r) + 0.10 * math.sin(2 * math.pi * 5 * s + 2 * r)
+            return cx + rx * e * math.cos(a), cy + ry * e * math.sin(a)
+        for k in range(n):
+            s = (k + i / TOUR) / n
+            (x, y), (x2, y2) = point(s), point(s + 0.002)
+            angle = math.degrees(math.atan2(-(x2 - x), -(y2 - y)))          # la tête dans le sens du vol
+            out.append((x, y, taille, angle, (i + 5 * k + 3 * r) % IMAGES))
     return out
 
 
 TRANSITION = 8      # images de l'apparition, et autant pour la disparition (2 ticks chacune)
 
 
-def compose(fond, pl, poses, i, t=1.0):
+def compose(fond, poses, i, t=1.0):
     """Une image du voile. `t` < 1 : l'ecran s'allume (ou s'eteint) : le voile s'ouvre en bande depuis le milieu, entre
     deux traits de lumiere, et les papillons arrivent du dehors."""
     im = fond.copy()
@@ -140,15 +152,15 @@ def compose(fond, pl, poses, i, t=1.0):
                     a[y, :, :3] = (a[y, :, :3] * (1 - f) + np.array([170, 230, 255]) * f).astype(np.uint8)
                     a[y, :, 3] = np.maximum(a[y, :, 3], int(230 * f))
         im = Image.fromarray(a, "RGBA")
-    for x, y, taille, angle, phase, vol in pl:
-        k = (i + phase) % IMAGES; u = k / IMAGES
+    for x, y, taille, angle, k in places(i):
+        u = k / IMAGES
         if poses:       # le modele low poly : 150 ou 215 px de cote, net a l'ecran
             cote = 150 if taille == 2 else 215
             p = poses[k].resize((cote, cote), Image.LANCZOS).rotate(angle, expand=True, resample=Image.BICUBIC)
         else:
             p = papillon(0.3 + 0.7 * abs(math.cos(math.pi * u)))
             p = p.resize((p.width * taille * 2, p.height * taille * 2), Image.NEAREST).rotate(angle, expand=True, resample=Image.NEAREST)
-        yy = y + vol * math.sin(2 * math.pi * u)
+        yy = y
         if t < 1:       # il arrive du dehors de l'ecran, dans l'axe du centre, et se dessine peu a peu
             dx, dy = x - W / 2, yy - H / 2; n = math.hypot(dx, dy) or 1; loin = (1 - t) ** 1.5 * 900
             x, yy = x + dx / n * loin, yy + dy / n * loin
@@ -159,12 +171,17 @@ def compose(fond, pl, poses, i, t=1.0):
 
 def images():
     """Les images qui tournent (voile_i), celles de l'apparition (entree_i) et de la disparition (sortie_i)."""
-    fond, pl, poses = voile(), places(), modele()
-    out = {f"voile_{i}": compose(fond, pl, poses, i) for i in range(IMAGES)}
+    fond, poses = voile(), modele()
+    # Le voile qui tourne compte trente-six images : aux trois quarts de la définition, pour le poids du pack complet (le
+    # client refuse un pack de plus de 250 Mio). Le fond est tracé à cette taille (ses lignes, réduites, pèseraient lourd).
+    vide, petit = Image.new("RGBA", (W, H), (0, 0, 0, 0)), voile(W * 3 // 4, H * 3 // 4)
+    out = {}
+    for i in range(TOUR):
+        im = petit.copy(); im.alpha_composite(compose(vide, poses, i).resize(petit.size, Image.LANCZOS)); out[f"voile_{i}"] = im
     for k in range(TRANSITION):
         t = (k + 1) / (TRANSITION + 1)
-        out[f"entree_{k}"] = compose(fond, pl, poses, k, t)
-        out[f"sortie_{k}"] = compose(fond, pl, poses, k, 1 - t)
+        out[f"entree_{k}"] = compose(fond, poses, k, t)
+        out[f"sortie_{k}"] = compose(fond, poses, k, 1 - t)
     return out
 
 
@@ -181,6 +198,11 @@ def main():
         d = Path(sys.argv[sys.argv.index("--apercu") + 1]); d.mkdir(parents=True, exist_ok=True)
         ims["voile_0"].save(d / "voile_0.png")
         for k in range(TRANSITION): ims[f"entree_{k}"].save(d / f"entree_{k}.png")
+        tour = [ims[f"voile_{i}"].resize((640, 360), Image.LANCZOS) for i in range(TOUR)]
+        fr = []
+        for x in tour:
+            c = Image.new("RGBA", x.size, (70, 90, 70, 255)); c.alpha_composite(x); fr.append(c.convert("P", palette=Image.ADAPTIVE))
+        fr[0].save(d / "voile.gif", save_all=True, append_images=fr[1:], duration=100, loop=0)
         g = modele() or [papillon(0.3 + 0.7 * abs(math.cos(math.pi * i / IMAGES))).resize((36 * 8, 27 * 8), Image.NEAREST) for i in range(IMAGES)]
         fr = []
         for x in g:

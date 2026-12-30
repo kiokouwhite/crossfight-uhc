@@ -7,7 +7,7 @@ Tant que le clone vit, Netsu regarde le monde à travers un écran (le voile, to
 c'est cet écran-là qui se brise : le même fond (teinte froide, lignes de balayage, coins sombres), fendu par des
 fêlures de lumière bleue, les éclats entre elles plus sombres ou plus clairs, quelques-uns éteints. Le milieu de
 l'écran est tombé : une grande zone y reste dégagée (ZONE) pour voir où l'on va, les fêlures ne tiennent que sur le
-pourtour. Montré par hud/EffectHud.crack pendant le vol en papillons : les fêlures gagnent l'écran
+pourtour et la bordent (aucun trait ne souligne la cassure). Montré par hud/EffectHud.crack pendant le vol en papillons : les fêlures gagnent l'écran
 en quatre images (entree_0..3), l'écran reste brisé (plein), puis s'efface en trois images (sortie_0..2) quand elle
 réapparaît. La consigne du clic droit et les secondes sont sur la carte de la capacité, en haut à gauche
 (tools/build_actifs.py, variante « v » de netsu_papillons).
@@ -119,23 +119,23 @@ def couche(fond, rayons, traits, part):
     ombre.paste((*NUIT, 200), (3, 3), lignes.getchannel("A"))
     coeur = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     coeur.paste((*COEUR, 255), (0, 0), lignes.filter(ImageFilter.MinFilter(3)).getchannel("A"))
+    dessus = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     for c in (halo, ombre, lignes, coeur):
-        im = Image.alpha_composite(im, c)
-    return im
+        dessus = Image.alpha_composite(dessus, c)
+    return im, dessus
 
 
-def ouvre(im, s, portee=None):
-    """Ne garde de l'écran brisé que le pourtour : le milieu est tombé (la zone dégagée, au bord en dents de verre,
-    souligné d'un trait de lumière). `portee` : jusqu'où les fêlures ont gagné depuis ce bord (None : tout l'écran)."""
-    a = np.array(im).astype(float)
-    bord = np.clip(1 - np.abs(s - 1.012) / 0.012, 0, 1)                # le trait de lumière le long de la cassure
-    a[..., :3] = a[..., :3] * (1 - bord[..., None]) + np.array(COEUR) * bord[..., None]
-    a[..., 3] = np.maximum(a[..., 3], 255 * bord)
-    garde = np.clip((s - 1) / 0.012, 0, 1)
+def ouvre(brise, s, portee=None):
+    """Ne garde de l'écran brisé que le pourtour : le milieu est tombé. Pas de trait le long de la cassure : le fond
+    s'efface en douceur vers la zone dégagée, et ce sont les fêlures qui la bordent, en s'y avançant un peu avant de
+    s'éteindre. `portee` : jusqu'où les fêlures ont gagné depuis ce bord (None : tout l'écran)."""
+    fond, dessus = (np.array(c).astype(float) for c in brise)
+    fond[..., 3] *= np.clip((s - 0.96) / 0.14, 0, 1)
+    dessus[..., 3] *= np.clip((s - 0.74) / 0.22, 0, 1)
     if portee is not None:
-        garde = garde * np.clip((1 + portee - s) / 0.06, 0, 1)
-    a[..., 3] *= garde
-    return Image.fromarray(a.astype(np.uint8), "RGBA")
+        for c in (fond, dessus):
+            c[..., 3] *= np.clip((1 + portee - s) / 0.06, 0, 1)
+    return Image.alpha_composite(Image.fromarray(fond.astype(np.uint8), "RGBA"), Image.fromarray(dessus.astype(np.uint8), "RGBA"))
 
 
 def images():
