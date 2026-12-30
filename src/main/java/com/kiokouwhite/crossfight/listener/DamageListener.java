@@ -178,6 +178,14 @@ public final class DamageListener implements Listener {
         if (mul < 0.999) e.setDamage(e.getDamage() * mul);
     }
 
+    /** Brittleness : +20 % de degats subis par palier, quelle que soit la source (joueurs et mannequins). */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBrittle(EntityDamageEvent e) {
+        if (!plugin.game().isRunning() || !(e.getEntity() instanceof org.bukkit.entity.LivingEntity)) return;
+        double mul = com.kiokouwhite.crossfight.util.Brittleness.multiplier(e.getEntity());
+        if (mul > 1.001) e.setDamage(e.getDamage() * mul);
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onUltimateCharge(EntityDamageByEntityEvent e) {
         if (!plugin.game().isRunning()) return;

@@ -42,7 +42,7 @@ Temps de chargement : 20 secondes
 
 ### Titan Bestial
 
-(Actif) Lance un rocher : 2 cœurs et ejection de 10 blocs.
+(Actif) Lance un rocher : 2 cœurs et éjection de 10 blocs.
 
 Temps de chargement : 15 secondes
 

@@ -66,6 +66,9 @@ public final class SNK {
         l.add(eren); l.add(mikasa); l.add(livai); l.add(armin);
         l.listener(new Events());
         l.listener(eren);
+        l.listener(mikasa);
+        l.listener(livai);
+        l.listener(armin);
         return l;
     }
 
@@ -157,7 +160,7 @@ public final class SNK {
 
     // ------------------------------------------------------------ equipement 3D
 
-    enum Style { HAINE, FORCE, TOUPIE, SOUTIEN }
+    enum Style { HAINE, MIKASA, PREDATEUR, SOUTIEN }
 
     /**
      * L'equipement tridimensionnel : clic droit pour lancer un grappin ; la ou il s'accroche, le joueur
@@ -204,13 +207,11 @@ public final class SNK {
         static final double COST = 2.0;
 
         void fire(Player p, AbilityState st) {
-            // L'ultime de Livai : un equipement bien plus rapide (grappin et traction), qui ne depense pas de gaz.
-            boolean pro = Livai.ultActive(p);
-            if (!pro) st.setGauge(Math.max(0, st.gauge() - COST));
+            st.setGauge(Math.max(0, st.gauge() - COST));
             Vector dir = p.getEyeLocation().getDirection();
             boolean reworked = reworked();
             st.set("fired", true);
-            Arrow a = Effects.shootInstantArrow(p, p.getEyeLocation().add(dir.clone().multiply(0.5)), dir, pro ? 6.0 : 3.0, 0.0, !reworked);
+            Arrow a = Effects.shootInstantArrow(p, p.getEyeLocation().add(dir.clone().multiply(0.5)), dir, 3.0, 0.0, !reworked);
             if (reworked) a.setHitSound(Sound.INTENTIONALLY_EMPTY);
             a.setGravity(false);
             a.setInvisible(true);
@@ -231,7 +232,7 @@ public final class SNK {
                 int t = 0;
                 @Override public void run() {
                     t++;
-                    if (!a.isValid() || t > (pro ? 6 : 12) || !p.isOnline()) {
+                    if (!a.isValid() || t > 12 || !p.isOnline()) {
                         hook.remove();
                         if (a.isValid()) a.remove();
                         st.set("hooking", false);
@@ -251,15 +252,15 @@ public final class SNK {
             Entity hitEntity = e.getHitEntity();
             e.setCancelled(true);
             a.remove();
+            // Livai, Style Predateur : plante sur un adversaire ou a moins de 10 blocs de l'un d'eux, le grappin rend son gaz.
+            if (style == Style.PREDATEUR && Livai.nearPrey(p, where, hitEntity)) st.setGauge(st.gauge() + COST);
             if (hitEntity instanceof LivingEntity target && !target.isDead()) {
                 if (reworked()) com.kiokouwhite.crossfight.util.Sounds.at(where, "ability.snk_odm_accroche");
                 else p.getWorld().playSound(where, Sound.BLOCK_CHAIN_HIT, 1f, 1.2f);
                 if (style == Style.HAINE && Effects.isEnemy(p, target) && Eren.haineReady(p, st)) { Eren.haineDash(p, st, target); return; }
-                if (style == Style.SOUTIEN && Effects.isAlly(p, target) && Armin.soutienReady(p, st)
-                        && target.getLocation().distance(p.getLocation()) <= 20) { Armin.soutienDash(p, st, target); return; }
-                // Pendant l'ultime de Livai, il attrape l'ennemi vise et le frappe en arrivant sur lui.
-                Runnable strike = Livai.ultActive(p) && Effects.isEnemy(p, target) ? () -> Livai.proStrike(p, target) : null;
-                pull(p, st, () -> target.isDead() ? null : target.getLocation().add(0, 1, 0), strike);
+                // Mikasa : accrocher un adversaire lui donne un palier de Mille Entailles (Style Traque) ou des Plaies (Style Deuil).
+                if (style == Style.MIKASA && Effects.isEnemy(p, target)) Mikasa.hooked(p, st, target);
+                pull(p, st, () -> target.isDead() ? null : target.getLocation().add(0, 1, 0));
                 return;
             }
             if (e.getHitBlock() == null) { st.set("stop", true); return; }
@@ -274,16 +275,14 @@ public final class SNK {
 
         /** @param arrived ce qui se passe quand il atteint l'ancre (null : rien) ; pas appele si le vol est interrompu */
         void pull(Player p, AbilityState st, Supplier<Location> anchor, Runnable arrived) {
-            boolean pro = Livai.ultActive(p);
-            double speed = pro ? 3.2 : 1.35;
-            if (pro) com.kiokouwhite.crossfight.util.Sounds.ability(p, "livai_ult_fonce");
+            double speed = 1.35;
             st.set("stop", false);
             st.setEnabled(true);
             Effects.softFallUntil(p, 5000);
             World w = p.getWorld();
             final boolean reworked = reworked();
-            // La traction a son son, qui suit le joueur ; pendant l'ultime de Livai, c'est le sien (livai_ult_fonce).
-            if (reworked && !pro) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.snk_odm_vol");
+            // La traction a son son, qui suit le joueur.
+            if (reworked) com.kiokouwhite.crossfight.util.Sounds.on(p, "ability.snk_odm_vol");
             else if (!reworked) w.playSound(p.getLocation(), Sound.ENTITY_BREEZE_SHOOT, 0.8f, 1.6f);
             com.kiokouwhite.crossfight.util.Puppet fly = flight(p);
             new BukkitRunnable() {
