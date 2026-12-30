@@ -2,6 +2,17 @@
 
 Recherche du 30 décembre 2026, pour les sessions d'animation (Marth, Yuki, les suivantes). Version annotable : https://claude.ai/artifact/65YbhGgaDzieDUjUCuBpW8
 
+## En bref
+
+C’est faisable sans mod client, et la bonne voie est l’objet tenu lui-même : en 26.3, sa définition dans le pack peut montrer des bras et une arme en vue subjective seulement, et les faire passer par une suite de poses que le client joue seul après un unique ordre du serveur.
+
+- **Ce que font les studios.** Des bras et une arme à part, trichés pour la caméra, sans rapport avec le corps que voient les autres ; seuls les temps forts coïncident. Frappe très courte, tenue lisible, retour long où loge le caractère. Centre de l’écran dégagé, caméra peu secouée.
+- **Ce que Minecraft 26.3 apporte.** Une `transformation` par modèle dans les définitions d’objet (26.1), des paliers choisis par la recharge ou la durée d’usage, le choix du geste de bras (`attack_animation`, `interact_animation`, nouveaux en 26.3), la rotation relative de la caméra, et des effets d’écran du pack déclenchés par le serveur (nouveau en 26.3).
+- **La limite principale.** Une séquence avance d’un palier par tick, soit 20 par seconde, sans fondu (vérifié dans le client 26.3). Le rendu sera net et « image par image », pas souple comme Overwatch.
+- **Ce que Crossfight a déjà.** Le pantin pour les autres, les bras au skin de chaque personnage, la Falchion 3D, le masquage des objets pour la joueuse seule, les images plein écran. Il manque tout ce que voit celle qui joue.
+- **Recommandation.** Approche A (objet tenu animé par le pack) pour toutes les capacités ; objets affichés devant la caméra pour les seuls ultimes figés ; pas de shaders. Premier essai : sortie de la Falchion et Contre de Marth.
+- **À décider.** Faire ou non le prototype (aperçu interactif et mini-pack d’essai), décrit plus bas. Rien n’a encore été essayé en jeu.
+
 ## Le métier : comment les studios animent la vue subjective
 
 Les jeux de tir à héros n’animent pas le corps du personnage pour la joueuse : ils animent des bras et une arme faits exprès pour sa caméra, trichés pour l’écran, et seuls les temps forts coïncident avec ce que voient les autres. Chaque fait ci-dessous est suivi de la page lue ; les déductions sont regroupées à la fin de chaque partie. Aucune conférence n’a été visionnée : seulement des comptes rendus écrits.
@@ -70,6 +81,67 @@ Déduction : frappe très courte (3 à 8 images), tenue lisible, retour long mai
 
 Déduction : le moment où le coup part reste standard pour l’équité ; la sortie d’arme, le retour et l’inspection portent le caractère.
 
+## Ce que Minecraft 26.3 permet sans mod client
+
+Le meilleur levier en 26.3 est l’objet tenu lui-même : sa définition dans le pack peut le déplacer, le tourner et le remplacer selon des valeurs que le client calcule seul à chaque image, donc sans latence ni saccade. Minecraft Java 26.3 est sortie le 15 septembre 2026 (pack de ressources au format 97.1) ; 26.4 existe depuis le 8 décembre. [Java Edition 26.3](https://minecraft.wiki/w/Java_Edition_26.3), [Java Edition 26.4](https://minecraft.wiki/w/Java_Edition_26.4)
+
+Deux niveaux de preuve ci-dessous : « doc » = lu dans la page citée ; « jar » = lu dans le jar `paper-api:26.3.build.273-stable` que le projet compile. Rien n’a été essayé en jeu.
+
+### Les techniques, une par une
+
+| Technique | Ce qu’elle permet | Limites | Preuve |
+| --- | --- | --- | --- |
+| Réglages `display` du modèle (`firstperson_righthand`, `firstperson_lefthand`) | Composer la pose de repos à l’écran : translation jusqu’à ±80, échelle jusqu’à 4, rotation libre | Fixe : une pose par modèle | doc : [Model](https://minecraft.wiki/w/Model) |
+| Champ `transformation` des définitions d’objet (depuis 26.1) | Déplacer, tourner, agrandir n’importe quel modèle depuis `assets/<ns>/items/*.json`, sur les types `model`, `composite`, `select`, `condition`, `range_dispatch`. Les transformations parent et enfant se composent | Statique : pas de liaison à une valeur continue, pas de fondu entre deux paliers | doc : [Items model definition](https://minecraft.wiki/w/Items_model_definition), [Java Edition 26.1](https://minecraft.wiki/w/Java_Edition_26.1) |
+| `range_dispatch` sur `cooldown`, `use_duration`, `use_cycle`, `custom_model_data` | Choisir un palier (modèle + transformation) selon une valeur. `cooldown` va de 1 à 0 pendant une recharge ; `use_duration` compte les ticks d’usage (clic droit tenu) | Paliers discrets. L’évaluation à chaque image par le client, sans paquet, n’est pas écrite noir sur blanc dans la doc : à confirmer en jeu | doc : [Items model definition](https://minecraft.wiki/w/Items_model_definition) |
+| `Player#setCooldown(Key, int)` + composant `use_cooldown` (`cooldown_group`) | Un seul appel serveur lance une recharge sur un groupe ; tous les objets du groupe voient leur valeur `cooldown` défiler côté client | Dessine aussi le voile de recharge sur l’icône dans la barre ; une animation = une durée fixée au lancement | jar (signature) ; doc : [Data component format](https://minecraft.wiki/w/Data_component_format) |
+| `condition` et `select` : `display_context`, `view_entity`, `main_hand`, `using_item`, `keybind_down`, `selected` | Montrer un modèle différent en vue subjective et en vue extérieure, ou seulement à celle qui tient l’objet ; réagir à une touche sans le serveur | `keybind_down` lit la touche du client : aucun contrôle serveur | doc : [Items model definition](https://minecraft.wiki/w/Items_model_definition) |
+| `hand_animation_on_swap: false`, `swap_animation_scale` | Empêcher l’objet de descendre et remonter quand le serveur change ses composants ; ou au contraire régler la vitesse de cette descente | Sans ce champ, tout changement de composant (même `custom_model_data`) rejoue la descente. Seule la définition du nouvel objet compte | doc : [Java Edition 1.21.4](https://minecraft.wiki/w/Java_Edition_1.21.4), [Items model definition](https://minecraft.wiki/w/Items_model_definition) |
+| Composants `attack_animation` et `interact_animation` (nouveaux en 26.3, remplacent `swing_animation`) | Choisir le geste du bras au clic gauche et au clic droit : `whack`, `stab` ou `none`, et sa durée en ticks. `none` laisse la place à une animation maison | Trois gestes seulement | doc : [Java Edition 26.3](https://minecraft.wiki/w/Java_Edition_26.3) ; jar (`ATTACK_ANIMATION`, `INTERACT_ANIMATION`) |
+| Composant `consumable` (`animation`, `consume_seconds`) | Une pose d’usage tenue au clic droit : `block`, `bow`, `spear`, `trident`, `crossbow`, `spyglass`, `brush`, `toot_horn`, `eat`, `drink`, `bundle`, `none` | Ralentit la marche pendant l’usage (réglable par `use_effects.speed_multiplier`) | doc : [Data component format](https://minecraft.wiki/w/Data_component_format) ; jar |
+| Objet invisible envoyé à la joueuse seule (type `empty`) | Cacher ou remplacer ce qu’elle tient, pour elle seule, sans toucher l’inventaire | Déjà fait par `ClientSlots` ; l’inventaire renvoyé par le serveur l’écrase, il faut re-masquer | doc pour `empty` ; code du projet |
+| Objets affichés (`item_display`) près de la caméra | Modèles libres, interpolés (`interpolation_duration`, `teleport_duration` de 0 à 59), visibles par joueur (`hideEntity` / `showEntity`) | Suivi par téléportation : au moins 1 tick de retard plus le ping, donc saccades quand on tourne la tête. Un passager n’hériterait pas du regard (lu en extrait seulement). `billboard: center` comme ancrage caméra : non vérifié | doc : [Display](https://minecraft.wiki/w/Display), [Docs Paper](https://docs.papermc.io/paper/dev/display-entities/) |
+| Rotation relative de la caméra (`Player#setRotation(Angle, Angle)`, `TeleportFlag.Relative.YAW/PITCH`) | Recul et secousse : le client ajoute l’angle à son regard, sans le figer | Chaque à-coup est un paquet : 1 tick de résolution. À doser (nausée) | jar (signatures) ; comportement relatif : [javadoc Player 26.4.1](https://jd.papermc.io/paper/org/bukkit/entity/Player.html) |
+| `Player#sendHurtAnimation(float)` | Bascule de caméra dans une direction | Le curseur « Damage Tilt » du client peut l’annuler | jar ; [Options](https://minecraft.wiki/w/Options) |
+| Effets d’écran du pack (`/posteffect`, nouveau en 26.3) | Le serveur applique à une joueuse un effet de `assets/<ns>/post_effect` : flou, inversion, ou un effet écrit pour le projet (flash, vignette, aberration) | Shaders à écrire au format 26.3 ; non testé avec Sodium ou Iris | doc : [Commands/posteffect](https://minecraft.wiki/w/Commands/posteffect) ; jar (`Player#postEffects()`) |
+| Champ de vision | Pas d’attribut dédié. La vitesse de déplacement l’élargit (non vérifié dans la doc) | Le curseur « FOV Effects » du client l’atténue ou l’annule | doc : [Attribute](https://minecraft.wiki/w/Attribute), [Options](https://minecraft.wiki/w/Options) |
+| Vue spectateur sur une entité (`setSpectatorTarget`) | Cinématique : la caméra suit une entité | Mode spectateur obligatoire : plus de contrôle, plus de HUD, plus de main | doc : [Spectator](https://minecraft.wiki/w/Spectator) |
+| Shaders de base du pack (`core/item`) | Tout, en théorie : déformer l’objet tenu, y dessiner des bras | Non supporté par Mojang. Refondus en 1.21.5, 1.21.6, 26.1, 26.2 et encore en 26.3 (`#include`, `location` obligatoire) : tout pack antérieur est cassé | doc : [Shader](https://minecraft.wiki/w/Shader), [Java Edition 26.3](https://minecraft.wiki/w/Java_Edition_26.3) |
+| Textures animées (`.png.mcmeta`) | Lueur, respiration, éclat qui court sur une lame | Horloge globale : on ne peut pas la lancer à un instant choisi (non vérifié dans la doc) | doc : [Resource pack](https://minecraft.wiki/w/Resource_pack) |
+| Bras au skin du personnage | Aucun modèle spécial « bras de joueur » : seul `player_head` lit un skin. Les bras doivent être des modèles du pack | Le projet les a déjà (`pose/<perso>_arm_r`) | doc : [Items model definition](https://minecraft.wiki/w/Items_model_definition) |
+
+### Ce que les autres font déjà
+
+Aucun plugin serveur trouvé ne documente un vrai mode « première personne » : tout passe par l’objet tenu, ou par un shader.
+
+| Projet | Ce qu’il fait | Limite pour nous |
+| --- | --- | --- |
+| [WeaponMechanics, skins](https://cjcrafter.gitbook.io/weaponmechanics/weapon-modules/skin) | Un modèle par état de l’arme (repos, visée, rechargement, course), changé par le serveur | Des poses, pas une animation ; pas de mains |
+| [WeaponMechanics, recul](https://cjcrafter.gitbook.io/weaponmechanics/weapon-modules/shoot/recoil) et [secousse](https://cjcrafter.gitbook.io/mechanics/mechanics/camera-shake) | Recul lissé sur plusieurs ticks ; secousse en sinus amorti (1,2° d’amplitude, environ 30 ticks) | Bon modèle de réglages à reprendre |
+| [MythicMobs](https://wiki.mythiccraft.io/mythicmobs/skills/mechanics) | Mécaniques `Recoil` (pitch de -10 à 10), `CinematicCamera`, écran noir, totem | La caméra cinématique retire le contrôle au joueur |
+| [Colourful Calibers Legacy](https://modrinth.com/project/Y8QPWAgn) | 16 armes animées (sortie, tir, rechargement) avec bras au skin, sans mod | Figé en 1.20.4 ; technique non décrite |
+| [objmc](https://github.com/Godlander/objmc) et [Vanilla Viewmodels](https://modrinth.com/datapack/viewmodels) | Bras et arme animés sommet par sommet dans un shader du pack, lecture pilotée par la couleur de l’objet. Le rendu le plus proche d’un jeu de tir | Shader non supporté par Mojang, ne marche pas avec un shader Iris actif, à refaire à chaque refonte du rendu |
+| [JNNGL, vanilla-shaders](https://github.com/JNNGL/vanilla-shaders) | Mains au skin ajoutées aux modèles d’objet, par shader | Fait pour 1.21.4, non porté |
+| [BetterModel](https://modrinth.com/plugin/bettermodel), [ModelEngine](https://wiki.mythiccraft.io/modelengine/Skills/Mechanics), [Animated Java](https://github.com/Animated-Java/animated-java) | Modèles Blockbench animés en objets affichés, vus de l’extérieur | Rien pour la vue subjective : même famille que le pantin du projet |
+| [NexoAddon, totem](https://nexoaddon.gitbook.io/docs/commands/totemcommand) | Rejoue l’animation plein écran du totem avec un modèle au choix | Une seule animation, toujours la même trajectoire |
+| [ScreenEffects](https://modrinth.com/datapack/screeneffects) | Séquences d’images plein écran par police | Même principe que `EffectHud.rush`, déjà dans le projet |
+
+La séquence de modèles jouée par le client (ci-dessous) n’est documentée par aucun projet trouvé : c’est une déduction à prototyper.
+
+### La combinaison qui compte
+
+Déduction, à prouver par un prototype : une définition d’objet dont la racine est un `range_dispatch` sur `cooldown`, avec une vingtaine de paliers portant chacun sa `transformation` (et au besoin un autre modèle), donne une animation image par image jouée par le client. Le serveur n’envoie qu’un ordre : « recharge de 12 ticks sur le groupe `crossfight:anim_marth_contre` ». L’objet garde `hand_animation_on_swap: false` et `attack_animation: none` pour que rien de Minecraft ne se superpose.
+
+Ce que cela règle : la latence (un seul paquet au départ), les saccades en tournant la tête (l’objet tenu est collé à la caméra par le client), la visibilité (un `select` sur `display_context` réserve l’animation à la vue subjective). Ce que cela ne règle pas : pas de fondu entre paliers, et 20 paliers par seconde au plus (un par tick) : le geste a un rendu « image par image », à adoucir par les mouvements lissés de Minecraft joués en même temps ; et une animation lancée ne s’interrompt qu’en relançant une recharge.
+
+### Ce qui n’a pas pu être vérifié
+
+- Vérifié depuis, dans le client 26.3 officiel (classe `Cooldown` du jar) : la valeur `cooldown` est lue sans fraction de tick, et `use_duration` compte des ticks entiers. Une séquence avance donc de 20 paliers par seconde au plus, sans fondu. Les mouvements que Minecraft joue lui-même (geste du bras, descente à la sortie d’arme, pose d’arc ou de lance) sont, eux, lissés à chaque image.
+- Le nombre de paliers qu’un `range_dispatch` supporte sans coût visible, et le rendu exact de `transformation` en `firstperson_righthand`.
+- La borne de rotation des pavés d’un modèle d’objet : le wiki se contredit (libre depuis 1.21.11, ou encore -45 à 45).
+- Le comportement d’un objet affiché passager du joueur en vue subjective.
+- Les signatures Paper lues en ligne sont celles de 26.4.1 ; celles marquées « jar » sont bien de 26.3.
+
 ## Ce que Crossfight a déjà
 
 Toutes les animations actuelles sont pensées pour être vues de l’extérieur : la joueuse qui lance une capacité ne voit, elle, presque rien de son propre geste. Lu dans le dépôt (branche `main`, API Paper `26.3.build.273`, pack au format 97).
@@ -87,3 +159,82 @@ Toutes les animations actuelles sont pensées pour être vues de l’extérieur 
 | Atelier | `tools/atelier_animations.py`, `tools/pose_preview.py` | Page qui rejoue les poses en 3D et permet de les régler | À étendre d’une vue « caméra du joueur » pour régler les poses de mains sans lancer le jeu |
 
 Ce qui manque : une pose de repos composée pour l’écran, des mains visibles, une animation de sortie d’arme, un geste visible par la joueuse à chaque capacité, et le recul ou la secousse de caméra associés.
+
+## Méthode pour Crossfight
+
+Recommandation : animer l’objet tenu par sa définition dans le pack (approche A), réserver les objets affichés devant la caméra aux ultimes où la joueuse est figée (approche B), et écarter les shaders (approche C).
+
+Point de départ propre au projet : une capacité est un objet tenu en main, qui montre aujourd’hui son icône (`Ability.createItem`, modèle `icone/<id>`). En vue subjective, la joueuse a donc une icône plate dans la main. La définition de cet objet peut garder l’icône dans la barre et l’inventaire, et montrer autre chose dans la main.
+
+### Les trois approches
+
+|  | A. Objet tenu animé par le pack | B. Bras en objets affichés devant la caméra | C. Bras et arme dans un shader |
+| --- | --- | --- | --- |
+| Principe | La définition de l’objet montre, en `firstperson_*` seulement, un modèle « bras + arme » et le fait passer par une suite de paliers (`range_dispatch` sur `cooldown`, une `transformation` par palier). Le serveur lance la séquence par `setCooldown` sur un groupe | Les bras du pantin (`pose/<perso>_arm_r`, `_arm_l`) et l’arme, montrés à la joueuse seule, placés devant ses yeux et interpolés comme aujourd’hui | Un modèle riche déformé sommet par sommet par un shader du pack, à la manière d’objmc |
+| À l’écran | Collé à la caméra, aucune saccade en tournant la tête. Geste en 20 paliers par seconde, sans fondu : un rendu « image par image » net, adouci par le geste de bras et la descente d’arme de Minecraft, qui sont lissés | Mouvement parfaitement lissé, poses libres. Mais les bras traînent d’un tick et plus derrière la caméra dès qu’on tourne la tête ou qu’on marche | Le plus proche d’un jeu de tir : fluide, bras souples |
+| Latence | Un seul paquet au départ ; le reste est joué par le client | Un paquet par tick, visible au-delà de 50 ms de ping | Aucune une fois lancé |
+| Vu par les autres | Rien : ils voient le pantin, comme aujourd’hui | Rien (masqué par `hideEntity`) | Rien |
+| Travail | Un outil qui écrit les définitions depuis des poses clés (sur le modèle de `tools/build_recharge.py`), une vue « caméra » dans l’atelier, une petite classe côté plugin pour lancer une séquence. Modèles de bras : à dériver de ceux du pantin | Faible côté code : `Puppet` sait déjà presque tout faire (`only("arm_r", "arm_l")`). Poses à régler pour la caméra | Élevé : chaîne d’outils nouvelle, shaders à réécrire au format 26.3 |
+| Risques | Rendu en paliers jugé trop sec ; voile de recharge de Minecraft visible sur la case pendant la séquence ; nombre de paliers à éprouver | Saccades : inutilisable en mouvement. Pièces qui traversent la caméra | Non supporté par Mojang, cassé à chaque refonte du rendu (cinq depuis 1.21.5), ne marche pas avec Iris |
+| Verdict | Base de toutes les capacités | Ultimes et moments où la joueuse ne bouge pas (levée d’épée de Marth : 0,8 s immobile ; ultime de Corrin : 1,5 s) | Écarté |
+
+### Les couches d’une animation, dans l’approche A
+
+Comme dans les studios (pose de repos, puis couches ajoutées), chaque capacité empile jusqu’à cinq choses, toutes déjà possibles en 26.3 :
+
+1. **Pose de repos** composée pour l’écran : arme en bas à droite, pointe vers le réticule, centre dégagé (`display.firstperson_righthand` du modèle).
+2. **Séquence de paliers** pour le geste : anticipation, frappe, tenue, retour. Deux ou trois paliers « étirés » sur la frappe (modèle allongé, comme la lame de Genji) remplacent le fondu manquant.
+3. **Mouvement lissé de Minecraft** par-dessus : geste `stab` ou `whack` à durée choisie (`attack_animation`, `interact_animation`), descente et remontée à la sortie d’arme (`swap_animation_scale`), pose tenue d’arc ou de lance (`consumable.animation`).
+4. **Caméra** : un recul de 1 à 3° en rotation relative au moment de la frappe, rendu en deux ou trois ticks. Désactivable dans `config.yml`, pour le confort.
+5. **Écran** : pour les ultimes seulement, un effet du pack (`Player#postEffects()`) ou la séquence d’images plein écran existante (`EffectHud`).
+
+Règle de minutage reprise des studios : l’effet de jeu part au même tick qu’avant, et la frappe visuelle tombe sur ce tick ; ce qui dépasse est du retour, interruptible. Les durées en ticks du pantin (dans le code de chaque capacité) servent de partition commune aux deux vues.
+
+### Questions ouvertes
+
+- [ ] Le rendu à 20 paliers par seconde te convient-il, ou faut-il viser plus lissé quitte à prendre plus de risques ?
+- [ ] Mains visibles (bras au skin du personnage) dès le premier essai, ou arme seule d’abord ?
+- [ ] Le voile de recharge de Minecraft sur la case pendant une séquence : acceptable, ou à éviter (le serveur pousserait alors chaque palier lui-même, un paquet par tick) ?
+
+## Première capacité d’essai
+
+Le Contre de Marth, précédé de la sortie de la Falchion : c’est l’essai qui met à l’épreuve le plus de couches avec le moins de matière nouvelle.
+
+- La Falchion 3D existe (`tools/build_falchion.py`), ainsi que les bras de Marth pour le pantin.
+- Le geste a les quatre temps du métier, déjà posés pour la vue extérieure (`marth_contre`, `marth_contre_coup` dans `poses.txt`) : garde levée lame vers le bas (anticipation tenue), riposte en fente (frappe), bras tendu (tenue), retour.
+- La garde est une pose tenue : elle teste la pose de repos et la lisibilité (l’épée ne doit pas masquer l’adversaire qu’on attend). La riposte teste la frappe en 2 ou 3 paliers, le geste `stab` lissé et le recul de caméra.
+- Une session Marth est déjà ouverte : elle pourra reprendre l’essai tel quel.
+
+Ce que l’essai doit trancher : si 20 paliers par seconde suffisent, combien de paliers une définition supporte, si le voile de recharge gêne, et si les bras du pantin sont réutilisables à l’écran.
+
+### Prototype proposé (pas encore fait)
+
+Un prototype sans toucher au plugin, en deux morceaux :
+
+1. **Un aperçu interactif** dans un artefact privé : la vue caméra, une épée en pavés, le même geste joué en fondu continu et en 20 paliers par seconde, avec et sans le geste lissé par-dessus. Il répond à la première question ouverte sans lancer le jeu.
+2. **Un mini-pack d’essai** (`dist/` n’est pas touché ; fichiers sous `docs/recherche/essai-premiere-personne/`) : un objet de test dont la définition enchaîne une vingtaine de paliers sur `cooldown`, et la commande `/give` qui le donne avec `use_cooldown`, `attack_animation` et `interact_animation`. Un clic droit lance la séquence. À essayer sur le serveur de test en 26.3.
+
+La suite, si l’essai est concluant, revient aux sessions d’animation : l’outil qui écrit les définitions depuis des poses clés, et la classe qui lance une séquence depuis une capacité.
+
+## Sources et limites
+
+Les liens sont placés à côté de chaque fait. Toutes les pages citées ont été ouvertes le 30 décembre 2026 ; aucune image, vidéo ni modèle n’a été copié.
+
+### Vérifications faites hors du web
+
+- Jar `io.papermc.paper:paper-api:26.3.build.273-stable` (dépôt Maven de Paper) : composants `ATTACK_ANIMATION`, `INTERACT_ANIMATION` (types `NONE`, `WHACK`, `STAB`, durée), `USE_COOLDOWN`, `CONSUMABLE` ; `Player#postEffects()`, `setRotation(Angle, Angle)`, `sendHurtAnimation`, `hideEntity`, `getCurrentInput` ; `HumanEntity#setCooldown(Key, int)` ; `TeleportFlag.Relative`.
+- Client officiel 26.3 (téléchargé chez Mojang, lu sans être exécuté ni conservé dans le dépôt) : la propriété `cooldown` appelle `getCooldownPercent` avec une fraction de tick nulle ; `use_duration` lit des ticks entiers ; l’état de la main est recalculé à chaque image.
+
+### Sources refusées ou illisibles (rien n’a été contourné)
+
+- Wiki de Valve (pages Viewmodel), autodesk.com (Riot et Maya), cgcookie.com, twinfinite.net, overwatch.fandom.com : accès refusé. Le « 60 images par seconde » des animations de Valorant et les temps de sortie d’arme n’ont donc pas de source lue.
+- minecraft.net (article du snapshot 26.3), feedback.minecraft.net, bugs.mojang.com : refus ou page vide ; remplacés par minecraft.wiki et mojira.dev.
+- La javadoc Paper en ligne est celle de 26.4.1, pas de 26.3 : seules les signatures relues dans le jar valent pour 26.3.
+- Aucune page technique trouvée pour les grands serveurs (MCC Island, Hypixel, Wynncraft, Origin Realms) ni pour les serveurs « façon Valorant ».
+
+### Reste à éprouver en jeu
+
+- Le rendu réel d’une `transformation` par palier en `firstperson_righthand`, et le nombre de paliers supporté.
+- La superposition du geste lissé de Minecraft et d’une séquence de paliers.
+- Les effets d’écran du pack déclenchés par `postEffects()`, avec et sans Sodium ou Iris.
+- Le comportement d’un objet affiché passager de la joueuse en vue subjective (approche B).
