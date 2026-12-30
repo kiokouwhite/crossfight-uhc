@@ -355,7 +355,10 @@ def fichiers_prives():
 
 def local_de(nom):
     if nom.startswith("banques/"):
-        _, banque, reste = nom.split("/", 2)
+        morceaux = nom.split("/", 2)
+        if len(morceaux) < 3:            # un fichier pose directement sous banques/ : pas un inventaire
+            return None
+        _, banque, reste = morceaux
         return BANQUES / banque / reste if reste == "inventaire.json" else None
     return ROOT / nom
 
