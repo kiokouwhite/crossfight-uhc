@@ -2,6 +2,20 @@
 
 Recherche du 31 déc. 2026. Version annotable : document Claude « Recherche : animations à la troisième personne pour Crossfight UHC ».
 
+## Consignes pour les sessions d’animation
+
+Toute session qui anime un personnage de Crossfight suit ces consignes, décidées par la propriétaire du projet le 31 décembre 2026.
+
+1. **Proposer un pack d’effets avant d’en fabriquer.** Quand une animation a besoin d’un effet visuel (coup d’épée, impact, onde de choc, explosion, aura, rayon, éclair, cercle au sol, élément), la session commence par lui proposer un ou plusieurs packs déjà faits qui le contiennent : nom, lien, prix, ce qu’il couvre, ce qu’il faut vérifier avant de payer. Elle part de la liste de la section 5.5 et des catalogues de la section 5.3, et cherche ailleurs si rien ne convient.
+2. **Ne pas dessiner l’effet soi-même par défaut.** La session ne fabrique un effet (image dessinée par un outil du projet, forme faite à la main) que si la propriétaire le demande, ou si aucun pack ne convient et qu’elle a donné son accord.
+3. **Les packs ne sont pas forcément faits pour Minecraft.** Un pack prévu pour un autre jeu ou moteur convient s’il livre ses images animées ou ses modèles à part ; la session dit le travail d’adaptation que cela représente (section 5.5).
+4. **De vrais effets plutôt que les particules de Minecraft.** Les effets sont des images et des formes affichées ; les particules ne servent qu’en appoint discret (section 5.2).
+5. **Dire clairement ce qu’il faut acheter ou installer**, et rappeler le point de licence : accord écrit de l’éditeur pour les packs Unity et Fab (section 5.5).
+6. **La session n’achète ni ne télécharge rien elle-même.** La propriétaire achète, puis dépose les fichiers.
+7. **Ce qui est acheté va dans le pack privé** (`resourcepack-prive/`), jamais dans le dépôt public.
+8. **En attendant les fichiers**, la session peut régler les poses et le rythme (sections 4.2 et 4.3) et poser un effet provisoire très simple, signalé comme provisoire.
+9. **Une fois les fichiers déposés**, la session les adapte (découpe, teinte, taille, rythme) en suivant les règles de la section 5.4.
+
 ## Résumé
 
 Les animations de Crossfight ont déjà de bonnes poses ; ce qui leur manque est le rythme : accélération, coup en un tick, pose de contact tenue, arrêt sur l’impact, retour lent.
