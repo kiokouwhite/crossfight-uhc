@@ -6,12 +6,13 @@ Recherche du 30 décembre 2026, pour les sessions d'animation (Marth, Yuki, les 
 
 C’est faisable sans mod client, et la bonne voie est l’objet tenu lui-même : en 26.3, sa définition dans le pack peut montrer des bras et une arme en vue subjective seulement, et les faire passer par une suite de poses que le client joue seul après un unique ordre du serveur.
 
-- **Ce que font les studios.** Des bras et une arme à part, trichés pour la caméra, sans rapport avec le corps que voient les autres ; seuls les temps forts coïncident. Frappe très courte, tenue lisible, retour long où loge le caractère. Centre de l’écran dégagé, caméra peu secouée.
-- **Ce que Minecraft 26.3 apporte.** Une `transformation` par modèle dans les définitions d’objet (26.1), des paliers choisis par la recharge ou la durée d’usage, le choix du geste de bras (`attack_animation`, `interact_animation`, nouveaux en 26.3), la rotation relative de la caméra, et des effets d’écran du pack déclenchés par le serveur (nouveau en 26.3).
-- **La limite principale.** Une séquence avance d’un palier par tick, soit 20 par seconde, sans fondu (vérifié dans le client 26.3). Le rendu sera net et « image par image », pas souple comme Overwatch.
-- **Ce que Crossfight a déjà.** Le pantin pour les autres, les bras au skin de chaque personnage, la Falchion 3D, le masquage des objets pour la joueuse seule, les images plein écran. Il manque tout ce que voit celle qui joue.
-- **Recommandation.** Approche A (objet tenu animé par le pack) pour toutes les capacités ; objets affichés devant la caméra pour les seuls ultimes figés ; pas de shaders. Premier essai : sortie de la Falchion et Contre de Marth.
-- **À décider.** Faire ou non le prototype (aperçu interactif et mini-pack d’essai), décrit plus bas. Seul l’effet d’écran a été essayé en jeu (31 décembre 2026 : il marche) ; les gestes de main ne l’ont pas été.
+- **Priorité : les effets visuels à l’écran.** C’est la couche qui compte le plus (cadrage du 31 décembre 2026), et c’est aussi celle qui marche le mieux : un effet d’écran du pack, allumé par le serveur, a été essayé en jeu en 26.3. Il se charge, reste fluide, passe sous l’interface et tient avec Sodium et Iris.
+- **Des éléments tout faits, pas dessinés par le code.** Les effets viennent de planches d’images achetées ou libres, adaptées ; le shader se borne à les poser sur l’écran, les faire défiler et étirer le monde. Pas de particules de Minecraft pour porter l’effet.
+- **Ce que font les studios.** Des bras et une arme à part, trichés pour la caméra ; pour les effets, la lisibilité d’abord, le centre de l’écran dégagé, une entrée brève, une boucle discrète, une sortie qui se dissipe.
+- **Les gestes de main viennent ensuite.** L’objet tenu peut montrer des bras et une arme en vue subjective et passer par une suite de poses jouée par le client, mais à 20 poses par seconde, sans fondu (vérifié dans le client 26.3, pas essayé en jeu).
+- **Ce que Crossfight a déjà.** Le pantin pour les autres, les bras au skin de chaque personnage, la Falchion 3D, le masquage des objets pour la joueuse seule, les images plein écran du dash de Netsu.
+- **Recommandation.** Effets d’écran du pack, nourris de planches toutes faites, pour chaque capacité qui dure ; geste de main par l’objet tenu ensuite ; pas de remplacement des shaders de base.
+- **Ce qui manque.** Le détail écran par écran de ce que font Valorant et Overwatch n’a pas de source écrite ; l’effet à planche d’images n’est pas encore essayé en jeu ; aucun pack payant n’est choisi.
 
 ## Le métier : comment les studios animent la vue subjective
 
@@ -246,9 +247,35 @@ Le dossier `docs/recherche/essai-effet-ecran/` contient maintenant la version à
 
 La notice `LISEZMOI.md` du dossier donne l’esquisse du code côté plugin (`player.postEffects()`), non compilée : c’est le travail des sessions d’animation.
 
+### Des effets tout faits plutôt que dessinés par le code
+
+Préférence fixée le 31 décembre 2026, valable pour la première comme pour la troisième personne : acheter ou reprendre des éléments déjà faits et les adapter, même prévus pour d’autres jeux ou moteurs ; de vraies images animées image par image plutôt que les particules de Minecraft ; et une liste claire de ce qu’il faut installer ou acheter.
+
+**Comment ça se branche.** Les effets vendus pour les jeux sont presque toujours des planches : une grille d’images qui, lues l’une après l’autre, font l’animation. Un effet d’écran de 26.3 peut lire une image du pack (`assets/<espace>/textures/effect/<nom>.png`, déclarée dans la passe par `location`, `width`, `height`). Le shader `planche.fsh` du mini-pack ne dessine rien : il pose six images de la planche sur les bords, les fait défiler à 20 images par seconde, peut les recolorer, et étire le monde. Changer d’effet, c’est changer de planche et quatre nombres (colonnes, lignes, nombre d’images, cadence).
+
+**Essai prêt, pas encore lancé en jeu.** `essai:planche_flamme_bleue` (et `_rose`, `_cyan`, `_or` recolorées, `_moitie` à demi-intensité). La planche vient du [Free Pixel Effects Pack](https://opengameart.org/content/free-pixel-effects-pack) de CodeManu, licence CC0 : gratuite, sans crédit obligatoire, et autorisée dans le dépôt public. C’est un petit effet en pixel art, choisi pour prouver la technique, pas pour son rendu. L’aperçu le montre (réglage « Matière »).
+
+**Ce qu’il faut installer ou acheter.**
+
+| Besoin | Quoi | Coût |
+| --- | --- | --- |
+| Faire marcher la technique | Rien : Minecraft 26.3 et le pack du serveur suffisent. Aucun plugin, aucun mod | 0 |
+| Planches pour démarrer | Packs CC0 d’OpenGameArt (CodeManu : 20 et 22 effets ; Kenney : 80 images fixes). Peuvent aller dans le dépôt public | 0 |
+| Planches de qualité « jeu de tir » (éclairs, fumée, feu, traits de vitesse en haute définition) | À acheter : packs de planches d’effets sur itch.io, Unity Asset Store ou Fab. Aucun n’est encore choisi | Variable, non relevé |
+| Fabriquer ses propres planches à partir d’effets existants | [Effekseer](https://effekseer.github.io/en/) (gratuit, exemples CC0) ; TimelineFX (payant, images libres d’usage commercial d’après le relevé de l’autre recherche) | 0 à 40 $ environ |
+
+**Règles pour tout achat** (relevé détaillé des catalogues, prix et licences : section 5.3 de `docs/recherche/animations-troisieme-personne.md`, branche `claude/recherche-troisieme-personne`) :
+
+- Ce qui est acheté va dans le pack privé (`resourcepack-prive/`), jamais dans le dépôt.
+- La licence doit permettre d’envoyer les images aux joueurs dans le pack de ressources. Beaucoup autorisent l’image « incorporée dans un jeu » mais interdisent de redistribuer les fichiers : un pack de ressources est une archive que chaque joueur peut ouvrir, donc ce cas est incertain et se vérifie licence par licence avant d’acheter.
+- Préférer les planches sur fond transparent ou noir, en grille régulière, avec le nombre d’images indiqué.
+- L’autre recherche déconseille les packs d’effets vendus pour Minecraft (MCModels) : ils demandent des plugins payants et n’annoncent pas la 26.3.
+
+La liste d’achat précise est en cours dans la recherche troisième personne ; elle vaudra pour les deux vues, puisque les mêmes planches servent à l’écran et dans le monde.
+
 ## Méthode pour Crossfight
 
-Recommandation : animer l’objet tenu par sa définition dans le pack (approche A), réserver les objets affichés devant la caméra aux ultimes où la joueuse est figée (approche B), et écarter les shaders (approche C).
+Recommandation : d’abord les effets d’écran du pack, faits de planches d’images toutes faites (section précédente). Pour le geste des mains, traité ici : animer l’objet tenu par sa définition dans le pack (approche A), réserver les objets affichés devant la caméra aux ultimes où la joueuse est figée (approche B), et écarter le remplacement des shaders de base (approche C).
 
 Point de départ propre au projet : une capacité est un objet tenu en main, qui montre aujourd’hui son icône (`Ability.createItem`, modèle `icone/<id>`). En vue subjective, la joueuse a donc une icône plate dans la main. La définition de cet objet peut garder l’icône dans la barre et l’inventaire, et montrer autre chose dans la main.
 

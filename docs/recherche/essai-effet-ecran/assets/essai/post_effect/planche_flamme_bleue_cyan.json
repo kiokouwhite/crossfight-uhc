@@ -1,0 +1,95 @@
+{
+  "targets": {
+    "swap": {}
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "essai:post/planche",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Flip",
+          "location": "essai:flamme_bleue",
+          "width": 800,
+          "height": 800,
+          "bilinear": false
+        }
+      ],
+      "output": "swap",
+      "uniforms": {
+        "PlancheConfig": [
+          {
+            "name": "ColorA",
+            "type": "vec4",
+            "value": [
+              0.25,
+              0.8,
+              1.0,
+              1.0
+            ]
+          },
+          {
+            "name": "Grid",
+            "type": "vec4",
+            "value": [
+              8.0,
+              8.0,
+              61.0,
+              20.0
+            ]
+          },
+          {
+            "name": "Intensity",
+            "type": "float",
+            "value": 1.0
+          },
+          {
+            "name": "Distort",
+            "type": "float",
+            "value": 1.0
+          },
+          {
+            "name": "Tint",
+            "type": "float",
+            "value": 1.0
+          },
+          {
+            "name": "Size",
+            "type": "float",
+            "value": 0.55
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "swap"
+        }
+      ],
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        ]
+      },
+      "output": "minecraft:main"
+    }
+  ]
+}

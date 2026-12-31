@@ -28,6 +28,28 @@ voit sur son propre écran pendant une capacité (éclairs sur les bords, traits
 Couleurs : `rose`, `cyan`, `or`. Un réglage d'intensité par joueuse revient à plafonner le palier (50 % : ne pas
 dépasser `_4`).
 
+## L'effet fait d'une planche d'images toute faite (pas encore essayé en jeu)
+
+Préférence du projet : des effets tout faits, achetés ou libres, adaptés, plutôt que dessinés par le code. Le shader
+`assets/essai/shaders/post/planche.fsh` ne dessine rien : il pose six images d'une planche (une grille d'images
+animées) sur les bords de l'écran, les fait défiler, peut les recolorer, et étire le monde.
+
+| Effet | Rôle |
+| --- | --- |
+| `essai:planche_flamme_bleue` | La planche dans ses couleurs |
+| `essai:planche_flamme_bleue_rose`, `_cyan`, `_or` | La planche recolorée |
+| `essai:planche_flamme_bleue_moitie` | À demi-intensité |
+
+Une planche de plus : son image dans `assets/essai/textures/effect/`, une ligne dans `PLANCHES` de `generer.py`
+(colonnes, lignes, nombre d'images, cadence), puis relancer le script.
+
+À regarder à l'essai : la planche se charge-t-elle ; les flammes sont-elles à l'endroit (sinon inverser la ligne marquée
+`SENS` dans `planche.fsh`) ; défilent-elles sans à-coup.
+
+**Crédit de la planche** : `flamme_bleue.png` est `3_bluefire_spritesheet.png` du « Free Pixel Effects Pack » de CodeManu
+(https://opengameart.org/content/free-pixel-effects-pack), licence CC0 (domaine public, crédit non obligatoire). Images de
+100 × 100, grille 8 × 8, 61 images. Une planche achetée, elle, n'irait que dans le pack privé, jamais dans ce dépôt.
+
 ## Essayer à la main
 
 1. Zipper `pack.mcmeta` et `assets/` (à la racine du zip), mettre le zip dans les packs de ressources du client 26.3.
