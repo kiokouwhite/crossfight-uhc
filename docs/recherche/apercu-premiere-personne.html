@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aperçu des animations à la première personne</title>
+<meta name="claude:search" content="Aperçu interactif d'animations à la première personne pour un jeu en blocs. Trois vues côte à côte jouent le même geste d'épée : en mouvement continu, en 20 poses par seconde, et en 20 poses par seconde avec un mouvement lissé et un étirement par-dessus. On choisit le geste, la vitesse, les mains visibles, le voile de recharge et le recul de caméra. Comparaison de fluidité, viewmodel, vue subjective.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Une seule ambiance, sombre : trois écrans de jeu posés sur un pupitre de réglage. */
+  --fond: #0d131f;
+  --pupitre: #151e2e;
+  --trait: #26334a;
+  --encre: #e9eef6;
+  --sourdine: #93a3ba;
+  --accent: #ffb454;
+  --acier: #c9d6e6;
+  --display: "Chakra Petch", "Trebuchet MS", sans-serif;
+  --texte: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--fond); color: var(--encre); font: 400 16px/1.5 var(--texte); padding: 28px 20px 48px; }
+main { max-width: 1240px; margin: 0 auto; display: grid; gap: 22px; }
+h1 { font: 700 clamp(1.5rem, 3vw, 2.1rem)/1.15 var(--display); margin: 0; text-wrap: balance; letter-spacing: .01em; }
+h2 { font: 700 1rem/1.2 var(--display); margin: 0; letter-spacing: .04em; text-transform: uppercase; }
+p { margin: 0; }
+.chapo { color: var(--sourdine); max-width: 68ch; }
+.pupitre { background: var(--pupitre); border: 1px solid var(--trait); border-radius: 10px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; }
+.groupe { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.groupe > span { color: var(--sourdine); font-size: .85rem; margin-right: 4px; }
+button, label.coche { font: 500 .9rem/1 var(--texte); color: var(--encre); background: #1d2940; border: 1px solid var(--trait); border-radius: 7px; padding: 9px 12px; cursor: pointer; }
+button:hover, label.coche:hover { border-color: #3c4f72; }
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #1b1304; font-weight: 600; }
+button:focus-visible, label.coche:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+label.coche { display: inline-flex; gap: 8px; align-items: center; }
+label.coche input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.tick { margin-left: auto; font: 500 .9rem/1 var(--display); color: var(--sourdine); font-variant-numeric: tabular-nums; }
+.ecrans { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.ecran { background: var(--pupitre); border: 1px solid var(--trait); border-radius: 10px; overflow: hidden; display: grid; }
+.ecran.retenu { border-color: var(--accent); }
+.ecran header { padding: 12px 14px 10px; display: grid; gap: 3px; }
+.ecran header small { color: var(--sourdine); font-size: .82rem; }
+.ecran.retenu h2 { color: var(--accent); }
+canvas { display: block; width: 100%; aspect-ratio: 16 / 10; background: #000; }
+.ecran p { padding: 10px 14px 14px; color: var(--sourdine); font-size: .88rem; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.notes div { border-left: 3px solid var(--trait); padding-left: 12px; display: grid; gap: 4px; }
+.notes b { font: 700 .95rem/1.2 var(--display); }
+.notes span { color: var(--sourdine); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <div style="display:grid;gap:8px">
+    <h1>Le même geste, trois façons de le jouer</h1>
+    <p class="chapo">À gauche, le mouvement continu d'un jeu de tir. Au milieu, ce que Minecraft 26.3 joue seul : une pose par tick, soit 20 par seconde, sans fondu. À droite, la version recommandée : les mêmes 20 poses, avec le mouvement lissé de Minecraft et un étirement de la lame par-dessus. Épée et bras sont des formes d'essai, pas les modèles du jeu.</p>
+  </div>
+
+  <div class="pupitre">
+    <div class="groupe" id="gestes"><span>Geste</span>
+      <button data-geste="contre" aria-pressed="true">Garde puis riposte</button>
+      <button data-geste="taille" aria-pressed="false">Coup de taille</button>
+      <button data-geste="sortie" aria-pressed="false">Sortie d'arme</button>
+    </div>
+    <div class="groupe" id="vitesses"><span>Vitesse</span>
+      <button data-v="1" aria-pressed="true">100 %</button>
+      <button data-v="0.5" aria-pressed="false">50 %</button>
+      <button data-v="0.2" aria-pressed="false">20 %</button>
+    </div>
+    <div class="groupe">
+      <label class="coche"><input type="checkbox" id="mains" checked> Mains visibles</label>
+      <label class="coche"><input type="checkbox" id="voile" checked> Voile de recharge</label>
+      <label class="coche"><input type="checkbox" id="recul" checked> Recul de caméra</label>
+    </div>
+    <div class="groupe">
+      <button id="pause" aria-pressed="false">Pause</button>
+      <button id="pas">Tick suivant</button>
+    </div>
+    <div class="tick" id="tick">tick 0</div>
+  </div>
+
+  <div class="ecrans">
+    <section class="ecran">
+      <header><h2>Continu</h2><small>La référence : Overwatch, Valorant. Pas faisable ici sans shader.</small></header>
+      <canvas id="c0"></canvas>
+      <p>Chaque image affichée est une pose nouvelle.</p>
+    </section>
+    <section class="ecran">
+      <header><h2>20 poses par seconde, brut</h2><small>Faisable en 26.3, sans rien ajouter.</small></header>
+      <canvas id="c1"></canvas>
+      <p>Une pose par tick, tenue 50 ms. La frappe saute d'un bout à l'autre.</p>
+    </section>
+    <section class="ecran retenu">
+      <header><h2>20 poses + lissage et étirement</h2><small>Faisable en 26.3. L'approche recommandée.</small></header>
+      <canvas id="c2"></canvas>
+      <p>Mêmes poses, plus le geste de bras et la montée d'arme lissés de Minecraft, et une lame étirée pendant la frappe.</p>
+    </section>
+  </div>
+
+  <div class="notes">
+    <div><b>Vitesse à 20 %</b><span>Au ralenti, les paliers de l'écran du milieu se comptent un par un. À 100 %, regarde si la frappe se lit encore.</span></div>
+    <div><b>Mains visibles</b><span>Décoche pour voir l'arme seule, comme aujourd'hui dans Minecraft. Avec les mains, le geste a un départ et un poids.</span></div>
+    <div><b>Voile de recharge</b><span>La case de gauche de la barre se couvre d'un voile blanc pendant l'animation : c'est le prix du déclenchement sans latence.</span></div>
+    <div><b>Recul de caméra</b><span>Le décor sursaute de 2° à l'impact. L'arme, collée à la caméra, ne bouge pas avec lui.</span></div>
+  </div>
+</main>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- les gestes
+// Poses de la main : p = position devant la caméra (x à droite, y en haut, z négatif vers l'avant),
+// r = rotation en degrés (x, y, z), s = étirement de la lame. t en ticks (20 par seconde).
+const REPOS = { p: [0.72, -0.70, -1.50], r: [-30, 62, 7], s: 1 };
+const GESTES = {
+  contre: {
+    fin: 36, voile: 34, frappe: 20, recul: 22,
+    cles: [
+      { t: 0, ...REPOS },
+      { t: 3, p: [0.16, 0.14, -1.25], r: [-8, 78, 158], s: 1, e: "out" },
+      { t: 5, p: [0.20, 0.08, -1.25], r: [-5, 78, 150], s: 1, e: "io" },
+      { t: 18, p: [0.20, 0.07, -1.25], r: [-5, 78, 150], s: 1, e: "lin" },
+      { t: 20, p: [0.52, -0.08, -0.98], r: [-55, 72, 62], s: 1, e: "io" },
+      { t: 22, p: [0.12, -0.30, -2.05], r: [-84, 80, 8], s: 1.55, e: "in" },
+      { t: 23, p: [0.14, -0.31, -1.98], r: [-82, 80, 8], s: 1, e: "out" },
+      { t: 27, p: [0.15, -0.32, -1.95], r: [-80, 80, 9], s: 1, e: "lin" },
+      { t: 35, ...REPOS, e: "io" },
+    ],
+  },
+  taille: {
+    fin: 20, voile: 18, frappe: 4, recul: 6,
+    cles: [
+      { t: 0, ...REPOS },
+      { t: 3, p: [0.80, 0.02, -1.20], r: [-12, 55, -58], s: 1, e: "out" },
+      { t: 4, p: [0.82, 0.04, -1.18], r: [-10, 55, -62], s: 1, e: "lin" },
+      { t: 6, p: [-0.10, -0.52, -1.55], r: [-68, 95, 72], s: 1.5, e: "in" },
+      { t: 7, p: [-0.20, -0.60, -1.48], r: [-74, 95, 82], s: 1, e: "out" },
+      { t: 10, p: [-0.22, -0.62, -1.46], r: [-75, 95, 84], s: 1, e: "lin" },
+      { t: 19, ...REPOS, e: "io" },
+    ],
+  },
+  sortie: {
+    fin: 14, voile: 12, frappe: -1, recul: -1, monte: 5,
+    cles: [
+      { t: 0, p: [0.66, -0.50, -1.30], r: [35, 70, -30], s: 1 },
+      { t: 5, p: [0.56, -0.40, -1.50], r: [-48, 58, 26], s: 1, e: "out" },
+      { t: 8, p: [0.64, -0.62, -1.42], r: [-20, 66, 8], s: 1, e: "io" },
+      { t: 12, ...REPOS, e: "io" },
+    ],
+  },
+};
+const PAUSE = 14; // ticks de repos entre deux lectures
+
+const ease = { lin: u => u, out: u => 1 - (1 - u) ** 3, in: u => u * u * u, io: u => u < .5 ? 4 * u ** 3 : 1 - ((-2 * u + 2) ** 3) / 2 };
+const lerp = (a, b, u) => a + (b - a) * u;
+
+function pose(g, t) {
+  const k = g.cles;
+  if (t <= k[0].t) return { p: [...k[0].p], r: [...k[0].r], s: k[0].s };
+  for (let i = 1; i < k.length; i++) {
+    if (t <= k[i].t) {
+      const a = k[i - 1], b = k[i], u = ease[b.e || "io"]((t - a.t) / (b.t - a.t));
+      return { p: a.p.map((v, j) => lerp(v, b.p[j], u)), r: a.r.map((v, j) => lerp(v, b.r[j], u)), s: lerp(a.s, b.s, u) };
+    }
+  }
+  const l = k[k.length - 1];
+  return { p: [...l.p], r: [...l.r], s: l.s };
+}
+
+// La montée de l'arme à la sortie (Minecraft la lisse lui-même) : décalage vertical, de -1,1 à 0.
+const montee = (g, t) => g.monte ? -1.1 * (1 - ease.out(Math.min(1, Math.max(0, t / g.monte)))) : 0;
+// Le geste de bras de Minecraft (6 ticks), ajouté par-dessus les poses dans l'écran de droite.
+function gesteLisse(g, t) {
+  const f = (t - g.frappe) / 6;
+  if (g.frappe < 0 || f <= 0 || f >= 1) return null;
+  const a = Math.sin(Math.sqrt(f) * Math.PI), b = Math.sin(f * Math.PI), c = Math.sin(f * f * Math.PI);
+  return { p: [-0.10 * a, -0.09 * b, -0.10 * a], r: [-14 * a, 0, 12 * c] };
+}
+// Le recul : la caméra remonte de 2,2° puis retombe en 5 ticks.
+function reculDeg(g, t) {
+  const f = (t - g.recul) / 5;
+  return g.recul < 0 || f < 0 || f > 1 ? 0 : 2.2 * (1 - f) ** 2;
+}
+
+// Ce que montre chaque écran à l'instant t (en ticks) : 0 continu, 1 brut, 2 recommandé.
+function etat(mode, g, t) {
+  const tt = Math.floor(t);
+  if (mode === 0) { const q = pose(g, t); q.p[1] += montee(g, t); return { q, k: reculDeg(g, t), voile: 0 }; }
+  const q = pose(g, tt);
+  if (mode === 1) { q.s = 1; q.p[1] += montee(g, tt); }
+  else {
+    q.p[1] += montee(g, t);
+    const l = gesteLisse(g, t);
+    if (l) { q.p = q.p.map((v, i) => v + l.p[i]); q.r = q.r.map((v, i) => v + l.r[i]); }
+  }
+  return { q, k: reculDeg(g, tt), voile: tt < g.voile ? 1 - tt / g.voile : 0 };
+}
+
+// ---------------------------------------------------------------- un peu de 3D
+const rad = d => d * Math.PI / 180;
+function matrice(r) { // Ry * Rx * Rz
+  const [x, y, z] = r.map(rad), cx = Math.cos(x), sx = Math.sin(x), cy = Math.cos(y), sy = Math.sin(y), cz = Math.cos(z), sz = Math.sin(z);
+  return [
+    [cy * cz + sy * sx * sz, -cy * sz + sy * sx * cz, sy * cx],
+    [cx * sz, cx * cz, -sx],
+    [-sy * cz + cy * sx * sz, sy * sz + cy * sx * cz, cy * cx],
+  ];
+}
+const app = (m, v, o) => [m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2] + o[0], m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2] + o[1], m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2] + o[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
+const FACES = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]];
+
+// Ajoute les faces d'un pavé (coins min et max dans son repère) à la liste, dans le repère de la caméra.
+function pave(out, m, o, lo, hi, rgb) {
+  const c = [];
+  for (let i = 0; i < 8; i++) c.push(app(m, [i & 1 ? hi[0] : lo[0], i & 2 ? hi[1] : lo[1], i & 4 ? hi[2] : lo[2]], o));
+  for (const f of FACES) {
+    const q = f.map(i => c[i]);
+    if (q.some(v => v[2] > -0.12)) continue;
+    let n = norm(cross(sub(q[1], q[0]), sub(q[3], q[0])));
+    const mid = [0, 1, 2].map(j => (q[0][j] + q[1][j] + q[2][j] + q[3][j]) / 4);
+    if (n[0] * mid[0] + n[1] * mid[1] + n[2] * mid[2] > 0) n = n.map(v => -v);
+    const lum = 0.55 + 0.45 * Math.max(0, n[0] * 0.35 + n[1] * 0.8 + n[2] * 0.48);
+    out.push({ q, z: mid[2], col: `rgb(${rgb.map(v => Math.round(v * lum)).join(",")})` });
+  }
+}
+
+const EPAULE = [0.95, -1.15, -0.42];
+function scene(q, mains) {
+  const out = [], m = matrice(q.r), o = q.p, L = 0.82 * q.s;
+  pave(out, m, o, [-0.035, -0.21, -0.035], [0.035, -0.14, 0.035], [226, 178, 84]);   // pommeau
+  pave(out, m, o, [-0.024, -0.14, -0.024], [0.024, 0.08, 0.024], [46, 92, 110]);     // poignée
+  pave(out, m, o, [-0.03, 0.08, -0.17], [0.03, 0.125, 0.17], [226, 178, 84]);        // garde
+  pave(out, m, o, [-0.012, 0.125, -0.058], [0.012, 0.125 + L, 0.058], [205, 218, 234]); // lame
+  pave(out, m, o, [-0.010, 0.125 + L, -0.030], [0.010, 0.125 + L + 0.10, 0.030], [228, 238, 250]); // pointe
+  if (mains) {
+    const w = norm(sub(EPAULE, o)), len = Math.hypot(...sub(EPAULE, o));
+    const u = norm(cross(w, Math.abs(w[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0])), v = cross(w, u);
+    const b = [[u[0], v[0], w[0]], [u[1], v[1], w[1]], [u[2], v[2], w[2]]];
+    pave(out, b, o, [-0.075, -0.075, -0.07], [0.075, 0.075, 0.30], [232, 184, 150]);   // poing et poignet
+    pave(out, b, o, [-0.088, -0.088, 0.30], [0.088, 0.088, len], [58, 84, 150]);       // manche
+  }
+  return out.sort((a, b) => a.z - b.z);
+}
+
+// ---------------------------------------------------------------- dessin d'un écran
+function dessine(cv, mode, g, t, opt) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const c = cv.getContext("2d");
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const e = etat(mode, g, t), F = H * 1.05, cx = W / 2, cy = H / 2;
+  const dy = (opt.recul ? e.k : 0) * H / 62; // le décor descend quand la caméra remonte
+
+  // Décor : ciel, sol quadrillé, un mannequin à 6 blocs.
+  const hz = cy + dy;
+  let gr = c.createLinearGradient(0, 0, 0, hz);
+  gr.addColorStop(0, "#27406b"); gr.addColorStop(1, "#8fb2d9");
+  c.fillStyle = gr; c.fillRect(0, 0, W, Math.max(0, hz));
+  gr = c.createLinearGradient(0, hz, 0, H);
+  gr.addColorStop(0, "#4d6a4a"); gr.addColorStop(1, "#2c4030");
+  c.fillStyle = gr; c.fillRect(0, hz, W, H - hz);
+  c.strokeStyle = "rgba(255,255,255,.10)"; c.lineWidth = 1;
+  for (let d = 2; d <= 40; d += 2) { const y = hz + F * 1.6 / d; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+  for (let x = -20; x <= 20; x += 2) { c.beginPath(); c.moveTo(cx + F * x / 40, hz + F * 1.6 / 40); c.lineTo(cx + F * x / 1.2, hz + F * 1.6 / 1.2); c.stroke(); }
+  const dz = 6, px = F / dz;
+  c.fillStyle = "#5a2d2d"; c.fillRect(cx - 0.3 * px, hz + 1.6 * px - 1.5 * px, 0.6 * px, 1.5 * px);
+  c.fillStyle = "#d9b08c"; c.fillRect(cx - 0.25 * px, hz + 1.6 * px - 2.0 * px, 0.5 * px, 0.5 * px);
+
+  // L'arme et les bras, collés à la caméra.
+  for (const f of scene(e.q, opt.mains)) {
+    c.beginPath();
+    f.q.forEach((v, i) => { const X = cx + F * v[0] / -v[2], Y = cy - F * v[1] / -v[2]; i ? c.lineTo(X, Y) : c.moveTo(X, Y); });
+    c.closePath(); c.fillStyle = f.col; c.fill(); c.strokeStyle = "rgba(10,16,28,.55)"; c.lineWidth = 0.8; c.stroke();
+  }
+
+  // Viseur et barre d'objets.
+  c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(cx - 6, cy); c.lineTo(cx + 6, cy); c.moveTo(cx, cy - 6); c.lineTo(cx, cy + 6); c.stroke();
+  const s = Math.max(14, W / 22), x0 = cx - s * 4.5, y0 = H - s - 6;
+  for (let i = 0; i < 9; i++) {
+    c.fillStyle = "rgba(12,16,24,.62)"; c.fillRect(x0 + i * s, y0, s, s);
+    c.strokeStyle = i === 0 ? "#fff" : "rgba(170,180,195,.7)"; c.lineWidth = i === 0 ? 2 : 1;
+    c.strokeRect(x0 + i * s + .5, y0 + .5, s - 1, s - 1);
+  }
+  c.strokeStyle = "#cdd9ea"; c.lineWidth = Math.max(2, s / 8);
+  c.beginPath(); c.moveTo(x0 + s * .25, y0 + s * .75); c.lineTo(x0 + s * .78, y0 + s * .22); c.stroke();
+  if (opt.voile && e.voile > 0) { c.fillStyle = "rgba(255,255,255,.5)"; c.fillRect(x0 + 2, y0 + 2 + (s - 4) * (1 - e.voile), s - 4, (s - 4) * e.voile); }
+}
+
+// ---------------------------------------------------------------- lecture
+const cvs = [0, 1, 2].map(i => document.getElementById("c" + i));
+const lu = { geste: "contre", v: 1, pause: matchMedia("(prefers-reduced-motion: reduce)").matches, t: 0, avant: performance.now() };
+const opt = () => ({ mains: mains.checked, voile: voile.checked, recul: recul.checked });
+function image(now) {
+  const g = GESTES[lu.geste], total = g.fin + PAUSE;
+  if (!lu.pause) lu.t = (lu.t + (now - lu.avant) / 1000 * 20 * lu.v) % total;
+  lu.avant = now;
+  cvs.forEach((cv, i) => dessine(cv, i, g, lu.t, opt()));
+  tick.textContent = "tick " + String(Math.min(Math.floor(lu.t), g.fin)).padStart(2, "0") + " / " + g.fin;
+  requestAnimationFrame(image);
+}
+function choix(id, attr, fn) {
+  const box = document.getElementById(id);
+  box.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    fn(b.dataset[attr]);
+  });
+}
+choix("gestes", "geste", v => { lu.geste = v; lu.t = 0; });
+choix("vitesses", "v", v => { lu.v = +v; });
+pause.setAttribute("aria-pressed", lu.pause);
+pause.addEventListener("click", () => { lu.pause = !lu.pause; pause.setAttribute("aria-pressed", lu.pause); });
+pas.addEventListener("click", () => {
+  lu.pause = true; pause.setAttribute("aria-pressed", true);
+  lu.t = (Math.floor(lu.t) + 1) % (GESTES[lu.geste].fin + PAUSE);
+});
+requestAnimationFrame(image);
+</script>
+</body>
+</html>

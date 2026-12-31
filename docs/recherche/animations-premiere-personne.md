@@ -216,6 +216,12 @@ Un prototype sans toucher au plugin, en deux morceaux :
 
 La suite, si l’essai est concluant, revient aux sessions d’animation : l’outil qui écrit les définitions depuis des poses clés, et la classe qui lance une séquence depuis une capacité.
 
+### Aperçu interactif (fait le 31 décembre 2026)
+
+[Aperçu des animations à la première personne](https://claude.ai/artifact/CbZ6n2sbGUCGZ7HbWoV8Ys) joue le même geste sur trois écrans : continu, 20 poses par seconde brut, et 20 poses avec lissage et étirement. On y règle le geste, la vitesse, les mains visibles, le voile de recharge et le recul de caméra. L’épée et les bras sont des formes d’essai dessinées dans le navigateur ; ce n’est pas un rendu de Minecraft. Le mini-pack d’essai en jeu reste à faire.
+
+Cadrage donné le 31 décembre : la vue subjective vise tous les personnages, et les références aimées sont Valorant et Overwatch.
+
 ## Sources et limites
 
 Les liens sont placés à côté de chaque fait. Toutes les pages citées ont été ouvertes le 30 décembre 2026 ; aucune image, vidéo ni modèle n’a été copié.
