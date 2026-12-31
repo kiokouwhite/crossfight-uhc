@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aperçu des effets d'écran de capacité</title>
+<meta name="claude:search" content="Aperçu interactif d'un effet d'écran de vitesse pour un jeu en blocs à la première personne : éclairs sur les bords, lignes de vitesse, monde étiré. Deux écrans côte à côte comparent un shader d'écran fluide et une suite d'images posées sur l'écran à dix images par seconde. On règle l'intensité, la couleur, la déformation du monde et on lance la capacité. Effets visuels, post-traitement, vue subjective.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Même pupitre sombre que l'aperçu des gestes : deux écrans de jeu, les réglages au-dessus. */
+  --fond: #0d131f;
+  --pupitre: #151e2e;
+  --trait: #26334a;
+  --encre: #e9eef6;
+  --sourdine: #93a3ba;
+  --accent: #ffb454;
+  --display: "Chakra Petch", "Trebuchet MS", sans-serif;
+  --texte: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--fond); color: var(--encre); font: 400 16px/1.5 var(--texte); padding: 28px 20px 48px; }
+main { max-width: 1240px; margin: 0 auto; display: grid; gap: 22px; }
+h1 { font: 700 clamp(1.5rem, 3vw, 2.1rem)/1.15 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 700 1rem/1.2 var(--display); margin: 0; letter-spacing: .04em; text-transform: uppercase; }
+p { margin: 0; }
+.chapo { color: var(--sourdine); max-width: 68ch; }
+.pupitre { background: var(--pupitre); border: 1px solid var(--trait); border-radius: 10px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; }
+.groupe { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.groupe > span { color: var(--sourdine); font-size: .85rem; margin-right: 4px; }
+button, label.coche { font: 500 .9rem/1 var(--texte); color: var(--encre); background: #1d2940; border: 1px solid var(--trait); border-radius: 7px; padding: 9px 12px; cursor: pointer; }
+button:hover, label.coche:hover { border-color: #3c4f72; }
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #1b1304; font-weight: 600; }
+button.action { background: var(--accent); border-color: var(--accent); color: #1b1304; font-weight: 600; }
+button:focus-visible, label.coche:focus-within, input[type=range]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+label.coche { display: inline-flex; gap: 8px; align-items: center; }
+label.coche input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+input[type=range] { accent-color: var(--accent); width: 130px; }
+.pastille { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: -1px; }
+.ecrans { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.ecran { background: var(--pupitre); border: 1px solid var(--trait); border-radius: 10px; overflow: hidden; display: grid; }
+.ecran.retenu { border-color: var(--accent); }
+.ecran.retenu h2 { color: var(--accent); }
+.ecran header { padding: 12px 14px 10px; display: grid; gap: 3px; }
+.ecran header small { color: var(--sourdine); font-size: .82rem; }
+.vue { position: relative; aspect-ratio: 16 / 10; background: #000; }
+.vue canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.vue::before, .vue::after { content: ""; position: absolute; left: 50%; top: 50%; background: rgba(255,255,255,.9); z-index: 2; }
+.vue::before { width: 14px; height: 2px; margin: -1px 0 0 -7px; }
+.vue::after { width: 2px; height: 14px; margin: -7px 0 0 -1px; }
+.barre { position: absolute; z-index: 2; left: 50%; bottom: 6px; transform: translateX(-50%); display: grid; grid-template-columns: repeat(9, 1fr); width: 41%; }
+.barre i { aspect-ratio: 1; background: rgba(12,16,24,.62); border: 1px solid rgba(170,180,195,.7); }
+.barre i:first-child { border: 2px solid #fff; }
+.ecran p { padding: 10px 14px 14px; color: var(--sourdine); font-size: .88rem; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.notes div { border-left: 3px solid var(--trait); padding-left: 12px; display: grid; gap: 4px; }
+.notes b { font: 700 .95rem/1.2 var(--display); }
+.notes span { color: var(--sourdine); font-size: .9rem; }
+#panne { display: none; color: #ffb4a8; }
+</style>
+</head>
+<body>
+<main>
+  <div style="display:grid;gap:8px">
+    <h1>Un effet d'écran de vitesse, deux façons de le faire</h1>
+    <p class="chapo">Une capacité de course s'active : des éclairs courent sur les bords, des traits filent vers l'extérieur, le monde s'étire. À gauche, un effet d'écran du pack, possible depuis Minecraft 26.3 : il se redessine à chaque image et déforme le monde. À droite, la technique actuelle du projet : des images posées sur l'écran, dix par seconde, qui ne touchent pas au monde. Le décor est une maquette, pas Minecraft.</p>
+    <p id="panne">Ce navigateur n'a pas pu démarrer WebGL : l'aperçu ne peut pas s'afficher ici.</p>
+  </div>
+
+  <div class="pupitre">
+    <div class="groupe">
+      <button class="action" id="lancer">Lancer la capacité</button>
+      <label class="coche"><input type="checkbox" id="tenir" checked> Laisser actif</label>
+    </div>
+    <div class="groupe"><span>Intensité</span><input type="range" id="force" min="20" max="140" value="100" aria-label="Intensité de l'effet"></div>
+    <div class="groupe" id="couleurs"><span>Couleur</span>
+      <button data-c="rose" aria-pressed="true"><i class="pastille" style="background:#ff6fb5"></i>Rose</button>
+      <button data-c="cyan" aria-pressed="false"><i class="pastille" style="background:#5fe6ff"></i>Cyan</button>
+      <button data-c="or" aria-pressed="false"><i class="pastille" style="background:#ffc94d"></i>Or</button>
+    </div>
+    <div class="groupe">
+      <label class="coche"><input type="checkbox" id="monde" checked> Monde étiré (écran de gauche)</label>
+      <label class="coche"><input type="checkbox" id="ralenti"> Ralenti</label>
+    </div>
+  </div>
+
+  <div class="ecrans">
+    <section class="ecran retenu">
+      <header><h2>Effet d'écran du pack</h2><small>Nouveau en 26.3 : le serveur l'allume et l'éteint, le client le dessine à chaque image.</small></header>
+      <div class="vue"><canvas id="g0"></canvas><div class="barre"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <p>Fluide, et le monde lui-même est étiré et irisé sur les bords. La barre d'objets et le viseur restent nets.</p>
+    </section>
+    <section class="ecran">
+      <header><h2>Images posées sur l'écran</h2><small>Ce que fait déjà le dash de Netsu : une image toutes les deux ticks.</small></header>
+      <div class="vue"><canvas id="g1"></canvas><div class="barre"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <p>Même dessin, dix images par seconde, par-dessus un monde intact. Marche partout, mais saccadé et lourd en images.</p>
+    </section>
+  </div>
+
+  <div class="notes">
+    <div><b>L'entrée et la sortie</b><span>Clique sur « Lancer la capacité » : l'effet monte en 4 ticks et retombe en 8. Cette montée se fait par paliers dans les deux cas, car c'est le serveur qui la commande.</span></div>
+    <div><b>Monde étiré</b><span>Décoche pour voir ce que l'écran de gauche perd sans la déformation : c'est la seule chose que des images posées ne peuvent pas faire.</span></div>
+    <div><b>Centre dégagé</b><span>Tout se passe sur les bords. Le viseur et la cible restent lisibles, même à intensité maximale.</span></div>
+    <div><b>Couleur par personnage</b><span>Le même effet se teinte à la couleur de la capacité : une seule recette, un réglage par personnage.</span></div>
+  </div>
+</main>
+
+<script id="fs" type="x-shader/x-fragment">
+precision highp float;
+uniform sampler2D uScene;
+uniform vec2 uRes;
+uniform float uTime, uInt, uDistort;
+uniform vec3 uA, uB;
+varying vec2 vUv;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
+
+// Un éclair qui longe le bord : une ligne fine dont la distance au bord ondule, et qui change de tracé 14 fois par seconde.
+float eclair(float bord, float ang, float graine) {
+  float pas = floor(uTime * 14.0 + graine * 3.0);
+  float n = fbm(vec2(ang * 3.2 + pas * 1.7 + graine * 11.0, graine * 5.0 + pas * 0.31));
+  float d0 = 0.015 + 0.12 * n;
+  float allume = step(0.60, hash(vec2(pas, floor(ang * 2.6 + graine * 4.0))));
+  float trait = smoothstep(0.006, 0.0, abs(bord - d0));
+  float halo = smoothstep(0.045, 0.0, abs(bord - d0)) * 0.22;
+  return (trait + halo) * allume;
+}
+
+void main() {
+  vec2 uv = vUv, dir = uv - 0.5;
+  vec2 c = dir; c.x *= uRes.x / uRes.y;
+  float r = length(c), ang = atan(c.y, c.x);
+  float bords = smoothstep(0.30, 0.90, r);                       // 0 au centre, 1 dans les coins
+  float bord = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)); // distance au bord le plus proche
+
+  // Le monde : étiré vers l'extérieur et irisé, sur les bords seulement.
+  float k = uDistort * uInt * bords * 0.11;
+  vec3 col = vec3(0.0);
+  for (int i = 0; i < 6; i++) {
+    vec2 o = dir * k * float(i) / 5.0;
+    col.r += texture2D(uScene, uv - o * 1.30).r;
+    col.g += texture2D(uScene, uv - o).g;
+    col.b += texture2D(uScene, uv - o * 0.70).b;
+  }
+  col /= 6.0;
+
+  // Les traits de vitesse : des rayons fins qui filent du centre vers les bords.
+  float a = ang * 40.0, id = floor(a), fa = fract(a);
+  float g = hash(vec2(id, 1.0));
+  float p = fract(r * 1.4 - uTime * (1.6 + g * 2.6) + g * 7.0);
+  float traits = smoothstep(0.20, 0.0, abs(fa - 0.5)) * smoothstep(0.0, 0.12, p) * smoothstep(0.65, 0.12, p) * step(0.5, g) * bords;
+
+  float arcs = eclair(bord, ang, 0.0) + eclair(bord, ang, 1.0) * 0.8;
+  float voile = pow(bords, 1.6);
+
+  col = mix(col, col * (1.0 - 0.35 * voile) + uA * 0.32 * voile, uInt);
+  col += uInt * (uB * traits * 0.75 + mix(uA, vec3(1.0), 0.65) * arcs);
+  gl_FragColor = vec4(col, 1.0);
+}
+</script>
+
+<script>
+"use strict";
+const COULEURS = { rose: [[1.0, 0.36, 0.68], [1.0, 0.82, 0.92]], cyan: [[0.25, 0.80, 1.0], [0.80, 0.97, 1.0]], or: [[1.0, 0.72, 0.20], [1.0, 0.93, 0.70]] };
+const reg = { couleur: "rose", debut: -1e9, fin: 1e9 }; // la capacité est active de debut à fin (en secondes)
+
+// ---------------------------------------------------------------- le décor (maquette d'une course en avant)
+const decor = document.createElement("canvas"); decor.width = 640; decor.height = 400;
+const dc = decor.getContext("2d");
+function dessineDecor(t) {
+  const W = 640, H = 400, hz = 190, F = 420, av = t * 9; // 9 blocs par seconde
+  let g = dc.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, "#27406b"); g.addColorStop(1, "#9bbbe0");
+  dc.fillStyle = g; dc.fillRect(0, 0, W, hz);
+  g = dc.createLinearGradient(0, hz, 0, H); g.addColorStop(0, "#557552"); g.addColorStop(1, "#2c4030");
+  dc.fillStyle = g; dc.fillRect(0, hz, W, H - hz);
+  dc.strokeStyle = "rgba(255,255,255,.13)"; dc.lineWidth = 1;
+  for (let n = 0; n < 26; n++) { const d = n * 2 + 2 - (av % 2); if (d < 1.2) continue; const y = hz + F * 1.6 / d; dc.beginPath(); dc.moveTo(0, y); dc.lineTo(W, y); dc.stroke(); }
+  for (let x = -24; x <= 24; x += 2) { dc.beginPath(); dc.moveTo(W / 2 + F * x / 50, hz + F * 1.6 / 50); dc.lineTo(W / 2 + F * x / 1.2, hz + F * 1.6 / 1.2); dc.stroke(); }
+  // Des piliers qui défilent de chaque côté, du plus loin au plus près.
+  const pil = [];
+  for (let n = 0; n < 14; n++) { const d = ((n * 7 - av) % 98 + 98) % 98 + 1.5; pil.push([n % 2 ? 4.2 : -4.2, d, n]); }
+  pil.sort((a, b) => b[1] - a[1]);
+  for (const [x, d, n] of pil) {
+    const s = F / d, h = (3 + (n * 37 % 4)) * s, w = 1.1 * s, X = W / 2 + x * s, Y = hz + 1.6 * s;
+    const f = Math.max(0, 1 - d / 90);
+    dc.fillStyle = `rgb(${90 * f + 110 * (1 - f)},${96 * f + 140 * (1 - f)},${110 * f + 180 * (1 - f)})`; dc.fillRect(X - w / 2, Y - h, w, h);
+    dc.fillStyle = "rgba(0,0,0,.18)"; dc.fillRect(X - w / 2, Y - h, w * 0.3, h);
+  }
+  const s = F / 14; // la cible, droit devant
+  dc.fillStyle = "#5a2d2d"; dc.fillRect(W / 2 - 0.3 * s, hz + 1.6 * s - 1.5 * s, 0.6 * s, 1.5 * s);
+  dc.fillStyle = "#d9b08c"; dc.fillRect(W / 2 - 0.25 * s, hz + 1.6 * s - 2.0 * s, 0.5 * s, 0.5 * s);
+}
+
+// ---------------------------------------------------------------- WebGL
+function ecran(id) {
+  const cv = document.getElementById(id), gl = cv.getContext("webgl", { antialias: false });
+  if (!gl) return null;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec2 p; varying vec2 vUv; void main(){ vUv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }"));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, document.getElementById("fs").textContent));
+  gl.linkProgram(pr); gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  const u = n => gl.getUniformLocation(pr, n);
+  return { cv, gl, u: { res: u("uRes"), time: u("uTime"), int: u("uInt"), dis: u("uDistort"), a: u("uA"), b: u("uB") } };
+}
+let ecrans;
+try { ecrans = [ecran("g0"), ecran("g1")]; if (ecrans.includes(null)) throw new Error("WebGL"); }
+catch (e) { document.getElementById("panne").style.display = "block"; ecrans = []; }
+
+// L'intensité commandée par le serveur : montée en 4 ticks, descente en 8, un palier par tick.
+function intensite(t) {
+  const tick = Math.floor(t * 20) / 20;
+  const monte = Math.min(1, Math.max(0, (tick - reg.debut) / 0.2)), descend = Math.min(1, Math.max(0, (reg.fin - tick) / 0.4));
+  return Math.min(monte, descend);
+}
+
+let horloge = 0, avant = performance.now();
+function image(now) {
+  const dt = (now - avant) / 1000; avant = now;
+  horloge += dt * (ralenti.checked ? 0.25 : 1);
+  if (tenir.checked && horloge > reg.fin - 0.5) reg.fin = 1e9;
+  dessineDecor(horloge);
+  const [A, B] = COULEURS[reg.couleur], I = intensite(horloge) * force.value / 100;
+  ecrans.forEach((e, i) => {
+    const { cv, gl, u } = e, dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    gl.viewport(0, 0, w, h);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, decor);
+    gl.uniform2f(u.res, w, h);
+    gl.uniform1f(u.time, i === 0 ? horloge : Math.floor(horloge * 10) / 10); // à droite : une image toutes les deux ticks
+    gl.uniform1f(u.int, I);
+    gl.uniform1f(u.dis, i === 0 && monde.checked ? 1 : 0);
+    gl.uniform3fv(u.a, A); gl.uniform3fv(u.b, B);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  });
+  requestAnimationFrame(image);
+}
+
+lancer.addEventListener("click", () => { reg.debut = horloge; reg.fin = tenir.checked ? 1e9 : horloge + 3; });
+tenir.addEventListener("change", () => { if (!tenir.checked) reg.fin = Math.min(reg.fin, horloge + 0.05); else { reg.debut = Math.min(reg.debut, horloge); reg.fin = 1e9; if (intensite(horloge) === 0) reg.debut = horloge; } });
+couleurs.addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  couleurs.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  reg.couleur = b.dataset.c;
+});
+requestAnimationFrame(image);
+</script>
+</body>
+</html>

@@ -160,6 +160,45 @@ Toutes les animations actuelles sont pensées pour être vues de l’extérieur 
 
 Ce qui manque : une pose de repos composée pour l’écran, des mains visibles, une animation de sortie d’arme, un geste visible par la joueuse à chaque capacité, et le recul ou la secousse de caméra associés.
 
+## Effets visuels à l’écran pendant une capacité
+
+Pour l’effet d’état qu’on voit sur son propre écran (bords électriques, traits de vitesse, monde étiré pendant une course), Minecraft 26.3 a un outil fait pour ça : les effets d’écran du pack, que le serveur allume et éteint joueuse par joueuse, et que le client redessine à chaque image. Contrairement aux gestes de main, cette couche n’est pas limitée à 20 poses par seconde. Cadrage du 31 décembre 2026 : c’est cette couche qui compte le plus, avant le geste des mains.
+
+### Ce que 26.3 permet (lu dans le client officiel et le jar Paper)
+
+| Point | Ce qui est établi | Preuve |
+| --- | --- | --- |
+| Déclenchement | `player.postEffects().add(clé)` et `.remove(clé)`, ou la commande `/posteffect add <joueurs> <effet>`. Un paquet dédié existe (`ClientboundPostEffectsPacket`). Plusieurs effets peuvent être actifs ensemble | jar Paper 26.3 ; client 26.3 ; [Commands/posteffect](https://minecraft.wiki/w/Commands/posteffect) |
+| Où vit l’effet | `assets/<espace>/post_effect/<nom>.json` : une suite de passes, chacune avec un shader de fragment du pack (`assets/<espace>/shaders/post/<nom>.fsh`) | client 26.3 (effets `invert`, `blur`) |
+| Animation fluide | Un shader d’écran peut inclure `globals.glsl` et lire `GameTime` : l’effet bouge à chaque image, pas à chaque tick. L’effet `blur` de Minecraft le fait déjà | client 26.3 (`post/box_blur.fsh`) |
+| Monde déformé | La passe lit l’image du jeu (`minecraft:main`) : étirement, irisation, flou, teinte, désaturation sont possibles | client 26.3 (`post/invert.fsh`) |
+| Réglages par effet | Chaque passe reçoit des valeurs fixes écrites dans le JSON (`float`, `vec2`, `vec3`, `vec4`, entiers, matrice) : une couleur par personnage = un petit fichier JSON, le même shader | client 26.3 (`UniformValue`) |
+| Images du pack | Une passe peut lire une texture du pack (`location`, `width`, `height`, `bilinear`) : un dessin d’éclair ou de plumes peint à la main plutôt que calculé | client 26.3 (`PostChainConfig$TextureInput`) |
+| Mémoire d’une image à l’autre | Une cible interne peut être `persistent` : traînées, rémanence, et sans doute montée progressive | client 26.3 (`PostChainConfig$InternalTarget`) ; usage non essayé |
+| Profondeur | Une entrée peut demander le tampon de profondeur (`use_depth_buffer`) : effet plus fort au loin qu’au près | client 26.3 ; usage non essayé |
+
+### Limites connues
+
+- **Pas d’horloge par déclenchement.** Le shader connaît l’heure du jeu, pas l’instant où l’effet a été allumé. L’entrée et la sortie se font donc par paliers : le serveur passe d’un effet à 25 % à un autre à 50 %, puis 75 %, puis 100 %, un par tick. La boucle, elle, reste fluide.
+- **Format récent et mouvant.** Les shaders ont changé de format en 26.3 (`#include`, `location` obligatoire) et encore en 26.4. Un effet d’écran est cependant un fichier court et isolé, bien moins fragile qu’un remplacement des shaders de base.
+- **Non essayé en jeu.** Ordre de dessin par rapport à la barre d’objets et à la main, comportement avec Sodium et Iris, coût sur une petite machine : à vérifier.
+- **Confort.** Effet confiné aux bords, centre intact, intensité réglable et désactivable dans `config.yml`.
+
+### Les autres moyens, pour comparer
+
+| Moyen | Pour | Contre |
+| --- | --- | --- |
+| Effet d’écran du pack (ci-dessus) | Fluide, déforme le monde, une recette teintée par personnage | Nouveau, non essayé, dépend du format des shaders |
+| Images plein écran en séquence (`EffectHud.rush`, déjà dans le projet) | Marche déjà, indépendant des shaders | Une image toutes les deux ticks, ne déforme pas le monde, beaucoup d’images à produire |
+| Textures animées sur l’objet tenu et les bras | Lueur et éclairs sur les mains, fondus entre images par le client | Limité à la surface du modèle ; horloge globale |
+| Particules envoyées à la joueuse seule | Étincelles, plumes ou traits dans le monde, près de la caméra | Dans le monde, pas collées à l’écran |
+| Champ de vision | La vitesse de déplacement l’élargit toute seule | Le curseur « FOV Effects » du client peut l’annuler |
+
+### Deux essais prêts
+
+- [Aperçu des effets d’écran de capacité](https://claude.ai/artifact/Qv3otzVxV74zs3pXk8Djp8) : le même effet de vitesse en effet d’écran fluide et en images posées, avec intensité, couleur et déformation réglables. Maquette de navigateur, pas Minecraft. Source : `docs/recherche/apercu-effets-ecran.html`.
+- Mini-pack `docs/recherche/essai-effet-ecran/` : la même recette au format 26.3 (`essai:vitesse_rose`, `_cyan`, `_or`, et les paliers 25, 50, 75 %), à lancer par `/posteffect`. Écrit d’après les effets d’origine du client, mais ni compilé ni chargé par un client : à essayer.
+
 ## Méthode pour Crossfight
 
 Recommandation : animer l’objet tenu par sa définition dans le pack (approche A), réserver les objets affichés devant la caméra aux ultimes où la joueuse est figée (approche B), et écarter les shaders (approche C).
