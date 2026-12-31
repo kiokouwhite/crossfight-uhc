@@ -3,7 +3,7 @@
 
 // Effet d'ecran de vitesse : eclairs sur les bords, traits qui filent, monde etire et irise.
 // Meme recette que docs/recherche/apercu-effets-ecran.html, au format des shaders de Minecraft 26.3.
-// NON ESSAYE EN JEU a la date de sa redaction.
+// Premiere version essayee en jeu le 31 decembre 2026 (26.3) ; cette version adoucie reste a essayer.
 
 #include <minecraft:globals.glsl>
 
@@ -17,8 +17,9 @@ layout(std140) uniform SamplerInfo {
 layout(std140) uniform VitesseConfig {
     vec4 ColorA;      // la teinte du voile et des eclairs
     vec4 ColorB;      // la teinte des traits de vitesse
-    float Intensity;  // 0 a 1 (les paliers d'entree et de sortie sont des effets a part)
+    float Intensity;  // 0 a 1 (chaque palier est un effet a part : generer.py)
     float Distort;    // 1 : le monde est etire sur les bords ; 0 : il reste intact
+    float Burst;      // 1 : l'eclat d'entree sur les bords (a tenir 2 ticks) ; 0 sinon
 };
 
 layout(location = 0) in vec2 texCoord;
@@ -36,12 +37,17 @@ float fbm(vec2 p) {
     return v;
 }
 
-// Un eclair qui longe le bord : une ligne fine dont la distance au bord ondule, et qui change de trace 14 fois par seconde.
+// Un eclair qui longe le bord : une ligne fine dont la distance au bord ondule lentement, en continu.
+// Les troncons allumes changent 3 fois par seconde au plus, en fondu : pas de clignotement (confort, photosensibilite).
 float eclair(float bord, float ang, float graine, float t) {
-    float pas = mod(floor(t * 14.0 + graine * 3.0), 512.0);
-    float n = fbm(vec2(ang * 3.2 + pas * 1.7 + graine * 11.0, graine * 5.0 + pas * 0.31));
+    float tt = t * 3.0 + graine * 0.37;
+    float pas = floor(tt), f = fract(tt);
+    float n = fbm(vec2(ang * 3.2 + graine * 11.0, t * 0.9 + graine * 5.0));
     float d0 = 0.015 + 0.12 * n;
-    float allume = step(0.60, hash(vec2(pas, floor(ang * 2.6 + graine * 4.0))));
+    float secteur = floor(ang * 2.6 + graine * 4.0);
+    float a0 = step(0.55, hash(vec2(mod(pas, 512.0), secteur)));
+    float a1 = step(0.55, hash(vec2(mod(pas + 1.0, 512.0), secteur)));
+    float allume = mix(a0, a1, smoothstep(0.6, 1.0, f));
     float trait = smoothstep(0.006, 0.0, abs(bord - d0));
     float halo = smoothstep(0.045, 0.0, abs(bord - d0)) * 0.22;
     return (trait + halo) * allume;
@@ -76,6 +82,7 @@ void main() {
     float voile = pow(bords, 1.6);
 
     col = mix(col, col * (1.0 - 0.35 * voile) + ColorA.rgb * 0.32 * voile, Intensity);
-    col += Intensity * (ColorB.rgb * traits * 0.75 + mix(ColorA.rgb, vec3(1.0), 0.65) * arcs);
+    col += Intensity * (ColorB.rgb * traits * 0.45 + mix(ColorA.rgb, vec3(1.0), 0.45) * arcs * 0.85);
+    col += ColorB.rgb * Burst * pow(bords, 1.2) * 0.55;
     fragColor = vec4(col, 1.0);
 }

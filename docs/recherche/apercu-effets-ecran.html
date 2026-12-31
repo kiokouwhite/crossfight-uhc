@@ -66,7 +66,7 @@ input[type=range] { accent-color: var(--accent); width: 130px; }
 <main>
   <div style="display:grid;gap:8px">
     <h1>Un effet d'écran de vitesse, deux façons de le faire</h1>
-    <p class="chapo">Une capacité de course s'active : des éclairs courent sur les bords, des traits filent vers l'extérieur, le monde s'étire. À gauche, un effet d'écran du pack, possible depuis Minecraft 26.3 : il se redessine à chaque image et déforme le monde. À droite, la technique actuelle du projet : des images posées sur l'écran, dix par seconde, qui ne touchent pas au monde. Le décor est une maquette, pas Minecraft.</p>
+    <p class="chapo">Une capacité de course s'active : des éclairs glissent sur les bords, des traits filent vers l'extérieur, le monde s'étire. À gauche, un effet d'écran du pack, possible depuis Minecraft 26.3 : il se redessine à chaque image et déforme le monde. À droite, la technique actuelle du projet : des images posées sur l'écran, dix par seconde, qui ne touchent pas au monde. Le décor est une maquette, pas Minecraft.</p>
     <p id="panne">Ce navigateur n'a pas pu démarrer WebGL : l'aperçu ne peut pas s'afficher ici.</p>
   </div>
 
@@ -101,7 +101,7 @@ input[type=range] { accent-color: var(--accent); width: 130px; }
   </div>
 
   <div class="notes">
-    <div><b>L'entrée et la sortie</b><span>Clique sur « Lancer la capacité » : l'effet monte en 4 ticks et retombe en 8. Cette montée se fait par paliers dans les deux cas, car c'est le serveur qui la commande.</span></div>
+    <div><b>L'entrée et la sortie</b><span>Clique sur « Lancer la capacité » : l'effet arrive d'un coup, avec un éclat de 2 ticks sur les bords, puis se dissipe en 8 paliers à la fin. Les paliers sont commandés par le serveur, un par tick.</span></div>
     <div><b>Monde étiré</b><span>Décoche pour voir ce que l'écran de gauche perd sans la déformation : c'est la seule chose que des images posées ne peuvent pas faire.</span></div>
     <div><b>Centre dégagé</b><span>Tout se passe sur les bords. Le viseur et la cible restent lisibles, même à intensité maximale.</span></div>
     <div><b>Couleur par personnage</b><span>Le même effet se teinte à la couleur de la capacité : une seule recette, un réglage par personnage.</span></div>
@@ -112,7 +112,7 @@ input[type=range] { accent-color: var(--accent); width: 130px; }
 precision highp float;
 uniform sampler2D uScene;
 uniform vec2 uRes;
-uniform float uTime, uInt, uDistort;
+uniform float uTime, uInt, uDistort, uBurst;
 uniform vec3 uA, uB;
 varying vec2 vUv;
 
@@ -123,12 +123,17 @@ float noise(vec2 p) {
 }
 float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
 
-// Un éclair qui longe le bord : une ligne fine dont la distance au bord ondule, et qui change de tracé 14 fois par seconde.
+// Un éclair qui longe le bord : sa ligne ondule lentement, en continu. Les tronçons allumés changent 3 fois par
+// seconde au plus, en fondu : pas de clignotement.
 float eclair(float bord, float ang, float graine) {
-  float pas = floor(uTime * 14.0 + graine * 3.0);
-  float n = fbm(vec2(ang * 3.2 + pas * 1.7 + graine * 11.0, graine * 5.0 + pas * 0.31));
+  float tt = uTime * 3.0 + graine * 0.37;
+  float pas = floor(tt), f = fract(tt);
+  float n = fbm(vec2(ang * 3.2 + graine * 11.0, uTime * 0.9 + graine * 5.0));
   float d0 = 0.015 + 0.12 * n;
-  float allume = step(0.60, hash(vec2(pas, floor(ang * 2.6 + graine * 4.0))));
+  float secteur = floor(ang * 2.6 + graine * 4.0);
+  float a0 = step(0.55, hash(vec2(mod(pas, 512.0), secteur)));
+  float a1 = step(0.55, hash(vec2(mod(pas + 1.0, 512.0), secteur)));
+  float allume = mix(a0, a1, smoothstep(0.6, 1.0, f));
   float trait = smoothstep(0.006, 0.0, abs(bord - d0));
   float halo = smoothstep(0.045, 0.0, abs(bord - d0)) * 0.22;
   return (trait + halo) * allume;
@@ -162,7 +167,8 @@ void main() {
   float voile = pow(bords, 1.6);
 
   col = mix(col, col * (1.0 - 0.35 * voile) + uA * 0.32 * voile, uInt);
-  col += uInt * (uB * traits * 0.75 + mix(uA, vec3(1.0), 0.65) * arcs);
+  col += uInt * (uB * traits * 0.45 + mix(uA, vec3(1.0), 0.45) * arcs * 0.85);
+  col += uB * uBurst * pow(bords, 1.2) * 0.55;
   gl_FragColor = vec4(col, 1.0);
 }
 </script>
@@ -215,17 +221,17 @@ function ecran(id) {
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   const u = n => gl.getUniformLocation(pr, n);
-  return { cv, gl, u: { res: u("uRes"), time: u("uTime"), int: u("uInt"), dis: u("uDistort"), a: u("uA"), b: u("uB") } };
+  return { cv, gl, u: { res: u("uRes"), time: u("uTime"), int: u("uInt"), dis: u("uDistort"), burst: u("uBurst"), a: u("uA"), b: u("uB") } };
 }
 let ecrans;
 try { ecrans = [ecran("g0"), ecran("g1")]; if (ecrans.includes(null)) throw new Error("WebGL"); }
 catch (e) { document.getElementById("panne").style.display = "block"; ecrans = []; }
 
-// L'intensité commandée par le serveur : montée en 4 ticks, descente en 8, un palier par tick.
+// L'intensité commandée par le serveur : pleine dès l'entrée (avec un éclat de 2 ticks), puis une sortie en 8 paliers, un par tick.
 function intensite(t) {
   const tick = Math.floor(t * 20) / 20;
-  const monte = Math.min(1, Math.max(0, (tick - reg.debut) / 0.2)), descend = Math.min(1, Math.max(0, (reg.fin - tick) / 0.4));
-  return Math.min(monte, descend);
+  if (tick < reg.debut) return 0;
+  return Math.min(1, Math.max(0, Math.ceil((reg.fin - tick) * 20) / 8));
 }
 
 let horloge = 0, avant = performance.now();
@@ -243,6 +249,8 @@ function image(now) {
     gl.uniform2f(u.res, w, h);
     gl.uniform1f(u.time, i === 0 ? horloge : Math.floor(horloge * 10) / 10); // à droite : une image toutes les deux ticks
     gl.uniform1f(u.int, I);
+    const depuis = Math.floor(horloge * 20) / 20 - reg.debut;
+    gl.uniform1f(u.burst, depuis >= 0 && depuis < 0.1 ? 1 : 0);
     gl.uniform1f(u.dis, i === 0 && monde.checked ? 1 : 0);
     gl.uniform3fv(u.a, A); gl.uniform3fv(u.b, B);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

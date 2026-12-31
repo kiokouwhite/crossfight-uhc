@@ -1,0 +1,83 @@
+{
+  "targets": {
+    "swap": {}
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "essai:post/vitesse",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main",
+          "bilinear": true
+        }
+      ],
+      "output": "swap",
+      "uniforms": {
+        "VitesseConfig": [
+          {
+            "name": "ColorA",
+            "type": "vec4",
+            "value": [
+              0.25,
+              0.8,
+              1.0,
+              1.0
+            ]
+          },
+          {
+            "name": "ColorB",
+            "type": "vec4",
+            "value": [
+              0.8,
+              0.97,
+              1.0,
+              1.0
+            ]
+          },
+          {
+            "name": "Intensity",
+            "type": "float",
+            "value": 0.375
+          },
+          {
+            "name": "Distort",
+            "type": "float",
+            "value": 1.0
+          },
+          {
+            "name": "Burst",
+            "type": "float",
+            "value": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "swap"
+        }
+      ],
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        ]
+      },
+      "output": "minecraft:main"
+    }
+  ]
+}

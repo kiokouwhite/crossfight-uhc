@@ -45,6 +45,11 @@
             "name": "Distort",
             "type": "float",
             "value": 1.0
+          },
+          {
+            "name": "Burst",
+            "type": "float",
+            "value": 0.0
           }
         ]
       }

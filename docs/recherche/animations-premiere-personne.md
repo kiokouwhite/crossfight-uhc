@@ -233,6 +233,19 @@ Le mini-pack `essai-effet-ecran` a été essayé dans un client 26.3 avec `/post
 
 Reste à éprouver : les paliers d’entrée et de sortie enchaînés tick par tick depuis le plugin, le coût sur une petite machine, la main et l’objet tenu (pris dans l’effet ou non), et la version adoucie des éclairs.
 
+### Version de jeu de l’effet (31 décembre 2026, pas encore essayée)
+
+Le dossier `docs/recherche/essai-effet-ecran/` contient maintenant la version à brancher sur une capacité ; l’aperçu joue la même.
+
+- **Éclairs adoucis.** Leur ligne ondule en continu et leurs tronçons changent 3 fois par seconde au plus, en fondu (14 fois par seconde dans la première version). Traits de vitesse moins contrastés.
+- **Entrée.** `essai:vitesse_<couleur>_entree` : pleine intensité et un éclat sur les bords, à tenir 2 ticks.
+- **Boucle.** `essai:vitesse_<couleur>_8`, tant que la capacité dure.
+- **Sortie.** `_7` à `_1`, un palier par tick, puis plus rien.
+- **Intensité par joueuse.** Plafonner le palier (50 % : ne pas dépasser `_4`).
+- **Une couleur de plus** : une ligne dans `generer.py`, qui réécrit les 30 fichiers d’effet. Une autre matière (plumes, fumée, feu) : un autre shader sur le même modèle.
+
+La notice `LISEZMOI.md` du dossier donne l’esquisse du code côté plugin (`player.postEffects()`), non compilée : c’est le travail des sessions d’animation.
+
 ## Méthode pour Crossfight
 
 Recommandation : animer l’objet tenu par sa définition dans le pack (approche A), réserver les objets affichés devant la caméra aux ultimes où la joueuse est figée (approche B), et écarter les shaders (approche C).
