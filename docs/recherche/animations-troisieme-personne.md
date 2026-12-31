@@ -251,6 +251,114 @@ Une page privée montrant le même coup joué deux fois côte à côte sur un pa
 
 Six outils du pack écrivent encore la propriété `shade` dans leurs modèles (`tools/build_falchion.py`, `build_armes.py`, `build_glyphs.py`, `build_selection.py`, `build_recharge.py`, `build_papillon_3d.py`). D’après le [wiki de la 26.3](https://minecraft.wiki/w/Java_Edition_26.3), elle est remplacée par `shade_direction_override`. À vérifier en jeu : l’éclairage de ces modèles a peut-être changé.
 
+## 6. Effets visuels
+
+Un bon effet est fait de peu de grandes formes nettes, qui atteignent leur pic tout de suite puis s’effacent vite, et dont la partie la plus claire montre exactement où et quand le coup touche. Choix du projet : de vraies images et formes affichées, les particules de Minecraft ne servant plus que d’appoint.
+
+### 6.1 Comment les artistes d’effets construisent un effet
+
+**Trois temps.** Sourcé : anticipation, pic, dissipation ; le pic porte le plus de contraste et de saturation, la dissipation est brève et discrète ([Jevremović, 80.lv](https://80.lv/articles/vfx-staples-shape-color-and-motion/)). Le pic est atteint dans le premier quart de la durée, jamais par une montée régulière ([résumé du guide de League of Legends](https://www.vfxapprentice.com/blog/10-league-of-legends-vfx-design-tips)). L’image d’impact dure idéalement 0,1 s ; la lueur s’éteint d’abord, puis les étincelles, les petits points en dernier ([80.lv](https://80.lv/articles/constructing-vfx-worthy-of-league-of-legends/)). L’effet apparaît exactement au moment des dégâts ([VFX Apprentice](https://www.vfxapprentice.com/blog/the-soul-of-effects-what-is-timing-in-vfx)).
+
+**Des couches, chacune avec un rôle.** Sourcé : un élément principal net, clair et opaque porte l’information de jeu ; les éléments secondaires sont plus sombres, plus flous, moins opaques ; trop de formes empilées rendent l’effet illisible en combat d’équipe (guide de League of Legends). Les secondaires arrivent après l’explosion initiale, pas en même temps ([forum RealTimeVFX](https://realtimevfx.com/t/are-there-any-experienced-vfx-artists-here-who-excel-at-timing/28575)).
+
+**Formes.** Sourcé : la forme est le premier moyen de parler au joueur ([VFX Apprentice](https://www.vfxapprentice.com/blog/five-artistic-principles-gaming-vfx)). La pointe d’un projectile est la partie la plus claire, la queue floue donne la direction ; un projectile doit montrer sa direction même figé ([Clarity in League](https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/)). Un coup d’épée se fait avec une forme courbe à texture qui défile, ou trois formes de largeurs différentes, au bord net et à l’intérieur dégradé ([Jacob Wynn, 80.lv](https://80.lv/articles/vfx-artist-reveals-an-elden-ring-inspired-combo-attack-created-in-ue5/)).
+
+**Couleur.** Sourcé : ni noir pur ni blanc pur dans le corps de l’effet, le blanc est réservé au flash d’impact ; une teinte dominante et de petits accents (guide de League of Legends). Peindre les images en gris et les teinter ensuite (Jevremović). Chaque effet doit rester lisible sur tous les décors ([Gil Herrera](https://gamedeveloper.com/design/vfx-as-game-design-tools-the-ludology-of-vfx-in-god-of-war-ragnarok-and-halo-infinite)).
+
+**Lisibilité.** Sourcé : « la lisibilité l’emporte toujours sur le thème » ; un indicateur de zone inexact est le premier défaut à corriger ([Riot, mises à jour d’effets](https://leagueoflegends.com/en-au/news/dev/dev-behind-the-scenes-of-vfx-updates)). Valorant distingue alliés et ennemis par la couleur du contour, et préfère un fin contour opaque à un volume translucide ([Riot](https://www.riotgames.com/en/news/valorant-shaders-and-gameplay-clarity)). Ne jamais passer une information par la couleur seule ([Game Accessibility Guidelines](https://gameaccessibilityguidelines.com/ensure-no-essential-information-is-conveyed-by-a-fixed-colour-alone/)). Pas plus de 3 flashs par seconde, surtout pas en rouge saturé sur une grande part de l’écran ([W3C](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html)).
+
+**Identité.** Sourcé : on doit reconnaître les projectiles d’un héros avant de le voir ; les textures sont peintes à la main ([Blizzard](https://overwatch.blizzard.com/en-us/news/23899162)). Final Fantasy XIV donne une couleur de base unique à chaque classe et fait reposer l’identité sur la traînée des coups ([Square Enix](https://na.finalfantasyxiv.com/blog/003308.html)).
+
+**Faire beaucoup avec peu.** Sourcé : des formes animées remplacent beaucoup de particules pour les ondes de choc et les rayons, et « la moitié du travail consiste à réutiliser » (80.lv, League of Legends). Erreur de débutant : multiplier les particules pour compenser des particules trop petites ; toujours commencer avec moins ([Lens Studio](https://docs.lensstudio.com/develop/foundation/graphics-materials-and-particles/vfx-editor/vfx-graph-optimization)). Autre erreur : laisser traîner les effets.
+
+**Son et caméra.** Sourcé : l’oreille perçoit plus vite que l’œil, le son aide à caler le rythme (forum RealTimeVFX). Tremblement de caméra léger, et désactivable ([Microsoft](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/117)).
+
+### 6.2 Ce que Minecraft 26.3 permet pour les effets
+
+L’outil principal est l’image ou la forme portée par un objet affiché : teintée, en pleine lumière, agrandie et tournée en douceur par le client. Faits vérifiés dans le wiki et la Javadoc Paper 26.3, sauf mention contraire.
+
+| Technique | Ce qu’elle donne | Limites |
+| --- | --- | --- |
+| Image plate ou forme 3D sur objet affiché ([wiki](https://minecraft.wiki/w/Display), [modèles](https://minecraft.wiki/w/Items_model_definition)) | Croissant de coup, anneau d’onde de choc, rayon, cône, sphère ; teinte par `custom_model_data` ; pleine lumière ; taille et rotation lissées ; toujours face au joueur si voulu | Aucun réglage d’opacité : pas de fondu, il faut rétrécir, changer d’image ou éroder le dessin |
+| Image animée jouée une fois | Le serveur change d’image à chaque tick par un nombre de `custom_model_data` (`range_dispatch`) : apparition, pic, dissipation dessinés image par image | Une mise à jour par tick et par effet |
+| Image animée en boucle (fichier `.mcmeta`) | Aucune mise à jour réseau | Horloge commune à tout le client : impossible de caler le début (comportement connu, non sourcé). Pour les auras et boucles seulement |
+| Transparence | Les images translucides marchent ; les pixels presque transparents (moins de 10 %) sont supprimés | Le tri entre couches translucides peut être faux ; la 26.3 l’améliore mais seulement pour les joueurs qui activent l’option « Improved Transparency ». Préférer des bords nets |
+| Lumière propre d’un modèle (`light_emission`) | Une partie du modèle brille d’elle-même | Déjà utilisé sur la Sainte-Falchion |
+| Texte affiché ([wiki](https://minecraft.wiki/w/Display), [Javadoc](https://jd.papermc.io/paper/26.3/org/bukkit/entity/TextDisplay.html)) | Le seul affichage dont l’opacité se règle et se lisse : une image mise dans une police peut s’estomper | Visible d’un seul côté ; image de 256 pixels au plus ; opacité à arrêter vers 27 sur 255 avant de retirer l’entité |
+| Contour lumineux | `setGlowColorOverride` : contour coloré visible à travers les murs | À réserver aux annonces importantes |
+| Effet d’écran ([commande](https://minecraft.wiki/w/Commands/posteffect), [API Paper](https://jd.papermc.io/paper/26.3/io/papermc/paper/entity/PlayerPostEffects.html)) | Nouveau en 26.3 : `Player#postEffects()` applique un effet plein écran du pack à un joueur | Demande un shader d’écran dans le pack ; le serveur ne sait pas s’il s’affiche ; relève surtout de la vue subjective (autre session) |
+| Caméra | Distance de caméra (`camera_distance`), animation de coup reçu, petites rotations | Les joueurs peuvent couper plusieurs de ces effets dans leurs options : ne jamais y accrocher une information de jeu |
+| Son ([wiki](https://minecraft.wiki/w/Sounds.json)) | Sons du pack, variante fixée par graine, son attaché à une entité, arrêt d’un son | Un fichier mono est spatialisé, un stéréo non |
+| Particules ([guide Paper](https://docs.papermc.io/paper/dev/particles/)) | Appoint : étincelles, débris, poussière | Visibles à 32 blocs ; un joueur en réglage « minimal » n’en voit presque aucune, alors que les objets affichés restent toujours visibles |
+| Particules redessinées par shader ([Charcoal](https://github.com/ps-dps/mc-Charcoal)) | Jusqu’à 99 particules sur mesure | Repose sur un shader que la 26.3 a modifié ; compatibilité non vérifiée. À éviter |
+
+Le dernier point du tableau des particules est un argument de plus pour le choix du projet : un effet en images affichées est vu par tous les joueurs de la même façon, quels que soient leurs réglages.
+
+Outils existants :
+
+- [BDEngine](https://block-display.com) : éditeur en ligne de modèles et d’animations en objets affichés, annoncé compatible jusqu’à 26.3, avec un catalogue à parcourir. Pas de plugin officiel pour rejouer ses scènes : il faudrait écrire le lecteur.
+- [MoParticles](https://modrinth.com/plugin/moparticles) : plugin très récent qui rejoue des effets de l’édition Bedrock en objets affichés. Peu diffusé ; intéressant comme exemple d’architecture.
+- [Expériences de TheCymaera](https://github.com/TheCymaera/minecraft-text-display-experiments) : flammes, eau et voile d’écran faits en textes affichés.
+- [MythicMobs](https://wiki.mythiccraft.io/mythicmobs/Skills/Mechanics) : formes de particules et transformations d’objets affichés prêtes à l’emploi, mais c’est un autre plugin à faire cohabiter.
+
+Non vérifié : le rendu des deux faces d’une image, la qualité du tri translucide sans l’option, la taille maximale d’un affichage. Deux lectures du wiki se contredisent sur les rotations libres des éléments de modèle d’objet (libres depuis 1.21.11, ou encore limitées à 45°) : à tester en jeu.
+
+### 6.3 Catalogues d’effets : faut-il installer ou acheter ?
+
+Rien n’est obligatoire à acheter. Des catalogues gratuits et libres de droits (licence CC0) suffisent pour démarrer, et ils peuvent aller dans le dépôt public. Les catalogues payants faits pour Minecraft sont utilisables dans le pack du serveur mais jamais dans le dépôt, et imposent d’autres plugins payants. Relevé du 31 décembre 2026 ; aucun fichier n’a été téléchargé ni acheté.
+
+| Source | Contenu | Prix | Licence | Dans le pack | Dans le dépôt public |
+| --- | --- | --- | --- | --- | --- |
+| [Slash Effect Collection](https://opengameart.org/content/slash-effect-collection), [Weapon Slash Effect](https://opengameart.org/content/weapon-slash-effect), [Pixel Art Sword Slash](https://opengameart.org/content/pixel-art-sword-slash-effect) (OpenGameArt) | Coups d’épée animés : plus de 30 petits, 5 grands, 3 fentes | Gratuit | CC0 | Oui | Oui |
+| [Free Pixel Effects Pack](https://opengameart.org/content/free-pixel-effects-pack), [Free VFX Asset Pack](https://opengameart.org/content/free-vfx-asset-pack), [Pixel FX Pack](https://opengameart.org/content/pixel-fx-pack) (CodeManu, OpenGameArt) | 20 et 22 effets animés image par image | Gratuit | CC0 | Oui | Oui |
+| [Kenney Particle Pack](https://opengameart.org/content/particle-pack-80-sprites) | 80 images fixes : feu, fumée, magie, étincelles, électricité | Gratuit | CC0 | Oui | Oui |
+| [Explosion Effects and More](https://opengameart.org/content/explosion-effects-and-more) | Explosions animées | Gratuit | CC0 au choix | Oui | Oui |
+| [Exemples d’Effekseer](https://effekseer.github.io/en/contribute.html) | Effets 3D à rendre en images | Gratuit | CC0 pour presque tous ; pas les « anciens exemples » | Oui | Oui |
+| [BDEngine](https://block-display.com/bdl-licenses) | Modèles et animations en objets affichés | Gratuit | Selon la création : avec crédit, parfois non commercial | Oui si la licence le permet | Oui avec crédit |
+| [MCModels, catégorie VFX](https://mcmodels.net/categories/30-vfx) | Packs d’effets pour serveurs : feu (plus de 20 modèles, 30 animations), effets de joueur | 7,60 à 29,99 $ | [Usage en jeu seulement, redistribution interdite](https://mcmodels.net/information/terms) | Oui | Non |
+| [Unity Asset Store](https://unity.com/legal/as-terms), [Fab](https://www.fab.com/eula) | Très grands catalogues ; utilisables hors de leur moteur | Variable | Fichiers « incorporés » seulement ; Fab : dépôt privé uniquement | Incertain | Non |
+| Packs itch.io (XYEzawr, Pimen, BDragon1727, untiedgames) | Effets en pixel art | 0 à 10 $ | Souvent redistribution interdite, parfois non commercial | Incertain | Non |
+
+Pourquoi « incertain » : un pack de ressources est une archive d’images que chaque joueur peut ouvrir. Les licences qui autorisent l’image « incorporée dans un jeu » mais interdisent de redistribuer les fichiers ne tranchent pas ce cas.
+
+**Recommandation.**
+
+1. Commencer sans rien acheter : dessiner le catalogue commun avec `tools/build_glyphs.py` (aucun problème de droits, style cohérent avec le reste), en s’aidant des catalogues CC0 comme base ou comme modèles de rythme.
+2. Ne pas acheter les packs MCModels : ils demandent ModelEngine et MythicMobs Premium (payants), n’annoncent pas la 26.3, et leurs fichiers ne pourraient vivre que dans le pack privé.
+3. Si le dessin à la main ne suffit pas, le seul achat qui se défend est un outil de création, pas un catalogue : [Effekseer](https://effekseer.github.io/en/) est gratuit ; [TimelineFX](https://www.rigzsoft.co.uk/) coûte 39,99 $ une fois et ses images sont libres d’usage commercial.
+
+Non vérifié : toutes les pages d’itch.io, kenney.nl, CraftPix, GameDev Market et BuiltByBit ont refusé l’accès ; leurs prix et licences viennent d’extraits de recherche. Le contenu exact des archives (formats, tailles) n’est pas confirmé. Avant d’utiliser un fichier, relire sa licence sur sa page.
+
+### 6.4 Méthode pour Crossfight
+
+**Où en est le projet.** Les effets sont presque tous écrits à la main en particules, capacité par capacité : 867 appels de particules dans le code, dont 276 de poussière colorée. `util/Fx.java` sait déjà afficher une image du pack teintée et en pleine lumière, la faire grandir et tourner, et tracer un anneau qui s’ouvre, mais il n’est appelé qu’une trentaine de fois. `tools/build_glyphs.py` dessine les images d’effet et sait les animer ; le pack public n’en a que sept (flaque, orbe, vent, couteau, griffes, rouage, porte), aucune de coup d’épée, d’impact ni d’onde de choc.
+
+**Ce qu’il faut ajouter** (proposition) :
+
+1. Un catalogue commun d’une quinzaine de formes peintes en gris, teintées en jeu : croissant de coup (fin, plein, érodé), étoile d’impact, anneau d’onde de choc, rayon, éclair, cercle au sol, trait de vitesse, éclat, fumée stylisée, lueur ronde.
+2. Dans `Fx`, un lecteur d’images animées jouées une fois (une image par tick ou tous les deux ticks), et des effets tout faits : `coup`, `impact`, `onde`, `rayon`, `annonce au sol`.
+3. Une identité par personnage : une teinte dominante, un accent, une forme signature répétée dans toutes ses capacités.
+4. Les effets accrochés à la même ligne de temps que les poses (section 4.2), pour que l’impact tombe sur le tick des dégâts.
+
+**Règles pratiques des effets** (durées déduites pour 20 ticks par seconde) :
+
+1. Trois à cinq couches par effet, pas plus : cœur clair, forme principale, anneau ou onde, quelques débris, résidu. Supprimer toute couche dont l’absence ne se remarque pas.
+2. Peu de grandes formes plutôt que beaucoup de petites : 1 à 10 affichages par effet.
+3. Le pic au premier ou au deuxième tick : la forme atteint 70 % de sa taille en 1 tick, puis ralentit.
+4. Impact : 2 ticks. Flash clair : 1 tick, un seul par impact, jamais en boucle, jamais rouge vif en grand.
+5. Dissipation de 4 à 10 ticks, par rétrécissement ou images érodées ; les couches partent dans l’ordre : lueur, forme, débris.
+6. Coup d’épée : croissant à pointes effilées, bord d’attaque net et clair, 3 images, 3 à 5 ticks en tout.
+7. La partie la plus claire de l’effet est exactement là où le coup touche, et l’effet a la taille réelle de la zone de dégâts.
+8. Ce qui s’esquive s’annonce : contour net au sol à la taille exacte, qui se remplit jusqu’au tick des dégâts.
+9. Deux teintes et un cœur presque blanc par effet ; le blanc pur seulement à l’impact.
+10. Vérifier chaque effet sur quatre fonds : plein jour, nuit, neige, lave. Sur fond clair, ajouter un lisieré sombre.
+11. Allié ou ennemi ne se distingue pas par la couleur seule : ajouter une forme ou un contour.
+12. Un coup de base ne ressemble jamais à un ultime : la taille et la durée de l’effet suivent l’importance de la capacité.
+13. Bords nets plutôt que grands voiles translucides, à cause du tri de la transparence.
+14. Les particules de Minecraft seulement en appoint (quelques étincelles ou débris), jamais pour porter l’information.
+15. Un son par temps fort, sur le même tick que l’image.
+16. Prévoir un réglage par joueur pour couper flashs et secousses.
+
 ## 5. Sources et points non vérifiés
 
 Les sources sont liées dans le texte, à l’endroit où elles servent. Les pages ont été lues par un outil d’extraction automatique : les citations sont à recontrôler avant toute publication.
