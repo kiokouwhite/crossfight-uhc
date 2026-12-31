@@ -10,7 +10,7 @@ Les animations de Crossfight ont déjà de bonnes poses ; ce qui leur manque est
 - **Minecraft 26.3** : le pantin en objets affichés reste la bonne technique. Les shaders cassent à chaque version, le mannequin n’a que cinq poses. D’autres plugins prouvent qu’on peut ajouter coudes et genoux sans shader.
 - **Le pantin actuel** passe d’une pose à l’autre à vitesse constante et en ligne droite, et son rythme est dispersé dans le code de chaque capacité.
 - **Recommandation** : garder le pantin, lui ajouter une ligne de temps (une pose calculée par tick, courbes, repères pour dégâts et sons, arrêt sur l’impact), puis coudes et genoux si besoin. Premier essai : le Contre de Marth.
-- **Effets visuels** (section 5) : de vraies images et formes affichées plutôt que les particules de Minecraft, peu de grandes formes nettes, pic immédiat, dissipation courte. Rien à acheter : des catalogues libres (CC0) et l’outil du projet suffisent pour démarrer.
+- **Effets visuels** (section 5) : de vraies images et formes affichées plutôt que les particules de Minecraft, peu de grandes formes nettes, pic immédiat, dissipation courte. Choix du projet : acheter ou reprendre des effets déjà faits et les adapter ; liste d’achat d’environ 69 $ en section 5.5, avec un point de licence à régler avant de payer.
 - **Décision attendue** : faire ou non le prototype de comparaison (section 4.5) avant de toucher au plugin.
 
 ## 1. Le métier : comment les studios font
@@ -324,9 +324,9 @@ Pourquoi « incertain » : un pack de ressources est une archive d’images que 
 
 **Recommandation.**
 
-1. Commencer sans rien acheter : dessiner le catalogue commun avec `tools/build_glyphs.py` (aucun problème de droits, style cohérent avec le reste), en s’aidant des catalogues CC0 comme base ou comme modèles de rythme.
-2. Ne pas acheter les packs MCModels : ils demandent ModelEngine et MythicMobs Premium (payants), n’annoncent pas la 26.3, et leurs fichiers ne pourraient vivre que dans le pack privé.
-3. Si le dessin à la main ne suffit pas, le seul achat qui se défend est un outil de création, pas un catalogue : [Effekseer](https://effekseer.github.io/en/) est gratuit ; [TimelineFX](https://www.rigzsoft.co.uk/) coûte 39,99 $ une fois et ses images sont libres d’usage commercial.
+1. Choix du projet : partir d’effets déjà faits, achetés ou libres, et les adapter (découpe, teinte, rythme). Ne dessiner nous-mêmes que ce qui manque. La liste d’achat est en section 5.5.
+2. Tout ce qui est acheté va dans le pack privé, jamais dans le dépôt public.
+3. Les packs faits pour un moteur (Unity, Unreal) ne conviennent que s’ils livrent leurs images animées à part ; ceux qui reposent sur les particules et shaders du moteur ne se transposent pas.
 
 Non vérifié : toutes les pages d’itch.io, kenney.nl, CraftPix, GameDev Market et BuiltByBit ont refusé l’accès ; leurs prix et licences viennent d’extraits de recherche. Le contenu exact des archives (formats, tailles) n’est pas confirmé. Avant d’utiliser un fichier, relire sa licence sur sa page.
 
@@ -359,6 +359,33 @@ Non vérifié : toutes les pages d’itch.io, kenney.nl, CraftPix, GameDev Marke
 14. Les particules de Minecraft seulement en appoint (quelques étincelles ou débris), jamais pour porter l’information.
 15. Un son par temps fort, sur le même tick que l’image.
 16. Prévoir un réglage par joueur pour couper flashs et secousses.
+
+### 5.5 Liste d’achat proposée
+
+Environ 69 $ hors taxes couvrent six des huit besoins ; aucun pack ne les couvre tous. Prix affichés le 31 décembre 2026. Rien n’a été acheté ni téléchargé, et la qualité n’a été jugée que sur les fiches.
+
+| Ordre | Pack | Prix | Ce qu’il apporte | Format | À vérifier avant de payer |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Gratuits pour tester la chaîne : [échantillon Taproot](https://www.fab.com/listings/6a42f65b-2c0a-45c4-bae3-1f6da3849fad) (cercle magique, rayon, éclair), [Vefects Lite](https://assetstore.unity.com/packages/vfx/free-flipbook-vfx-bundle-lite-395530), [slashs CraftPix](https://craftpix.net/freebies/free-slash-effects-sprite-pack/), collections CC0 de la section 5.3 | 0 $ | De quoi vérifier la découpe et le rendu en jeu avant tout achat | Images PNG | Rien |
+| 2 | [VFX Effects Arsenal](https://www.fab.com/listings/3e44f9bd-146f-4e69-a1e9-3cb13ebe2003) (Fabled Foundry, Fab) | 2,99 $ | 135 effets : feu, glace, foudre, eau, vent, arcane, sacré, ombre, combat, armes | 1 164 images PNG en suites numérotées, 512 pixels | La qualité sur les aperçus animés |
+| 3 | [Game VFX – Flipbook Slash and Hit](https://assetstore.unity.com/packages/vfx/particles/game-vfx-flipbook-slash-and-hit-357254) (Eric VFX Studio, Unity) | 6,99 $ | 11 coups d’épée, 10 impacts, 2 lueurs de lame | Planches PNG 2048, annoncées utilisables dans tout moteur | Nombre d’images par effet ; fond transparent ou noir |
+| 4 | [Slash sprite effects](https://assetstore.unity.com/packages/2d/textures-materials/slash-sprite-effects-214986) (bestgamekits, Unity) | 19 $ | 23 coups d’épée, avec une version en gris faite pour être teintée | Planches PNG | Taille des images |
+| 5 | unTied Games : [Super Pixel Effects Pack 1](https://assetstore.unity.com/packages/2d/textures-materials/super-pixel-effects-pack-1-257822) et [Fantasy FX Pack 2](https://assetstore.unity.com/packages/2d/textures-materials/super-pixel-fantasy-fx-pack-2-299068) | 9,99 $ + 14,99 $ | Pixel art, donc proche du style de Minecraft : aura, zap, bouclier, explosion, impacts ; sorts de feu, glace, vent, foudre | Une image PNG par étape, deux tailles, plusieurs couleurs | Les mêmes packs existent sur itch.io avec une licence plus simple (crédit de l’auteur) : comparer |
+| 6 | [Fire VFX Pack](https://mcmodels.net/products/11494/fire-vfx-pack) (TugkanDeMan, MCModels) | 15 $ | Effets de feu en 3D faits pour Minecraft : coup enflammé, explosion, impact, tornade, météore | Modèles prévus pour ModelEngine et MythicMobs | Demander au vendeur si l’archive contient les fichiers Blockbench et les images, et s’il accepte l’usage sans ces plugins |
+
+Besoins encore mal couverts : les rayons et les cercles au sol. Pistes : les volumes payants de Taproot (2,99 $ chacun, certains marqués comme générés par IA) et la bibliothèque gratuite [CGHeven](https://cgheven.com/category/vfx), dont la licence est à relire fiche par fiche.
+
+Option haut de gamme non retenue pour l’instant : le [Flipbook VFX Bundle de Vefects](https://assetstore.unity.com/packages/vfx/flipbook-vfx-bundle-322664) (plus de 500 effets, 79,99 $, affiché 39,99 $). Sa version gratuite du premier rang de la liste permet de juger si ses images se lisent sans son shader.
+
+**Le point juridique à régler avant d’acheter chez Unity ou Fab.** Leurs licences autorisent l’usage hors de leur moteur et la modification, mais exigent que les joueurs ne puissent pas extraire les fichiers bruts ([aide Unity](https://support.unity.com/hc/en-us/articles/34387186019988-Can-I-use-assets-from-the-Asset-Store-with-other-engines), [licence Fab](https://www.fab.com/eula)). Or un pack de ressources est une archive d’images lisibles. Aucune page officielle ne parle de Minecraft. Seul l’accord écrit de l’éditeur de chaque pack lève le doute : lui écrire avant de payer. Les conditions de [MCModels](https://mcmodels.net/information/terms) sont les seules à citer explicitement le pack de ressources comme usage permis.
+
+**Travail d’adaptation, par format.**
+
+- Suite d’images ou planche PNG : découper, réduire, passer en gris si l’on veut teinter, ranger dans le pack privé ; le plugin joue une image par tick. C’est le cas simple.
+- Fond noir au lieu de transparent : convertir la luminosité en transparence, avec une perte possible sur les bords.
+- Modèle Blockbench animé par os : le plugin devrait lire lui-même les images clés. Travail nettement plus lourd, à décider après avoir vu un fichier.
+
+Non vérifié : toutes les fiches itch.io, GameDev Market et BuiltByBit (accès refusé) ; le texte intégral de la licence Fab ; le contenu réel des archives.
 
 ## 7. Sources et points non vérifiés
 
