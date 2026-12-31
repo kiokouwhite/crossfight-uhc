@@ -2,6 +2,22 @@
 
 Recherche du 30 décembre 2026, pour les sessions d'animation (Marth, Yuki, les suivantes). Version annotable : https://claude.ai/artifact/65YbhGgaDzieDUjUCuBpW8
 
+## Consignes pour les sessions d’animation
+
+Toute session qui anime ce que voit la joueuse à la première personne (effets d’écran, mains, arme) suit ces consignes, décidées par la propriétaire du projet le 31 décembre 2026. Elles reprennent celles de `docs/recherche/animations-troisieme-personne.md`, adaptées à la vue subjective.
+
+1. **Proposer un pack d’effets avant d’en fabriquer.** Quand une capacité a besoin d’un effet à l’écran (bords électriques, traits de vitesse, flammes, fumée, plumes, voile, éclat d’entrée), la session commence par proposer un ou plusieurs packs déjà faits qui le contiennent : nom, lien, prix, ce qu’il couvre, ce qu’il faut vérifier avant de payer. Elle part de la liste d’achat et des catalogues de la recherche troisième personne (sections 5.5 et 5.3), et cherche ailleurs si rien ne convient.
+2. **Ne pas dessiner l’effet soi-même par défaut.** Ni image faite par un outil du projet, ni forme calculée par un shader (éclairs, traits), sauf demande de la propriétaire, ou si aucun pack ne convient et qu’elle a donné son accord. Le shader d’un effet d’écran sert à poser, faire défiler, teinter les images d’un pack et à déformer le monde, pas à dessiner.
+3. **Les packs ne sont pas forcément faits pour Minecraft.** Un pack prévu pour un autre jeu ou moteur convient s’il livre ses images animées à part (planches ou suites d’images) ; la session dit le travail d’adaptation : découpe, taille, fond noir à rendre transparent, cadence.
+4. **De vrais effets plutôt que les particules de Minecraft.** À l’écran, des images animées image par image ; les particules ne servent qu’en appoint discret.
+5. **Dire clairement ce qu’il faut acheter ou installer**, et rappeler le point de licence : accord écrit de l’éditeur pour les packs Unity et Fab, parce qu’un pack de ressources est lisible par les joueurs.
+6. **La session n’achète ni ne télécharge rien elle-même.** La propriétaire achète, puis dépose les fichiers.
+7. **Ce qui est acheté va dans le pack privé** (`resourcepack-prive/`), jamais dans le dépôt public.
+8. **En attendant les fichiers**, la session peut régler le rythme (entrée, boucle, sortie, paliers d’intensité) avec un effet provisoire très simple, signalé comme provisoire.
+9. **Une fois les fichiers déposés**, la session les adapte (découpe, teinte, taille, cadence) et garde les règles de confort : effet sur les bords, centre dégagé, éclat fort réservé à l’entrée, pas plus de trois changements nets par seconde, intensité réglable par joueuse.
+
+Ce qui, dans ce document, est provisoire au sens de la consigne 8 : l’effet de vitesse à éclairs et traits calculés (`essai:vitesse_*`), et la planche de flammes de l’essai `essai:planche_flamme_bleue`. Cette planche, libre de droits (CC0), a été téléchargée par la session de recherche avant que ces consignes existent.
+
 ## En bref
 
 C’est faisable sans mod client, et la bonne voie est l’objet tenu lui-même : en 26.3, sa définition dans le pack peut montrer des bras et une arme en vue subjective seulement, et les faire passer par une suite de poses que le client joue seul après un unique ordre du serveur.
@@ -236,6 +252,8 @@ Reste à éprouver : les paliers d’entrée et de sortie enchaînés tick par t
 
 ### Version de jeu de l’effet (31 décembre 2026, pas encore essayée)
 
+Effet provisoire : ses éclairs et ses traits sont calculés par le shader, ce que les consignes écartent par défaut. Il sert à régler le rythme (entrée, boucle, paliers de sortie) en attendant des planches toutes faites ; sa structure et ses paliers se reprennent tels quels avec le shader `planche.fsh`.
+
 Le dossier `docs/recherche/essai-effet-ecran/` contient maintenant la version à brancher sur une capacité ; l’aperçu joue la même.
 
 - **Éclairs adoucis.** Leur ligne ondule en continu et leurs tronçons changent 3 fois par seconde au plus, en fondu (14 fois par seconde dans la première version). Traits de vitesse moins contrastés.
@@ -299,7 +317,7 @@ Comme dans les studios (pose de repos, puis couches ajoutées), chaque capacité
 2. **Séquence de paliers** pour le geste : anticipation, frappe, tenue, retour. Deux ou trois paliers « étirés » sur la frappe (modèle allongé, comme la lame de Genji) remplacent le fondu manquant.
 3. **Mouvement lissé de Minecraft** par-dessus : geste `stab` ou `whack` à durée choisie (`attack_animation`, `interact_animation`), descente et remontée à la sortie d’arme (`swap_animation_scale`), pose tenue d’arc ou de lance (`consumable.animation`).
 4. **Caméra** : un recul de 1 à 3° en rotation relative au moment de la frappe, rendu en deux ou trois ticks. Désactivable dans `config.yml`, pour le confort.
-5. **Écran** : pour les ultimes seulement, un effet du pack (`Player#postEffects()`) ou la séquence d’images plein écran existante (`EffectHud`).
+5. **Écran** : un effet d’écran du pack fait de planches toutes faites (`Player#postEffects()`) ou la séquence d’images plein écran existante (`EffectHud`).
 
 Règle de minutage reprise des studios : l’effet de jeu part au même tick qu’avant, et la frappe visuelle tombe sur ce tick ; ce qui dépasse est du retour, interruptible. Les durées en ticks du pantin (dans le code de chaque capacité) servent de partition commune aux deux vues.
 
