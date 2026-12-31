@@ -10,6 +10,7 @@ Les animations de Crossfight ont déjà de bonnes poses ; ce qui leur manque est
 - **Minecraft 26.3** : le pantin en objets affichés reste la bonne technique. Les shaders cassent à chaque version, le mannequin n’a que cinq poses. D’autres plugins prouvent qu’on peut ajouter coudes et genoux sans shader.
 - **Le pantin actuel** passe d’une pose à l’autre à vitesse constante et en ligne droite, et son rythme est dispersé dans le code de chaque capacité.
 - **Recommandation** : garder le pantin, lui ajouter une ligne de temps (une pose calculée par tick, courbes, repères pour dégâts et sons, arrêt sur l’impact), puis coudes et genoux si besoin. Premier essai : le Contre de Marth.
+- **Effets visuels** (section 5) : de vraies images et formes affichées plutôt que les particules de Minecraft, peu de grandes formes nettes, pic immédiat, dissipation courte. Rien à acheter : des catalogues libres (CC0) et l’outil du projet suffisent pour démarrer.
 - **Décision attendue** : faire ou non le prototype de comparaison (section 4.5) avant de toucher au plugin.
 
 ## 1. Le métier : comment les studios font
@@ -251,11 +252,11 @@ Une page privée montrant le même coup joué deux fois côte à côte sur un pa
 
 Six outils du pack écrivent encore la propriété `shade` dans leurs modèles (`tools/build_falchion.py`, `build_armes.py`, `build_glyphs.py`, `build_selection.py`, `build_recharge.py`, `build_papillon_3d.py`). D’après le [wiki de la 26.3](https://minecraft.wiki/w/Java_Edition_26.3), elle est remplacée par `shade_direction_override`. À vérifier en jeu : l’éclairage de ces modèles a peut-être changé.
 
-## 6. Effets visuels
+## 5. Effets visuels
 
 Un bon effet est fait de peu de grandes formes nettes, qui atteignent leur pic tout de suite puis s’effacent vite, et dont la partie la plus claire montre exactement où et quand le coup touche. Choix du projet : de vraies images et formes affichées, les particules de Minecraft ne servant plus que d’appoint.
 
-### 6.1 Comment les artistes d’effets construisent un effet
+### 5.1 Comment les artistes d’effets construisent un effet
 
 **Trois temps.** Sourcé : anticipation, pic, dissipation ; le pic porte le plus de contraste et de saturation, la dissipation est brève et discrète ([Jevremović, 80.lv](https://80.lv/articles/vfx-staples-shape-color-and-motion/)). Le pic est atteint dans le premier quart de la durée, jamais par une montée régulière ([résumé du guide de League of Legends](https://www.vfxapprentice.com/blog/10-league-of-legends-vfx-design-tips)). L’image d’impact dure idéalement 0,1 s ; la lueur s’éteint d’abord, puis les étincelles, les petits points en dernier ([80.lv](https://80.lv/articles/constructing-vfx-worthy-of-league-of-legends/)). L’effet apparaît exactement au moment des dégâts ([VFX Apprentice](https://www.vfxapprentice.com/blog/the-soul-of-effects-what-is-timing-in-vfx)).
 
@@ -273,7 +274,7 @@ Un bon effet est fait de peu de grandes formes nettes, qui atteignent leur pic t
 
 **Son et caméra.** Sourcé : l’oreille perçoit plus vite que l’œil, le son aide à caler le rythme (forum RealTimeVFX). Tremblement de caméra léger, et désactivable ([Microsoft](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/117)).
 
-### 6.2 Ce que Minecraft 26.3 permet pour les effets
+### 5.2 Ce que Minecraft 26.3 permet pour les effets
 
 L’outil principal est l’image ou la forme portée par un objet affiché : teintée, en pleine lumière, agrandie et tournée en douceur par le client. Faits vérifiés dans le wiki et la Javadoc Paper 26.3, sauf mention contraire.
 
@@ -303,7 +304,7 @@ Outils existants :
 
 Non vérifié : le rendu des deux faces d’une image, la qualité du tri translucide sans l’option, la taille maximale d’un affichage. Deux lectures du wiki se contredisent sur les rotations libres des éléments de modèle d’objet (libres depuis 1.21.11, ou encore limitées à 45°) : à tester en jeu.
 
-### 6.3 Catalogues d’effets : faut-il installer ou acheter ?
+### 5.3 Catalogues d’effets : faut-il installer ou acheter ?
 
 Rien n’est obligatoire à acheter. Des catalogues gratuits et libres de droits (licence CC0) suffisent pour démarrer, et ils peuvent aller dans le dépôt public. Les catalogues payants faits pour Minecraft sont utilisables dans le pack du serveur mais jamais dans le dépôt, et imposent d’autres plugins payants. Relevé du 31 décembre 2026 ; aucun fichier n’a été téléchargé ni acheté.
 
@@ -329,7 +330,7 @@ Pourquoi « incertain » : un pack de ressources est une archive d’images que 
 
 Non vérifié : toutes les pages d’itch.io, kenney.nl, CraftPix, GameDev Market et BuiltByBit ont refusé l’accès ; leurs prix et licences viennent d’extraits de recherche. Le contenu exact des archives (formats, tailles) n’est pas confirmé. Avant d’utiliser un fichier, relire sa licence sur sa page.
 
-### 6.4 Méthode pour Crossfight
+### 5.4 Méthode pour Crossfight
 
 **Où en est le projet.** Les effets sont presque tous écrits à la main en particules, capacité par capacité : 867 appels de particules dans le code, dont 276 de poussière colorée. `util/Fx.java` sait déjà afficher une image du pack teintée et en pleine lumière, la faire grandir et tourner, et tracer un anneau qui s’ouvre, mais il n’est appelé qu’une trentaine de fois. `tools/build_glyphs.py` dessine les images d’effet et sait les animer ; le pack public n’en a que sept (flaque, orbe, vent, couteau, griffes, rouage, porte), aucune de coup d’épée, d’impact ni d’onde de choc.
 
@@ -359,7 +360,7 @@ Non vérifié : toutes les pages d’itch.io, kenney.nl, CraftPix, GameDev Marke
 15. Un son par temps fort, sur le même tick que l’image.
 16. Prévoir un réglage par joueur pour couper flashs et secousses.
 
-## 5. Sources et points non vérifiés
+## 7. Sources et points non vérifiés
 
 Les sources sont liées dans le texte, à l’endroit où elles servent. Les pages ont été lues par un outil d’extraction automatique : les citations sont à recontrôler avant toute publication.
 
