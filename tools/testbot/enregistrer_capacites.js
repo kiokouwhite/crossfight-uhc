@@ -10,7 +10,8 @@ const [sortie, ...persos] = process.argv.slice(2);
 const S = o => JSON.stringify(o, (k, v) => typeof v === 'bigint' ? String(v) : v);
 const idDe = it => { const m = it && S(it.components || []).match(/"crossfight:ability":\{"type":"string","value":"([a-z0-9_]+)"/); return m ? m[1] : null; };
 // Le deroule d'une capacite : ses moments ([ms depuis le debut, nom, geste]), la duree de la prise, et s'il faut une cible.
-// Gestes : 'clic' (clic droit), 'degats N' (N points de degats sur l'acteur), 'rien'. Sans entree ici : un seul clic droit
+// Gestes : 'clic' (clic droit), 'degats N' (N points de degats sur l'acteur), 'frappe N' (N points de degats portes par
+// le mannequin : un coup recu d'un adversaire), 'rien'. Sans entree ici : un seul clic droit
 // devant un mannequin. Chaque moment est note dans la scene (['c', t, nom]) : la page en fait des boutons.
 const DEROULES = {
   netsu_papillons: { pas: [[0, 'Le clone', 'clic'], [4000, 'La mort du clone', 'degats 12'], [8000, 'La réapparition', 'clic']], fin: 13000 },
@@ -22,6 +23,7 @@ const DEROULES = {
   yuki_desesperee: { cible: true, pas: [[0, 'Yuki blessée', 'degats 16'], [1500, 'Le lancement', 'clic']], fin: 7000 },
   yuki_ult: { cible: true, pas: [[0, "Le lancement de l'ultime", 'clic'], [19500, "La fin de l'ultime", 'rien']], fin: 23500 },
   netsu_ult: { cible: true, pas: [[0, "L'ouverture de la Vision", 'clic'], [9000, 'La téléportation sur la cible', 'clic'], [29500, 'La fin de la Vision', 'rien']], fin: 34000 },
+  marth_contre: { cible: true, pas: [[0, 'La pose', 'clic'], [1100, 'Le coup reçu et la riposte', 'frappe 4']], fin: 5500 },
   duo_synergie: { pas: [[0, 'Lancement', 'clic']], fin: 5500 },
 };
 const r3 = v => Math.round(v * 1000) / 1000;
@@ -54,9 +56,11 @@ const couleur = n => { const m = S(n).match(/"color":\{"type":"string","value":"
       else if (key === 15 && type === 'byte') o.bb = value;
       else if (key === 22 && type === 'int') o.gl = value;
       else if (type === 'item_stack' && value) { const m = (value.components || []).find(x => x.type === 'item_model'); const it = reg.items[value.itemId];
-        o.it = value.itemCount ? (m ? m.data : 'minecraft:' + (it ? it.name : 'air')) : '';
         // La teinte du modele (custom_model_data, premiere couleur) : un pantin qui change de couleur.
         const c = (value.components || []).find(x => x.type === 'custom_model_data'), cols = c && c.data && c.data.colors;
+        // Un objet de Minecraft marque (custom_model_data, premier texte : la Falchion sur l'epee en fer) : « objet#marque ».
+        const marque = !m && c && c.data && c.data.strings && c.data.strings[0];
+        o.it = value.itemCount ? (m ? m.data : 'minecraft:' + (it ? it.name : 'air') + (marque ? '#' + marque : '')) : '';
         o.ti = cols && cols.length ? (cols[0] & 0xffffff) : 0xffffff; }
       else if (type === 'block_state') { const b = reg.blocksByStateId[value]; o.bl = b ? b.name : 'stone'; }
       else if (key === 24 && type === 'byte') o.dt = value;                             // objet : le contexte d'affichage
@@ -112,6 +116,7 @@ const couleur = n => { const m = S(n).match(/"color":\{"type":"string","value":"
       for (const [quand, nom, geste] of der.pas) {
         await sleep(Math.max(0, t0 + 500 + quand - Date.now())); ev.push(['c', T(), nom]);
         if (geste === 'clic') { a.activateItem(); await sleep(120); a.deactivateItem(); }
+        else if (geste.startsWith('frappe ')) con('execute at Acteur run damage Acteur ' + geste.slice(7) + ' minecraft:mob_attack by @e[type=minecraft:mannequin,limit=1,sort=nearest]');
         else if (geste.startsWith('degats ')) con('damage Acteur ' + geste.slice(7) + ' minecraft:out_of_world');      // ce type passe l'invulnerabilite du mode test
       }
       const duree = der.fin; await sleep(Math.max(0, t0 + 500 + duree - Date.now()));

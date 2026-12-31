@@ -118,16 +118,24 @@ class Pack:
         self.ou[ref] = i
         return i
 
-    def refs(self, d):
-        """Les modèles qu'une définition d'objet montre (le cas par défaut des choix)."""
+    def refs(self, d, marque=None):
+        """Les modèles qu'une définition d'objet montre (le cas par défaut des choix). Avec une marque (le premier texte du
+        custom_model_data de l'objet, « falchion »), les choix sont suivis comme le jeu le fait pour un objet affiché sans
+        contexte : le cas de la marque, sinon le cas par défaut."""
         t = (d.get("type") or "").split(":")[-1]
         if t == "model":
             return [d["model"]]
         if t == "composite":
-            return [r for m in d.get("models", []) for r in self.refs(m)]
+            return [r for m in d.get("models", []) for r in self.refs(m, marque)]
+        if marque is not None and t == "select" and d.get("property", "").endswith("custom_model_data") and not d.get("index"):
+            for c in d.get("cases", []):
+                if marque in (c["when"] if isinstance(c["when"], list) else [c["when"]]):
+                    return self.refs(c["model"], marque)
         for cle in ("fallback", "on_false", "on_true"):
             if isinstance(d.get(cle), dict):
-                return self.refs(d[cle])
+                return self.refs(d[cle], marque)
+        if marque is not None:
+            return []
         for cle in ("cases", "entries"):
             if d.get(cle):
                 return self.refs(d[cle][0]["model"])
@@ -173,10 +181,11 @@ class Pack:
         return out if out.get("el") or out.get("plat") else None
 
     def objet(self, nom):
+        nom, _, marque = nom.partition("#")
         brut = self.lire("items", nom, "json")
         if brut is None:
             return None
-        ms = [m for m in (self.modele(r) for r in self.refs(json.loads(brut).get("model", {}))) if m]
+        ms = [m for m in (self.modele(r) for r in self.refs(json.loads(brut).get("model", {}), marque or None)) if m]
         return ms or None
 
 
