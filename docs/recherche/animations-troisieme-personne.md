@@ -350,7 +350,7 @@ Non vérifié : toutes les pages d’itch.io, kenney.nl, CraftPix, GameDev Marke
 
 **Ce qu’il faut ajouter** (proposition) :
 
-1. Un catalogue commun d’une quinzaine de formes peintes en gris, teintées en jeu : croissant de coup (fin, plein, érodé), étoile d’impact, anneau d’onde de choc, rayon, éclair, cercle au sol, trait de vitesse, éclat, fumée stylisée, lueur ronde.
+1. Un catalogue commun d’une quinzaine de formes en gris, teintées en jeu, tirées en priorité des packs achetés ou libres (section 5.5) et dessinées seulement si rien ne convient : croissant de coup (fin, plein, érodé), étoile d’impact, anneau d’onde de choc, rayon, éclair, cercle au sol, trait de vitesse, éclat, fumée stylisée, lueur ronde.
 2. Dans `Fx`, un lecteur d’images animées jouées une fois (une image par tick ou tous les deux ticks), et des effets tout faits : `coup`, `impact`, `onde`, `rayon`, `annonce au sol`.
 3. Une identité par personnage : une teinte dominante, un accent, une forme signature répétée dans toutes ses capacités.
 4. Les effets accrochés à la même ligne de temps que les poses (section 4.2), pour que l’impact tombe sur le tick des dégâts.
@@ -401,7 +401,7 @@ Option haut de gamme non retenue pour l’instant : le [Flipbook VFX Bundle de V
 
 Non vérifié : toutes les fiches itch.io, GameDev Market et BuiltByBit (accès refusé) ; le texte intégral de la licence Fab ; le contenu réel des archives.
 
-## 7. Sources et points non vérifiés
+## 6. Sources et points non vérifiés
 
 Les sources sont liées dans le texte, à l’endroit où elles servent. Les pages ont été lues par un outil d’extraction automatique : les citations sont à recontrôler avant toute publication.
 
