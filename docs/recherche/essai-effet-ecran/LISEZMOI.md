@@ -1,7 +1,11 @@
 # Essai d'effet d'écran (Minecraft 26.3)
 
-Un mini-pack de ressources à part, qui ne touche ni au plugin ni au pack du projet. **Non essayé en jeu** : les fichiers
-suivent le format lu dans le client 26.3 officiel (effets `invert` et `blur`), mais aucun client n'a encore chargé ce pack.
+Un mini-pack de ressources à part, qui ne touche ni au plugin ni au pack du projet.
+
+**Essayé en jeu le 31 décembre 2026** dans un client 26.3 : le pack se charge sans erreur, l'effet passe sous la barre
+d'objets et le viseur, il est fluide, et il marche encore avec Sodium et Iris. Restent à éprouver : les paliers enchaînés
+tick par tick depuis le plugin, le coût sur une petite machine, et une version adoucie des éclairs (ils changent de tracé
+14 fois par seconde, plus que ce que conseillent les règles de photosensibilité).
 
 ## Essayer
 
@@ -14,13 +18,5 @@ suivent le format lu dans le client 26.3 officiel (effets `invert` et `blur`), m
 
 Depuis le plugin, l'équivalent est `player.postEffects().add(Key.key("essai", "vitesse_rose"))` puis `.remove(...)`
 (API Paper 26.3, `io.papermc.paper.entity.PlayerPostEffects`).
-
-## Ce que l'essai doit dire
-
-- Le pack se charge-t-il sans erreur (journal du client, touche F3 + T pour recharger) ?
-- L'effet est-il dessiné sous la barre d'objets et le viseur, ou par-dessus ?
-- Est-il fluide, et tient-il avec Sodium, puis avec Iris et un shader actif ?
-- Le changement de palier (un par tick) se voit-il comme une montée, ou comme un clignotement ?
-- Si le pack refuse de se charger : essayer `"min_format": [97, 1]` dans `pack.mcmeta`.
 
 L'aperçu dans le navigateur (`docs/recherche/apercu-effets-ecran.html`) joue la même recette.

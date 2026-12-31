@@ -11,7 +11,7 @@ C’est faisable sans mod client, et la bonne voie est l’objet tenu lui-même 
 - **La limite principale.** Une séquence avance d’un palier par tick, soit 20 par seconde, sans fondu (vérifié dans le client 26.3). Le rendu sera net et « image par image », pas souple comme Overwatch.
 - **Ce que Crossfight a déjà.** Le pantin pour les autres, les bras au skin de chaque personnage, la Falchion 3D, le masquage des objets pour la joueuse seule, les images plein écran. Il manque tout ce que voit celle qui joue.
 - **Recommandation.** Approche A (objet tenu animé par le pack) pour toutes les capacités ; objets affichés devant la caméra pour les seuls ultimes figés ; pas de shaders. Premier essai : sortie de la Falchion et Contre de Marth.
-- **À décider.** Faire ou non le prototype (aperçu interactif et mini-pack d’essai), décrit plus bas. Rien n’a encore été essayé en jeu.
+- **À décider.** Faire ou non le prototype (aperçu interactif et mini-pack d’essai), décrit plus bas. Seul l’effet d’écran a été essayé en jeu (31 décembre 2026 : il marche) ; les gestes de main ne l’ont pas été.
 
 ## Le métier : comment les studios animent la vue subjective
 
@@ -202,7 +202,7 @@ Déductions pour Crossfight :
 
 - **Pas d’horloge par déclenchement.** Le shader connaît l’heure du jeu, pas l’instant où l’effet a été allumé. L’entrée et la sortie se font donc par paliers : le serveur passe d’un effet à 25 % à un autre à 50 %, puis 75 %, puis 100 %, un par tick. La boucle, elle, reste fluide.
 - **Format récent et mouvant.** Les shaders ont changé de format en 26.3 (`#include`, `location` obligatoire) et encore en 26.4. Un effet d’écran est cependant un fichier court et isolé, bien moins fragile qu’un remplacement des shaders de base.
-- **Non essayé en jeu.** Ordre de dessin par rapport à la barre d’objets et à la main, comportement avec Sodium et Iris, coût sur une petite machine : à vérifier.
+- **Essai en jeu.** C’était à vérifier à la rédaction ; l’essai du 31 décembre 2026 (plus bas) a levé le chargement, l’ordre de dessin, la fluidité et la tenue avec Sodium et Iris. Reste le coût sur une petite machine.
 - **Confort.** Effet confiné aux bords, centre intact, intensité réglable et désactivable dans `config.yml`.
 
 ### Les autres moyens, pour comparer
@@ -219,6 +219,19 @@ Déductions pour Crossfight :
 
 - [Aperçu des effets d’écran de capacité](https://claude.ai/artifact/Qv3otzVxV74zs3pXk8Djp8) : le même effet de vitesse en effet d’écran fluide et en images posées, avec intensité, couleur et déformation réglables. Maquette de navigateur, pas Minecraft. Source : `docs/recherche/apercu-effets-ecran.html`.
 - Mini-pack `docs/recherche/essai-effet-ecran/` : la même recette au format 26.3 (`essai:vitesse_rose`, `_cyan`, `_or`, et les paliers 25, 50, 75 %), à lancer par `/posteffect`. Écrit d’après les effets d’origine du client, mais ni compilé ni chargé par un client : à essayer.
+
+### Résultat de l’essai en jeu (31 décembre 2026)
+
+Le mini-pack `essai-effet-ecran` a été essayé dans un client 26.3 avec `/posteffect`. L’approche « effet d’écran du pack » est donc validée pour la couche écran.
+
+| Question | Résultat |
+| --- | --- |
+| Le pack se charge-t-il ? | Oui, sans erreur, du premier coup (`pack.mcmeta` au format 97, shader écrit d’après les effets d’origine) |
+| Ordre de dessin | L’effet passe sous la barre d’objets et le viseur : l’interface reste nette |
+| Fluidité | Fluide |
+| Sodium et Iris | L’effet marche encore |
+
+Reste à éprouver : les paliers d’entrée et de sortie enchaînés tick par tick depuis le plugin, le coût sur une petite machine, la main et l’objet tenu (pris dans l’effet ou non), et la version adoucie des éclairs.
 
 ## Méthode pour Crossfight
 
