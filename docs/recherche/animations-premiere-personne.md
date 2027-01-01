@@ -2,6 +2,8 @@
 
 Recherche du 30 décembre 2026, pour les sessions d'animation (Marth, Yuki, les suivantes). Version annotable : https://claude.ai/artifact/65YbhGgaDzieDUjUCuBpW8
 
+Les fichiers d'essai cités (`docs/recherche/essai-effet-ecran/`, `docs/recherche/apercu-*.html`) ne sont pas dans `main` : ils sont sur la branche `claude/recherche-premiere-personne`.
+
 ## Consignes pour les sessions d’animation
 
 Toute session qui anime ce que voit la joueuse à la première personne (effets d’écran, mains, arme) suit ces consignes, décidées par la propriétaire du projet le 31 décembre 2026. Elles reprennent celles de `docs/recherche/animations-troisieme-personne.md`, adaptées à la vue subjective.
