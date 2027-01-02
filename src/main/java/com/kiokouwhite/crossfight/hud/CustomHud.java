@@ -18,6 +18,8 @@ import org.bukkit.GameMode;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
@@ -393,8 +395,26 @@ public final class CustomHud {
         int maxAir = Math.max(1, p.getMaximumAir());
         double air = p.getRemainingAir() < maxAir ? Math.max(0, p.getRemainingAir()) / (double) maxAir : -1;
         return new HudCompose.State(ch == null ? "" : ch.id(), p.getHealth(), value(p, Attribute.MAX_HEALTH, 20), p.getAbsorptionAmount(),
-                p.getFoodLevel(), value(p, Attribute.ARMOR, 0), air, p.getExp(), p.getLevel(),
+                p.getFoodLevel(), armorProgress(p), air, p.getExp(), p.getLevel(),
                 ch == null ? 0 : cf.ultimateCharge(), ch != null && cf.isUltimateReady(), tick / 10 % 2 == 0);
+    }
+
+    /**
+     * Ou en est l'armure du joueur, pour la jauge des custom HUD : chaque piece portee compte un cran quand elle est en
+     * diamant (ou mieux), un de plus quand elle porte alors Protection II. 0 : l'armure de depart (du fer) ; 8 : le
+     * maximum d'une partie. -1 : aucune piece portee.
+     */
+    static double armorProgress(Player p) {
+        int worn = 0, steps = 0;
+        for (ItemStack piece : p.getInventory().getArmorContents()) {
+            if (piece == null || piece.getType().isAir()) continue;
+            worn++;
+            String type = piece.getType().name();
+            if (!type.startsWith("DIAMOND_") && !type.startsWith("NETHERITE_")) continue;
+            steps++;
+            if (piece.getEnchantmentLevel(Enchantment.PROTECTION) >= 2) steps++;
+        }
+        return worn == 0 ? -1 : steps;
     }
 
     private static double value(Player p, Attribute attribute, double fallback) {

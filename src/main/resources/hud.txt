@@ -530,10 +530,10 @@ i tete.yuki -110 19 340a 1
 i armure -50 52 340b 1
 i armure 1 52 340c 1
 b armure 87 87.0000
-z armure armure 0 16 -43 17 340d
-z armure armure 16 32 -28 19 341d
+z armure armure 0 16 -43 18 340d
+z armure armure 16 32 -28 18 341d
 z armure armure 32 48 -12 19 342d
-z armure armure 48 64 4 19 343d
+z armure armure 48 64 4 18 343d
 z armure armure 64 80 20 19 344d
 z armure armure 80 87 36 8 345d
 i air0 -50 52 3464 1

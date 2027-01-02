@@ -124,6 +124,7 @@ NIVEAU = (188, 255, 240)                                                    # le
 LUM = (-0.5, 0.866)   # d'où vient la lumière, la même pour tout le HUD : d'en haut, un peu à gauche (comme les objets du jeu)
 FILET = 0.6           # où court le filet vif d'un tube : aux 6 dixièmes, de son milieu vers la lumière
 TRAIT, BOUT, ELAN = (-0.5, 0.5), (-1.5, -0.5), (-3.5, -1.5)    # autour d'une séparation : le trait, le bout clair d'avant, son élan
+CRANS_ARMURE = 8      # la jauge d'armure compte la progression : par pièce, un cran pour le diamant, un pour Protection II
 PENTE = 0.5           # les séparations de l'armure et de l'air penchent : un pixel du dessin de travers pour deux de haut
 BORD = 2.0            # le cadre des grandes jauges, en pixels d'interface : un demi de contour, un d'or, un demi de noir
 
@@ -931,7 +932,7 @@ def hud1():
         S.image(f"tete.{perso}", t.rgba())
 
     # l'armure au-dessus de la vie ; l'air au-dessus de la faim, en miroir, qui se vide vers le dehors
-    fond, sa, masque, couleur, long = barre_droite(P, X_BOUT, X_FIN, YA, 2.5, 10, ARMURE, F_ARMURE)
+    fond, sa, masque, couleur, long = barre_droite(P, X_BOUT, X_FIN, YA, 2.5, CRANS_ARMURE, ARMURE, F_ARMURE)
     S.image("armure", fond)
     S.barre("armure", long, sa, [dict(nom="armure", genre="plein", masque=masque, couleur=couleur)])
     fond, sa, masque, couleur, long = barre_droite(P, -X_FIN, -X_BOUT, YA, 2.5, 10, AIR, F_AIR, depuis_droite=True)
