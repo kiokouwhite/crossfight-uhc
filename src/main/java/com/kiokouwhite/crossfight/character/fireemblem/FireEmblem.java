@@ -99,12 +99,14 @@ public final class FireEmblem {
         l.mechanic(new Support());
         Takumi takumi = new Takumi();
         Byleth byleth = new Byleth();
+        Corrin corrin = new Corrin();
         l.add(new Marth());
-        l.add(new Corrin());
+        l.add(corrin);
         l.add(takumi);
         l.add(byleth);
         l.listener(takumi);
         l.listener(byleth);
+        l.listener(corrin);
         return l;
     }
 
@@ -136,6 +138,7 @@ public final class FireEmblem {
         @Override
         public void reset() {
             pairs.clear();
+            Corrin.resetAll();
         }
 
         @Override

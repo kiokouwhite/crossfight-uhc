@@ -46,7 +46,7 @@ import java.util.regex.Pattern;
  * niveau MAX la valeur de TOP, par gains egaux ; les arcs gagnent un niveau de Puissance par niveau. L'arme garde son
  * niveau quand son porteur perd une vie.
  *
- * Cas a part : Kura (son couteau gagne 0,5 par kill, sans niveaux : Kura.refreshKnife), Kishi (ses cones s'ajoutent au
+ * Cas a part : Corrin (les formes de sa Yato ajoutent leurs degats au niveau : Corrin.yatoBonus), Kura (son couteau gagne 0,5 par kill, sans niveaux : Kura.refreshKnife), Kishi (ses cones s'ajoutent au
  * niveau : Kishi.refreshBlade), les armes passageres des capacites (Weapons.special, a valeur fixe). Les armes de
  * Valorant et d'Armed Blue Gunvolt n'ont pas encore de niveaux.
  */
@@ -213,6 +213,8 @@ public final class WeaponLevels implements Listener {
                 if (top == null && !"kishi".equals(id)) continue;
                 if (Weapons.damageOf(it) < 2) continue;
                 double want = top == null ? Weapons.damageOf(it) : damage(p, top);
+                // La Yato de Corrin : ce que sa forme ajoute (sa voie, ses eliminations) vient en plus de son niveau.
+                if ("corrin".equals(tag)) want += com.kiokouwhite.crossfight.character.fireemblem.Corrin.yatoBonus(p);
                 if (Math.abs(Weapons.damageOf(it) - want) > 1e-6) { Weapons.setDamage(it, want); changed = true; }
             }
             if (label(it, line, lazy) || changed) p.getInventory().setItem(i, it);
