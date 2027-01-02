@@ -20,7 +20,12 @@ public final class HudCompose {
     /**
      * Ce que le HUD montre. air : -1 hors de l'eau, sinon la part d'air restante (0 a 1). charge : l'ultime, de 0 a 100.
      * glow : la lueur de l'ultime pret est allumee (elle clignote).
+     * armor : la progression de l'armure, de 0 (le fer de depart) a 8 (tout en diamant, Protection II) ; -1 sans armure,
+     * et la jauge ne s'affiche pas.
      */
+    /** Les crans de la jauge d'armure : par piece, un pour le diamant, un pour Protection II. */
+    public static final double ARMOR_STEPS = 8;
+
     public record State(String character, double health, double maxHealth, double absorption, int food, double armor,
                         double air, double xp, int level, double charge, boolean ready, boolean glow) { }
 
@@ -79,7 +84,7 @@ public final class HudCompose {
         bar("faim", "faim", s.food() / 20.0);
         image("dessus", 0);
         head(s.character());
-        if (s.armor() > 0) { image("armure", 0); bar("armure", "armure", s.armor() / 20.0); }
+        if (s.armor() >= 0) { image("armure", 0); bar("armure", "armure", Math.min(1, s.armor() / ARMOR_STEPS)); }
         if (s.air() >= 0) { image("air", 0); bar("air", "air", s.air()); }
         bar("xp", "xp", s.xp());
         level(s.level());
@@ -95,11 +100,11 @@ public final class HudCompose {
         bar("faim", "faim", s.food() / 20.0);
         bar("ult", "ult", s.ready() ? 1 : s.charge() / 100.0);
         head(s.character());
-        if (s.armor() > 0) { image("armure", 0); bar("armure", "armure", s.armor() / 20.0); }
+        if (s.armor() >= 0) { image("armure", 0); bar("armure", "armure", Math.min(1, s.armor() / ARMOR_STEPS)); }
         image("orbe", s.ready() ? 20 : Math.max(0, Math.min(19, (int) (s.charge() / 5))));
         if (s.air() >= 0) {
             // L'air se range au-dessus de l'armure, ou a sa place quand il n'y en a pas.
-            String air = s.armor() > 0 ? "air4" : "air0";
+            String air = s.armor() >= 0 ? "air4" : "air0";
             image(air, 0);
             bar(air, air, s.air());
         }
@@ -317,28 +322,28 @@ public final class HudCompose {
         }
         for (int n = 1; n <= 2; n++) {
             String font = "crossfight:custom_hud" + n, tag = "hud" + n + "_";
-            State model = new State("ruby", 15, 20, 0, 16, 12, -1, 0.62, 30, 80, false, false);
+            State model = new State("ruby", 15, 20, 0, 16, 4, -1, 0.62, 30, 80, false, false);
             lines.add(new String[]{tag + "modele", font, compose(layout, n, model)});
-            lines.add(new String[]{tag + "plein", font, compose(layout, n, new State("ruby", 20, 20, 0, 20, 20, -1, 1, 100, 100, true, true))});
-            lines.add(new String[]{tag + "pret_sans_lueur", font, compose(layout, n, new State("ruby", 20, 20, 0, 20, 0, -1, 0, 0, 100, true, false))});
-            lines.add(new String[]{tag + "vide", font, compose(layout, n, new State("ruby", 0, 20, 0, 0, 0, -1, 0, 0, 0, false, false))});
-            lines.add(new String[]{tag + "bas", font, compose(layout, n, new State("ruby", 5, 20, 0, 6, 20, 0.6, 0.1, 7, 35, false, false))});
+            lines.add(new String[]{tag + "plein", font, compose(layout, n, new State("ruby", 20, 20, 0, 20, 8, -1, 1, 100, 100, true, true))});
+            lines.add(new String[]{tag + "pret_sans_lueur", font, compose(layout, n, new State("ruby", 20, 20, 0, 20, -1, -1, 0, 0, 100, true, false))});
+            lines.add(new String[]{tag + "vide", font, compose(layout, n, new State("ruby", 0, 20, 0, 0, -1, -1, 0, 0, 0, false, false))});
+            lines.add(new String[]{tag + "bas", font, compose(layout, n, new State("ruby", 5, 20, 0, 6, 8, 0.6, 0.1, 7, 35, false, false))});
             if (n == 2) {
                 // la vie basse sur un temps du battement du coeur
-                lines.add(new String[]{tag + "bas_blanc", font, compose(layout, n, new State("ruby", 5, 20, 0, 6, 20, 0.6, 0.1, 7, 35, false, false), null, true)});
+                lines.add(new String[]{tag + "bas_blanc", font, compose(layout, n, new State("ruby", 5, 20, 0, 6, 8, 0.6, 0.1, 7, 35, false, false), null, true)});
                 lines.add(new String[]{tag + "un_point_blanc", font, compose(layout, n, new State("ruby", 1, 20, 0, 1, 1, -1, 0.004, 3, 1, false, false), null, true)});
             }
-            lines.add(new String[]{tag + "absorption", font, compose(layout, n, new State("ruby", 20, 20, 8, 20, 7, -1, 0.33, 1, 55, false, false))});
-            lines.add(new String[]{tag + "absorption_blesse", font, compose(layout, n, new State("ruby", 13, 20, 4, 18, 14, -1, 0.6, 30, 100, true, false))});
-            lines.add(new String[]{tag + "absorption_seize", font, compose(layout, n, new State("ruby", 20, 20, 16, 20, 20, -1, 0.6, 30, 70, false, false))});
-            lines.add(new String[]{tag + "eau_sans_armure", font, compose(layout, n, new State("ruby", 13, 20, 0, 17, 0, 0.3, 0.5, 12, 5, false, false))});
-            lines.add(new String[]{tag + "seize_coeurs", font, compose(layout, n, new State("ruby", 23, 32, 0, 11, 3, -1, 0.9, 45, 99, false, false))});
-            lines.add(new String[]{tag + "soixante_coeurs", font, compose(layout, n, new State("ruby", 77, 120, 0, 20, 0, -1, 0, 0, 0, false, false))});
+            lines.add(new String[]{tag + "absorption", font, compose(layout, n, new State("ruby", 20, 20, 8, 20, 3, -1, 0.33, 1, 55, false, false))});
+            lines.add(new String[]{tag + "absorption_blesse", font, compose(layout, n, new State("ruby", 13, 20, 4, 18, 5, -1, 0.6, 30, 100, true, false))});
+            lines.add(new String[]{tag + "absorption_seize", font, compose(layout, n, new State("ruby", 20, 20, 16, 20, 8, -1, 0.6, 30, 70, false, false))});
+            lines.add(new String[]{tag + "eau_sans_armure", font, compose(layout, n, new State("ruby", 13, 20, 0, 17, -1, 0.3, 0.5, 12, 5, false, false))});
+            lines.add(new String[]{tag + "seize_coeurs", font, compose(layout, n, new State("ruby", 23, 32, 0, 11, 1, -1, 0.9, 45, 99, false, false))});
+            lines.add(new String[]{tag + "soixante_coeurs", font, compose(layout, n, new State("ruby", 77, 120, 0, 20, -1, -1, 0, 0, 0, false, false))});
             lines.add(new String[]{tag + "un_point", font, compose(layout, n, new State("ruby", 0.4, 20, 0, 1, 1, 0.01, 0.004, 3, 1, false, false))});
             for (String name : new TreeSet<>(layout.hud(n).images.keySet())) {
                 if (!name.startsWith("tete.")) continue;
                 String id = name.substring(5);
-                lines.add(new String[]{tag + "tete_" + id, font, compose(layout, n, new State(id, 15, 20, 0, 16, 12, -1, 0.62, 30, 80, false, false))});
+                lines.add(new String[]{tag + "tete_" + id, font, compose(layout, n, new State(id, 15, 20, 0, 16, 4, -1, 0.62, 30, 80, false, false))});
             }
             // Un message par-dessus le HUD, centre par le plugin : la police du texte hausse pour le HUD 1. Le second
             // porte les signes que la police du jeu ne redessine pas (tools/build_hud.py les dessine pour le texte hausse).
@@ -383,7 +388,7 @@ public final class HudCompose {
                         if (ev.length > 2) a = ev[2];
                     }
                     if (h < 0) break;
-                    State st = new State("ruby", h, 20, a, 16, 12, -1, 0.62, 30, 80, false, false);
+                    State st = new State("ruby", h, 20, a, 16, 4, -1, 0.62, 30, 80, false, false);
                     e.step(layout.hud(n), h, 20, a, t);
                     heart.step(HudHeart.low(h, 20), h / 20, t);
                     lines.add(new String[]{String.format("hud%d_%s_%03d", n, names[i], t), font, compose(layout, n, st, e, heart.white(t))});

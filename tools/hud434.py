@@ -345,13 +345,14 @@ def selecteur():
     return np.array(Image.open(SELECTEUR).convert("RGBA")).astype(int)
 
 
-def plaques(couleurs, vides, n):
-    """Les dix plaques de l'armure (de l'air) : n pleines, les autres vides ; le joint entre deux."""
+def plaques(couleurs, vides, n, nombre=10):
+    """Les plaques de l'armure (huit : les crans de la progression) ou de l'air (dix) : n pleines, les autres vides ;
+    le joint entre deux."""
     x0, y0, longueur = PLAQUES
     out = np.zeros((H, W, 4), np.uint8)
-    pas = longueur / 10
+    pas = longueur / nombre
     out[y0:y0 + 4, x0:x0 + longueur] = (*JOINT, 255)
-    for k in range(10):
+    for k in range(nombre):
         xa, xb = x0 + round(k * pas), x0 + round((k + 1) * pas) - 1
         for dy in range(4):
             for x in range(xa, xb):
@@ -490,14 +491,14 @@ class Couches:
         bosse &= (a[..., 3] > 0) & ~noir
         armure = boite & (a[..., 3] > 0) | bosse
         self.armure = np.where(armure[..., None], a, 0).astype(np.uint8)
-        plq = plaques(ACIER, ACIER_VIDE, 0)
+        plq = plaques(ACIER, ACIER_VIDE, 0, 8)
         pm = plq[..., 3] > 0
         self.armure[pm] = plq[pm]
         fond[boite] = 0
         fond[bosse] = (*NOIR, 255)
         x0, y0, longueur = PLAQUES
         self.armure_s = np.where(pm, GX - x0 + 0.5, -1.0)
-        pleines = plaques(ACIER, ACIER_VIDE, 10)
+        pleines = plaques(ACIER, ACIER_VIDE, 8, 8)
         self.armure_plein = np.where((pm & ~egal(pleines.astype(int), JOINT))[..., None], pleines, 0).astype(np.uint8)
         self.armure_long = float(longueur)
         # l'air : le même cadre, ses plaques en glace ; il se vide vers la droite
@@ -561,7 +562,7 @@ class Couches:
         return rgba(m.a[..., :3], m.ult)
 
 
-def recompose(c, vie=20, maxi=20, faim=20, ult=100, armure=14, xp=0.6):
+def recompose(c, vie=20, maxi=20, faim=20, ult=100, armure=5, xp=0.6):
     """La maquette refaite à partir des couches (sans tête ni chiffre), pour la comparer à la sienne : elle doit
     revenir pixel pour pixel à 10 cœurs pleins, la faim pleine, l'ultime prêt, 7 plaques d'armure et l'XP à 0,6."""
     m = c.m
@@ -593,7 +594,7 @@ def recompose(c, vie=20, maxi=20, faim=20, ult=100, armure=14, xp=0.6):
     pose(c.ult_plein(), m.su < round(ult / 100 * S_ULT) if ult < 100 else m.ult)
     if armure > 0:
         pose(c.armure)
-        pose(c.armure_plein, c.armure_s < round(armure / 20 * c.armure_long))
+        pose(c.armure_plein, c.armure_s < round(armure / 8 * c.armure_long))
     pose(c.boules[20 if ult >= 100 else min(19, int(ult / 5))])
     pose(c.xp_plein, c.xp_s < int((XP[2] - 4) * xp))
     hb = np.zeros((H, W, 4), int)
