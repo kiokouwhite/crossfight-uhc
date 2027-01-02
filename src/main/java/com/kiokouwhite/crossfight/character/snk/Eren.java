@@ -200,6 +200,8 @@ public final class Eren extends Character implements Listener {
         if (from == null) Msg.send(p, "<gold>Pouvoir obtenu : <white>" + TITAN_NAMES[index(id)] + "</white>. <gray>Rage maximale : " + max + ".");
         else Msg.send(p, "<gold>Tu as devore " + from + " et vole le pouvoir du <white>" + TITAN_NAMES[index(id)] + "</white> ! <gray>Rage maximale : " + max + ".");
         if (isTitan(p)) { TitanAssaillant.applyPassives(p); TitanAssaillant.giveTitanItems(p); }
+        // La carte du passif s'allume un instant, en haut a gauche.
+        com.kiokouwhite.crossfight.hud.PassiveHud.flash(p, "eren_titans");
     }
 
     /** Mode test : donne un titan (ou tous). Retourne -1 si le joueur n'est pas Eren. */

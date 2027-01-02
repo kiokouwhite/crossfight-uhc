@@ -959,10 +959,6 @@
 "en": "<strong>Character weapons</strong>: they keep their damage and take on the speed and reach of a sword (3 hits per second, 3 blocks), or of an axe (2 hits per second, 2.5 blocks) when they are axes; when shaped like a hoe or a trident, they reach 3.5 blocks. The mace keeps today's numbers.",
 "es": "<strong>Armas de los personajes</strong>: conservan su daño y adoptan la velocidad y el alcance de una espada (3 golpes por segundo, 3 bloques), o de un hacha (2 golpes por segundo, 2,5 bloques) cuando son hachas; con forma de azada o de tridente, alcanzan 3,5 bloques. La maza conserva sus cifras de hoy."
 },
-"<strong>Armes en fer</strong> (<code>armes-en-fer</code>) : l'arme de chaque personnage fait 6 dégâts, comme une épée en fer sans enchantement, quelle que soit sa matière (Falchion, Yato, lames tridimensionnelles, épées d'Aura, couteaux de Valorant, les trois formes de Gambol Shroud…). Ce qui s'ajoute en cours de partie repart de 6 : le Mourning Knife de Kura gagne toujours 0,5 par kill (16 au plus), l'Illumilame de Kishi 0,5 par cône (2,5 au plus, en plus de son niveau). Gardent leurs dégâts : les armes à feu (1 au corps à corps), les armes passagères données par une capacité (l'épée et la lance du Marteau d'Armes d'Eren, la Lame électrique de Neon) et les armes de Lootbox. Anna n'enchante plus en Tranchant à Garreg Mach.": {
-"en": "<strong>Iron weapons</strong> (<code>armes-en-fer</code>): each character's weapon deals 6 damage, like an unenchanted iron sword, whatever it is made of (Falchion, Yato, three-dimensional blades, Aura swords, Valorant knives, the three forms of Gambol Shroud…). Whatever is added during the game starts again from 6: Kura's Mourning Knife still gains 0.5 per kill (16 at most), Kishi's Illumilame 0.5 per cone (2.5 at most, on top of its level). These keep their damage: firearms (1 in melee), temporary weapons given by an ability (the sword and spear of Eren's Marteau d'Armes, Neon's Lame électrique) and Lootbox weapons. Anna no longer enchants with Sharpness at Garreg Mach.",
-"es": "<strong>Armas de hierro</strong> (<code>armes-en-fer</code>): el arma de cada personaje hace 6 de daño, como una espada de hierro sin encantamiento, sea cual sea su material (Falchion, Yato, hojas tridimensionales, espadas de Aura, cuchillos de Valorant, las tres formas de Gambol Shroud…). Lo que se suma durante la partida vuelve a partir de 6: el Mourning Knife de Kura sigue ganando 0,5 por baja (16 como máximo), la Illumilame de Kishi 0,5 por cono (2,5 como máximo, además de su nivel). Conservan su daño: las armas de fuego (1 cuerpo a cuerpo), las armas temporales que da una habilidad (la espada y la lanza del Marteau d'Armes de Eren, la Lame électrique de Neon) y las armas de Lootbox. Anna ya no encanta con Afilado en Garreg Mach."
-},
 "<strong>Armure</strong> : 4 % de dégâts en moins par point d'armure (80 % au plus), quelle que soit la force du coup ; Résistance, Protection et absorption suivent. Les dégâts des capacités, qui ignorent l'armure, ne changent pas.": {
 "en": "<strong>Armor</strong>: 4% less damage per armor point (80% at most), however strong the hit; Resistance, Protection and absorption follow. Damage from abilities, which ignores armor, doesn't change.",
 "es": "<strong>Armadura</strong>: 4 % menos de daño por punto de armadura (80 % como máximo), sea cual sea la fuerza del golpe; Resistencia, Protección y absorción van después. El daño de las habilidades, que ignora la armadura, no cambia."
@@ -11782,5 +11778,365 @@
 "Jusqu'a trois dashs de 4 blocs en 5 secondes. Un dash qui touche un ennemi lui inflige 1.5 coeur. Yuki est invisible jusqu'au troisieme dash, ou jusqu'a ce qu'elle frappe.": {
 "en": "Up to three dashes of 4 blocks in 5 seconds. A dash that hits an enemy deals 1.5 hearts to them. Yuki is invisible until the third dash, or until she hits.",
 "es": "Hasta tres dashes de 4 bloques en 5 segundos. Un dash que toca a un enemigo le inflige 1,5 corazones. Yuki es invisible hasta el tercer dash, o hasta que golpea."
+},
+"<strong>Armes en fer</strong> (<code>armes-en-fer</code>) : l'arme de chaque personnage fait 6 dégâts, comme une épée en fer sans enchantement, quelle que soit sa matière (Falchion, Yato, lames tridimensionnelles, épées d'Aura, couteaux de Valorant, les trois formes de Gambol Shroud…). Ce qui s'ajoute en cours de partie repart de 6 : le Mourning Knife de Kura gagne toujours 0,5 par kill (16 au plus), l'Illumilame de Kishi 0,5 par cône (2,5 au plus, en plus de son niveau). Gardent leurs dégâts : les armes à feu (1 au corps à corps), les armes passagères données par une capacité (le marteau et la lance du Marteau d'Armes d'Eren, la Lame électrique de Neon) et les armes de Lootbox. Anna n'enchante plus en Tranchant à Garreg Mach.": {
+"en": "<strong>Iron weapons</strong> (<code>armes-en-fer</code>): each character's weapon deals 6 damage, like an unenchanted iron sword, whatever it is made of (Falchion, Yato, three-dimensional blades, Aura swords, Valorant knives, the three forms of Gambol Shroud…). Whatever is added during the game starts again from 6: Kura's Mourning Knife still gains 0.5 per kill (16 at most), Kishi's Illumilame 0.5 per cone (2.5 at most, on top of its level). These keep their damage: firearms (1 in melee), temporary weapons given by an ability (the hammer and spear of Eren's Marteau d'Armes, Neon's Lame électrique) and Lootbox weapons. Anna no longer enchants with Sharpness at Garreg Mach.",
+"es": "<strong>Armas de hierro</strong> (<code>armes-en-fer</code>): el arma de cada personaje hace 6 de daño, como una espada de hierro sin encantamiento, sea cual sea su material (Falchion, Yato, hojas tridimensionales, espadas de Aura, cuchillos de Valorant, las tres formas de Gambol Shroud…). Lo que se suma durante la partida vuelve a partir de 6: el Mourning Knife de Kura sigue ganando 0,5 por baja (16 como máximo), la Illumilame de Kishi 0,5 por cono (2,5 como máximo, además de su nivel). Conservan su daño: las armas de fuego (1 cuerpo a cuerpo), las armas temporales que da una habilidad (el martillo y la lanza del Marteau d'Armes de Eren, la Lame électrique de Neon) y las armas de Lootbox. Anna ya no encanta con Afilado en Garreg Mach."
+},
+"Se mordre la main": {
+"en": "Se mordre la main",
+"es": "Se mordre la main"
+},
+"Forge du Marteau d'Armes": {
+"en": "Forge du Marteau d'Armes",
+"es": "Forge du Marteau d'Armes"
+},
+"Rage des Titans primordiaux": {
+"en": "Rage des Titans primordiaux",
+"es": "Rage des Titans primordiaux"
+},
+"Determination": {
+"en": "Determination",
+"es": "Determination"
+},
+"Ses lames frappent de plus en plus fort le même porteur de titan.": {
+"en": "His blades hit the same titan carrier harder and harder.",
+"es": "Sus espadas golpean cada vez más fuerte al mismo portador de titán."
+},
+"<b>Style Haine :</b> chaque coup sur le même porteur de titan ajoute <b>0,5 dégât</b>, jusqu'à <b>+2,5</b> après <b>5 coups</b>.": {
+"en": "<b>Style Haine:</b> each hit on the same titan carrier adds <b>0.5 damage</b>, up to <b>+2.5</b> after <b>5 hits</b>.",
+"es": "<b>Style Haine:</b> cada golpe al mismo portador de titán añade <b>0,5 de daño</b>, hasta <b>+2,5</b> tras <b>5 golpes</b>."
+},
+"<b>Perte :</b> le compte retombe s'il change de cible ou ne la touche plus pendant <b>5 s</b>.": {
+"en": "<b>Loss:</b> the count drops back if he switches target or does not hit it for <b>5 s</b>.",
+"es": "<b>Pérdida:</b> la cuenta vuelve a cero si cambia de objetivo o no lo golpea durante <b>5 s</b>."
+},
+"Contre un adversaire qui ne porte aucun titan à voler, ses lames frappent normalement.": {
+"en": "Against an opponent who carries no titan left to steal, his blades hit normally.",
+"es": "Contra un adversario que no lleva ningún titán por robar, sus espadas golpean con normalidad."
+},
+"Sacrifie ses cœurs pour charger son ultime.": {
+"en": "Sacrifices his hearts to charge his ultimate.",
+"es": "Sacrifica sus corazones para cargar su definitiva."
+},
+"Sacrifie <b>2 cœurs</b> et gagne <b>15 %</b> de charge d'ultime.": {
+"en": "Sacrifices <b>2 hearts</b> and gains <b>15%</b> ultimate charge.",
+"es": "Sacrifica <b>2 corazones</b> y gana un <b>15 %</b> de carga de definitiva."
+},
+"Les cœurs sacrifiés remplissent sa Rage comme des cœurs perdus.": {
+"en": "The sacrificed hearts fill his Rage like lost hearts.",
+"es": "Los corazones sacrificados llenan su Rage como corazones perdidos."
+},
+"Impossible quand sa Rage est pleine.": {
+"en": "Cannot be used when his Rage is full.",
+"es": "Imposible cuando su Rage está llena."
+},
+"Une volée d'éclats de roche lancée en cône, de loin.": {
+"en": "A volley of rock shards thrown in a cone, from afar.",
+"es": "Una ráfaga de esquirlas de roca lanzada en cono, desde lejos."
+},
+"Broie un rocher et lance <b>7 éclats</b> en cône.": {
+"en": "Crushes a boulder and throws <b>7 shards</b> in a cone.",
+"es": "Tritura una roca y lanza <b>7 esquirlas</b> en cono."
+},
+"Chaque éclat inflige <b>1 cœur</b> au premier adversaire qu'il touche.": {
+"en": "Each shard deals <b>1 heart</b> to the first opponent it hits.",
+"es": "Cada esquirla inflige <b>1 corazón</b> al primer adversario que alcanza."
+},
+"Plusieurs éclats peuvent toucher le même adversaire.": {
+"en": "Several shards can hit the same opponent.",
+"es": "Varias esquirlas pueden alcanzar al mismo adversario."
+},
+"Un bond sur sa proie, qui brise son armure en diamant.": {
+"en": "A leap onto his prey that breaks its diamond armor.",
+"es": "Un salto sobre su presa que rompe su armadura de diamante."
+},
+"Bondit sur l'adversaire visé.": {
+"en": "Leaps onto the targeted opponent.",
+"es": "Salta sobre el adversario apuntado."
+},
+"<b>S'il l'attrape :</b> pendant <b>10 s</b>, chaque pièce d'armure en diamant de la cible ne protège plus que comme la même pièce en fer.": {
+"en": "<b>If he catches them:</b> for <b>10 s</b>, each diamond armor piece of the target only protects like the same piece in iron.",
+"es": "<b>Si lo atrapa:</b> durante <b>10 s</b>, cada pieza de armadura de diamante del objetivo solo protege como la misma pieza de hierro."
+},
+"<b>Cible sans diamant :</b> <b>3 cœurs</b> de dégâts.": {
+"en": "<b>Target without diamond:</b> <b>3 hearts</b> of damage.",
+"es": "<b>Objetivo sin diamante:</b> <b>3 corazones</b> de daño."
+},
+"<b>Bond raté :</b> la moitié du temps de chargement seulement.": {
+"en": "<b>Missed leap:</b> only half the cooldown.",
+"es": "<b>Salto fallado:</b> solo la mitad del tiempo de recarga."
+},
+"Portée : 12 blocs": {
+"en": "Range: 12 blocks",
+"es": "Alcance: 12 bloques"
+},
+"Des pieux qui jaillissent sous la cible et la clouent sur place.": {
+"en": "Spikes that burst out under the target and pin it in place.",
+"es": "Estacas que brotan bajo el objetivo y lo clavan en el sitio."
+},
+"<b>Pieux :</b> des pointes jaillissent du sol sous l'adversaire visé.": {
+"en": "<b>Pieux:</b> spikes burst out of the ground under the targeted opponent.",
+"es": "<b>Pieux:</b> unas púas brotan del suelo bajo el adversario apuntado."
+},
+"<b>3 cœurs</b> de dégâts.": {
+"en": "<b>3 hearts</b> of damage.",
+"es": "<b>3 corazones</b> de daño."
+},
+"La cible est clouée sur place <b>1,5 s</b>.": {
+"en": "The target is pinned in place for <b>1.5 s</b>.",
+"es": "El objetivo queda clavado en el sitio <b>1,5 s</b>."
+},
+"Forge l'arme de son choix : marteau, lance ou arbalète.": {
+"en": "Forges the weapon of his choice: hammer, spear or crossbow.",
+"es": "Forja el arma que elija: martillo, lanza o ballesta."
+},
+"Il faut avoir volé le Titan Marteau d'Armes. Une seule arme à la fois :": {
+"en": "He must have stolen the Titan Marteau d'Armes. Only one weapon at a time:",
+"es": "Hay que haber robado el Titan Marteau d'Armes. Una sola arma a la vez:"
+},
+"Marteau : <b>12 dégâts</b>, repousse fort / <b>4 coups</b>": {
+"en": "Hammer: <b>12 damage</b>, strong knockback / <b>4 hits</b>",
+"es": "Martillo: <b>12 de daño</b>, empuja fuerte / <b>4 golpes</b>"
+},
+"Lance : <b>8 dégâts</b>, frappe à <b>5 blocs</b> au clic droit / <b>5 coups</b>": {
+"en": "Spear: <b>8 damage</b>, hits at <b>5 blocks</b> with a right-click / <b>5 hits</b>",
+"es": "Lanza: <b>8 de daño</b>, golpea a <b>5 bloques</b> con clic derecho / <b>5 golpes</b>"
+},
+"Arbalète : un carreau de <b>4 cœurs</b> / <b>1 tir</b>": {
+"en": "Crossbow: one bolt of <b>4 hearts</b> / <b>1 shot</b>",
+"es": "Ballesta: un virote de <b>4 corazones</b> / <b>1 disparo</b>"
+},
+"Prendre une vie à un porteur lui donne un titan et agrandit sa Rage.": {
+"en": "Taking a life from a carrier gives him a titan and enlarges his Rage.",
+"es": "Quitarle una vida a un portador le da un titán y amplía su Rage."
+},
+"<b>Début de la partie :</b> chacun des <b>7 titans</b> primordiaux est confié à un adversaire, qui n'en sait rien. Les porteurs sont dans le tableau de droite.": {
+"en": "<b>Start of the game:</b> each of the <b>7 primordial titans</b> is entrusted to an opponent, who knows nothing about it. The carriers are listed on the scoreboard on the right.",
+"es": "<b>Inicio de la partida:</b> cada uno de los <b>7 titanes</b> primordiales se confía a un adversario, que no sabe nada. Los portadores están en el marcador de la derecha."
+},
+"<b>Chaque fois qu'Eren fait perdre une vie à un porteur :</b> il lui vole un titan, un seul à la fois.": {
+"en": "<b>Each time Eren makes a carrier lose a life:</b> he steals a titan from them, only one at a time.",
+"es": "<b>Cada vez que Eren le hace perder una vida a un portador:</b> le roba un titán, solo uno cada vez."
+},
+"<b>Jauge de Rage :</b> <b>50</b> au départ, <b>+7</b> par titan volé, <b>100</b> avec les sept.": {
+"en": "<b>Rage gauge:</b> <b>50</b> at the start, <b>+7</b> per stolen titan, <b>100</b> with all seven.",
+"es": "<b>Barra de Rage:</b> <b>50</b> al principio, <b>+7</b> por titán robado, <b>100</b> con los siete."
+},
+"<b>Gain :</b> la Rage monte avec les cœurs qu'il perd. Une barre de vie entière remplit la jauge.": {
+"en": "<b>Gain:</b> Rage rises with the hearts he loses. A whole health bar fills the gauge.",
+"es": "<b>Ganancia:</b> la Rage sube con los corazones que pierde. Una barra de vida entera llena la barra."
+},
+"<b>À la transformation :</b> la Rage qui reste devient des cœurs de Titan, <b>0,2 cœur</b> par point de Rage.": {
+"en": "<b>On transformation:</b> the remaining Rage becomes Titan hearts, <b>0.2 heart</b> per point of Rage.",
+"es": "<b>Al transformarse:</b> la Rage que queda se convierte en corazones de Titán, <b>0,2 corazones</b> por punto de Rage."
+},
+"La Rage repart de zéro à la mort du Titan et à chaque vie perdue.": {
+"en": "Rage starts again from zero when the Titan dies and with each life lost.",
+"es": "La Rage vuelve a cero al morir el Titán y con cada vida perdida."
+},
+"Un Titan plus grand et plus fort, qui explose à sa mort.": {
+"en": "A bigger and stronger Titan that explodes when it dies.",
+"es": "Un Titán más grande y más fuerte, que explota al morir."
+},
+"Le Titan est plus grand : <b>×2,5</b> au lieu de ×2.": {
+"en": "The Titan is bigger: <b>×2.5</b> instead of ×2.",
+"es": "El Titán es más grande: <b>×2,5</b> en lugar de ×2."
+},
+"<b>Force I</b> de plus, soit Force II avec celle du Titan.": {
+"en": "<b>Strength I</b> more, that is Strength II with the Titan's.",
+"es": "<b>Fuerza I</b> más, es decir Fuerza II con la del Titán."
+},
+"<b>À la mort du Titan :</b> explosion de chaleur, <b>3 cœurs</b> et une forte projection à <b>7 blocs</b>.": {
+"en": "<b>When the Titan dies:</b> heat explosion, <b>3 hearts</b> and a strong knockback within <b>7 blocks</b>.",
+"es": "<b>Al morir el Titán:</b> explosión de calor, <b>3 corazones</b> y un fuerte empujón a <b>7 bloques</b>."
+},
+"<b>Puis :</b> la zone brûle <b>5 s</b>, <b>un demi-cœur</b> par seconde.": {
+"en": "<b>Then:</b> the area burns for <b>5 s</b>, <b>half a heart</b> per second.",
+"es": "<b>Después:</b> la zona arde <b>5 s</b>, <b>medio corazón</b> por segundo."
+},
+"Un cristal qui sauve le Titan de la mort, une fois.": {
+"en": "A crystal that saves the Titan from death, once.",
+"es": "Un cristal que salva al Titán de la muerte, una vez."
+},
+"<b>Cristal :</b> une fois par transformation, au lieu de mourir, le Titan s'enferme dans un cristal.": {
+"en": "<b>Cristal:</b> once per transformation, instead of dying, the Titan seals itself in a crystal.",
+"es": "<b>Cristal:</b> una vez por transformación, en lugar de morir, el Titán se encierra en un cristal."
+},
+"Immobile et intouchable pendant toute la durée.": {
+"en": "Motionless and untouchable for the whole duration.",
+"es": "Inmóvil e intocable durante toda la duración."
+},
+"<b>À la sortie :</b> il lui reste <b>5 cœurs</b>.": {
+"en": "<b>On coming out:</b> he has <b>5 hearts</b> left.",
+"es": "<b>Al salir:</b> le quedan <b>5 corazones</b>."
+},
+"Des plaques qui le protègent, puis se brisent et le laissent plus rapide.": {
+"en": "Plates that protect him, then shatter and leave him faster.",
+"es": "Unas placas que lo protegen, luego se rompen y lo dejan más rápido."
+},
+"<b>Plaques intactes :</b> Résistance II.": {
+"en": "<b>Plates intact:</b> Resistance II.",
+"es": "<b>Placas intactas:</b> Resistencia II."
+},
+"<b>Sous 5 cœurs :</b> les plaques se brisent pendant <b>1 minute</b>. Plus de Résistance, mais <b>Speed I</b> de plus.": {
+"en": "<b>Below 5 hearts:</b> the plates shatter for <b>1 minute</b>. No more Resistance, but <b>Speed I</b> more.",
+"es": "<b>Por debajo de 5 corazones:</b> las placas se rompen durante <b>1 minuto</b>. Sin Resistencia, pero <b>Velocidad I</b> más."
+},
+"<b>Ensuite :</b> les plaques repoussent. Elles ne se brisent à nouveau que s'il est remonté au-dessus de <b>5 cœurs</b> entre-temps.": {
+"en": "<b>Afterwards:</b> the plates grow back. They only shatter again if he has climbed back above <b>5 hearts</b> in the meantime.",
+"es": "<b>Después:</b> las placas vuelven a crecer. Solo se rompen de nuevo si ha vuelto a subir por encima de <b>5 corazones</b> entretanto."
+},
+"Plus rapide, il se régénère et porte ses coéquipiers.": {
+"en": "Faster, he regenerates and carries his teammates.",
+"es": "Más rápido, se regenera y lleva a sus compañeros."
+},
+"<b>Speed I</b> de plus.": {
+"en": "<b>Speed I</b> more.",
+"es": "<b>Velocidad I</b> más."
+},
+"<b>Régénération :</b> <b>un demi-cœur</b> toutes les <b>2 s</b>.": {
+"en": "<b>Regeneration:</b> <b>half a heart</b> every <b>2 s</b>.",
+"es": "<b>Regeneración:</b> <b>medio corazón</b> cada <b>2 s</b>."
+},
+"<b>Portage :</b> un coéquipier fait clic droit sur le Titan pour grimper sur son dos, deux au plus. Il garde ses armes et ses capacités.": {
+"en": "<b>Carrying:</b> a teammate right-clicks the Titan to climb onto his back, two at most. They keep their weapons and abilities.",
+"es": "<b>Transporte:</b> un compañero hace clic derecho sobre el Titán para subirse a su espalda, dos como máximo. Conserva sus armas y sus habilidades."
+},
+"S'accroupir fait descendre.": {
+"en": "Sneaking gets them down.",
+"es": "Agacharse hace bajar."
+},
+"<b>Style Haine :</b> voir Lames (Style Haine).": {
+"en": "<b>Style Haine:</b> see Lames (Style Haine).",
+"es": "<b>Style Haine:</b> ver Lames (Style Haine)."
+},
+"Coût : 5 Rage par seconde": {
+"en": "Cost: 5 Rage per second",
+"es": "Coste: 5 de Rage por segundo"
+},
+"Dépense sa Rage pour résister et se soigner.": {
+"en": "Spends his Rage to resist and heal.",
+"es": "Gasta su Rage para resistir y curarse."
+},
+"<b>Clic :</b> l'allume. Tant qu'elle est allumée, Eren dépense <b>5 Rage</b> par seconde.": {
+"en": "<b>Click:</b> turns it on. While it is on, Eren spends <b>5 Rage</b> per second.",
+"es": "<b>Clic:</b> la enciende. Mientras está encendida, Eren gasta <b>5 de Rage</b> por segundo."
+},
+"<b>Effet :</b> Résistance I et Régénération II.": {
+"en": "<b>Effect:</b> Resistance I and Regeneration II.",
+"es": "<b>Efecto:</b> Resistencia I y Regeneración II."
+},
+"<b>Nouveau clic :</b> l'éteint.": {
+"en": "<b>Click again:</b> turns it off.",
+"es": "<b>Nuevo clic:</b> la apaga."
+},
+"Elle se coupe d'elle-même quand sa vie est pleine ou que sa Rage est vide.": {
+"en": "It turns itself off when his health is full or his Rage is empty.",
+"es": "Se corta sola cuando su vida está llena o su Rage está vacía."
+},
+"Se transforme en Titan jusqu'à sa mort : sa Rage devient des cœurs, ses titans volés des pouvoirs.": {
+"en": "Turns into a Titan until it dies: his Rage becomes hearts, his stolen titans become powers.",
+"es": "Se transforma en Titán hasta su muerte: su Rage se convierte en corazones, sus titanes robados en poderes."
+},
+"Se transforme en Titan jusqu'à sa mort : Force I et Speed I.": {
+"en": "Turns into a Titan until it dies: Strength I and Speed I.",
+"es": "Se transforma en Titán hasta su muerte: Fuerza I y Velocidad I."
+},
+"<b>Rage :</b> ce qu'il en reste devient des cœurs en plus, <b>0,2 cœur</b> par point (jusqu'à <b>20 cœurs</b>).": {
+"en": "<b>Rage:</b> what is left of it becomes extra hearts, <b>0.2 heart</b> per point (up to <b>20 hearts</b>).",
+"es": "<b>Rage:</b> lo que queda se convierte en corazones de más, <b>0,2 corazones</b> por punto (hasta <b>20 corazones</b>)."
+},
+"Chaque titan volé ajoute son pouvoir.": {
+"en": "Each stolen titan adds its power.",
+"es": "Cada titán robado añade su poder."
+},
+"Ne peut plus manger de pommes dorées, ni utiliser son équipement, Se mordre la main ou Détermination.": {
+"en": "Can no longer eat golden apples, nor use his gear, Se mordre la main or Détermination.",
+"es": "Ya no puede comer manzanas doradas, ni usar su equipo, Se mordre la main o Détermination."
+},
+"<b>À la mort du Titan :</b> Eren en sort sans perdre de vie, la Rage à zéro.": {
+"en": "<b>When the Titan dies:</b> Eren comes out of it without losing a life, with his Rage at zero.",
+"es": "<b>Al morir el Titán:</b> Eren sale de él sin perder una vida, con la Rage a cero."
+},
+"Eren est un combattant de mêlée faible tant qu'il est humain : tout son kit sert à atteindre le Titan Assaillant et à le grossir, au prix de ses propres cœurs.": {
+"en": "Eren is a melee fighter who is weak as long as he is human: his whole kit serves to reach the Titan Assaillant and make it bigger, at the cost of his own hearts.",
+"es": "Eren es un luchador cuerpo a cuerpo débil mientras es humano: todo su kit sirve para alcanzar el Titan Assaillant y hacerlo más grande, a costa de sus propios corazones."
+},
+"Eren joue pour sa transformation. Au début de la partie, les 7 titans primordiaux sont confiés à ses adversaires : chaque vie qu'il prend à un porteur lui donne un titan et agrandit sa jauge de Rage, de 50 à 100. La Rage monte avec les cœurs qu'il perd.": {
+"en": "Eren plays for his transformation. At the start of the game, the 7 primordial titans are entrusted to his opponents: each life he takes from a carrier gives him a titan and enlarges his Rage gauge, from 50 to 100. Rage rises with the hearts he loses.",
+"es": "Eren juega para su transformación. Al inicio de la partida, los 7 titanes primordiales se confían a sus adversarios: cada vida que le quita a un portador le da un titán y amplía su barra de Rage, de 50 a 100. La Rage sube con los corazones que pierde."
+},
+"Humain, il a peu d'outils. Se mordre la main lui coûte 2 cœurs pour 15 % d'ultime, et Détermination dépense sa Rage contre Résistance I et Régénération II. Toute la Rage qu'il garde devient des cœurs de Titan à la transformation : il doit choisir entre tenir maintenant et grossir son ultime.": {
+"en": "As a human, he has few tools. Se mordre la main costs him 2 hearts for 15% ultimate charge, and Détermination spends his Rage for Resistance I and Regeneration II. All the Rage he keeps becomes Titan hearts on transformation: he has to choose between holding on now and making his ultimate bigger.",
+"es": "Como humano, tiene pocas herramientas. Se mordre la main le cuesta 2 corazones por un 15 % de definitiva, y Détermination gasta su Rage a cambio de Resistencia I y Regeneración II. Toda la Rage que guarda se convierte en corazones de Titán al transformarse: tiene que elegir entre aguantar ahora y hacer más grande su definitiva."
+},
+"Son plan : prendre une vie à ses porteurs, encaisser pour remplir sa Rage, puis lancer le Titan Assaillant avec la jauge la plus haute possible.": {
+"en": "His plan: take a life from his carriers, take hits to fill his Rage, then launch the Titan Assaillant with the gauge as high as possible.",
+"es": "Su plan: quitarles una vida a sus portadores, encajar golpes para llenar su Rage y luego lanzar el Titan Assaillant con la barra lo más alta posible."
+},
+"<b>Un Titan qui grandit</b> : Chaque titan volé ajoute un pouvoir au Titan Assaillant, et la Rage lui donne jusqu'à 20 cœurs de plus.": {
+"en": "<b>A Titan that grows</b>: Each stolen titan adds a power to the Titan Assaillant, and Rage gives it up to 20 more hearts.",
+"es": "<b>Un Titán que crece</b>: Cada titán robado añade un poder al Titan Assaillant, y la Rage le da hasta 20 corazones más."
+},
+"<b>Se charge en souffrant</b> : Se mordre la main donne 15 % d'ultime pour 2 cœurs, et chaque cœur perdu remplit sa Rage.": {
+"en": "<b>Charges by suffering</b>: Se mordre la main gives 15% ultimate charge for 2 hearts, and each lost heart fills his Rage.",
+"es": "<b>Se carga sufriendo</b>: Se mordre la main da un 15 % de definitiva por 2 corazones, y cada corazón perdido llena su Rage."
+},
+"<b>Titan jusqu'à la mort</b> : Le Titan Assaillant a Force I et Speed I, régénère 15 % des dégâts qu'il inflige, et Eren en sort sans perdre de vie.": {
+"en": "<b>Titan until death</b>: The Titan Assaillant has Strength I and Speed I, regenerates 15% of the damage it deals, and Eren comes out of it without losing a life.",
+"es": "<b>Titán hasta la muerte</b>: El Titan Assaillant tiene Fuerza I y Velocidad I, regenera un 15 % del daño que inflige, y Eren sale de él sin perder una vida."
+},
+"<b>S'acharne sur ses porteurs</b> : Ses lames ajoutent 0,5 dégât par coup sur le même porteur, jusqu'à +2,5.": {
+"en": "<b>Hounds his carriers</b>: His blades add 0.5 damage per hit on the same carrier, up to +2.5.",
+"es": "<b>Se ensaña con sus portadores</b>: Sus espadas añaden 0,5 de daño por golpe al mismo portador, hasta +2,5."
+},
+"<b>Faible avant l'ultime</b> : Humain, il n'a ni dash ni dégâts de capacité. Détermination l'aide à tenir, mais elle brûle la Rage qui grossirait son Titan.": {
+"en": "<b>Weak before the ultimate</b>: As a human, he has neither a dash nor ability damage. Détermination helps him hold on, but it burns the Rage that would make his Titan bigger.",
+"es": "<b>Débil antes de la definitiva</b>: Como humano, no tiene ni dash ni daño de habilidad. Détermination lo ayuda a aguantar, pero quema la Rage que haría más grande a su Titán."
+},
+"<b>Plus de pommes dorées</b> : Une fois Titan, il ne peut plus en manger. Sans le Titan Charrette, il ne se soigne que par ses 15 % de dégâts régénérés.": {
+"en": "<b>No more golden apples</b>: Once a Titan, he can no longer eat any. Without the Titan Charrette, he only heals through his 15% of damage regenerated.",
+"es": "<b>Sin manzanas doradas</b>: Una vez Titán, ya no puede comerlas. Sin el Titan Charrette, solo se cura con su 15 % de daño regenerado."
+},
+"<b>Dépend de ses porteurs</b> : Sans vie prise à un porteur, il n'a aucun pouvoir de titan et sa Rage plafonne à 50.": {
+"en": "<b>Depends on his carriers</b>: Without a life taken from a carrier, he has no titan power and his Rage is capped at 50.",
+"es": "<b>Depende de sus portadores</b>: Sin una vida quitada a un portador, no tiene ningún poder de titán y su Rage se queda en 50."
+},
+"Tu aimes un personnage qui monte en puissance toute la partie.": {
+"en": "You like a character who grows in power all game long.",
+"es": "Te gusta un personaje que gana poder durante toda la partida."
+},
+"Tu aimes chasser des cibles précises.": {
+"en": "You like hunting specific targets.",
+"es": "Te gusta cazar objetivos concretos."
+},
+"Tu aimes tout miser sur une transformation.": {
+"en": "You like betting everything on a transformation.",
+"es": "Te gusta apostarlo todo a una transformación."
+},
+"Tu veux être fort dès la première minute.": {
+"en": "You want to be strong from the first minute.",
+"es": "Quieres ser fuerte desde el primer minuto."
+},
+"Tu n'aimes pas sacrifier ta vie pour une jauge.": {
+"en": "You do not like sacrificing your health for a gauge.",
+"es": "No te gusta sacrificar tu vida por una barra."
+},
+"Eren est faible tant qu'il est humain : tout ce qu'il fait doit le rapprocher du Titan Assaillant. Les 7 titans primordiaux sont chez ses adversaires, leurs pseudos dans le tableau de droite : chaque vie prise à un porteur donne un titan et 7 points de Rage maximale de plus. Ses lames l'y aident, puisque l'Acharnement ajoute 0,5 dégât par coup sur le même porteur, jusqu'à +2,5.": {
+"en": "Eren is weak as long as he is human: everything he does must bring him closer to the Titan Assaillant. The 7 primordial titans are held by his opponents, their names on the scoreboard on the right: each life taken from a carrier gives a titan and 7 more points of maximum Rage. His blades help him with that, since Acharnement adds 0.5 damage per hit on the same carrier, up to +2.5.",
+"es": "Eren es débil mientras es humano: todo lo que hace debe acercarlo al Titan Assaillant. Los 7 titanes primordiales están en manos de sus adversarios, con sus nombres en el marcador de la derecha: cada vida quitada a un portador da un titán y 7 puntos más de Rage máxima. Sus espadas lo ayudan, ya que el Acharnement añade 0,5 de daño por golpe al mismo portador, hasta +2,5."
+},
+"La Rage se remplit avec les cœurs qu'il perd, et une barre de vie entière remplit la jauge. Elle a deux usages qui se disputent : Détermination la brûle, 5 par seconde, contre Résistance I et Régénération II, alors que chaque point gardé jusqu'à la transformation vaut 0,2 cœur de Titan. Se mordre la main donne 15 % d'ultime pour 2 cœurs et remplit aussi la Rage, mais elle est refusée quand la jauge est pleine : mieux vaut la lancer tôt dans un combat.": {
+"en": "Rage fills with the hearts he loses, and a whole health bar fills the gauge. It has two competing uses: Détermination burns it, 5 per second, for Resistance I and Regeneration II, whereas each point kept until the transformation is worth 0.2 Titan heart. Se mordre la main gives 15% ultimate charge for 2 hearts and also fills Rage, but it is refused when the gauge is full: better to use it early in a fight.",
+"es": "La Rage se llena con los corazones que pierde, y una barra de vida entera llena la barra. Tiene dos usos que compiten: Détermination la quema, 5 por segundo, a cambio de Resistencia I y Regeneración II, mientras que cada punto guardado hasta la transformación vale 0,2 corazones de Titán. Se mordre la main da un 15 % de definitiva por 2 corazones y también llena la Rage, pero se rechaza cuando la barra está llena: mejor lanzarla pronto en un combate."
+},
+"Le Titan Assaillant dure jusqu'à sa mort et Eren en sort sans perdre de vie : il se lance avec la Rage la plus haute possible. Sous cette forme, plus de pommes dorées : sans le Titan Charrette, il ne se soigne que par ses 15 % de dégâts régénérés. Le Cristal du Titan Féminin le sauve une fois, et l'explosion du Colossal punit ceux qui l'achèvent de trop près.": {
+"en": "The Titan Assaillant lasts until it dies and Eren comes out of it without losing a life: it should be launched with the highest Rage possible. In this form, no more golden apples: without the Titan Charrette, he only heals through his 15% of damage regenerated. The Cristal of the Titan Féminin saves him once, and the explosion of the Colossal punishes those who finish him off from too close.",
+"es": "El Titan Assaillant dura hasta su muerte y Eren sale de él sin perder una vida: se lanza con la Rage lo más alta posible. En esta forma, se acabaron las manzanas doradas: sin el Titan Charrette, solo se cura con su 15 % de daño regenerado. El Cristal del Titan Féminin lo salva una vez, y la explosión del Colossal castiga a quienes lo rematan demasiado cerca."
+},
+"Il se déplace à l'équipement tridimensionnel, comme tous les soldats de la série, et ses lames s'acharnent sur ceux qui portent un titan. Son kit reprend son parcours : il se mord la main pour approcher de la transformation, sa Rage et sa Détermination le font tenir, et chaque vie prise à un porteur lui donne le pouvoir d'un des Titans primordiaux, comme il dévore le Marteau d'Armes dans la série. Son ultime le transforme en Titan Assaillant, qui grandit de tous les titans volés.": {
+"en": "He moves with the three-dimensional gear, like every soldier in the series, and his blades hound those who carry a titan. His kit follows his journey: he bites his hand to get closer to the transformation, his Rage and his Détermination keep him standing, and each life taken from a carrier gives him the power of one of the primordial Titans, just as he devours the War Hammer in the series. His ultimate turns him into the Titan Assaillant, which grows with every stolen titan.",
+"es": "Se desplaza con el equipo tridimensional, como todos los soldados de la serie, y sus espadas se ensañan con quienes llevan un titán. Su kit sigue su recorrido: se muerde la mano para acercarse a la transformación, su Rage y su Détermination lo mantienen en pie, y cada vida quitada a un portador le da el poder de uno de los Titanes primordiales, igual que devora al Martillo de Guerra en la serie. Su definitiva lo transforma en el Titan Assaillant, que crece con todos los titanes robados."
 }
 }

@@ -355,6 +355,10 @@ def fichiers_prives():
 
 def local_de(nom):
     if nom.startswith("banques/"):
+        # Un fichier pose a la racine de banques/ (zips_importes.json, de tools/importer_banque.py, qui le relit
+        # lui-meme dans le bucket) n'appartient a aucune banque : il n'a pas de place ici.
+        if nom.count("/") < 2:
+            return None
         _, banque, reste = nom.split("/", 2)
         return BANQUES / banque / reste if reste == "inventaire.json" else None
     return ROOT / nom
