@@ -14,3 +14,6 @@ __pycache__/
 tools/socle/donnees/
 tools/socle/resultats/
 *.raw.mkv
+
+# Dépendances des robots de test (npm install dans tools/testbot)
+tools/testbot/node_modules/
