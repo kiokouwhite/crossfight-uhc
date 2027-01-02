@@ -80,8 +80,14 @@ public final class AbilityEngine implements Listener {
     /** Met a jour (ou cree) la barre de jauge d'une capacite activable. */
     private void updateGaugeBar(Player p, ToggleAbility t, AbilityState st) {
         Map<String, net.kyori.adventure.bossbar.BossBar> bars = gaugeBars.computeIfAbsent(p.getUniqueId(), u -> new HashMap<>());
-        float progress = (float) Math.max(0.0, Math.min(1.0, st.gauge() / 100.0));
-        net.kyori.adventure.text.Component title = Msg.mm((st.isEnabled() ? "<aqua>" : "<gray>") + t.name()
+        if (!t.gaugeShown(p, st)) {
+            net.kyori.adventure.bossbar.BossBar hidden = bars.remove(t.id());
+            if (hidden != null) p.hideBossBar(hidden);
+            return;
+        }
+        float progress = (float) Math.max(0.0, Math.min(1.0, st.gauge() / Math.max(1.0, t.gaugeMax(p, st))));
+        String custom = t.gaugeTitle(p, st);
+        net.kyori.adventure.text.Component title = Msg.mm(custom != null ? custom : (st.isEnabled() ? "<aqua>" : "<gray>") + t.name()
                 + (st.isEnabled() ? " <white>(actif)" : "") + " <dark_gray>" + (int) st.gauge() + "%");
         net.kyori.adventure.bossbar.BossBar.Color color = st.isEnabled() ? net.kyori.adventure.bossbar.BossBar.Color.BLUE : net.kyori.adventure.bossbar.BossBar.Color.WHITE;
         net.kyori.adventure.bossbar.BossBar bar = bars.get(t.id());

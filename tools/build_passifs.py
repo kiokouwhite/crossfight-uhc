@@ -54,7 +54,8 @@ GOLD, WHITE, SHADOW = (255, 214, 120, 255), (245, 240, 230, 255), (30, 20, 25, 2
 
 
 def passives(character):
-    return [a for a in character["abilities"] if a["type"] == "Passif" and not a["weapon"]]
+    # "hud": false dans l'export : un passif sans case en haut a gauche (Ability.hudPassive : les titans voles d'Eren).
+    return [a for a in character["abilities"] if a["type"] == "Passif" and not a["weapon"] and a.get("hud", True)]
 
 
 def recipes():
@@ -186,8 +187,9 @@ def spark(im, x, y):
 
 
 # Les passifs a compteur : ni fleche ni croix. A leur place, en bas a droite de la case, une fenetre transparente
-# ou se voit un badge porte par l'image de l'orbe (tools/build_ultime_franuka.py : la Force d'Elimination Morale).
-COUNTERS = {"eren_morale"}
+# ou se voit un badge porte par l'image de l'orbe (tools/build_ultime_franuka.py). Plus aucun passif n'en a depuis la
+# refonte d'Eren (son Elimination Morale a disparu).
+COUNTERS = set()
 # Les passifs qui ne font que se declencher (le vol de vie de l'Embleme de Feu de Byleth, a chaque coup) : pas de croix
 # au repos ni quand ils s'eteignent, la fleche seulement quand ils agissent (hud/PassiveHud.SANS_CROIX, sans son).
 SANS_CROIX = {"byleth_embleme"}

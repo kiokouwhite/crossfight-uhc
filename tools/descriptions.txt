@@ -357,38 +357,42 @@ jett:jett_flottement.site	- **Tant que c'est actif :** **Chute lente**.
 jett:jett_ult.resume	Invoque des couteaux à lancer un par un, sans avoir à s'approcher.
 jett:jett_ult.etiquettes	Charge : dégâts infligés et reçus
 jett:jett_ult.site	- Invoque **5 couteaux** autour de Jett.\n- **Clic droit sur cet item :** lance **1 couteau**, qui inflige **2 cœurs**.
-eren.arme.resume	Fonce sur l'adversaire que son grappin attrape et le blesse.
+eren.arme.resume	Ses lames frappent de plus en plus fort le même porteur de titan.
 eren.arme.etiquettes	Arme
-eren.arme.site	- **Style Haine :** si le grappin attrape un adversaire, Eren lui fonce dessus et lui inflige **2 cœurs** à l'impact (**10 s**).
-eren:eren_charge.resume	Un dash qui le porte jusqu'à l'adversaire le plus proche.
-eren:eren_charge.etiquettes	Portée : 15 blocs
-eren:eren_charge.site	- Dash vers l'adversaire le plus proche, à **15 blocs** maximum.
-eren:eren_t_colossal.resume	Une vapeur brûlante qui blesse et enflamme les adversaires proches.
-eren:eren_t_colossal.site	- **Vapeur brûlante :** les adversaires à **5 blocs** prennent **1 cœur** et brûlent.\n- **À la mort du Titan :** zone de chaleur de **7 blocs** pendant **5 s**.
-eren:eren_t_feminin.resume	Donne Speed et plus aucun dégât, pour un court moment.
-eren:eren_t_feminin.etiquettes	Durée : 10 s
-eren:eren_t_feminin.site	- Plus aucun dégât et Speed pendant toute la durée.
-eren:eren_t_cuirasse.resume	Donne Résistance ou Speed, et passe de l'une à l'autre.
-eren:eren_t_cuirasse.site	- **Intervertible :** Résistance ou Speed.
-eren:eren_t_bestial.resume	Un rocher lancé qui inflige des dégâts et éjecte au loin.
-eren:eren_t_bestial.site	- Lance un rocher : **2 cœurs** et éjection de **10 blocs**.
-eren:eren_t_machoire.resume	Un coup de griffe à courte portée qui inflige des dégâts.
-eren:eren_t_machoire.etiquettes	Portée : 2 blocs
-eren:eren_t_machoire.site	- Coup de griffe : **4 cœurs**.
-eren:eren_t_charrette.resume	Un dash suivi d'un court bonus de vitesse.
-eren:eren_t_charrette.site	- Dash de **10 blocs**.\n- Puis **Speed II** pendant **5 s**.
-eren:eren_t_marteau.resume	Crée au hasard une épée, une arbalète ou une lance.
-eren:eren_t_marteau.site	Crée une arme au hasard :\n- Épée : **12 dégâts** / **4 coups**\n- Arbalète : **4 cœurs** / **1 tir**\n- Lance : **8 dégâts** à **5 blocs** / **5 coups**
-eren:eren_morale.resume	Frappe plus fort les adversaires qui ont déjà tué.
-eren:eren_morale.site	- **Gain :** **0,2 point** de Force supplémentaire par kill de l'adversaire qu'il frappe.
-eren:eren_titans.resume	Tuer l'une de ses 4 cibles lui donne les pouvoirs d'un titan.
-eren:eren_titans.site	- **Début de la partie :** **4 adversaires** sont choisis au hasard.\n- **Chaque fois qu'Eren en tue un :** il vole les pouvoirs d'un des **7 titans** primordiaux.\n- **Sous forme de Titan :** chaque pouvoir volé devient un item dans la barre.
+eren.arme.site	- **Style Haine :** chaque coup sur le même porteur de titan ajoute **0,5 dégât**, jusqu'à **+2,5** après **5 coups**.\n- **Perte :** le compte retombe s'il change de cible ou ne la touche plus pendant **5 s**.\n- Contre un adversaire qui ne porte aucun titan à voler, ses lames frappent normalement.
+eren:eren_morsure.resume	Sacrifie ses cœurs pour charger son ultime.
+eren:eren_morsure.site	- Sacrifie **2 cœurs** et gagne **15 %** de charge d'ultime.\n- Les cœurs sacrifiés remplissent sa Rage comme des cœurs perdus.\n- Impossible quand sa Rage est pleine.
+eren:eren_determination.resume	Dépense sa Rage pour résister et se soigner.
+eren:eren_determination.etiquettes	Coût : 5 Rage par seconde
+eren:eren_determination.site	- **Clic :** l'allume. Tant qu'elle est allumée, Eren dépense **5 Rage** par seconde.\n- **Effet :** Résistance I et Régénération II.\n- **Nouveau clic :** l'éteint.\n- Elle se coupe d'elle-même quand sa vie est pleine ou que sa Rage est vide.
+eren:eren_titans.resume	Prendre une vie à un porteur lui donne un titan et agrandit sa Rage.
+eren:eren_titans.site	- **Début de la partie :** chacun des **7 titans** primordiaux est confié à un adversaire, qui n'en sait rien. Les porteurs sont dans le tableau de droite.\n- **Chaque fois qu'Eren fait perdre une vie à un porteur :** il lui vole un titan, un seul à la fois.\n- **Jauge de Rage :** **50** au départ, **+7** par titan volé, **100** avec les sept.\n- **Gain :** la Rage monte avec les cœurs qu'il perd. Une barre de vie entière remplit la jauge.\n- **À la transformation :** la Rage qui reste devient des cœurs de Titan, **0,2 cœur** par point de Rage.\n- La Rage repart de zéro à la mort du Titan et à chaque vie perdue.
+eren:eren_t_colossal.resume	Un Titan plus grand et plus fort, qui explose à sa mort.
+eren:eren_t_colossal.site	- Le Titan est plus grand : **×2,5** au lieu de ×2.\n- **Force I** de plus, soit Force II avec celle du Titan.\n- **À la mort du Titan :** explosion de chaleur, **3 cœurs** et une forte projection à **7 blocs**.\n- **Puis :** la zone brûle **5 s**, **un demi-cœur** par seconde.
+eren:eren_t_feminin.resume	Un cristal qui sauve le Titan de la mort, une fois.
+eren:eren_t_feminin.etiquettes	Durée : 5 s
+eren:eren_t_feminin.site	- **Cristal :** une fois par transformation, au lieu de mourir, le Titan s'enferme dans un cristal.\n- Immobile et intouchable pendant toute la durée.\n- **À la sortie :** il lui reste **5 cœurs**.
+eren:eren_t_cuirasse.resume	Des plaques qui le protègent, puis se brisent et le laissent plus rapide.
+eren:eren_t_cuirasse.site	- **Plaques intactes :** Résistance II.\n- **Sous 5 cœurs :** les plaques se brisent pendant **1 minute**. Plus de Résistance, mais **Speed I** de plus.\n- **Ensuite :** les plaques repoussent. Elles ne se brisent à nouveau que s'il est remonté au-dessus de **5 cœurs** entre-temps.
+eren:eren_t_bestial.resume	Une volée d'éclats de roche lancée en cône, de loin.
+eren:eren_t_bestial.etiquettes	Portée : 30 blocs
+eren:eren_t_bestial.site	- Broie un rocher et lance **7 éclats** en cône.\n- Chaque éclat inflige **1 cœur** au premier adversaire qu'il touche.\n- Plusieurs éclats peuvent toucher le même adversaire.
+eren:eren_t_machoire.resume	Un bond sur sa proie, qui brise son armure en diamant.
+eren:eren_t_machoire.etiquettes	Portée : 20 blocs
+eren:eren_t_machoire.site	- Bondit sur l'adversaire visé.\n- **S'il l'attrape :** pendant **10 s**, chaque pièce d'armure en diamant de la cible ne protège plus que comme la même pièce en fer.\n- **Cible sans diamant :** **3 cœurs** de dégâts.\n- **Bond raté :** la moitié du temps de chargement seulement.
+eren:eren_t_charrette.resume	Plus rapide, il se régénère et porte ses coéquipiers.
+eren:eren_t_charrette.site	- **Speed I** de plus.\n- **Régénération :** **un demi-cœur** toutes les **2 s**.\n- **Portage :** un coéquipier fait clic droit sur le Titan pour grimper sur son dos, deux au plus. Il garde ses armes et ses capacités.\n- S'accroupir fait descendre.
+eren:eren_t_marteau.resume	Des pieux qui jaillissent sous la cible et la clouent sur place.
+eren:eren_t_marteau.etiquettes	Portée : 12 blocs
+eren:eren_t_marteau.site	- **Pieux :** des pointes jaillissent du sol sous l'adversaire visé.\n- **3 cœurs** de dégâts.\n- La cible est clouée sur place **1,5 s**.
+eren:eren_t_forge.resume	Forge l'arme de son choix : marteau, lance ou arbalète.
+eren:eren_t_forge.site	Il faut avoir volé le Titan Marteau d'Armes. Une seule arme à la fois :\n- Marteau : **12 dégâts**, repousse fort / **4 coups**\n- Lance : **8 dégâts**, frappe à **5 blocs** au clic droit / **5 coups**\n- Arbalète : un carreau de **4 cœurs** / **1 tir**
 eren:snk_odm.resume	Un grappin qui s'accroche et le tire dans les airs.
 eren:snk_odm.etiquettes	Portée : 30 blocs
-eren:snk_odm.site	- **Clic droit :** lance le grappin à **30 blocs**. Il s'accroche et te tire dans les airs. S'accroupir lâche le câble.\n- **Gaz :** chaque utilisation en dépense **2 %**. Il remonte de **1 %** toutes les **2 s**.\n- **Style Haine :** sur un adversaire, il a un effet de plus : voir Lames (Style Haine).
-eren:eren_ult.resume	Se transforme en Titan jusqu'à sa mort, plus fort mais privé d'équipement.
+eren:snk_odm.site	- **Clic droit :** lance le grappin à **30 blocs**. Il s'accroche et te tire dans les airs. S'accroupir lâche le câble.\n- **Gaz :** chaque utilisation en dépense **2 %**. Il remonte de **1 %** toutes les **2 s**.\n- **Style Haine :** voir Lames (Style Haine).
+eren:eren_ult.resume	Se transforme en Titan jusqu'à sa mort : sa Rage devient des cœurs, ses titans volés des pouvoirs.
 eren:eren_ult.etiquettes	Charge : dégâts infligés et reçus
-eren:eren_ult.site	- Se transforme en Titan jusqu'à sa mort : Force et Speed.\n- Régénère **15 %** des dégâts qu'il inflige.\n- Obtient les pouvoirs des titans volés.\n- Ne peut plus manger de pommes dorées, ni utiliser son équipement ou sa Charge.\n- **Clic droit sous cette forme :** immobile **3 s**, régénère **5 cœurs** (**50 s**).
+eren:eren_ult.site	- Se transforme en Titan jusqu'à sa mort : Force I et Speed I.\n- Régénère **15 %** des dégâts qu'il inflige.\n- **Rage :** ce qu'il en reste devient des cœurs en plus, **0,2 cœur** par point (jusqu'à **20 cœurs**).\n- Chaque titan volé ajoute son pouvoir.\n- Ne peut plus manger de pommes dorées, ni utiliser son équipement, Se mordre la main ou Détermination.\n- **À la mort du Titan :** Eren en sort sans perdre de vie, la Rage à zéro.
 livai.arme.resume	Ses lames évitent au grappin de dépenser du gaz près d'un adversaire.
 livai.arme.etiquettes	Arme
 livai.arme.site	- **Style Predateur :** si le grappin se plante sur un adversaire ou à moins de **10 blocs** de l'un d'eux, il ne dépense pas de gaz.

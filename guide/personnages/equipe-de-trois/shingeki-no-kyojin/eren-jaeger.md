@@ -6,66 +6,66 @@ Voie de la Destruction
 
 ### Lames (Style Haine)
 
-Style Haine : si le grappin attrape un adversaire, Eren lui fonce dessus et lui inflige 2 cœurs à l'impact (10 s).
+Style Haine : chaque coup de ses lames sur le même porteur de titan ajoute 0,5 dégât, +2,5 au plus après 5 coups. Le compte retombe s'il change de cible ou ne la touche plus pendant 5 secondes.
 
 ## Pouvoirs
 
-### Charge tridimensionnelle
+### Se mordre la main
 
-(Actif) Eren dash vers l'adversaire le plus proche à 15 blocs maximum.
+(Actif) Eren sacrifie 2 cœurs et gagne 15 % de charge d'ultime. Ces 2 cœurs remplissent sa Rage comme des cœurs perdus. Impossible quand sa Rage est pleine.
 
-Temps de chargement : 20 secondes
+Temps de chargement : 30 secondes
 
-### Élimination Morale
+### Détermination
 
-(Passif) Eren gagne 0.2 point de Force supplémentaire par kill de l'adversaire qu'il frappe.
+(Activable) Un clic l'allume, un autre l'éteint. Tant qu'elle est allumée, Eren dépense 5 de Rage par seconde et gagne Résistance I et Régénération II. Elle se coupe d'elle-même quand sa vie est pleine ou que sa Rage est vide.
 
-### Titans primordiaux
+### Rage des Titans primordiaux
 
-(Passif) 4 adversaires sont choisis au hasard au début de la partie : chaque fois qu'Eren en tue un, il vole les pouvoirs d'un des 7 titans primordiaux. Sous forme de Titan, chaque pouvoir vole devient un item dans la barre.
+(Passif) Au début de la partie, chacun des 7 titans primordiaux va chez un adversaire, qui n'en sait rien (les pseudos des porteurs sont dans le tableau de droite). Chaque fois qu'Eren prend une vie à l'un d'eux, il lui vole un titan. Sa jauge de Rage va de 50 à 100 selon les titans volés et se remplit avec les cœurs qu'il perd : une barre de vie entière la remplit. La Rage se dépense dans Détermination ; à la transformation, ce qu'il en reste devient des cœurs de Titan (1 de Rage = 0,2 cœur).
 
 ### Titan Colossal
 
-(Actif) Vapeur brûlante : les adversaires à 5 blocs prennent 1 cœur et brûlent. À la mort du Titan : zone de chaleur de 7 blocs pendant 5 s.
-
-Temps de chargement : 20 secondes
+(Passif) Le Titan est plus grand (x2,5 au lieu de x2) et gagne Force I de plus. À la mort du Titan : explosion de chaleur, 3 cœurs et une forte projection à 7 blocs, puis la zone brûle pendant 5 secondes (un demi-cœur par seconde).
 
 ### Titan Feminin
 
-(Actif) Plus aucun dégât et Speed pendant 10 secondes.
-
-Temps de chargement : 20 secondes
+(Passif) Cristal : une fois par transformation, au lieu de mourir, le Titan est pris dans un cristal. Immobile et intouchable pendant 5 secondes, il en sort avec 5 cœurs.
 
 ### Titan Cuirasse
 
-(Actif) Intervertible : Résistance ou Speed.
+(Passif) Plaques : Résistance II. Sous 5 cœurs, les plaques se brisent pendant 1 minute : plus de Résistance, mais Speed I de plus. Elles repoussent ensuite, et ne se brisent à nouveau que s'il repasse au-dessus de 5 cœurs entre-temps.
 
 ### Titan Bestial
 
-(Actif) Lance un rocher : 2 cœurs et éjection de 10 blocs.
+(Actif) Volée de pierres : il broie un rocher et lance 7 éclats en cône, jusqu'à 30 blocs. Chaque éclat inflige 1 cœur.
 
 Temps de chargement : 15 secondes
 
 ### Titan Mâchoire
 
-(Actif) Coup de griffe à 2 blocs : 4 cœurs.
-
-Temps de chargement : 1 minute
-
-### Titan Charrette
-
-(Actif) Dash de 10 blocs puis Speed II pendant 5 secondes.
+(Actif) Morsure : il bondit sur l'adversaire qu'il regarde, jusqu'à 20 blocs. S'il l'attrape, les pièces d'armure en diamant de la cible ne valent plus que du fer pendant 10 secondes. Une cible sans diamant prend 3 cœurs. Bond dans le vide : la moitié du temps de chargement.
 
 Temps de chargement : 25 secondes
 
+### Titan Charrette
+
+(Passif) Endurance : Speed I de plus, et il regagne un demi-cœur toutes les 2 secondes. Ses coéquipiers peuvent grimper sur son dos d'un clic droit sur lui (deux au plus) ; s'accroupir fait descendre.
+
 ### Titan Marteau d'Armes
 
-(Actif) Crée une arme au hasard (épée 12 dmg / 4 coups, arbalète 4 cœurs / 1 tir, lance 8 dmg à 5 blocs / 5 coups).
+(Actif) Pieux : des pointes jaillissent du sol sous l'adversaire qu'il regarde, jusqu'à 12 blocs. 3 cœurs, et la cible est clouée sur place 1,5 seconde.
 
-Temps de chargement : 15 secondes
+Temps de chargement : 20 secondes
+
+### Forge du Marteau d'Armes
+
+(Actif) Avec le Titan Marteau d'Armes seulement. Le Titan forge l'arme de son choix : un marteau (12 dégâts, repousse fort, 4 coups), une lance (8 dégâts, frappe à 5 blocs au clic droit, 5 coups) ou une arbalète (un seul carreau de 4 cœurs). Une seule arme à la fois.
+
+Temps de chargement : 30 secondes
 
 ## Ultime
 
 ### Titan Assaillant
 
-Eren se transforme en Titan jusqu'à sa mort : Force, Speed, il régénère 15% des dégâts qu'il inflige et obtient les pouvoirs des titans volés, mais ne peut plus manger de Pommes Dorées ni utiliser son équipement ou sa Charge. Clic droit sous cette forme : immobile 3 secondes, régénère 5 cœurs (50 s).
+Eren se transforme en Titan jusqu'à sa mort : Force I, Speed I, et il régénère 15 % des dégâts qu'il inflige. La Rage qui lui reste devient des cœurs en plus (1 de Rage = 0,2 cœur) et chaque titan vole y ajoute son pouvoir. Il ne peut plus manger de Pommes Dorées, ni utiliser son équipement, Se mordre la main ou Détermination. À la mort du Titan, Eren en sort sans perdre de vie, la Rage a zéro.

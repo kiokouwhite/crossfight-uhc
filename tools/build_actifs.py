@@ -43,8 +43,9 @@ def self_buffers():
 # Les tomes de Hano qui agissent sur elle un moment (character/earthdelta/Tomes.java : show) : une seule classe
 # pour tous les tomes, donc declares ici.
 TOMES = {"hano_tome_fire_protection", "hano_tome_respiration",
-         # ...et les pouvoirs de titans d'Eren (une seule classe aussi : Eren.TitanPower).
-         "eren_t_colossal", "eren_t_feminin", "eren_t_bestial", "eren_t_machoire", "eren_t_charrette", "eren_t_marteau"}
+         # ...et les pouvoirs de titans d'Eren qui montrent leur carte (une seule classe aussi : Eren.TitanPower, et
+         # Eren.TitanPassive pour le Cristal du Titan Feminin).
+         "eren_t_feminin", "eren_t_bestial", "eren_t_machoire", "eren_t_marteau"}
 
 
 # Les chiffres du compte a rebours, dessines point par point (3 x 5, doubles : 6 x 10 pixels, traits de 2 pixels).

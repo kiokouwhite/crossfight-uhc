@@ -147,9 +147,11 @@ RECIPES = {
             ("Amélioration d'armure", "amelioration_armure", "Objets 5559 ++ Objets 3217"),
         ],
         "Eren Jaeger": [
-            ("Charge tridimensionnelle", "eren_charge", "Warrior 9 vert"),
-            ("Élimination Morale", "eren_morale", "Acolyte 21 vert"),
-            ("Titans primordiaux", "eren_titans", "Wizard 10 vert"),
+            # (Se mordre la main et Determination reprennent pour l'instant les icones de la Charge tridimensionnelle et
+            # de l'Elimination Morale, disparues avec la refonte ; la Forge, celle du Marteau d'Armes.)
+            ("Se mordre la main", "eren_morsure", "Warrior 9 vert"),
+            ("Détermination", "eren_determination", "Acolyte 21 vert"),
+            ("Rage des Titans primordiaux", "eren_titans", "Wizard 10 vert"),
             # Un pouvoir par titan primordial vole (les objets d'Eren sous forme de Titan).
             ("Titan Colossal", "eren_t_colossal", "Wizard 12 vert"),
             ("Titan Féminin", "eren_t_feminin", "Wizard 17 vert"),
@@ -158,6 +160,7 @@ RECIPES = {
             ("Titan Mâchoire", "eren_t_machoire", "Wizard 8 vert"),
             ("Titan Charrette", "eren_t_charrette", "Warrior 32 vert"),
             ("Titan Marteau d'Armes", "eren_t_marteau", "Warrior 11 vert"),
+            ("Forge du Marteau d'Armes", "eren_t_forge", "Warrior 11 vert"),
             ("Titan Assaillant", "eren_ult", "Wizard 11 vert"),
         ],
         "Armin Arlert": [

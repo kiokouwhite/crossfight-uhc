@@ -25,6 +25,15 @@ public abstract class ToggleAbility extends Ability {
     /** Une vraie jauge (qui se vide et se remplit) merite une barre a l'ecran. */
     public boolean hasGauge() { return drainPerSecond > 0 || regenPerSecond > 0; }
 
+    /** Le titre de la barre de jauge pour ce joueur (null : le nom de la capacite et son pourcentage). */
+    public String gaugeTitle(Player player, AbilityState state) { return null; }
+
+    /** Faux tant que la barre de jauge n'a pas a etre a l'ecran (la Rage d'Eren sous forme de Titan). */
+    public boolean gaugeShown(Player player, AbilityState state) { return true; }
+
+    /** Ce que vaut une barre pleine (100 par defaut ; la Rage d'Eren a un maximum qui grandit). */
+    public double gaugeMax(Player player, AbilityState state) { return 100.0; }
+
     public double drainPerSecond() { return drainPerSecond; }
     public double regenPerSecond() { return regenPerSecond; }
 

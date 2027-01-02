@@ -103,6 +103,9 @@ public abstract class Ability {
     /** Vrai si l'item garde son usage vanilla (arc a bander...) : le moteur ne l'intercepte pas au clic droit. */
     public boolean vanillaUse() { return false; }
 
+    /** Faux pour un passif qui n'a pas sa case parmi les passifs en haut a gauche de l'ecran (les titans voles d'Eren). */
+    public boolean hudPassive() { return true; }
+
     /** Faux pour cacher la capacite de la barre d'action (pouvoir pas encore obtenu...). */
     public boolean showInBar(Player player, CfPlayer cf, AbilityState state) { return true; }
 

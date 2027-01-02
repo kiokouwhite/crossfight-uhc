@@ -57,7 +57,7 @@ public final class PassiveHud {
     public static List<Ability> shown(Character c) {
         List<Ability> out = new ArrayList<>();
         if (c == null) return out;
-        for (Ability a : c.abilities()) if (a.type() == AbilityType.PASSIVE && !a.isWeaponBound()) out.add(a);
+        for (Ability a : c.abilities()) if (a.type() == AbilityType.PASSIVE && !a.isWeaponBound() && a.hudPassive()) out.add(a);
         return out;
     }
 
