@@ -20,7 +20,7 @@ Toute session qui anime un personnage de Crossfight, vu de l'extérieur ou par l
 
 Ce qui, dans ce document, est provisoire au sens de la consigne 8 : l'effet de vitesse à éclairs et traits calculés (`essai:vitesse_*`) et la planche de flammes de l'essai `essai:planche_flamme_bleue`. Cette planche, libre de droits (CC0), a été téléchargée par la session de recherche avant que ces consignes existent.
 
-**Consigne 10 : une thématique visuelle par personnage.** Toutes les animations d'un personnage, dans le monde comme à l'écran, puisent dans les mêmes motifs, qui lui sont propres : les papillons et les formules mathématiques pour Netsu, les flocons de neige et le sang pour Yuki. Avant d'animer un personnage, la session lit sa ligne dans le tableau de la section 5.7 ; si elle manque, elle demande ses motifs à la propriétaire au lieu de les inventer. Les packs proposés (consigne 1) sont choisis pour contenir ces motifs.
+**Consigne 10 : une thématique visuelle par personnage.** Toutes les animations d'un personnage, dans le monde comme à l'écran, puisent dans les mêmes motifs, qui lui sont propres : les papillons et les formules mathématiques pour Netsu, les flocons de neige et le sang pour Yuki. Avant d'animer un personnage, la session lit sa ligne dans le tableau de la section 5.7 ; si elle manque, demander ses motifs à la propriétaire est une de ses toutes premières questions, avant de proposer un pack ou de régler une pose. Elle ne les invente pas : la propriétaire les donne au fur et à mesure, personnage par personnage. Les packs proposés (consigne 1) sont choisis pour contenir ces motifs.
 
 ## En bref
 
@@ -609,7 +609,7 @@ Décision de la propriétaire du projet, le 2 janvier 2027 : chaque personnage a
 | --- | --- | --- |
 | Netsu | Papillons ; formules mathématiques | Traînée et Nuée de papillons, espace calculé de la Vision Trigonométrique |
 | Yuki | Flocons de neige ; sang | Ailes blanches qui rougissent (`util/AngelWings.java`) |
-| Les autres | À fixer avec la propriétaire, personnage par personnage | |
+| Les autres | Donnés par la propriétaire au fur et à mesure, au moment où on anime le personnage | |
 
 **Ce que la thématique commande.**
 
@@ -619,7 +619,7 @@ Décision de la propriétaire du projet, le 2 janvier 2027 : chaque personnage a
 - **Le choix des packs.** Les packs proposés avant toute fabrication (consigne 1) sont cherchés pour ces motifs : planches de papillons, de flocons, d'éclaboussures, de symboles. La liste d'achat de la section 5.5, faite par type d'effet (coup, impact, feu, foudre), est à compléter par thématique.
 - **La lisibilité ne cède pas.** Un motif ne couvre pas le centre de l'écran, ne masque pas la zone réelle d'un coup, et respecte les règles de confort (section 5.6). Le sang de Yuki, en grand et en rouge vif, tombe sous la règle qui écarte les grands aplats rouges clignotants : il s'emploie en formes nettes et brèves.
 
-**Pour la session qui anime un personnage.** Elle lit sa ligne du tableau. Si elle est vide, elle demande les motifs à la propriétaire, puis les inscrit ici. Elle n'emprunte pas les motifs d'un autre personnage, même pour un effet provisoire.
+**Pour la session qui anime un personnage.** Elle lit sa ligne du tableau. Si elle est vide, sa première question à la propriétaire porte sur les motifs du personnage ; elle les inscrit ici dès la réponse, pour les sessions suivantes. Elle n'emprunte pas les motifs d'un autre personnage, même pour un effet provisoire.
 
 Non fixé à ce jour : les motifs des personnages autres que Netsu et Yuki, et la répartition des deux motifs de chacune entre l'état qui dure et le temps fort.
 
