@@ -20,6 +20,8 @@ Toute session qui anime un personnage de Crossfight, vu de l'extérieur ou par l
 
 Ce qui, dans ce document, est provisoire au sens de la consigne 8 : l'effet de vitesse à éclairs et traits calculés (`essai:vitesse_*`) et la planche de flammes de l'essai `essai:planche_flamme_bleue`. Cette planche, libre de droits (CC0), a été téléchargée par la session de recherche avant que ces consignes existent.
 
+**Consigne 10 : une thématique visuelle par personnage.** Toutes les animations d'un personnage, dans le monde comme à l'écran, puisent dans les mêmes motifs, qui lui sont propres : les papillons et les formules mathématiques pour Netsu, les flocons de neige et le sang pour Yuki. Avant d'animer un personnage, la session lit sa ligne dans le tableau de la section 5.7 ; si elle manque, elle demande ses motifs à la propriétaire au lieu de les inventer. Les packs proposés (consigne 1) sont choisis pour contenir ces motifs.
+
 ## En bref
 
 Une animation de Crossfight a deux publics, et chacun a sa technique. Les autres joueurs voient le pantin articulé, dont les poses sont bonnes mais le rythme à refaire. La joueuse, elle, ne voit aujourd'hui presque rien de son propre geste : ce qui compte le plus pour elle est l'effet à l'écran, puis ses mains et son arme.
@@ -598,6 +600,28 @@ Préférence fixée le 31 décembre 2026, valable pour la première comme pour l
 - La section 5.3 déconseille les packs d’effets vendus pour Minecraft (MCModels) : ils demandent des plugins payants et n’annoncent pas la 26.3.
 
 La liste d’achat de la section 5.5 vaut pour les deux vues, puisque les mêmes planches servent à l’écran et dans le monde.
+
+### 5.7 Une thématique visuelle par personnage
+
+Décision de la propriétaire du projet, le 2 janvier 2027 : chaque personnage a sa thématique visuelle, c'est-à-dire un petit nombre de motifs qui reviennent dans toutes ses animations et n'appartiennent qu'à lui. On doit reconnaître qui lance une capacité à ses effets, sans voir le personnage ni lire son nom.
+
+| Personnage | Motifs | Déjà dans le projet |
+| --- | --- | --- |
+| Netsu | Papillons ; formules mathématiques | Traînée et Nuée de papillons, espace calculé de la Vision Trigonométrique |
+| Yuki | Flocons de neige ; sang | Ailes blanches qui rougissent (`util/AngelWings.java`) |
+| Les autres | À fixer avec la propriétaire, personnage par personnage | |
+
+**Ce que la thématique commande.**
+
+- **Tous les effets d'un personnage, dans les deux vues.** Le coup, l'impact, l'aura et la traînée que voient les autres (sections 5.1 à 5.4), et l'effet à l'écran, les mains et l'arme que voit la joueuse (sections 5.6 et 6). Un effet d'écran de Netsu est fait de papillons et de formules, pas d'éclairs génériques ; celui de Yuki, de flocons et de sang.
+- **La matière avant la couleur.** La règle d'identité de la section 5.4 (une teinte dominante, un accent, une forme signature) reste, mais la thématique passe d'abord : ce sont les motifs qui donnent la forme signature, la teinte vient ensuite.
+- **Deux motifs, deux rôles.** Quand un personnage en a deux, ils ne font pas le même travail : l'un peut porter l'état qui dure et l'autre le temps fort (entrée, impact, ultime). La répartition se décide par personnage, avec la propriétaire.
+- **Le choix des packs.** Les packs proposés avant toute fabrication (consigne 1) sont cherchés pour ces motifs : planches de papillons, de flocons, d'éclaboussures, de symboles. La liste d'achat de la section 5.5, faite par type d'effet (coup, impact, feu, foudre), est à compléter par thématique.
+- **La lisibilité ne cède pas.** Un motif ne couvre pas le centre de l'écran, ne masque pas la zone réelle d'un coup, et respecte les règles de confort (section 5.6). Le sang de Yuki, en grand et en rouge vif, tombe sous la règle qui écarte les grands aplats rouges clignotants : il s'emploie en formes nettes et brèves.
+
+**Pour la session qui anime un personnage.** Elle lit sa ligne du tableau. Si elle est vide, elle demande les motifs à la propriétaire, puis les inscrit ici. Elle n'emprunte pas les motifs d'un autre personnage, même pour un effet provisoire.
+
+Non fixé à ce jour : les motifs des personnages autres que Netsu et Yuki, et la répartition des deux motifs de chacune entre l'état qui dure et le temps fort.
 
 ## 6. La vue subjective : mains et arme
 
